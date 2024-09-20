@@ -1,5 +1,7 @@
 <template>
   <div class="runtime-tab">
+    <img src="@/assets/ADEEB-ROBOTICS-LOGO.png" alt="Adeeb Robotics Logo" class="logo" />
+
     <h2>Runtime Control</h2>
 
     <!-- Initialize Network Button -->
@@ -84,6 +86,19 @@ export default {
 </script>
 
 <style scoped>
+.logo {
+  max-width: 200px; /* Adjust size as per your need */
+  margin-bottom: 20px; /* Spacing between the logo and the rest of the content */
+}
+
+.active {
+  background-color: blue;
+  color: yellow;
+}
+
+button {
+  margin: 5px;
+}
 .active {
   background-color: blue;
   color: yellow;
