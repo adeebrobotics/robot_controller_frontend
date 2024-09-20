@@ -10,6 +10,12 @@
       <button :class="{'active': isPreOp}" @click="setPreOp" :disabled="!networkInitialized">PreOp Mode</button>
       <button :class="{'active': isOp}" @click="setOp" :disabled="!networkInitialized">Op Mode</button>
     </div>
+
+    <!-- Add buttons to scan for slaves and get information -->
+    <div>
+      <button @click="getNumberOfSlaves" :disabled="!networkInitialized">Get Number of Slaves</button>
+      <div v-if="numSlaves !== null">Number of Slaves: {{ numSlaves }}</div>
+    </div>
   </div>
 </template>
 
@@ -17,9 +23,10 @@
 export default {
   data() {
     return {
-      isPreOp: false,  // PreOp mode initially off
-      isOp: false,     // Op mode initially off
-      networkInitialized: false  // Track if the network has been initialized
+      isPreOp: false,
+      isOp: false,
+      networkInitialized: false,  // Track if the network has been initialized
+      numSlaves: null  // Track number of slaves
     }
   },
   methods: {
@@ -35,6 +42,7 @@ export default {
           console.error('Error initializing network:', error);
         });
     },
+
     // Set PreOp mode
     setPreOp() {
       this.isPreOp = true;
@@ -47,6 +55,7 @@ export default {
           console.error('Error switching to PreOp mode:', error);
         });
     },
+
     // Set Op mode
     setOp() {
       this.isOp = true;
@@ -57,6 +66,17 @@ export default {
         })
         .catch(error => {
           console.error('Error switching to Op mode:', error);
+        });
+    },
+
+    // Get the number of slaves from Flask API
+    getNumberOfSlaves() {
+      this.$axios.get('/api/get_number_of_slaves')
+        .then(response => {
+          this.numSlaves = response.data.slaves;
+        })
+        .catch(error => {
+          console.error('Error getting number of slaves:', error);
         });
     }
   }
