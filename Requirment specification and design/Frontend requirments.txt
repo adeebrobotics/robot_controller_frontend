@@ -1,0 +1,16 @@
+Adeebrobotics.com webpage requirments:
+
+  1. Add at the bottom of our website, the link below for free Pack Expo visitor registration, with a Pack Expo 2024 logo
+     and prompt like "Visit us at booth: LL-9237", (this is our booth number at the expo)
+     http://nvyt.es/cfb080b3c3431298f61f
+     Comp Code: 68Q65
+  2. Webpage should have a link that takes the user to the robot controller frontend
+
+Robot controller frontend requirements with descending priority:
+
+1. Text box allowing user to enter the ip address and port of the robot controller backend server,
+   which is usually run locally for performance reasons, if not provided, then user runs in simulation mode, and there is no live motion
+2. ARC runtime, with run and stop buttons, python sript calls locally installed python package
+3. ⁠EtherCAT master, enter cycle time...
+4. ⁠CoE window (SGD7S-XXX Drive 2), table containing live parameter values, can rd/wr them
+5. ⁠all the rest from the design document

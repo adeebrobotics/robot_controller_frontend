@@ -1,6 +1,0 @@
-Robot controller frontend priority ordering:
-
-1. ARC runtime, with run and stop buttons, python sript calls locally installed python package
-2. ⁠EtherCAT master, enter cycle time...
-3. ⁠CoE window (SGD7S-XXX Drive 2), table containing live parameter values, can rd/wr them
-4. ⁠all the rest
