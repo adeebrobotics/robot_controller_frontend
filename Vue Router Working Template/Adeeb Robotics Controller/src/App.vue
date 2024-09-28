@@ -5,14 +5,20 @@ import HelloWorld from './components/HelloWorld.vue'
 
 <template>
   <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+    <img
+      alt="Adeeb Robotics logo"
+      class="logo"
+      src="file:///C:/Users/elshe/Desktop/Misc/Adeeb%20Robotics/AR1000/Legal/Logo.jpeg"
+      width="400"
+      height="200"
+    />
 
     <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+      <HelloWorld msg="Adeeb Robotics Controller" />
 
       <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
+        <RouterLink to="/">Axis</RouterLink>
+        <RouterLink to="/about">Group</RouterLink>
       </nav>
     </div>
   </header>
