@@ -1,9 +1,9 @@
 <script setup>
-  import StatusBar from '@/components/Controller/StatusBar.vue';
-  import Tree from '@/components/Controller/Tree.vue';
-  import MetaTop from '@/components/Controller/MetaTop.vue';
-  import MainWindow from '@/components/Controller/MainWindow.vue';
-  import Console from '@/components/Controller/Console.vue';
+  import StatusBar from '@/components/ControllerUI/StatusBar.vue';
+  import Tree from '@/components/ControllerUI/Tree.vue';
+  import MetaTop from '@/components/ControllerUI/MetaTop.vue';
+  import MainWindow from '@/components/ControllerUI/MainWindow.vue';
+  import Console from '@/components/ControllerUI/Console.vue';
 </script>
 
 <template>

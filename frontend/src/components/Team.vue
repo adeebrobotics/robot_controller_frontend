@@ -42,7 +42,7 @@ const members = [
       '10+ years in software engineering',
       'Ex-Yasakawa, Ex-AMAT, Ex-Apple employee',
       'Inventor of several trade secrets and patents'
-    ],
+    ],  
   },  
   {
     id: 2,
