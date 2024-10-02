@@ -1,41 +1,20 @@
-# Adeeb Robotics Controller
+Follow instructions on https://vuejs.org/guide/quick-start
 
-This template should help get you started developing with Vue 3 in Vite.
+---
 
-## Recommended IDE Setup
+Updated commands to test the frontend part:
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
 ```
-
-### Compile and Hot-Reload for Development
-
-```sh
+git clone git@bitbucket.org:omarabdul-hadi/robot_controller_frontend.git test
+cd test
+git checkout sachi_dev
+cd frontend
+cp /copy/video/robo1.mp4 sr/assets/robo1.mp4
+nvm use 20
+npm install
 npm run dev
 ```
 
-### Compile and Minify for Production
+The backend README.md file is in the backend folder.
 
-```sh
-npm run build
-```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
