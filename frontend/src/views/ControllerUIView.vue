@@ -9,13 +9,13 @@
 <template>
   <main>
     <section class="p-4 py-10" >
+    <!-- Top Section -->
+    <MetaTop />
     <div class="controller w-full max-w-7xl mx-auto flex">
       <!-- Left Section -->
       <Tree />
       <!-- Right Section -->
       <div class="right-section w-3/4 flex flex-col p-4 bg-gray-100">
-        <!-- Top Section -->
-        <MetaTop />
         <!-- Middle Section -->
         <MainWindow />
         <!-- Bottom Section -->
