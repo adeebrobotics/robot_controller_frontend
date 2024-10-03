@@ -135,7 +135,7 @@ let ardata_default = [{
     ]
 }]
 
-// TODO: Update this properly with backend data
+// TODO: Update this properly with backend data (API) call?
 const arc = ref([]);
 onMounted(() => {
     arc.value = ardata_default;
@@ -144,12 +144,6 @@ onMounted(() => {
 
 <template>
     <div class="left-section w-1/4 p-4 bg-gray-200">
-        <!-- <h2 class="text-xl font-bold">Adeeb Robotics Controller</h2> -->
         <Tree id="ctree" :value="arc"  class="w-full "></Tree>
-         
-        <!-- <span>what?
-            {{ arc }}
-        </span> -->
-        <!-- Add content for Adeeb Robotics Controller here -->
     </div>
 </template>

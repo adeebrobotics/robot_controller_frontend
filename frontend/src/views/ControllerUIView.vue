@@ -4,6 +4,8 @@
   import MetaTop from '@/components/ControllerUI/MetaTop.vue';
   import MainWindow from '@/components/ControllerUI/MainWindow.vue';
   import Console from '@/components/ControllerUI/Console.vue';
+
+  
 </script>
 
 <template>
