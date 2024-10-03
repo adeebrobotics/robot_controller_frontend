@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import Tree from 'primevue/tree';
 
+// TODO: Update this properly with backend data (API) call?
 let ardata_default = [{
     'cid': 'arc0',
     'key': 'arc0',
@@ -135,7 +136,6 @@ let ardata_default = [{
     ]
 }]
 
-// TODO: Update this properly with backend data (API) call?
 const arc = ref([]);
 const expandedKeys = ref({});
 const selectedKey = ref({});
@@ -145,6 +145,15 @@ onMounted(() => {
     expandedKeys.value = { 'arc0': true };
 });
 
+const emit = defineEmits(['nodeSelected']);
+
+const onNodeSelect = (node) => {
+    emit('nodeSelected', node);
+};
+
+const onNodeUnselect = (node) => {
+    emit('nodeSelected', null);
+};
 
 </script>
 
@@ -152,6 +161,7 @@ onMounted(() => {
     <div class="left-section w-1/4 p-4 bg-gray-200">
         <Tree id="ctree" :value="arc" v-model:expandedKeys="expandedKeys"
             v-model:selectionKeys="selectedKey"  selectionMode="single" 
+            @nodeSelect="onNodeSelect" @nodeUnselect="onNodeUnselect"
          class="w-full"></Tree>
     </div>
 </template>
