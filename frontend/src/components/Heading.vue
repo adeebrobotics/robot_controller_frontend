@@ -9,7 +9,7 @@ import Nav from './Nav.vue'
     <div class="w-full max-w-7xl mx-auto">
       <div class="flex justify-between gap-8 items-center">
         <div>
-          <a href="" class="font-bold text-4xl">
+          <a href="/" class="font-bold text-4xl">
             <img src="@/assets/logo.png" alt="Adeeb Robotics" width="250" />
           </a>
         </div>

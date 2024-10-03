@@ -9,10 +9,13 @@ import 'prismjs/components/prism-python';
 // https://css-tricks.com/creating-an-editable-textarea-that-supports-syntax-highlighted-code/
 const data = ref('');
 
-const updateText = (value) => {
+const updateText = (text) => {
     let result_element = document.querySelector("#highlighting-content");
     // The following shouldwork with newline characters properly
-    result_element.innerHTML = value.replace(new RegExp("&", "g"), "&").replace(new RegExp("<", "g"), "<"); /* Global RegExp */;
+    if(text[text.length-1] == "\n") { // If the last character is a newline character
+        text += " "; // Add a placeholder space character to the final line 
+    }
+    result_element.innerHTML = text.replace(new RegExp("&", "g"), "&").replace(new RegExp("<", "g"), "<"); /* Global RegExp */;
     // Syntax Highlight
     Prism.highlightElement(result_element);
     // console.log(result_element.innerHTML);
@@ -30,6 +33,23 @@ function sync_scroll() {
   result_element.scrollLeft = textarea_element.scrollLeft;
 }
 
+function check_tab(event) {
+    if (event.key == "Tab") {
+        // event.preventDefault();
+        event.preventDefault(); // stop normal
+        //TODO: make this more efficient, pass the element? just hack for now.
+        let element = document.querySelector("#editing");
+        let before_tab = element.value.slice(0, element.selectionStart); // text before tab
+        let after_tab = element.value.slice(element.selectionEnd, element.value.length); // text after tab
+        let cursor_pos = element.selectionEnd + 1; // where cursor moves after tab - moving forward by 1 char to after tab
+        element.value = before_tab + "\t" + after_tab; // add tab char
+        // move cursor
+        element.selectionStart = cursor_pos;
+        element.selectionEnd = cursor_pos;
+        updateText(element.value); // Update text to include indent
+    }
+}
+
 onMounted(() => {
     // Prism.highlightAll();
 });
@@ -39,7 +59,7 @@ onMounted(() => {
     <div class="editor-container">
         <Textarea id="editing"  spellcheck="false"
             @input="updateText($event.target.value)"
-            @scroll="sync_scroll()"
+            @scroll="sync_scroll()" @keydown="check_tab($event)"
             class="w-full"></Textarea>
             
         <pre id="highlighting" aria-hidden="true">
