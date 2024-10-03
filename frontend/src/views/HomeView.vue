@@ -23,7 +23,7 @@ import Footer from '../components/Footer.vue'
   /* max-width: 1200px; */
   width: 100%; /* Set the desired width */
   height: 100%; /* Set the desired height */
-  background-image: url('@/assets/bg_l1_sm.png'); /* Path to your image */
+  background-image: url('@/assets/bg_layer1.png'); /* Path to your image */
   background-size: cover; /* Cover the entire div */
   background-position: center; /* Center the image */
   background-repeat: no-repeat; /* Prevent the image from repeating */
