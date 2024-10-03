@@ -140,7 +140,7 @@ let ardata = [{
 <template>
     <div class="left-section w-1/4 p-4 bg-gray-200">
         <!-- <h2 class="text-xl font-bold">Adeeb Robotics Controller</h2> -->
-        <Tree id="ctree" :value="ardata"  class="w-full md:w-[30rem]"></Tree>
+        <Tree id="ctree" :value="ardata"  class="w-full "></Tree>
          
         <!-- <span>what?
             {{ arc }}
