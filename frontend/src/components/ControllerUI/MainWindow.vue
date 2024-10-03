@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue';
-import MetaTop from './MetaTop.vue';
 import PrismTextArea from './PrismTextArea.vue';
+import MetaTop from './MetaTop.vue';
+import EditorAce from './EditorAce.vue';
 
 const props = defineProps({
     selectedComp: {
@@ -13,7 +14,7 @@ const props = defineProps({
 
 const componentMap = {
     'none': null,
-    'arc0': PrismTextArea,
+    'arc0': EditorAce, //PrismTextArea,
     'arc0.ax1': MetaTop
 };
 

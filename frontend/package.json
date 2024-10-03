@@ -13,10 +13,12 @@
   },
   "dependencies": {
     "@primevue/themes": "^4.0.7",
+    "ace-builds": "^1.36.2",
     "pinia": "^2.1.7",
     "primevue": "^4.0.7",
     "vue": "^3.4.29",
-    "vue-router": "^4.3.3"
+    "vue-router": "^4.3.3",
+    "vue3-ace-editor": "^2.2.4"
   },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.8.0",
