@@ -19,6 +19,6 @@ const editorInit = (editor) => {
     @init="editorInit"
     lang="python"
     theme="chrome"
-    style="height: 300px" />    
+    style="height: 300px; font-size:14px" />    
 </template>
 
