@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import Tree from 'primevue/tree';
 
 // TODO: Update this properly with backend data (API) call?
+// NOT USED: we pass data from parent, keeping for now
 let ardata_default = [{
     'cid': 'arc0',
     'key': 'arc0',
@@ -136,12 +137,21 @@ let ardata_default = [{
     ]
 }]
 
+const props = defineProps({
+    compData: {
+        type: Array,
+        required: false,
+        default: []
+    }
+});
+
 const arc = ref([]);
 const expandedKeys = ref({});
 const selectedKey = ref({});
 
 onMounted(() => {
-    arc.value = ardata_default;
+    // if (props.compData.length == 0) { props.compData = ardata_default; }
+    arc.value = props.compData;
     expandedKeys.value = { 'arc0': true };
 });
 

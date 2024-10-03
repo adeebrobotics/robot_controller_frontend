@@ -4,10 +4,10 @@ import MetaTop from './MetaTop.vue';
 import PrismTextArea from './PrismTextArea.vue';
 
 const props = defineProps({
-    selectedCompKey: {
-        type: String,
+    selectedComp: {
+        type: {},
         required: false,
-        default: ""
+        default: {}
     }
 });
 
@@ -18,14 +18,14 @@ const componentMap = {
 };
 
 const currentComponent = computed(() => {
-    return componentMap[props.selectedCompKey] || null;
+    return componentMap[props.selectedComp.key] || null;
 });
 
 </script>
 
 <template>
     <div class="data-window flex-grow p-4 bg-white shadow-md my-4 h-full">
-        <h2 class="text-xl font-bold">Data Window</h2>
+        <h2 class="text-xl font-bold bg-gray-100 p-1">{{ selectedComp.label }}</h2>
         <component :is="currentComponent" />
     </div>
 </template>
