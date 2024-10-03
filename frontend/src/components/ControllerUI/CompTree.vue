@@ -137,13 +137,18 @@ let ardata_default = [{
 
 // TODO: Update this properly with backend data (API) call?
 const arc = ref([]);
+const expandedKeys = ref({});
+
 onMounted(() => {
     arc.value = ardata_default;
+    expandedKeys.value = { 'arc0': true };
 });
+
+
 </script>
 
 <template>
     <div class="left-section w-1/4 p-4 bg-gray-200">
-        <Tree id="ctree" :value="arc"  class="w-full "></Tree>
+        <Tree id="ctree" :value="arc" v-model:expandedKeys="expandedKeys" class="w-full"></Tree>
     </div>
 </template>

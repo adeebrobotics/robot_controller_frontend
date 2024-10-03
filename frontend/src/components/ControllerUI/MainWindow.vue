@@ -43,6 +43,7 @@ onMounted(() => {
         <div class="editor-container relative">
             <Textarea id="editing"  spellcheck="false"
               @input="updateText($event.target.value)"
+              @scroll="sync_scroll()"
                 class="w-full"></Textarea>
                 
             <pre id="highlighting" aria-hidden="true">
