@@ -9,9 +9,26 @@ import Footer from '../components/Footer.vue'
 <template>
   <main>
     <Banner />
-    <Solutions />
-    <Team />
-    <Contact />
+    <div class="container mx-auto">
+      <Solutions />
+      <Team />
+      <Contact />
+    </div>
     <Footer />
   </main>
 </template>
+
+<style scoped>
+.container {
+  /* max-width: 1200px; */
+  width: 100%; /* Set the desired width */
+  height: 100%; /* Set the desired height */
+  background-color: rgba(255,255,255,0.4);
+  background-blend-mode: lighten;
+  background-image: url('@/assets/bg_layer1.png'); /* Path to your image */
+  background-size: cover; /* Cover the entire div */
+  background-position: center; /* Center the image */
+  background-repeat: no-repeat; /* Prevent the image from repeating */
+
+}
+</style>
