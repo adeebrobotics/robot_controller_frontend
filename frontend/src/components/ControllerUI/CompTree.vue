@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import Tree from 'primevue/tree';
 
-let ardata = [{
+let ardata_default = [{
     'cid': 'arc0',
     'key': 'arc0',
     'label': 'Adeeb Robotics Controller',
@@ -135,12 +135,17 @@ let ardata = [{
     ]
 }]
 
+// TODO: Update this properly with backend data
+const arc = ref([]);
+onMounted(() => {
+    arc.value = ardata_default;
+});
 </script>
 
 <template>
     <div class="left-section w-1/4 p-4 bg-gray-200">
         <!-- <h2 class="text-xl font-bold">Adeeb Robotics Controller</h2> -->
-        <Tree id="ctree" :value="ardata"  class="w-full "></Tree>
+        <Tree id="ctree" :value="arc"  class="w-full "></Tree>
          
         <!-- <span>what?
             {{ arc }}
