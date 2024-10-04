@@ -3,9 +3,11 @@
         <div class="max-h-[300px] md:max-h-[500px] overflow-hidden rounded-xl shadow-xl relative">
         <i
             class="flex items-center justify-center text-white rounded-full bg-black p-2 bi bi-arrow-up-right absolute top-4 right-4"></i>
-        <img class="w-full"
-            :src="member.photo"
-            alt="member photo">
+        <div class="bg-gray-200">
+            <img class="w-full"
+                :src="member.photo"
+                alt="member photo">
+        </div>
         </div>
         <h3 class="text-2xl pt-4">{{member.name}}</h3>
         <p>
