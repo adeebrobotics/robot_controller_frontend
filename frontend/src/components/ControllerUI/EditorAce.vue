@@ -9,7 +9,6 @@ config.set('basePath', '/node_modules/ace-builds/src-min-noconflict');
 
 const editorInit = (editor) => {
     console.log("editorInit", editor);
-    // editor.setTheme("ace/theme/monokai");
 };
 </script>
 
