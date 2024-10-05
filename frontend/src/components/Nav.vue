@@ -6,29 +6,28 @@ import Menubar from 'primevue/menubar';
 // import 'primeicons/primeicons.css';
 
 const items = ref([
-    { label: 'Solutions', to: '/solutions' },
-    { label: 'Team', to: '/team' },
-    { label: 'Contact us', to: '/contact' },
-    { label: 'Controller UI', to: '/controllerui' }
+    { label: 'Solutions', route: '/solutions' },
+    { label: 'Team', route: '/team' },
+    { label: 'Contact us', route: '/contact' },
+    { label: 'Controller UI', route: '/controllerui' }
 ]);
 </script>
 
 <template>
-    <!-- <div class="flex items-right gap-8"> -->
-        <Menubar :model="items" class="p-menubar navbar-top w-full lg:w-auto"/>
-        <!-- <span class="hidden lg:block">|</span>
-        <div class="flex gap-4 text items-center">
-            <router-link to="/search">
-                <i class="flex items-center justify-center bg-black text-white rounded-full w-[35px] h-[35px] bi bi-search"></i>
-            </router-link>
-            <router-link to="/bag">
-                <i class="flex items-center justify-center bg-black text-white rounded-full w-[35px] h-[35px] bi bi-bag"></i>
-            </router-link>
-            <router-link to="/profile" class="text-2xl">
-                <i class="flex items-center justify-center bg-black text-white rounded-full w-[35px] h-[35px] bi bi-person"></i>
-            </router-link>
-        </div> -->
-    <!-- </div> -->
+        <Menubar :model="items"  class="p-menubar navbar-top w-full lg:w-auto">
+            <template #item="{ item, props, hasSubmenu }">
+                <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
+                    <a v-ripple :href="href" v-bind="props.action" @click="navigate">
+                        <span :class="item.icon" />
+                        <span class="ml-2">{{ item.label }}</span>
+                    </a>
+                </router-link>
+                <!-- <a v-else v-ripple :href="item.url" :target="item.target" v-bind="props.action">
+                    <span :class="item.icon" />
+                    <span class="ml-2">{{ item.label }}</span>
+                </a> -->
+            </template>
+        </Menubar>
 </template>
 
 <style scoped>

@@ -2,14 +2,6 @@
 import ExpoInvite from './ExpoInvite.vue'
 import Nav from './Nav.vue'
 import { ref } from 'vue';
-import Menubar from 'primevue/menubar';
-
-const items = ref([
-    { label: 'Home', to: '/' },
-    { label: 'Solutions', to: '/solutions' },
-    { label: 'Team', to: '/team' },
-    { label: 'Contact', to: '/contact' }
-]);
 
 </script>
 <template>
