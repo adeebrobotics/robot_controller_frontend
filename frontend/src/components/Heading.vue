@@ -1,24 +1,25 @@
 <script setup>
 import ExpoInvite from './ExpoInvite.vue'
 import Nav from './Nav.vue'
-</script>
+import { ref } from 'vue';
 
+</script>
 <template>
-  <ExpoInvite />
-  <header class="p-4">
-    <div class="w-full max-w-7xl mx-auto">
-      <div class="flex justify-between gap-8 items-center">
-        <div>
-          <a href="/" class="font-bold text-4xl">
-            <img src="@/assets/logo.png" alt="Adeeb Robotics" width="250" />
-          </a>
+  <div>
+    <ExpoInvite />
+    <header class="p-4">
+      <div class="w-full max-w-7xl mx-auto">
+        <div class="flex justify-between gap-8 items-center">
+          <div>
+            <a href="/" class="font-bold text-4xl">
+              <img src="@/assets/logo.png" alt="Adeeb Robotics" width="250" />
+            </a>
+          </div>
+          <Nav />
         </div>
-        <Nav />
       </div>
-    </div>
-  </header>
-  
-  
+    </header>
+  </div>
 </template>
 
 <style scoped>

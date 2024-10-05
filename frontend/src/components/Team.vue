@@ -26,7 +26,7 @@
 
 <script setup>  
 import MemberCard from './MemberCard.vue';
-import photo_omar from '@/assets/image318.png';
+import photo_omar from '@/assets/omar_2.png';
 import photo_fawaz from '@/assets/image518.png';
 // import photo_ard from '@/assets/ard15.png';
 

@@ -1,12 +1,20 @@
+<script setup>  
+import Button from 'primevue/button';
+
+const openRegistrationLink = () => {
+  window.open('https://pei24.nvytes.co/pei24/register/68Q65.html', '_blank');
+};
+</script>
 <template>
     <div class="subheader bg-yellow-200">
     <div
-      class="mx-auto sm:px-7 px-4 max-w-screen-xl py-6 flex flex-col md:flex-row text-center md:text-left items-center">
-      <span class="font-bold text-black">
-        Visit us at the, <a href="https://www.packexpointernational.com/" target="_blank" class="underline">PACK Expo 2024</a>
+      class="mx-auto sm:px-7 px-4 max-w-screen-xl py-2 flex flex-row items-center justify-between">
+      <img src="@/assets/packexpo_logo.png" alt="PACK Expo 2024 Logo" class="h-14 w-auto" />
+      <span class="font-bold text-black text-center flex-grow mr-2 ml-2">
+        Visit us at the, <a href="https://pei24.nvytes.co/pei24/register/68Q65.html" target="_blank" class="underline">PACK Expo 2024</a>
       </span>
-      <a href="https://www.packexpointernational.com/"
-        class="mt-4 md:mt-0 bg-white py-2 px-6 rounded ml-0 md:ml-auto text-black font-bold">Register</a>
+      <Button label="Register for Free" class="p-button-raised p-button-text bg-white hover:bg-black hover:text-white" @click="openRegistrationLink" />
+      
     </div>
   </div>
 </template>
