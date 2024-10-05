@@ -1,50 +1,64 @@
 <template>
   <div class="axis-manager">
     <h3>Axis Manager</h3>
-    <button @click="addAxis">Add Axis</button>
+    <Button label="Add Axis" @click="addAxis" />
     <div v-for="(axis, index) in axes" :key="index" class="axis-item">
       <h4>Axis {{ axis.id }}</h4>
       <div>
         <label>Encoder Resolution:</label>
-        <input v-model.number="axis.encoderResolution" type="number">
+        <InputNumber v-model="axis.encoderResolution" mode="decimal" :step="1" />
       </div>
       <div>
         <label>Gear Ratio:</label>
-        <input v-model.number="axis.gearRatio" type="number">
+        <InputNumber v-model="axis.gearRatio" mode="decimal" :step="0.1" />
       </div>
       <div>
         <label>Direction:</label>
-        <select v-model="axis.direction">
-          <option value="straight">Straight</option>
-          <option value="reverse">Reverse</option>
-        </select>
+        <Dropdown v-model="axis.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
       </div>
       <div>
         <label>Network Index:</label>
-        <input v-model.number="axis.networkIndex" type="number">
+        <InputNumber v-model="axis.networkIndex" mode="decimal" :step="1" />
       </div>
     </div>
   </div>
 </template>
 
 <script>
+import { ref } from 'vue';
+import Button from 'primevue/button';
+import InputNumber from 'primevue/inputnumber';
+import Dropdown from 'primevue/dropdown';
+
 export default {
-  data() {
-    return {
-      axes: []
-    }
+  components: {
+    Button,
+    InputNumber,
+    Dropdown
   },
-  methods: {
-    addAxis() {
-      const newAxisId = this.axes.length;
-      this.axes.push({
+  setup() {
+    const axes = ref([]);
+    const directionOptions = [
+      { label: 'Straight', value: 'straight' },
+      { label: 'Reverse', value: 'reverse' }
+    ];
+
+    const addAxis = () => {
+      const newAxisId = axes.value.length;
+      axes.value.push({
         id: newAxisId,
         encoderResolution: 0,
         gearRatio: 1,
         direction: 'straight',
         networkIndex: 0
       });
-    }
+    };
+
+    return {
+      axes,
+      directionOptions,
+      addAxis
+    };
   }
 }
 </script>

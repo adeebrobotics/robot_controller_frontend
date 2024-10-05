@@ -1,31 +1,40 @@
 <template>
   <div class="conveyor-manager">
     <h2>Conveyor Manager</h2>
-    <button @click="addConveyor">Add Conveyor</button>
+    <Button label="Add Conveyor" @click="addConveyor" />
     <div v-for="(conveyor, index) in conveyors" :key="index" class="conveyor">
       <h3>Conveyor {{ index + 1 }}</h3>
       <div>
-        <label for="width">Width (mm): </label>
-        <input v-model.number="conveyor.width" type="number" :id="'width-' + index" step="0.1" />
+        <label :for="'width-' + index">Width (mm): </label>
+        <InputNumber v-model="conveyor.width" :id="'width-' + index" mode="decimal" :step="0.1" />
       </div>
       <div>
-        <label for="length">Length (mm): </label>
-        <input v-model.number="conveyor.length" type="number" :id="'length-' + index" step="0.1" />
+        <label :for="'length-' + index">Length (mm): </label>
+        <InputNumber v-model="conveyor.length" :id="'length-' + index" mode="decimal" :step="0.1" />
       </div>
       <div>
-        <label for="cam_idx_vec">Camera Indices: </label>
-        <input v-model="conveyor.cam_idx_vec" type="text" :id="'cam_idx_vec-' + index" @input="updateCameraIndices(index)" />
+        <label :for="'cam_idx_vec-' + index">Camera Indices: </label>
+        <InputText v-model="conveyor.cam_idx_vec" :id="'cam_idx_vec-' + index" @input="updateCameraIndices(index)" />
       </div>
       <div>
-        <label for="pos">Position: </label>
-        <input v-model="conveyor.positionString" type="text" :id="'pos-' + index" @input="updatePosition(index)" />
+        <label :for="'pos-' + index">Position: </label>
+        <InputText v-model="conveyor.positionString" :id="'pos-' + index" @input="updatePosition(index)" />
       </div>
     </div>
   </div>
 </template>
 
 <script>
+import Button from 'primevue/button';
+import InputNumber from 'primevue/inputnumber';
+import InputText from 'primevue/inputtext';
+
 export default {
+  components: {
+    Button,
+    InputNumber,
+    InputText
+  },
   data() {
     return {
       conveyors: []

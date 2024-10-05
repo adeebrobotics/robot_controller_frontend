@@ -2,19 +2,24 @@
   <div class="runtime-tab">
     <h2>Runtime Control</h2>
 
-    <!-- Toggle Buttons for PreOp and Op Modes (Step 1.5) -->
+    <!-- Toggle Buttons for PreOp and Op Modes -->
     <div>
-      <button :class="{'active': isPreOp}" @click="setPreOp">PreOp Mode</button>
-      <button :class="{'active': isOp}" @click="setOp">Op Mode</button>
+      <Button :class="{'p-button-success': isPreOp}" label="PreOp Mode" @click="setPreOp" />
+      <Button :class="{'p-button-success': isOp}" label="Op Mode" @click="setOp" />
     </div>
 
     <!-- Initialize Network Button -->
-    <button @click="initializeNetwork">Initialize Network</button>
+    <Button label="Initialize Network" @click="initializeNetwork" />
   </div>
 </template>
 
 <script>
+import Button from 'primevue/button';
+
 export default {
+  components: {
+    Button
+  },
   data() {
     return {
       isPreOp: true,  // PreOp mode is active by default after network initialization
@@ -49,8 +54,8 @@ export default {
 </script>
 
 <style scoped>
-.active {
-  background-color: blue;
-  color: yellow;
+.p-button-success {
+  background-color: blue !important;
+  color: yellow !important;
 }
 </style>

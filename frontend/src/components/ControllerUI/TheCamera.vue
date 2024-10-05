@@ -1,35 +1,44 @@
 <template>
   <div class="camera-manager">
     <h2>Camera Manager</h2>
-    <button @click="addCamera">Add Camera</button>
+    <Button label="Add Camera" @click="addCamera" />
     <div v-for="(camera, index) in cameras" :key="index" class="camera">
       <h3>Camera {{ index + 1 }}</h3>
       <div>
-        <label for="id">ID: </label>
-        <input v-model="camera.id" type="text" :id="'id-' + index" />
+        <label :for="'id-' + index">ID: </label>
+        <InputText v-model="camera.id" :id="'id-' + index" />
       </div>
       <div>
-        <label for="exposure_time">Exposure Time (μs): </label>
-        <input v-model.number="camera.exposure_time" type="number" :id="'exposure_time-' + index" />
+        <label :for="'exposure_time-' + index">Exposure Time (μs): </label>
+        <InputNumber v-model="camera.exposure_time" :id="'exposure_time-' + index" mode="decimal" />
       </div>
       <div>
-        <label for="pixel_size">Pixel Size (μm): </label>
-        <input v-model.number="camera.pixel_size" type="number" :id="'pixel_size-' + index" step="0.01" />
+        <label :for="'pixel_size-' + index">Pixel Size (μm): </label>
+        <InputNumber v-model="camera.pixel_size" :id="'pixel_size-' + index" mode="decimal" :step="0.01" />
       </div>
       <div>
-        <label for="focal_length">Focal Length (mm): </label>
-        <input v-model.number="camera.focal_length" type="number" :id="'focal_length-' + index" step="0.1" />
+        <label :for="'focal_length-' + index">Focal Length (mm): </label>
+        <InputNumber v-model="camera.focal_length" :id="'focal_length-' + index" mode="decimal" :step="0.1" />
       </div>
       <div>
-        <label for="pos">Position: </label>
-        <input v-model="camera.positionString" type="text" :id="'pos-' + index" @input="updatePosition(index)" />
+        <label :for="'pos-' + index">Position: </label>
+        <InputText v-model="camera.positionString" :id="'pos-' + index" @input="updatePosition(index)" />
       </div>
     </div>
   </div>
 </template>
 
 <script>
+import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
+import InputNumber from 'primevue/inputnumber';
+
 export default {
+  components: {
+    Button,
+    InputText,
+    InputNumber
+  },
   data() {
     return {
       cameras: []
