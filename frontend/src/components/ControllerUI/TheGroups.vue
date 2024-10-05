@@ -1,42 +1,39 @@
 <template>
   <div class="group-manager">
     <h2>Group Manager</h2>
-    <button @click="addGroup">Add Group</button>
+    <Button label="Add Group" @click="addGroup" />
     <div v-for="(group, index) in groups" :key="index" class="group">
       <h3>Group {{ index + 1 }}</h3>
       <div>
-        <label for="axs_idx_vec">Axes Indices: </label>
-        <input v-model="group.axs_idx_vec" type="text" :id="'axs_idx_vec-' + index" @input="updateArrayField(index, 'axs_idx_vec')" />
+        <label :for="'axs_idx_vec-' + index">Axes Indices: </label>
+        <InputText v-model="group.axs_idx_vec" :id="'axs_idx_vec-' + index" @input="updateArrayField(index, 'axs_idx_vec')" />
       </div>
       <div>
-        <label for="joint_pos_min_vec">Joint Position Min: </label>
-        <input v-model="group.joint_pos_min_vec" type="text" :id="'joint_pos_min_vec-' + index" @input="updateArrayField(index, 'joint_pos_min_vec')" />
+        <label :for="'joint_pos_min_vec-' + index">Joint Position Min: </label>
+        <InputText v-model="group.joint_pos_min_vec" :id="'joint_pos_min_vec-' + index" @input="updateArrayField(index, 'joint_pos_min_vec')" />
       </div>
       <div>
-        <label for="joint_pos_max_vec">Joint Position Max: </label>
-        <input v-model="group.joint_pos_max_vec" type="text" :id="'joint_pos_max_vec-' + index" @input="updateArrayField(index, 'joint_pos_max_vec')" />
+        <label :for="'joint_pos_max_vec-' + index">Joint Position Max: </label>
+        <InputText v-model="group.joint_pos_max_vec" :id="'joint_pos_max_vec-' + index" @input="updateArrayField(index, 'joint_pos_max_vec')" />
       </div>
       <div>
-        <label for="pos">Position: </label>
-        <input v-model="group.pos" type="text" :id="'pos-' + index" @input="updateArrayField(index, 'pos')" />
+        <label :for="'pos-' + index">Position: </label>
+        <InputText v-model="group.pos" :id="'pos-' + index" @input="updateArrayField(index, 'pos')" />
       </div>
       <div>
-        <label for="group_type">Group Type: </label>
-        <select v-model="group.group_type" :id="'group_type-' + index" @change="updateGroupType(index)">
-          <option value="Delta">Delta</option>
-          <option value="Gantry">Gantry</option>
-        </select>
+        <label :for="'group_type-' + index">Group Type: </label>
+        <Dropdown v-model="group.group_type" :options="groupTypeOptions" :id="'group_type-' + index" optionLabel="label" optionValue="value" @change="updateGroupType(index)" />
       </div>
       
       <!-- Delta-specific fields -->
       <template v-if="group.group_type === 'Delta'">
         <div>
-          <label for="base_radius">Base Radius (mm): </label>
-          <input v-model.number="group.base_radius" type="number" :id="'base_radius-' + index" step="0.1" />
+          <label :for="'base_radius-' + index">Base Radius (mm): </label>
+          <InputNumber v-model.number="group.base_radius" :id="'base_radius-' + index" mode="decimal" :step="0.1" />
         </div>
         <div>
-          <label for="base_offset">Base Offset (mm): </label>
-          <input v-model.number="group.base_offset" type="number" :id="'base_offset-' + index" step="0.1" />
+          <label :for="'base_offset-' + index">Base Offset (mm): </label>
+          <InputNumber v-model.number="group.base_offset" :id="'base_offset-' + index" mode="decimal" :step="0.1" />
         </div>
         <!-- Add other Delta-specific fields here -->
       </template>
@@ -44,26 +41,23 @@
       <!-- Gantry-specific fields can be added here if needed -->
       
       <div>
-        <label for="world_limits_type">World Limits Type: </label>
-        <select v-model="group.world_limits_type" :id="'world_limits_type-' + index">
-          <option value="CylindricalZ">CylindricalZ</option>
-          <!-- Add other limit types if needed -->
-        </select>
+        <label :for="'world_limits_type-' + index">World Limits Type: </label>
+        <Dropdown v-model="group.world_limits_type" :options="worldLimitsTypeOptions" :id="'world_limits_type-' + index" optionLabel="label" optionValue="value" />
       </div>
       
       <!-- CylindricalZ-specific fields -->
       <template v-if="group.world_limits_type === 'CylindricalZ'">
         <div>
-          <label for="z_min">Z Min (mm): </label>
-          <input v-model.number="group.z_min" type="number" :id="'z_min-' + index" step="0.1" />
+          <label :for="'z_min-' + index">Z Min (mm): </label>
+          <InputNumber v-model.number="group.z_min" :id="'z_min-' + index" mode="decimal" :step="0.1" />
         </div>
         <div>
-          <label for="z_max">Z Max (mm): </label>
-          <input v-model.number="group.z_max" type="number" :id="'z_max-' + index" step="0.1" />
+          <label :for="'z_max-' + index">Z Max (mm): </label>
+          <InputNumber v-model.number="group.z_max" :id="'z_max-' + index" mode="decimal" :step="0.1" />
         </div>
         <div>
-          <label for="r_xy_max">R XY Max (mm): </label>
-          <input v-model.number="group.r_xy_max" type="number" :id="'r_xy_max-' + index" step="0.1" />
+          <label :for="'r_xy_max-' + index">R XY Max (mm): </label>
+          <InputNumber v-model.number="group.r_xy_max" :id="'r_xy_max-' + index" mode="decimal" :step="0.1" />
         </div>
       </template>
     </div>
@@ -71,10 +65,29 @@
 </template>
 
 <script>
+import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
+import InputNumber from 'primevue/inputnumber';
+import Dropdown from 'primevue/dropdown';
+
 export default {
+  components: {
+    Button,
+    InputText,
+    InputNumber,
+    Dropdown
+  },
   data() {
     return {
-      groups: []
+      groups: [],
+      groupTypeOptions: [
+        { label: 'Delta', value: 'Delta' },
+        { label: 'Gantry', value: 'Gantry' }
+      ],
+      worldLimitsTypeOptions: [
+        { label: 'CylindricalZ', value: 'CylindricalZ' }
+        // Add other limit types if needed
+      ]
     };
   },
   methods: {
