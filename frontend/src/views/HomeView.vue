@@ -7,7 +7,7 @@ import Footer from '../components/Footer.vue'
 </script>
 
 <template>
-  <main>
+  <main class="mx-auto border border-gray-300 bg-gray-100 max-w-screen-2xl">
     <Banner />
     <div class="container mx-auto">
       <Solutions />

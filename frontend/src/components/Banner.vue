@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4 py-10" data-aos="fade-down" data-aos-duration="1000">
+  <section class="p-4" data-aos="fade-down" data-aos-duration="1000">
     <div class="w-full max-w-7xl mx-auto relative ">
       <video autoplay muted loop class="absolute inset-0 w-full h-full object-cover">
         <source src="@/assets/robo1.mp4" type="video/mp4" /> <!-- Update with your video path -->
