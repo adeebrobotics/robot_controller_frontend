@@ -16,10 +16,14 @@ app.use(router)
 // For unstyle PrimeVue components, removed for now
 // app.use(PrimeVue, { unstyled: true });
 // use default style
+import Ripple from 'primevue/ripple';
+app.directive('ripple', Ripple);
 app.use(PrimeVue, {
     theme: {
         preset: Aura
-    }
+    },
+    ripple: true
 });
+
 
 app.mount('#app')
