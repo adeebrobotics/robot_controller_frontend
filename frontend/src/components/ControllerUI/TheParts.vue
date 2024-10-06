@@ -26,7 +26,8 @@
       </div>
       <div>
         <label :for="'label-' + index">Label: </label>
-        <SelectButton v-model="part.label" :options="labelOptions" :id="'label-' + index" />
+        <SelectButton v-model="part.label" :options="labelOptions" :id="'label-' + index" 
+          optionLabel="label" optionValue="value"/>
       </div>
       <div>
         <label :for="'max_linear_error-' + index">Max Linear Error (%): </label>
