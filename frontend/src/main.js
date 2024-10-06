@@ -2,6 +2,8 @@ import './style.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import axios from 'axios';
+
 import PrimeVue from "primevue/config";
 import Aura from '@primevue/themes/aura';
 import 'primeicons/primeicons.css'
@@ -25,5 +27,6 @@ app.use(PrimeVue, {
     ripple: true
 });
 
-
+// Make axios available globally
+app.config.globalProperties.$axios = axios;
 app.mount('#app')
