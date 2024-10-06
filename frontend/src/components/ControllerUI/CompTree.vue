@@ -149,14 +149,6 @@ import TheCamera from './TheCamera.vue';
 
 const store = controllerStore()
 
-// const props = defineProps({
-//     compData: {
-//         type: Array,
-//         required: false,
-//         default: []
-//     }
-// });
-
 const expandedKeys = ref({});
 const selectedKey = ref({});
 
@@ -176,29 +168,6 @@ const onNodeUnselect = (node) => {
     emit('nodeSelected', null);
 };
 
-const addNode = (node) => {
-    switch (node.label) {
-        case 'Axes':
-            shownComp.value = TheAxes;
-            break;
-        case 'Groups':
-            shownComp.value = TheGroups;
-            break;
-        case 'Conveyor':
-            shownComp.value = TheConveyor;
-            break;
-        case 'Parts':
-            shownComp.value = TheParts;
-            break;
-        case 'Camera':
-            shownComp.value = TheCamera;
-    }
-    visible.value = true;
-};  
-
-
-const visible = ref(false);
-const shownComp = ref(null);
 
 </script>
 
@@ -208,30 +177,21 @@ const shownComp = ref(null);
             v-model:selectionKeys="selectedKey"  selectionMode="single" 
             @nodeSelect="onNodeSelect" @nodeUnselect="onNodeUnselect"
          class="w-full">
-            <template #default="slotProps">
-                {{ slotProps.node.label }}
-            </template>
-            <template #empty="slotProps"> 
-                <div class="node-container">
-                    <Button icon="pi pi-plus" class="add-button" @click="addNode(slotProps.node)" />
-                    <span class="node-label">{{ slotProps.node.label }}</span>
-                </div>
-            </template>
         </Tree>
     </div>
-
-    <Dialog v-model:visible="visible" modal header="Add" :style="{ width: '25rem' }">
-        <component :is="shownComp" />
-    </Dialog>
 </template>
 
 <style scoped>
-
+/* 
 .node-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
+} */
+
+.p-tree-node-label {
+    width: 100%;
 }
 
 .node-label {
@@ -240,5 +200,6 @@ const shownComp = ref(null);
 
 .add-button {
   margin-right: 8px;
+  margin-left: 8px;
 }
 </style>

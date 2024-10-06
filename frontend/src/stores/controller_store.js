@@ -116,7 +116,15 @@ const empty = {
   },
   "axes": [],
   "groups": [],
-  "cameras": [],
+  "cameras": [
+    {
+      "id": "Basler-23095347",
+      "exposure_time": 30000,
+      "pixel_size": 3.45,
+      "focal_length": 3.5,
+      "pos": [0.0, 580.0, -200.0, 35.0, 0.0, 0.0]
+    }
+  ],
   "conveyors": [],
   "parts": []
 }

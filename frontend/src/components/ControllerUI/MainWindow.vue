@@ -3,6 +3,12 @@ import { computed } from 'vue';
 import PrismTextArea from './PrismTextArea.vue';
 import MetaTop from './MetaTop.vue';
 import EditorAce from './EditorAce.vue';
+import TheRuntime from './TheRuntime.vue';
+import TheAxes from './TheAxis.vue';
+import TheGroups from './TheGroups.vue';
+import TheConveyor from './TheConveyor.vue';
+import TheParts from './TheParts.vue';
+import TheCamera from './TheCamera.vue';
 
 const props = defineProps({
     selectedComp: {
@@ -122,7 +128,21 @@ const ethrcat_default = {
 }
 
 const currentComponent = computed(() => {
-    return componentMap[props.selectedComp.key] || null;
+  var node = props.selectedComp;
+    switch (node.label) {
+      case 'Axes':
+          return TheAxes;
+      case 'Groups':
+          return TheGroups;
+      case 'Conveyors':
+          return TheConveyor;
+      case 'Parts':
+          return TheParts;
+      case 'Cameras':
+          return TheCamera;
+      default:
+        return componentMap[props.selectedComp.key] || null;
+    }
 });
 
 </script>
