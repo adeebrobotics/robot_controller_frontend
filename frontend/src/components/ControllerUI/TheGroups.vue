@@ -22,7 +22,8 @@
       </div>
       <div>
         <label :for="'group_type-' + index">Group Type: </label>
-        <Dropdown v-model="group.group_type" :options="groupTypeOptions" :id="'group_type-' + index" optionLabel="label" optionValue="value" @change="updateGroupType(index)" />
+        <SelectButton v-model="group.group_type" :options="groupTypeOptions" :id="'group_type-' + index"
+            optionLabel="label" optionValue="value" @change="updateGroupType(index)" />
       </div>
       
       <!-- Delta-specific fields -->
@@ -42,7 +43,8 @@
       
       <div>
         <label :for="'world_limits_type-' + index">World Limits Type: </label>
-        <Dropdown v-model="group.world_limits_type" :options="worldLimitsTypeOptions" :id="'world_limits_type-' + index" optionLabel="label" optionValue="value" />
+        <SelectButton v-model="group.world_limits_type" :options="worldLimitsTypeOptions" :id="'world_limits_type-' + index" 
+          optionLabel="label" optionValue="value" />
       </div>
       
       <!-- CylindricalZ-specific fields -->
@@ -68,14 +70,14 @@
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
-import Dropdown from 'primevue/dropdown';
+import SelectButton from 'primevue/selectbutton';
 
 export default {
   components: {
     Button,
     InputText,
     InputNumber,
-    Dropdown
+    SelectButton
   },
   data() {
     return {
