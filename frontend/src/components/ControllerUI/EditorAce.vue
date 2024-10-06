@@ -8,6 +8,7 @@ const content = ref('def run():\n    return run_controller()\n');
 config.set('basePath', '/node_modules/ace-builds/src-min-noconflict');
 
 const editorInit = (editor) => {
+    // TODO: remove console.log and add any needed functinoality
     console.log("editorInit", editor);
 };
 </script>
