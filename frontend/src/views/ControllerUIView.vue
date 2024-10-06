@@ -141,7 +141,7 @@
   }]
   const compData = ref(ardata_default);
   const selectedComp = ref({});
-  const displayComp = ref(null);
+  // const displayComp = ref(null);
 
   // Find node in compData by key
   const findNode = (key) => {
@@ -158,7 +158,7 @@
     if (node) {
       console.log(node);
       selectedComp.value = node;
-      displayComp.value = findNode(selectedComp.value.key);
+      // displayComp.value = findNode(selectedComp.value.key);
     }
   }
 
@@ -174,7 +174,7 @@
     <MetaTop />
     <div class="controller w-full max-w-7xl mx-auto flex">
       <!-- Left Section -->
-      <CompTree @nodeSelected="onNodeSelected" :compData="compData" />  
+      <CompTree @nodeSelected="onNodeSelected"/>  
       <!-- Right Section -->
       <div class="right-section w-3/4 flex flex-col p-4 bg-gray-100">
         <!-- Middle Section -->

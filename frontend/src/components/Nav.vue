@@ -6,9 +6,9 @@ import Menubar from 'primevue/menubar';
 // import 'primeicons/primeicons.css';
 
 const items = ref([
-    { label: 'Solutions', route: '/solutions' },
-    { label: 'Team', route: '/team' },
-    { label: 'Contact us', route: '/contact' },
+    { label: 'Solutions', route: '/' },
+    { label: 'Team', route: '/' },
+    { label: 'Contact us', route: '/' },
     { label: 'Controller UI', route: '/controllerui' }
 ]);
 </script>
