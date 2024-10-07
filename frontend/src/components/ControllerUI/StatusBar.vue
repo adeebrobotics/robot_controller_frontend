@@ -9,11 +9,11 @@
                 <span class="inline-flex justify-center w-full gap-3 lg:ml-auto md:justify-start md:w-auto">
                 <a class="size-6 transition fill-black hover:text-blue-500">
                     <span class="sr-only"> twitter </span>
-                    <i class="bi bi-twitter-x"></i>
+                    <i class="pi pi-twitter-x"></i>
                 </a>
                 <a class="size-6 transition fill-black hover:text-blue-500">
                     <span class="sr-only"> Instagram </span>
-                    <i class="bi bi-instagram"></i>
+                    <i class="pi pi-instagram"></i>
                 </a>
                 </span>
             </div>

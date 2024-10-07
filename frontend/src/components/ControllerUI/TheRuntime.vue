@@ -2,15 +2,12 @@
   <div class="runtime-tab flex">
     <h2 class="mx-4 my-auto">Runtime Control: </h2>
 
-    <!-- Toggle Buttons for PreOp and Op Modes -->
     <span>
+      <!-- Select Button for PreOp and Op Modes -->
       <SelectButton v-model="mode" :options="options" @update:modelValue="setMode" :allowEmpty="false" />
-      <!-- <Button :class="{'p-button-success': isPreOp}" label="PreOp Mode" @click="setPreOp" />
-      <Button :class="{'p-button-success': isOp}" label="Op Mode" @click="setOp" /> -->
-      
-    <!-- Initialize Network Button -->
-    <Button label="Initialize Network" @click="initializeNetwork" :disabled="initDone" />
-  </span>
+      <!-- Initialize Network Button -->
+      <Button label="Initialize Network" @click="initializeNetwork" :disabled="initDone" />
+    </span>
   </div>
 </template>
 
@@ -36,12 +33,16 @@ export default {
       this.mode = mode;
       if (mode === 'PreOp Mode') {
         this.$axios.post('/api/set_mode', { mode: 'PreOp' })
-        .then(response => {}).catch(error => {
+        .then(response => {
+          // Add logic to update UI
+        }).catch(error => {
           console.error('Error setting mode:', error);
         });
       } else {
         this.$axios.post('/api/set_mode', { mode: 'Op' })
-        .then(response => {}).catch(error => {
+        .then(response => {
+          // Add logic to update UI
+        }).catch(error => {
           console.error('Error setting mode:', error);
         });
       }
@@ -64,8 +65,5 @@ export default {
 </script>
 
 <style scoped>
-.p-button-success {
-  background-color: blue !important;
-  color: yellow !important;
-}
+
 </style>
