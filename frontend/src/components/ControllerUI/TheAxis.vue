@@ -1,67 +1,55 @@
-<template>
-  <div class="axis-manager">
-    <h3>Axis Manager</h3>
-    <Button label="Add Axis" @click="addAxis" />
-    <div v-for="(axis, index) in axes" :key="index" class="axis-item">
-      <h4>Axis {{ axis.id }}</h4>
-      <div>
-        <label>Encoder Resolution:</label>
-        <InputNumber v-model="axis.encoderResolution" mode="decimal" :step="1" />
-      </div>
-      <div>
-        <label>Gear Ratio:</label>
-        <InputNumber v-model="axis.gearRatio" mode="decimal" :step="0.1" />
-      </div>
-      <div>
-        <label>Direction:</label>
-        <Dropdown v-model="axis.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
-      </div>
-      <div>
-        <label>Network Index:</label>
-        <InputNumber v-model="axis.networkIndex" mode="decimal" :step="1" />
-      </div>
-    </div>
-  </div>
-</template>
-
-<script>
+<script setup>
 import { ref } from 'vue';
 import Button from 'primevue/button';
-import InputNumber from 'primevue/inputnumber';
-import Dropdown from 'primevue/dropdown';
+import AxisInfo from './AxisInfo.vue';
+import { controllerStore } from '@/stores/controller_store';
 
-export default {
-  components: {
-    Button,
-    InputNumber,
-    Dropdown
-  },
-  setup() {
-    const axes = ref([]);
-    const directionOptions = [
-      { label: 'Straight', value: 'straight' },
-      { label: 'Reverse', value: 'reverse' }
-    ];
+const store = controllerStore();
 
-    const addAxis = () => {
-      const newAxisId = axes.value.length;
-      axes.value.push({
-        id: newAxisId,
-        encoderResolution: 0,
-        gearRatio: 1,
-        direction: 'straight',
-        networkIndex: 0
-      });
-    };
+const props = defineProps({
+  displayedAxisKey: String
+});
 
-    return {
-      axes,
-      directionOptions,
-      addAxis
-    };
-  }
+
+const showAxisInfo = ref(false);  
+const shownAxis = ref(null);
+
+const addAxis = () => {
+  showAxisInfo.value = true;
+  shownAxis.value = null;
+  // var _axes = store.getAxes();
+  // const newAxisId = _axes.children.length;
+  // shownAxis.value = _newAxis
+  // shownAxis.value.id = newAxisId
+  // console.log(shownAxis.value)
+};
+
+const cancelInfo = () => {
+  showAxisInfo.value = false;
+  shownAxis.value = null;
+}
+
+const addInfo = (info) => {
+  console.log(info);
+  store.addAxis(info);
+  showAxisInfo.value = false;
+}
+
+const updateInfo = (info) => {
+  console.log(info);
 }
 </script>
+
+<template>
+  <div class="axis-manager">
+    <span class="flex w-full justify-between">
+    <h3>Axis Manager</h3>
+    <Button label="Add Axis" @click="addAxis" />
+    </span>
+
+    <AxisInfo v-if="showAxisInfo" :axis="shownAxis" :show="showAxisInfo" @cancel="cancelInfo" @add="addInfo" @update="updateInfo" />
+  </div>
+</template>
 
 <style scoped>
 .axis-manager {

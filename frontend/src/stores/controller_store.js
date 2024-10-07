@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
+import AxisInfo from '@/components/ControllerUI/AxisInfo.vue'
 
 const sample = {
     "ethernet": {
@@ -340,11 +341,51 @@ const create_tree = (parent_key, controller) => {
     }];
 }
 
+const _find_node_by_key = (tree, key) => {
+  for (const node of tree) {
+    // Check if the current node's key matches the search key
+    if (node.key === key) {
+      return node;
+    }
+    
+    // If the node has children, recursively search in the children
+    if (node.children) {
+      const foundNode = _find_node_by_key(node.children, key);
+      if (foundNode) {
+        return foundNode; // Return the found node if it exists
+      }
+    }
+  }
+  return null; // Return null if the key is not found in the tree
+}
+
+const _add_axis = (info, controller) => {
+  console.log(controller)
+  // Set the ID according to the next available slot
+  info.id = controller.axes.length;
+  controller.axes.push(info);
+  
+  console.log(controller.axes);
+  return true;
+}
+
 export const controllerStore = defineStore('controller', () => {
   const controller = ref([empty]);
   const parent_key = ref('arc0');
   // TODO: this has to change if there are more than one controller
   const tree = computed(() =>create_tree(parent_key.value, controller.value[0]));
 
-  return { controller, tree }
+  const getAxes = () => find_node_by_key(parent_key.value + '.axs');
+  const getGroups = () => find_node_by_key(parent_key.value + '.groups');
+  const getCameras = () => find_node_by_key(parent_key.value + '.cams');
+  const getConveyors = () => find_node_by_key(parent_key.value + '.convs');
+  const getParts = () => find_node_by_key(parent_key.value + '.parts');
+
+  const find_node_by_key = (key) => _find_node_by_key(tree.value, key);
+
+  const addAxis = (axisInfo) => _add_axis(axisInfo, controller.value[0])
+
+  return { controller, tree, 
+    getAxes, getGroups, getCameras, getConveyors, getParts, find_node_by_key,
+    addAxis }
 })
