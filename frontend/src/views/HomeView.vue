@@ -23,7 +23,7 @@ import Footer from '../components/Footer.vue'
   /* max-width: 1200px; */
   width: 100%; /* Set the desired width */
   height: 100%; /* Set the desired height */
-  background-color: rgba(255,255,255,0.4);
+  background-color: rgba(255, 255, 255, 0);
   background-blend-mode: lighten;
   background-image: url('@/assets/bg_layer1.png'); /* Path to your image */
   background-size: cover; /* Cover the entire div */
