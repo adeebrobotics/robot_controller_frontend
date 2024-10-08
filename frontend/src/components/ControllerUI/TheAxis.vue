@@ -53,15 +53,16 @@ const addInfo = (info) => {
 }
 
 const updateInfo = (info) => {
-  var update = store.updateAxis(info);
+  var update = store.updateComp(info);
   // TODO: Check if update is successful
   shownAxisInfo.value = null;
   showAxis.value = false;
 }
 
 const removeInfo = (info) => {
-  store.removeAxis(info);
-  console.log(info);
+  var remove = store.removeComp(info);
+  // TODO check is the removal is successful
+  console.log('Removed: ' + info);
 }
 
 </script>

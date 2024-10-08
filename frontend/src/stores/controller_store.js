@@ -373,18 +373,44 @@ const _add_axis = (info, controller) => {
   return true;
 }
 
-const _update_axis = (info, controller) => {
-  // const old = controller.axes[info.id];
-  var tmp = JSON.parse(JSON.stringify(info));
-  controller.axes[info.id] = tmp;
-
-  return true;
+const _update_axis = (info, parent) => {
+  if (parent && info.id >= 0 && info.id < parent.length) {
+    parent[info.id] = { 
+      enco_offset: info.enco_offst,
+      gear_ratio: info.gear_ratio,
+      network_idx: info.network_idx
+    };
+    parent[info.id] = info;
+    return true;
+  }
+  else return false;
 }
 
-const _remove_axis = (info, controller) => {
+const _update_comp = (info, controller) => {
+  var parent_node = null;
+  if(info.type === 'Axis') { parent_node = controller.axes; return _update_axis(info, parent_node); }
+  else if(info.type === 'Group') { parent_node = controller.groups; return _update_group(info, parent_node); }
+  else if(info.type === 'Camera') { parent_node = controller.cameras; return _update_cam(info, parent_node); }
+  else if(info.type === 'Conveyor') { parent_node = controller.conveyors; return _update_conv(info, parent_node); }
+  else if(info.type === 'Part') { parent_node = controller.parts; return _update_part(info, parent_node); }
+
+
+  controller.axes
+  return true;
+}
+const _remove_comp = (info, controller) => {
   // TODO: validate
-  if (info.id < controller.axes.length) {
-    controller.axes.splice(info.id, 1);
+  const _find_parent = (info) => {
+    if (info.type === 'Axis') return controller.axes;
+    else if (info.type === 'Group') return controller.groups;
+    else if (info.type === 'Camera') return controller.cameras;
+    else if (info.type === 'Conveyor') return controller.conveyors;
+    else if (info.type === 'Part') return controller.parts;
+  }
+
+  const parent = _find_parent(info);
+  if (info.id >= 0 && info.id < parent.length) {
+    parent.splice(info.id, 1);
     return true;
   } else {
     return false;
@@ -406,9 +432,9 @@ export const controllerStore = defineStore('controller', () => {
   const find_node_by_key = (key) => _find_node_by_key(tree.value, key);
 
   const addAxis = (axisInfo) => _add_axis(axisInfo, controller.value[0])
-  const updateAxis = (axisInfo) => _update_axis(axisInfo, controller.value[0])
-  const removeAxis = (axisInfo) => _remove_axis(axisInfo, controller.value[0])
+  const updateComp = (compInfo) => _update_comp(compInfo, controller.value[0])
+  const removeComp = (compInfo) => _remove_comp(compInfo, controller.value[0])
   return { controller, tree, 
     getAxes, getGroups, getCameras, getConveyors, getParts, find_node_by_key,
-    addAxis, updateAxis, removeAxis }
+    addAxis, updateComp, removeComp }
 })
