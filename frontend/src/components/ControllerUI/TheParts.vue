@@ -21,7 +21,7 @@
         <InputNumber v-model.number="part.mass" :id="'mass-' + index" mode="decimal" :step="0.001" />
       </div>
       <div>
-        <label :for="'inertia_zz-' + index">Inertia Zz (Kg.mm^2): </label>
+        <label :for="'inertia_zz-' + index">Inertia Zz (Kg.mm<sup>2</sup>): </label>
         <InputNumber v-model.number="part.inertia_zz" :id="'inertia_zz-' + index" mode="decimal" :step="0.1" />
       </div>
       <div>
