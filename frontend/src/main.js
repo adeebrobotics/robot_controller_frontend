@@ -8,6 +8,8 @@ import PrimeVue from "primevue/config";
 import Aura from '@primevue/themes/aura';
 import 'primeicons/primeicons.css'
 
+import ConfirmationService from 'primevue/confirmationservice';
+
 import App from './App.vue'
 import router from './router'
 
@@ -27,6 +29,8 @@ app.use(PrimeVue, {
     ripple: true
 });
 
+// For confirmation dialogs
+app.use(ConfirmationService);
 // Make axios available globally
 app.config.globalProperties.$axios = axios;
 app.mount('#app')

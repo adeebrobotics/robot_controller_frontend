@@ -135,12 +135,14 @@ const sample_tree1 = [{
     'key': 'arc0',
     'label': 'Adeeb Robotics Controller',
     'icon': null,
+    'type': null,
     'children': [
         {
             'cid': 'ax0',
             'key': 'arc0.ax0',
             'label': 'Axis0',
             'icon': null,
+            'type': 'Axis',
             'children': []
         },
         {
@@ -148,6 +150,7 @@ const sample_tree1 = [{
             'key': 'arc0.ax1',
             'label': 'Axis1',
             'icon': null,
+            'type': 'Axis',
             'children': []
         },
         {
@@ -155,6 +158,7 @@ const sample_tree1 = [{
             'key': 'arc0.ax2',
             'label': 'Axis2',
             'icon': null,
+            'type': 'Axis',
             'children': []
         },
         {
@@ -162,6 +166,7 @@ const sample_tree1 = [{
             'key': 'arc0.delta_r0',
             'label': 'Delta robot 0',
             'icon': null,
+            'type': 'Group',
             'children': []
         },
         {
@@ -169,6 +174,7 @@ const sample_tree1 = [{
             'key': 'arc0.conv0',
             'label': 'Conveyor 0',
             'icon': null,
+            'type': 'Conveyor',
             'children': []
         },
         {
@@ -176,6 +182,7 @@ const sample_tree1 = [{
             'key': 'arc0.cam0',
             'label': 'Camera 0',
             'icon': null,
+            'type': 'Camera',
             'children': []
         },
         {
@@ -273,7 +280,6 @@ const create_tree = (parent_key, controller) => {
     // create a copy of the empty dict and setup the proper structure before copying 
     // the values over
     // const parent_key = 'arc0';
-    console.log('create_tree called');
 
     function update_comp(parent_key, comp, comp_lbl, comp_name, idx) {
         if ('network_idx' in comp) {
@@ -282,8 +288,9 @@ const create_tree = (parent_key, controller) => {
         }
         return {
             ...comp,
-            key: parent_key + comp_name + idx,
-            label: comp_lbl + ' ' + idx
+            key: parent_key + '.' + comp_name + idx,
+            label: comp_lbl + ' ' + idx,
+            type: comp_lbl,
         }
     }
 
@@ -298,31 +305,31 @@ const create_tree = (parent_key, controller) => {
         key: parent_key + '.axs',
         label: 'Axes',
         children: controller.axes.map((axis, idx) => update_axis(parent_key, axis, idx)),
-        type: (controller.axes.length > 0) ? null : 'empty'
+        type: 'Axis',
     });
     val.push({
       key: parent_key + '.groups',
       label: 'Groups',
       children: controller.groups.map((grp, idx) => update_group(parent_key, grp, idx)),
-      type: (controller.axes.length > 0) ? null : 'empty',
+      type: 'Group',
     });
     val.push({
       key: parent_key + '.cams',
       label: 'Cameras',
       children: controller.cameras.map((cam, idx) => update_cam(parent_key, cam, idx)),
-      type: (controller.axes.length > 0) ? null : 'empty',
+      type: 'Camera',
     });
     val.push({
       key: parent_key + '.convs',
       label: 'Conveyors', 
       children: controller.conveyors.map((conv, idx) => update_conv(parent_key, conv, idx)),
-      type: (controller.axes.length > 0) ? null : 'empty',
+      type: 'Conveyor',
     });
     val.push({
       key: parent_key + '.parts',
       label: 'Parts',
       children: controller.parts.map((part, idx) => update_part(parent_key, part, idx)),
-      type: (controller.axes.length > 0) ? null : 'empty',
+      type: 'Part',
     });
 
     val.push({ ...controller.ethernet, ...{
@@ -360,13 +367,28 @@ const _find_node_by_key = (tree, key) => {
 }
 
 const _add_axis = (info, controller) => {
-  console.log(controller)
   // Set the ID according to the next available slot
   info.id = controller.axes.length;
   controller.axes.push(info);
-  
-  console.log(controller.axes);
   return true;
+}
+
+const _update_axis = (info, controller) => {
+  // const old = controller.axes[info.id];
+  var tmp = JSON.parse(JSON.stringify(info));
+  controller.axes[info.id] = tmp;
+
+  return true;
+}
+
+const _remove_axis = (info, controller) => {
+  // TODO: validate
+  if (info.id < controller.axes.length) {
+    controller.axes.splice(info.id, 1);
+    return true;
+  } else {
+    return false;
+  }
 }
 
 export const controllerStore = defineStore('controller', () => {
@@ -384,8 +406,9 @@ export const controllerStore = defineStore('controller', () => {
   const find_node_by_key = (key) => _find_node_by_key(tree.value, key);
 
   const addAxis = (axisInfo) => _add_axis(axisInfo, controller.value[0])
-
+  const updateAxis = (axisInfo) => _update_axis(axisInfo, controller.value[0])
+  const removeAxis = (axisInfo) => _remove_axis(axisInfo, controller.value[0])
   return { controller, tree, 
     getAxes, getGroups, getCameras, getConveyors, getParts, find_node_by_key,
-    addAxis }
+    addAxis, updateAxis, removeAxis }
 })

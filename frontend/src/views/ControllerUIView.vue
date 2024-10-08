@@ -12,11 +12,8 @@
 
   const selectedComp = ref({});
 
-  const onNodeSelected = (node) => {
-    if (node) {
-      console.log(node);
-      selectedComp.value = node;
-    }
+  const onNodeSelected = (node) => { 
+    if (node) { selectedComp.value = node; }
   }
 
   // Select the first component on load
