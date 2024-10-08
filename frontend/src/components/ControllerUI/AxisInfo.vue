@@ -1,8 +1,11 @@
 <script setup>  
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
 import Button from 'primevue/button';
+import ConfirmDialog from 'primevue/confirmdialog';
+import { useConfirm } from "primevue/useconfirm";
+
 
 const directionOptions = [
   { label: 'Straight', value: 'straight' },
@@ -17,79 +20,132 @@ var _newAxis = {
   networkIndex: 0
 };
 
-const axisInfo = ref(_newAxis);
-const isNew = ref(false);
+// Confirm removal dialog
+const conf_remove = () => {
+    confirm.require({
+        message: 'Remove this axis?',
+        header: 'Confirmation',
+        icon: 'pi pi-exclamation-triangle',
+        rejectProps: {
+            label: 'Cancel',
+            severity: 'secondary',
+            outlined: true
+        },
+        acceptProps: {
+            label: 'Remove'
+        },
+        accept: () => { remove(); },
+        reject: () => { }
+    });
+};
+// Confirm update dialog
+const conf_update = () => {
+    confirm.require({
+        message: 'Update the axis with new data?',
+        header: 'Confirmation',
+        icon: 'pi pi-exclamation-triangle',
+        rejectProps: {
+            label: 'Cancel',
+            severity: 'secondary',
+            outlined: true
+        },
+        acceptProps: {
+            label: 'Update'
+        },
+        accept: () => { update(); },
+        reject: () => { }
+    });
+};
 
+const state = ref('new');
 const props = defineProps({
   axis: Object,
-  show: Boolean,
 });
-const emit = defineEmits(['cancel', 'add', 'update']);
+const axisInfo = ref(_newAxis);
+
+const confirm = useConfirm();
+
+const updateAxisInfo = (newVal) => {
+  if (newVal == null) {
+    axisInfo.value = _newAxis;
+    state.value = 'new';
+  } else {
+    axisInfo.value = newVal;
+    state.value = 'show';
+  }
+}
+
+const emit = defineEmits(['cancel', 'add', 'update', 'remove']);
 
 const cancel = () => {
-    axisInfo.value = _newAxis;
-    emit('cancel');
+  emit('cancel');
+  axisInfo.value = _newAxis;
 }
 
 const remove = () => {
-    emit('remove', axisInfo.value);
-    axisInfo.value = _newAxis;
+  emit('remove', axisInfo.value);
+  axisInfo.value = _newAxis;
+  state.value = 'new';
 }
 
 const update = () => {
-    // TODO: Validate
-    console.log(axisInfo.value);
-    emit('update', axisInfo.value);
-    // Reset values
-    axisInfo.value = _newAxis;
-    
+   // TODO: Validate
+  emit('update', axisInfo.value);
+  axisInfo.value = _newAxis;
+  state.value = 'new';
 }
 
 const add = () => {
     // TODO: Validate
-    console.log(axisInfo.value);
     emit('add', axisInfo.value);
+    state.value = 'show';
     axisInfo.value = _newAxis;
 }
 
+watch(() => props.axis, (newVal) => {
+  updateAxisInfo(newVal);
+});
 onMounted(() => {
-  if (props.axis == null) {
-    isNew.value = true;
-    axisInfo.value = _newAxis;
-  }
-  else {
-    isNew.value = false;
-    axisInfo.value = props.axis;
-    }
-  console.log(axisInfo.value);
+  updateAxisInfo(props.axis);
 });
 
 </script>
 
 <template>
-    <div class="axis-item" v-if="show">
-      <h4>Axis {{ axisInfo.id < 0 ? '(new)' : axisInfo.id }}</h4>
-      <div>
-        <label>Encoder Resolution:</label>
-        <InputNumber v-model="axisInfo.encoderResolution" mode="decimal" :step="1" />
-      </div>
-      <div>
-        <label>Gear Ratio:</label>
-        <InputNumber v-model="axisInfo.gearRatio" mode="decimal" :step="0.1" />
-      </div>
-      <div>
-        <label>Direction:</label>
-        <Select v-model="axisInfo.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
-      </div>
-      <div>
-        <label>Network Index:</label>
-        <InputNumber v-model="axisInfo.networkIndex" mode="decimal" :step="1" />
-      </div>
-      <div class="button-container">
+  <ConfirmDialog></ConfirmDialog>
+  <div class="axis-item">
+    <h4>Axis {{ axisInfo.id < 0 ? '(next id)' : axisInfo.id }}</h4>
+    <div>
+      <label>Encoder Resolution:</label>
+      <InputNumber v-model="axisInfo.encoderResolution" mode="decimal" :step="1" />
+    </div>
+    <div>
+      <label>Gear Ratio:</label>
+      <InputNumber v-model="axisInfo.gearRatio" mode="decimal" :step="0.1" />
+    </div>
+    <div>
+      <label>Direction:</label>
+      <Select v-model="axisInfo.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
+    </div>
+    <div>
+      <label>Network Index:</label>
+      <InputNumber v-model="axisInfo.networkIndex" mode="decimal" :step="1" />
+    </div>
+    <div class="button-container">
       <Button class="p-button-secondary p-2 mx-2" @click="cancel">Cancel</Button>
-      <Button class="p-button-success p-2 mx-2" @click="add" v-if="isNew">Add</Button>
-      <Button class="p-button-success p-2 mx-2" @click="update" v-else>Update</Button>
-      <Button class="p-button-danger p-2 mx-2" @click="remove" v-else>Remove</Button>
+      <Button class="p-button-success p-2 mx-2" @click="add" v-if="state == 'new'">Add</Button>
+      <Button class="p-button-success p-2 mx-2" @click="state = 'update'" v-if="state == 'show'">Edit</Button>
+      <Button class="p-button-success p-2 mx-2" @click="conf_update()" v-if="state == 'update'">Update</Button>
+      <Button class="p-button-danger p-2 mx-2" @click="conf_remove()" v-if="state == 'update'">Remove</Button>
     </div>
-    </div>
+  </div>
+
 </template>
+
+<style scoped>
+.axis-item {
+  border: 1px solid #ccc;
+  padding: 10px;
+  margin-top: 10px;
+}
+</style>

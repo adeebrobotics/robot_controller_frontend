@@ -1,53 +1,80 @@
 <script setup>
-import { ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import AxisInfo from './AxisInfo.vue';
 import { controllerStore } from '@/stores/controller_store';
 
 const store = controllerStore();
+const showAxis = ref(false);
+const shownAxisInfo = ref(null);  
 
-const props = defineProps({
-  displayedAxisKey: String
+const props = defineProps({ selectedComp: Object });
+
+const updateShownAxis = (axisInfo) => {
+  if (axisInfo?.type !== 'Axis') return;
+  // else
+  
+  // Copy data to a temp var. Might need deeper copy for stuff other than axis
+  // TODO: Check if we need to do a deep copy using json stringify
+  // var tmp = { ...newValue };
+  var tmp = JSON.parse(JSON.stringify(axisInfo));
+  if(tmp?.label === 'Axes') {
+    shownAxisInfo.value = null
+    showAxis.value = false;
+  } else {
+    shownAxisInfo.value = tmp
+    showAxis.value = true;
+  }
+};
+
+// Watch for changes in selectedComp
+watch(() => props.selectedComp, (newValue) => {
+  updateShownAxis(newValue); // Update shownAxis when selectedComp changes
 });
 
-
-const showAxisInfo = ref(false);  
-const shownAxis = ref(null);
+onMounted(() => {
+  updateShownAxis(props.selectedComp);
+});
 
 const addAxis = () => {
-  showAxisInfo.value = true;
-  shownAxis.value = null;
-  // var _axes = store.getAxes();
-  // const newAxisId = _axes.children.length;
-  // shownAxis.value = _newAxis
-  // shownAxis.value.id = newAxisId
-  // console.log(shownAxis.value)
+  showAxis.value = true;
+  shownAxisInfo.value = null;
 };
 
 const cancelInfo = () => {
-  showAxisInfo.value = false;
-  shownAxis.value = null;
+  showAxis.value = false;
+  shownAxisInfo.value = null;
 }
 
 const addInfo = (info) => {
-  console.log(info);
   store.addAxis(info);
-  showAxisInfo.value = false;
+  shownAxisInfo.value = null;
+  showAxis.value = false;
 }
 
 const updateInfo = (info) => {
+  var update = store.updateAxis(info);
+  // TODO: Check if update is successful
+  shownAxisInfo.value = null;
+  showAxis.value = false;
+}
+
+const removeInfo = (info) => {
+  store.removeAxis(info);
   console.log(info);
 }
+
 </script>
 
 <template>
   <div class="axis-manager">
     <span class="flex w-full justify-between">
-    <h3>Axis Manager</h3>
+    <h3>Axis Manager: {{ selectedComp.label }}</h3>
     <Button label="Add Axis" @click="addAxis" />
     </span>
 
-    <AxisInfo v-if="showAxisInfo" :axis="shownAxis" :show="showAxisInfo" @cancel="cancelInfo" @add="addInfo" @update="updateInfo" />
+    <AxisInfo v-if="showAxis" :axis="shownAxisInfo" @cancel="cancelInfo" 
+    @add="addInfo" @update="updateInfo" @remove="removeInfo" />
   </div>
 </template>
 

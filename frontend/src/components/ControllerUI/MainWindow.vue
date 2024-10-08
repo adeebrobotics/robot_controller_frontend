@@ -1,7 +1,5 @@
 <script setup>
-import { computed } from 'vue';
-import PrismTextArea from './PrismTextArea.vue';
-import MetaTop from './MetaTop.vue';
+import { computed, watch } from 'vue';
 import EditorAce from './EditorAce.vue';
 import TheRuntime from './TheRuntime.vue';
 import TheAxes from './TheAxis.vue';
@@ -27,16 +25,17 @@ const componentMap = {
 
 const currentComponent = computed(() => {
   var node = props.selectedComp;
-    switch (node.label) {
-      case 'Axes':
+  var type = node.type;
+    switch (type) {
+      case 'Axis':
           return TheAxes;
-      case 'Groups':
+      case 'Group':
           return TheGroups;
-      case 'Conveyors':
+      case 'Conveyor':
           return TheConveyor;
-      case 'Parts':
+      case 'Part':
           return TheParts;
-      case 'Cameras':
+      case 'Camera':
           return TheCamera;
       default:
         return componentMap[props.selectedComp.key] || null;
@@ -48,7 +47,7 @@ const currentComponent = computed(() => {
 <template>
     <div class="data-window flex-grow p-4 bg-white shadow-md my-4 h-full">
         <h2 class="text-xl font-bold bg-gray-100 p-1">{{ selectedComp.label }}</h2>
-        <component :is="currentComponent" />
+        <component :is="currentComponent" :selectedComp="selectedComp" />
     </div>
 </template>
 
