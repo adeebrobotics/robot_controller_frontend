@@ -1,38 +1,42 @@
 <template>
   <div class="group-manager">
+    <span class="flex w-full justify-between">
     <h2>Group Manager</h2>
     <Button label="Add Group" @click="addGroup" />
+    </span>
     <div v-for="(group, index) in groups" :key="index" class="group">
       <h3>Group {{ index + 1 }}</h3>
-      <div>
-        <label :for="'axs_idx_vec-' + index">Axes Indices: </label>
-        <InputText v-model="group.axs_idx_vec" :id="'axs_idx_vec-' + index" @input="updateArrayField(index, 'axs_idx_vec')" />
-      </div>
-      <div>
-        <label :for="'joint_pos_min_vec-' + index">Joint Position Min: </label>
-        <InputText v-model="group.joint_pos_min_vec" :id="'joint_pos_min_vec-' + index" @input="updateArrayField(index, 'joint_pos_min_vec')" />
-      </div>
-      <div>
-        <label :for="'joint_pos_max_vec-' + index">Joint Position Max: </label>
-        <InputText v-model="group.joint_pos_max_vec" :id="'joint_pos_max_vec-' + index" @input="updateArrayField(index, 'joint_pos_max_vec')" />
-      </div>
-      <div>
-        <label :for="'pos-' + index">Position: </label>
-        <InputText v-model="group.pos" :id="'pos-' + index" @input="updateArrayField(index, 'pos')" />
-      </div>
-      <div>
+
+      <div class="form-grid">
+        <div class="form-group">  
+          <label :for="'axs_idx_vec-' + index">Axes Indices: </label>
+          <InputText v-model="group.axs_idx_vec" :id="'axs_idx_vec-' + index" @input="updateArrayField(index, 'axs_idx_vec')" />
+        </div>
+      <div class="form-group">
+          <label :for="'joint_pos_min_vec-' + index">Joint Position Min: </label>
+          <InputText v-model="group.joint_pos_min_vec" :id="'joint_pos_min_vec-' + index" @input="updateArrayField(index, 'joint_pos_min_vec')" />
+        </div>
+        <div class="form-group">
+          <label :for="'joint_pos_max_vec-' + index">Joint Position Max: </label>
+          <InputText v-model="group.joint_pos_max_vec" :id="'joint_pos_max_vec-' + index" @input="updateArrayField(index, 'joint_pos_max_vec')" />
+        </div>
+        <div class="form-group">
+          <label :for="'pos-' + index">Position: </label>
+          <InputText v-model="group.pos" :id="'pos-' + index" @input="updateArrayField(index, 'pos')" />
+        </div>
+        <div class="form-group">
         <label :for="'group_type-' + index">Group Type: </label>
-        <SelectButton v-model="group.group_type" :options="groupTypeOptions" :id="'group_type-' + index"
+          <SelectButton v-model="group.group_type" :options="groupTypeOptions" :id="'group_type-' + index"
             optionLabel="label" optionValue="value" @change="updateGroupType(index)" />
-      </div>
+        </div>
       
       <!-- Delta-specific fields -->
       <template v-if="group.group_type === 'Delta'">
-        <div>
+        <div class="form-group">
           <label :for="'base_radius-' + index">Base Radius (mm): </label>
           <InputNumber v-model.number="group.base_radius" :id="'base_radius-' + index" mode="decimal" :step="0.1" />
         </div>
-        <div>
+        <div class="form-group">
           <label :for="'base_offset-' + index">Base Offset (mm): </label>
           <InputNumber v-model.number="group.base_offset" :id="'base_offset-' + index" mode="decimal" :step="0.1" />
         </div>
@@ -41,7 +45,7 @@
       
       <!-- Gantry-specific fields can be added here if needed -->
       
-      <div>
+      <div class="form-group">
         <label :for="'world_limits_type-' + index">World Limits Type: </label>
         <SelectButton v-model="group.world_limits_type" :options="worldLimitsTypeOptions" :id="'world_limits_type-' + index" 
           optionLabel="label" optionValue="value" />
@@ -49,19 +53,20 @@
       
       <!-- CylindricalZ-specific fields -->
       <template v-if="group.world_limits_type === 'CylindricalZ'">
-        <div>
+        <div class="form-group">
           <label :for="'z_min-' + index">Z Min (mm): </label>
           <InputNumber v-model.number="group.z_min" :id="'z_min-' + index" mode="decimal" :step="0.1" />
         </div>
-        <div>
+        <div class="form-group">
           <label :for="'z_max-' + index">Z Max (mm): </label>
           <InputNumber v-model.number="group.z_max" :id="'z_max-' + index" mode="decimal" :step="0.1" />
         </div>
-        <div>
+        <div class="form-group">
           <label :for="'r_xy_max-' + index">R XY Max (mm): </label>
           <InputNumber v-model.number="group.r_xy_max" :id="'r_xy_max-' + index" mode="decimal" :step="0.1" />
         </div>
       </template>
+      </div>
     </div>
   </div>
 </template>
@@ -161,5 +166,16 @@ export default {
 }
 .group div {
   margin-bottom: 10px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two columns */
+  gap: 10px; /* Space between grid items */
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column; /* Stack label and input vertically */
 }
 </style>

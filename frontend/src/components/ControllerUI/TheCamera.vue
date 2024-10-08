@@ -1,28 +1,32 @@
 <template>
   <div class="camera-manager">
-    <h2>Camera Manager</h2>
-    <Button label="Add Camera" @click="addCamera" />
+    <span class="flex w-full justify-between">
+      <h2>Camera Manager</h2>
+      <Button label="Add Camera" @click="addCamera" />
+    </span>
     <div v-for="(camera, index) in cameras" :key="index" class="camera">
       <h3>Camera {{ index + 1 }}</h3>
-      <div>
-        <label :for="'id-' + index">ID: </label>
-        <InputText v-model="camera.id" :id="'id-' + index" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label :for="'id-' + index">ID: </label>
+          <InputText v-model="camera.id" :id="'id-' + index" />
       </div>
-      <div>
+      <div class="form-group">
         <label :for="'exposure_time-' + index">Exposure Time (μs): </label>
         <InputNumber v-model="camera.exposure_time" :id="'exposure_time-' + index" mode="decimal" />
       </div>
-      <div>
+      <div class="form-group">
         <label :for="'pixel_size-' + index">Pixel Size (μm): </label>
         <InputNumber v-model="camera.pixel_size" :id="'pixel_size-' + index" mode="decimal" :step="0.01" />
       </div>
-      <div>
+      <div class="form-group">
         <label :for="'focal_length-' + index">Focal Length (mm): </label>
         <InputNumber v-model="camera.focal_length" :id="'focal_length-' + index" mode="decimal" :step="0.1" />
       </div>
-      <div>
+      <div class="form-group">
         <label :for="'pos-' + index">Position: </label>
         <InputText v-model="camera.positionString" :id="'pos-' + index" @input="updatePosition(index)" />
+      </div>
       </div>
     </div>
   </div>
@@ -73,5 +77,15 @@ export default {
 }
 .camera div {
   margin-bottom: 10px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two columns */
+  gap: 10px; /* Space between grid items */
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column; /* Stack label and input vertically */
 }
 </style>
