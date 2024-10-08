@@ -70,7 +70,7 @@ const removeInfo = (info) => {
 <template>
   <div class="axis-manager">
     <span class="flex w-full justify-between">
-    <h3>Axis Manager: {{ selectedComp.label }}</h3>
+    <h2>Axis Manager: {{ selectedComp.label }}</h2>
     <Button label="Add Axis" @click="addAxis" />
     </span>
 

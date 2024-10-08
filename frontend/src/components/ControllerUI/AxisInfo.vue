@@ -115,28 +115,30 @@ onMounted(() => {
   <ConfirmDialog></ConfirmDialog>
   <div class="axis-item">
     <h4>Axis {{ axisInfo.id < 0 ? '(next id)' : axisInfo.id }}</h4>
-    <div>
-      <label>Encoder Resolution:</label>
-      <InputNumber v-model="axisInfo.encoderResolution" mode="decimal" :step="1" />
-    </div>
-    <div>
-      <label>Gear Ratio:</label>
-      <InputNumber v-model="axisInfo.gearRatio" mode="decimal" :step="0.1" />
-    </div>
-    <div>
-      <label>Direction:</label>
-      <Select v-model="axisInfo.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
-    </div>
-    <div>
-      <label>Network Index:</label>
-      <InputNumber v-model="axisInfo.networkIndex" mode="decimal" :step="1" />
-    </div>
-    <div class="button-container">
-      <Button class="p-button-secondary p-2 mx-2" @click="cancel">Cancel</Button>
-      <Button class="p-button-success p-2 mx-2" @click="add" v-if="state == 'new'">Add</Button>
-      <Button class="p-button-success p-2 mx-2" @click="state = 'update'" v-if="state == 'show'">Edit</Button>
-      <Button class="p-button-success p-2 mx-2" @click="conf_update()" v-if="state == 'update'">Update</Button>
-      <Button class="p-button-danger p-2 mx-2" @click="conf_remove()" v-if="state == 'update'">Remove</Button>
+    <div class="form-grid">
+        <div class="form-group">
+          <label>Encoder Resolution:</label>
+          <InputNumber v-model="axisInfo.encoderResolution" mode="decimal" :step="1" />
+        </div>
+        <div class="form-group">
+          <label>Gear Ratio:</label>
+          <InputNumber v-model="axisInfo.gearRatio" mode="decimal" :step="0.1" />
+        </div>
+        <div class="form-group">
+        <label>Direction:</label>
+        <Select v-model="axisInfo.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
+      </div>
+      <div class="form-group">
+        <label>Network Index:</label>
+        <InputNumber v-model="axisInfo.networkIndex" mode="decimal" :step="1" />
+      </div>
+      <div class="button-container">
+        <Button class="p-button-secondary p-2 mx-2" @click="cancel">Cancel</Button>
+        <Button class="p-button-success p-2 mx-2" @click="add" v-if="state == 'new'">Add</Button>
+        <Button class="p-button-success p-2 mx-2" @click="state = 'update'" v-if="state == 'show'">Edit</Button>
+        <Button class="p-button-success p-2 mx-2" @click="conf_update()" v-if="state == 'update'">Update</Button>
+        <Button class="p-button-danger p-2 mx-2" @click="conf_remove()" v-if="state == 'update'">Remove</Button>
+      </div>
     </div>
   </div>
 
@@ -147,5 +149,16 @@ onMounted(() => {
   border: 1px solid #ccc;
   padding: 10px;
   margin-top: 10px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two columns */
+  gap: 10px; /* Space between grid items */
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column; /* Stack label and input vertically */
 }
 </style>

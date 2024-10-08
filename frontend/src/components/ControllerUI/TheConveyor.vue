@@ -1,25 +1,29 @@
 <template>
   <div class="conveyor-manager">
+    <span class="flex w-full justify-between">
     <h2>Conveyor Manager</h2>
     <Button label="Add Conveyor" @click="addConveyor" />
+    </span>
     <div v-for="(conveyor, index) in conveyors" :key="index" class="conveyor">
       <h3>Conveyor {{ index + 1 }}</h3>
-      <div>
-        <label :for="'width-' + index">Width (mm): </label>
-        <InputNumber v-model="conveyor.width" :id="'width-' + index" mode="decimal" :step="0.1" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label :for="'width-' + index">Width (mm): </label>
+          <InputNumber v-model="conveyor.width" :id="'width-' + index" mode="decimal" :step="0.1" />
+        </div>
+        <div class="form-group">
+          <label :for="'length-' + index">Length (mm): </label>
+          <InputNumber v-model="conveyor.length" :id="'length-' + index" mode="decimal" :step="0.1" />
       </div>
-      <div>
-        <label :for="'length-' + index">Length (mm): </label>
-        <InputNumber v-model="conveyor.length" :id="'length-' + index" mode="decimal" :step="0.1" />
-      </div>
-      <div>
+      <div class="form-group">
         <label :for="'cam_idx_vec-' + index">Camera Indices: </label>
         <InputText v-model="conveyor.cam_idx_vec" :id="'cam_idx_vec-' + index" @input="updateCameraIndices(index)" />
       </div>
-      <div>
+      <div class="form-group">
         <label :for="'pos-' + index">Position: </label>
         <InputText v-model="conveyor.positionString" :id="'pos-' + index" @input="updatePosition(index)" />
       </div>
+    </div>
     </div>
   </div>
 </template>
@@ -71,5 +75,16 @@ export default {
 }
 .conveyor div {
   margin: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two columns */
+  gap: 10px; /* Space between grid items */
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column; /* Stack label and input vertically */
 }
 </style>
