@@ -10,17 +10,17 @@
                 <div class="bg-white rounded-lg p-6 block">
                   <a href="#" class="flex items-center mb-6">
                     <i class="bi bi-telephone"></i>
-                    <h5 class="underline text-black text-base font-normal leading-6 ml-5">123-123-123</h5>
+                    <h5 class="underline text-black text-base font-normal leading-6 ml-5">+1 (818) 585-2082</h5>
                   </a>
                   <a href="mailto:sales@adeebrobotics.com" class="flex items-center mb-6">
                     <i class="bi bi-envelope"></i>
-                    <h5 class="underline text-black text-base font-normal leading-6 ml-5">pro@email.com</h5>
+                    <h5 class="underline text-black text-base font-normal leading-6 ml-5">info@adeebrobotics.com</h5>
                   </a>
                   <a href="#" class="flex items-center">
                     <i class="bi bi-geo-alt"></i>
-                    <h5 class="underline text-black text-base font-normal leading-6 ml-5">424 Yallala Avenue,
-                      Meadowville, WA
-                      76543</h5>
+                    <h5 class="underline text-black text-base font-normal leading-6 ml-5">1752 Blossom Ct,
+                      Newbury Park, CA
+                      91320</h5>
                   </a>
                 </div>
               </div>
