@@ -16,7 +16,8 @@ const sample = {
       {
         "enco_offst": 0,
         "gear_ratio": 50.0,
-        "network_idx": 0
+        "network_idx": 0,
+        "direction": 'straight',
       },
       {
         "enco_offst": 0,
@@ -117,15 +118,7 @@ const empty = {
   },
   "axes": [],
   "groups": [],
-  "cameras": [
-    {
-      "id": "Basler-23095347",
-      "exposure_time": 30000,
-      "pixel_size": 3.45,
-      "focal_length": 3.5,
-      "pos": [0.0, 580.0, -200.0, 35.0, 0.0, 0.0]
-    }
-  ],
+  "cameras": [],
   "conveyors": [],
   "parts": []
 }
@@ -282,21 +275,20 @@ const create_tree = (parent_key, controller) => {
     // const parent_key = 'arc0';
 
     function update_comp(parent_key, comp, comp_lbl, comp_name, idx) {
-        if ('network_idx' in comp) {
-            // TODO: should the network_idx be set to idx?
-            // idx = axis.network_idx;
-        }
-        return {
-            ...comp,
-            key: parent_key + '.' + comp_name + idx,
-            label: comp_lbl + ' ' + idx,
-            type: comp_lbl,
-        }
+      // overwrite the id if it exists in the component
+      idx = idx < 0 ? comp.id : idx;
+      return {
+        ...comp,
+        id: idx,
+        key: parent_key + '.' + comp_name + idx,
+        label: comp_lbl + ' ' + idx,
+        type: comp_lbl,
+      }
     }
 
     const update_axis = (pkey, axis, idx) => update_comp(pkey, axis, 'Axis', 'ax', idx);
     const update_group = (pkey, group, idx) => update_comp(pkey, group, 'Group', 'grp', idx);
-    const update_cam = (pkey, cam, idx) => update_comp(pkey, cam, 'Camera', 'cam', idx);
+    const update_cam = (pkey, cam) => update_comp(pkey, cam, 'Camera', 'cam', -1);
     const update_conv = (pkey, conv, idx) => update_comp(pkey, conv, 'Conveyor', 'conv', idx);
     const update_part = (pkey, part, idx) => update_comp(pkey, part, 'Part', 'part', idx);
 
@@ -316,7 +308,8 @@ const create_tree = (parent_key, controller) => {
     val.push({
       key: parent_key + '.cams',
       label: 'Cameras',
-      children: controller.cameras.map((cam, idx) => update_cam(parent_key, cam, idx)),
+      // Cameras already have IDs, so no need to use the index as the id.
+      children: controller.cameras.map((cam, _) => update_cam(parent_key, cam)),
       type: 'Camera',
     });
     val.push({
@@ -340,6 +333,8 @@ const create_tree = (parent_key, controller) => {
         key: parent_key + '.ethcat0',
         label: 'EtherCAT Master'
     } });
+
+    console.log(val);
 
     return [{
       key: parent_key,
@@ -366,26 +361,155 @@ const _find_node_by_key = (tree, key) => {
   return null; // Return null if the key is not found in the tree
 }
 
-const _add_axis = (info, controller) => {
+/* Axis functions */
+const _add_axis = (info, parent) => {
   // Set the ID according to the next available slot
-  info.id = controller.axes.length;
-  controller.axes.push(info);
+  info.id = parent.length;
+  parent.push({
+    enco_offst: info.enco_offst,
+    gear_ratio: info.gear_ratio,
+    network_idx: info.network_idx,
+    direction: info.direction
+  });
   return true;
 }
-
 const _update_axis = (info, parent) => {
+  console.log(info);
   if (parent && info.id >= 0 && info.id < parent.length) {
     parent[info.id] = { 
-      enco_offset: info.enco_offst,
+      // TODO: Check is these are correct mappings
+      enco_offst: info.enco_offst,
       gear_ratio: info.gear_ratio,
-      network_idx: info.network_idx
+      network_idx: info.network_idx,
+      direction: info.direction
     };
-    parent[info.id] = info;
     return true;
   }
   else return false;
 }
 
+/* Conveyor functions */
+const _add_conv = (info, parent) => {
+  // Set the ID according to the next available slot
+  info.id = parent.length;
+  parent.push({
+    width: info.width,
+    length: info.length,
+    cam_idx_vec: info.cam_idx_vec,
+    pos: info.pos
+  });
+  return true;
+}
+const _update_conv = (info, parent) => {
+  if (parent && info.id >= 0 && info.id < parent.length) {
+    parent[info.id] = {
+      width: info.width,
+      length: info.length,
+      cam_idx_vec: info.cam_idx_vec,
+      pos: info.pos
+    };
+    return true;
+  }
+  else return false;
+}
+
+/* Part functions */
+const _add_part = (info, parent) => {
+  // Set the ID according to the next available slot
+  info.id = parent.length;
+  parent.push({
+    width: info.width,
+    length: info.length,
+    height: info.height,
+    mass: info.mass,
+    inertia_zz: info.inertia_zz,
+    label: info.label,
+    max_linear_error: info.max_linear_error
+  });
+  return true;
+}
+const _update_part = (info, parent) => {
+  if (parent && info.id >= 0 && info.id < parent.length) {
+    // Validate!
+    parent[info.id] = {
+      width: info.width,
+      length: info.length,
+      height: info.height,
+      mass: info.mass,
+      inertia_zz: info.inertia_zz,
+      label: info.label,
+      max_linear_error: info.max_linear_error
+    };
+    return true;
+  }
+  else return false;
+}
+
+/* Camera functions */
+const _add_cam = (info, parent) => {
+  // Do we need to validate ID?
+  parent.push({
+    ...info
+  });
+  return true;
+}
+const _update_cam = (info, parent) => {
+  function findCamIdx(id) {
+    for (const [idx, cam] of parent.entries()) {
+      if (cam.id === id) return idx;
+    }
+    return -1;
+  }
+  var camIdx = findCamIdx(info.id);
+  if (camIdx != -1) {
+    parent[camIdx] = {
+      ...info
+    }
+    return true;
+  }
+  return false;
+}
+
+/* Group functions */
+const _add_group = (info, parent) => {
+  // Set the ID according to the next available slot
+  info.id = parent.length;
+  parent.push({
+    ...info
+  });
+  return true;
+}
+const _update_group = (info, parent) => {
+  // TODO: which way should we do this? this seem more work,
+  //  but better extensible?
+  function findGrpIdx(id) {
+    for (const [idx, grp] of parent.entries()) {
+      if (grp.id === id) return idx;
+    }
+    return -1;
+  }
+  var grpIdx = findGrpIdx(info.id);
+  if (grpIdx != -1) {
+    parent[grpIdx] = {
+      ...info
+    }
+    return true;
+  }
+  return false;
+}
+
+/* General component functions */
+const _add_comp = (info, controller) => {
+  var parent_node = null;
+  if(info.type === 'Axis') { parent_node = controller.axes; return _add_axis(info, parent_node); }
+  else if(info.type === 'Group') { parent_node = controller.groups; return _add_group(info, parent_node); }
+  else if(info.type === 'Camera') { parent_node = controller.cameras; return _add_cam(info, parent_node); }
+  else if(info.type === 'Conveyor') { parent_node = controller.conveyors; return _add_conv(info, parent_node); }
+  else if(info.type === 'Part') { parent_node = controller.parts; return _add_part(info, parent_node); }
+
+  controller.axes
+  return true;
+}
 const _update_comp = (info, controller) => {
   var parent_node = null;
   if(info.type === 'Axis') { parent_node = controller.axes; return _update_axis(info, parent_node); }
@@ -394,9 +518,7 @@ const _update_comp = (info, controller) => {
   else if(info.type === 'Conveyor') { parent_node = controller.conveyors; return _update_conv(info, parent_node); }
   else if(info.type === 'Part') { parent_node = controller.parts; return _update_part(info, parent_node); }
 
-
-  controller.axes
-  return true;
+  else return false;
 }
 const _remove_comp = (info, controller) => {
   // TODO: validate
@@ -431,10 +553,10 @@ export const controllerStore = defineStore('controller', () => {
 
   const find_node_by_key = (key) => _find_node_by_key(tree.value, key);
 
-  const addAxis = (axisInfo) => _add_axis(axisInfo, controller.value[0])
+  const addComp = (compInfo) => _add_comp(compInfo, controller.value[0])
   const updateComp = (compInfo) => _update_comp(compInfo, controller.value[0])
   const removeComp = (compInfo) => _remove_comp(compInfo, controller.value[0])
   return { controller, tree, 
     getAxes, getGroups, getCameras, getConveyors, getParts, find_node_by_key,
-    addAxis, updateComp, removeComp }
+    addComp, updateComp, removeComp }
 })

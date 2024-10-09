@@ -14,10 +14,10 @@ const directionOptions = [
 
 var _newAxis = {
   id: -1,
-  encoderResolution: 0,
-  gearRatio: 1,
+  enco_offst: 0,
+  gear_ratio: 1,
   direction: 'straight',
-  networkIndex: 0
+  network_idx: 0
 };
 
 // Confirm removal dialog
@@ -66,6 +66,7 @@ const axisInfo = ref(_newAxis);
 const confirm = useConfirm();
 
 const updateAxisInfo = (newVal) => {
+  console.log(newVal);
   if (newVal == null) {
     axisInfo.value = _newAxis;
     state.value = 'new';
@@ -117,12 +118,12 @@ onMounted(() => {
     <h4>Axis {{ axisInfo.id < 0 ? '(next id)' : axisInfo.id }}</h4>
     <div class="form-grid">
         <div class="form-group">
-          <label>Encoder Resolution:</label>
-          <InputNumber v-model="axisInfo.encoderResolution" mode="decimal" :step="1" />
+          <label>Encoder Offset:</label>
+          <InputNumber v-model="axisInfo.enco_offst" mode="decimal" :step="1" />
         </div>
         <div class="form-group">
           <label>Gear Ratio:</label>
-          <InputNumber v-model="axisInfo.gearRatio" mode="decimal" :step="0.1" />
+          <InputNumber v-model="axisInfo.gear_ratio" mode="decimal" :step="0.1" />
         </div>
         <div class="form-group">
         <label>Direction:</label>
@@ -130,7 +131,7 @@ onMounted(() => {
       </div>
       <div class="form-group">
         <label>Network Index:</label>
-        <InputNumber v-model="axisInfo.networkIndex" mode="decimal" :step="1" />
+        <InputNumber v-model="axisInfo.network_idx" mode="decimal" :step="1" />
       </div>
       <div class="button-container">
         <Button class="p-button-secondary p-2 mx-2" @click="cancel">Cancel</Button>

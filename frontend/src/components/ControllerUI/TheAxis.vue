@@ -22,6 +22,7 @@ const updateShownAxis = (axisInfo) => {
     shownAxisInfo.value = null
     showAxis.value = false;
   } else {
+    console.log(tmp);
     shownAxisInfo.value = tmp
     showAxis.value = true;
   }
@@ -29,6 +30,7 @@ const updateShownAxis = (axisInfo) => {
 
 // Watch for changes in selectedComp
 watch(() => props.selectedComp, (newValue) => {
+  console.log(newValue);
   updateShownAxis(newValue); // Update shownAxis when selectedComp changes
 });
 
@@ -47,13 +49,17 @@ const cancelInfo = () => {
 }
 
 const addInfo = (info) => {
-  store.addAxis(info);
+  var tmp = JSON.parse(JSON.stringify(info));
+  tmp['type'] = 'Axis';
+  store.addComp(tmp);
   shownAxisInfo.value = null;
   showAxis.value = false;
 }
 
 const updateInfo = (info) => {
-  var update = store.updateComp(info);
+  var tmp = JSON.parse(JSON.stringify(info));
+  tmp['type'] = 'Axis'; 
+  var update = store.updateComp(tmp);
   // TODO: Check if update is successful
   shownAxisInfo.value = null;
   showAxis.value = false;
