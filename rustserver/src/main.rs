@@ -1,27 +1,16 @@
 #[macro_use] extern crate rocket;
 
-// use rocket::serde::{Deserialize, Serialize};
 use rocket::serde::{Serialize, Deserialize, json::Json};
 use std::fs;
 use std::path::Path;
 use serde_yaml;
 
-use crate::config::{Config, Axis, Group, Camera, Conveyor, Part};
-
+mod models;
+mod routes;
 mod config;
 
-#[derive(Serialize, Deserialize)]
-struct ApiResponse {
-    message: String,
-}
-// TODO: Can't we just use the Config struct here?
-#[derive(Serialize)]
-struct EthercatResponse {
-    esi_file_path: String,
-    prioritize_esi_config: bool,
-    cycle_time: u32,
-    shift_time: u32,
-}
+use crate::config::{Config};
+use crate::models::{axes::Axis, cameras::Camera, conveyors::Conveyor, groups::Group, parts::Part};
 
 #[derive(Deserialize)]
 struct SetModeRequest {
@@ -31,53 +20,6 @@ struct SetModeRequest {
 #[derive(Deserialize)]
 struct InitNetworkRequest {
     network_init: bool,
-}
-
-#[get("/")]
-fn index() -> &'static str {
-    "Welcome to the Rust Rocket API Server!"
-}
-
-#[get("/")]  
-fn api() -> Json<ApiResponse> {
-    Json(ApiResponse {
-        message: "Hello from the API!".to_string(),
-    })
-}
-
-#[get("/ethercat")]
-fn get_ethercat(config: &rocket::State<Config>) -> Json<EthercatResponse> {
-    Json(EthercatResponse {
-        esi_file_path: config.ethercat.esi_file_path.clone(),
-        prioritize_esi_config: config.ethercat.prioritize_esi_config,
-        cycle_time: config.ethercat.cycle_time,
-        shift_time: config.ethercat.shift_time,
-    })
-}
-
-#[get("/axes")]
-fn get_axes(config: &rocket::State<Config>) -> Json<Vec<Axis>> {
-    Json(config.axes.clone())
-}
-
-#[get("/groups")]
-fn get_groups(config: &rocket::State<Config>) -> Json<Vec<Group>> {
-    Json(config.groups.clone())
-}
-
-#[get("/cameras")]
-fn get_cameras(config: &rocket::State<Config>) -> Json<Vec<Camera>> {
-    Json(config.cameras.clone())
-}
-
-#[get("/conveyors")]
-fn get_conveyors(config: &rocket::State<Config>) -> Json<Vec<Conveyor>> {
-    Json(config.conveyors.clone())
-}
-
-#[get("/parts")]
-fn get_parts(config: &rocket::State<Config>) -> Json<Vec<Part>> {
-    Json(config.parts.clone())
 }
 
 #[post("/set_mode", format = "json", data = "<request>")]
@@ -114,13 +56,13 @@ fn rocket() -> _ {
         .manage(config)
         // .mount("/", routes![index])
         .mount("/", routes![
-            api, 
-            get_ethercat, 
-            get_axes, 
-            get_groups, 
-            get_cameras, 
-            get_conveyors, 
-            get_parts,
+            routes::api, 
+            routes::ethercat::get_ethercat, 
+            routes::axes::get_axes, 
+            routes::groups::get_groups, 
+            routes::cameras::get_cameras, 
+            routes::conveyors::get_conveyors, 
+            routes::parts::get_parts,
             set_mode, 
             init_network 
         ])
