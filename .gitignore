@@ -51,3 +51,5 @@ Thumbs.db
 # Backend virtual environment
 backend/.pyvenv/
 
+# Kate tmp files
+.kate-swp
