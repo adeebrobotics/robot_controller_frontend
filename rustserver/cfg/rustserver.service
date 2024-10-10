@@ -1,0 +1,11 @@
+[Unit]
+Description=Rust Rocket API Server
+After=network.target
+
+[Service]
+ExecStart=/path/to/your/rust_rocket_api
+Restart=always
+User=youruser
+
+[Install]
+WantedBy=multi-user.target
