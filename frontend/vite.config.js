@@ -7,6 +7,16 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        rewrite: (path) => path.replace(/^\/api/, ''),
+        changeOrigin: true,
+        ws: true,
+      },
+    },
+  },
   plugins: [
     vue(),
     vueJsx(),

@@ -23,6 +23,16 @@ struct EthercatResponse {
     shift_time: u32,
 }
 
+#[derive(Deserialize)]
+struct SetModeRequest {
+    mode: String,
+}
+
+#[derive(Deserialize)]
+struct InitNetworkRequest {
+    network_init: bool,
+}
+
 #[get("/")]
 fn index() -> &'static str {
     "Welcome to the Rust Rocket API Server!"
@@ -70,6 +80,30 @@ fn get_parts(config: &rocket::State<Config>) -> Json<Vec<Part>> {
     Json(config.parts.clone())
 }
 
+#[post("/set_mode", format = "json", data = "<request>")]
+fn set_mode(config: &rocket::State<Config>, request: Json<SetModeRequest>) -> &'static str {
+    // Update the mode in the config
+    // let mut config = config.inner().clone(); // Clone the config to modify it
+    // config.mode = Some(request.mode.clone());
+    // Here you would typically save the updated config back to a file or database
+    // For now, we just print it to the console
+    // println!("Mode set to: {:?}", config.mode);
+    println!("Mode set to: {:?}", Some(request.mode.clone()));
+    "Mode updated successfully"
+}
+
+#[post("/init_network")]
+fn init_network(config: &rocket::State<Config>) -> &'static str {
+    // Update the network_init in the config
+    // let mut config = config.inner().clone(); // Clone the config to modify it
+    // config.network_init = Some(request.network_init);
+    // Here you would typically save the updated config back to a file or database
+    // For now, we just print it to the console
+    // println!("Network initialized: {:?}", config.network_init);
+    println!("Network initialized: ");
+    "Network initialization status updated successfully"
+}
+
 #[launch]
 fn rocket() -> _ {
     let config_path = Path::new("./cfg/app_config.yml");
@@ -78,8 +112,18 @@ fn rocket() -> _ {
 
     rocket::build()
         .manage(config)
-        .mount("/", routes![index])
-        .mount("/api", routes![api, get_ethercat, get_axes, get_groups, get_cameras, get_conveyors, get_parts])
+        // .mount("/", routes![index])
+        .mount("/", routes![
+            api, 
+            get_ethercat, 
+            get_axes, 
+            get_groups, 
+            get_cameras, 
+            get_conveyors, 
+            get_parts,
+            set_mode, 
+            init_network 
+        ])
         .configure(rocket::Config {
             port: 5000,
             ..Default::default()
