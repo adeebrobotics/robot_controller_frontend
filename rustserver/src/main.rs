@@ -46,13 +46,13 @@ fn init_network(controller: &rocket::State<Controller>) -> &'static str {
     "Network initialization status updated successfully"
 }
 
-#[launch]
-fn rocket() -> _ {
+#[rocket::main]
+async fn main() -> Result<(), rocket::Error> {
     let controller_cfg_path = Path::new("./cfg/app_config.yml");
     let controller_cfg_content = fs::read_to_string(controller_cfg_path).expect("Failed to read config file");
     let controller: Controller = serde_yaml::from_str(&controller_cfg_content).expect("Failed to parse config");
 
-    rocket::build()
+    let _rocket = rocket::build()
         .manage(controller)
         // .mount("/", routes![index])
         .mount("/", routes![
@@ -70,4 +70,7 @@ fn rocket() -> _ {
             port: 5000,
             ..Default::default()
         })
+        .launch()
+        .await?;
+    Ok(())
 }
