@@ -6,7 +6,7 @@ pub mod conveyors;
 pub mod parts;
 
 use rocket::serde::{json::Json, Serialize, Deserialize};
-use crate::config::Config;
+use crate::config::Controller;
 
 #[derive(Serialize, Deserialize)]
 struct ApiResponse {

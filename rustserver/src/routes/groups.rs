@@ -1,8 +1,8 @@
 use rocket::serde::json::Json;
-use crate::config::Config;
+use crate::config::Controller;
 use crate::models::groups::Group;
 
 #[get("/groups")]
-pub fn get_groups(config: &rocket::State<Config>) -> Json<Vec<Group>> {
-    Json(config.groups.clone())
+pub fn get_groups(controller: &rocket::State<Controller>) -> Json<Vec<Group>> {
+    Json(controller.groups.clone())
 }

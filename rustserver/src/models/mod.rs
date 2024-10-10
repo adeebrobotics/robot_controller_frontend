@@ -1,3 +1,4 @@
+pub mod ethercat;
 pub mod axes;
 pub mod cameras;
 pub mod conveyors;

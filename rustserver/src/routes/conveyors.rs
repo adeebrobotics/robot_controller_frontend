@@ -1,8 +1,8 @@
 use rocket::serde::json::Json;
-use crate::config::Config;
+use crate::config::Controller;
 use crate::models::conveyors::Conveyor;
 
 #[get("/conveyors")]
-pub fn get_conveyors(config: &rocket::State<Config>) -> Json<Vec<Conveyor>> {
-    Json(config.conveyors.clone())
+pub fn get_conveyors(controller: &rocket::State<Controller>) -> Json<Vec<Conveyor>> {
+    Json(controller.conveyors.clone())
 }

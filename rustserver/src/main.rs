@@ -9,7 +9,7 @@ mod models;
 mod routes;
 mod config;
 
-use crate::config::{Config};
+use crate::config::Controller;
 use crate::models::{axes::Axis, cameras::Camera, conveyors::Conveyor, groups::Group, parts::Part};
 
 #[derive(Deserialize)]
@@ -23,9 +23,9 @@ struct InitNetworkRequest {
 }
 
 #[post("/set_mode", format = "json", data = "<request>")]
-fn set_mode(config: &rocket::State<Config>, request: Json<SetModeRequest>) -> &'static str {
+fn set_mode(controller: &rocket::State<Controller>, request: Json<SetModeRequest>) -> &'static str {
     // Update the mode in the config
-    // let mut config = config.inner().clone(); // Clone the config to modify it
+    // let mut config = controller.inner().clone(); // Clone the config to modify it
     // config.mode = Some(request.mode.clone());
     // Here you would typically save the updated config back to a file or database
     // For now, we just print it to the console
@@ -35,9 +35,9 @@ fn set_mode(config: &rocket::State<Config>, request: Json<SetModeRequest>) -> &'
 }
 
 #[post("/init_network")]
-fn init_network(config: &rocket::State<Config>) -> &'static str {
+fn init_network(controller: &rocket::State<Controller>) -> &'static str {
     // Update the network_init in the config
-    // let mut config = config.inner().clone(); // Clone the config to modify it
+    // let mut config = controller.inner().clone(); // Clone the config to modify it
     // config.network_init = Some(request.network_init);
     // Here you would typically save the updated config back to a file or database
     // For now, we just print it to the console
@@ -48,12 +48,12 @@ fn init_network(config: &rocket::State<Config>) -> &'static str {
 
 #[launch]
 fn rocket() -> _ {
-    let config_path = Path::new("./cfg/app_config.yml");
-    let config_content = fs::read_to_string(config_path).expect("Failed to read config file");
-    let config: Config = serde_yaml::from_str(&config_content).expect("Failed to parse config");
+    let controller_cfg_path = Path::new("./cfg/app_config.yml");
+    let controller_cfg_content = fs::read_to_string(controller_cfg_path).expect("Failed to read config file");
+    let controller: Controller = serde_yaml::from_str(&controller_cfg_content).expect("Failed to parse config");
 
     rocket::build()
-        .manage(config)
+        .manage(controller)
         // .mount("/", routes![index])
         .mount("/", routes![
             routes::api, 
