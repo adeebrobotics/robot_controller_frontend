@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Deserialize, Clone, Serialize)]
+#[derive(Debug, Deserialize, Clone, Serialize, Copy)]
 pub struct Ethernet {
     pub prioritize_usr_space_eth_drv: bool,
 }

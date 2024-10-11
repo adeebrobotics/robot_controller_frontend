@@ -4,5 +4,5 @@ use crate::models::groups::Group;
 
 #[get("/groups")]
 pub fn get_groups(controller: &rocket::State<Controller>) -> Json<Vec<Group>> {
-    Json(controller.groups.clone())
+    Json(controller.groups.read().unwrap().clone())
 }
