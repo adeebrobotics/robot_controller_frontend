@@ -58,7 +58,9 @@ async fn main() -> Result<(), rocket::Error> {
         .mount("/", routes![
             routes::api, 
             routes::ethercat::get_ethercat, 
-            routes::axes::get_axes, 
+            routes::axes::get_axes,
+            routes::axes::remove_last_axis,
+            routes::axes::get_axis,
             routes::groups::get_groups, 
             routes::cameras::get_cameras,
             routes::cameras::get_camera,
