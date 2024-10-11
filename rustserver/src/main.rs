@@ -1,9 +1,11 @@
 #[macro_use] extern crate rocket;
+#[macro_use] extern crate rocket_cors;
 
 use rocket::serde::{Serialize, Deserialize, json::Json};
 use std::fs;
 use std::path::Path;
 use serde_yaml;
+use rocket_cors::{AllowedOrigins, CorsOptions};
 
 mod models;
 mod routes;
@@ -20,6 +22,40 @@ struct SetModeRequest {
 #[derive(Deserialize)]
 struct InitNetworkRequest {
     network_init: bool,
+}
+
+
+use rocket::fairing::{Fairing, Info, Kind};
+use rocket::http::{Header, Method, Status};
+use rocket::Request;
+use rocket::Response;
+
+pub struct CORS;
+#[rocket::async_trait]
+impl Fairing for CORS {
+    fn info(&self) -> Info {
+        Info {
+            name: "Add CORS headers to responses",
+            kind: Kind::Response,
+        }
+    }
+
+    async fn on_response<'r>(&self, request: &'r Request<'_>, response: &mut Response<'r>) {
+        if request.method() == Method::Options {
+            response.set_status(Status::NoContent);
+            response.set_header(Header::new(
+                "Access-Control-Allow-Methods",
+                "POST, PATCH, GET, DELETE",
+            ));
+            response.set_header(Header::new("Access-Control-Allow-Headers", "*"));
+        }
+
+        response.set_header(Header::new(
+            "Access-Control-Allow-Origin",
+            "http://localhost:5173",
+        ));
+        response.set_header(Header::new("Access-Control-Allow-Credentials", "true"));
+    }
 }
 
 #[post("/set_mode", format = "json", data = "<request>")]
@@ -52,6 +88,16 @@ async fn main() -> Result<(), rocket::Error> {
     let controller_cfg_content = fs::read_to_string(controller_cfg_path).expect("Failed to read config file");
     let controller: Controller = serde_yaml::from_str(&controller_cfg_content).expect("Failed to parse config");
 
+    // Define the allowed origins
+    // let allowed_origins = AllowedOrigins::some_exact(&["http://localhost:5000"]);
+
+    // Configure CORS options
+    // let cors = CorsOptions::default()
+    //     .allowed_origins(allowed_origins)
+    //     .allow_credentials(true)
+    //     .to_cors()
+    //     .expect("error creating CORS fairing");
+
     let _rocket = rocket::build()
         .manage(controller)
         // .mount("/", routes![index])
@@ -69,6 +115,7 @@ async fn main() -> Result<(), rocket::Error> {
             set_mode, 
             init_network 
         ])
+        .attach(CORS) // Attach the CORS fairing
         .configure(rocket::Config {
             port: 5000,
             ..Default::default()
