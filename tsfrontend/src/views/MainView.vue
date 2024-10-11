@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import Head from '../components/Head.vue'
+import MetaSettings from '../components/MetaSettings.vue'
+import ObjectsPane from '../components/ObjectsPane.vue'
+import ContentPane from '../components/ContentPane.vue'
+import Console from '../components/Console.vue'
+import StatusBar from '../components/StatusBar.vue'
+</script>
+
+<template>
+  <div class="flex flex-col h-screen">
+    <!-- Header -->
+    <Head />
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col">
+      <!-- Meta Settings -->
+      <MetaSettings />
+
+      <!-- Data Section -->
+      <div class="flex-grow flex">
+        <!-- Left Pane -->
+        <ObjectsPane />
+
+        <!-- Right Pane -->
+        <div class="flex-grow flex flex-col">
+          <!-- Content -->
+          <ContentPane />
+
+          <!-- Console -->
+          <Console />
+        </div>
+      </div>
+    </main>
+
+    <!-- Status Bar -->
+    <StatusBar />
+  </div>
+</template>
+
+
+<style scoped>
+</style>
