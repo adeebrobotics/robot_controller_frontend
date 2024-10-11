@@ -6,3 +6,8 @@ use crate::models::cameras::Camera;
 pub fn get_cameras(controller: &rocket::State<Controller>) -> Json<Vec<Camera>> {
     Json(controller.cameras.clone())
 }
+
+#[get("/cameras/<camera_id>")]
+pub fn get_camera(controller: &rocket::State<Controller>, camera_id: &str) -> Json<Camera> {
+    Json(controller.cameras.iter().find(|c| c.id == camera_id).unwrap().clone())
+}
