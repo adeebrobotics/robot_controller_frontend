@@ -37,6 +37,18 @@ export const useTreeStore = defineStore('tree', () => {
         findNode(tree.value);
     };
 
+    const findNodeByKey = (key: string): TreeNode | null => {
+        function _find_iter(n: TreeNode, k: string): TreeNode | null {
+            if (n.key === k) return n;
+            for (const ch of n.children) {
+                const result = _find_iter(ch, k);
+                if (result) return result;
+            }
+            return null;
+        }
+        return _find_iter(tree.value[0], key);
+    };
+
     const selectNode = (node: TreeNode) => {
         selectedKey.value = node.key;
     };
@@ -45,10 +57,11 @@ export const useTreeStore = defineStore('tree', () => {
         tree,
         selectedKey,
         expandedKeys,
+        init,
         getTree,
         addNode,
+        findNodeByKey,
         selectNode,
-        init,
     };
 });
 
