@@ -1,6 +1,7 @@
-import { Ref, ref } from 'vue';
+import { type Ref, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat, sampleController } from './controller'; // Adjust the path as needed
+import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat } from './controller'; // Adjust the path as needed
+import { sampleController } from './controller'; // Adjust the path as needed
 
 const emptyController: Controller = {
     ethernet: {
@@ -25,8 +26,13 @@ export const useControllerStore = defineStore('controller', () =>{
         controller.value = sampleController;
     }
 
+    const init= () => {
+        // TODO: for now we'll use the sample controller.
+        init_sample();
+    }
+
     return {
         controller,
-        init_sample,
+        init,
     };
 });
