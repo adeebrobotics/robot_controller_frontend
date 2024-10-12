@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import Tree from 'primevue/tree';
 import { useTreeStore } from '@/stores/treeStore'; // Import the tree store
 import { useControllerStore } from '@/stores/useControllerStore'; // Import the controller store
 
 const treeStore = useTreeStore();
 const controllerStore = useControllerStore();
+const selectionKeys = ref([]);
 
 onMounted(() => {
   controllerStore.init(); // Initialize the tree from the controller store
@@ -13,6 +14,11 @@ onMounted(() => {
 
   console.log(treeStore.expandedKeys);
 });
+
+const onSelect = (node: any) => {
+  treeStore.selectNode(node);
+  // selectionKeys.value = node.keys;
+};
 </script>
 
 <template>
@@ -21,8 +27,8 @@ onMounted(() => {
     <Tree id="arc-tree" selectionMode="single"
         :value="treeStore.tree" 
         v-model:expandedKeys="treeStore.expandedKeys" 
-        v-model:selectedKey="treeStore.selectedKey"
-        @nodeSelect="treeStore.selectNode"
+        v-model:selectionKeys="selectionKeys"
+        @nodeSelect="onSelect"
       />
   </div>
 </template>
