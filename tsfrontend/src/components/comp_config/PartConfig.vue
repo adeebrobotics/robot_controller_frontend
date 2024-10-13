@@ -21,7 +21,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <div class="part border m-2 p-4">
+    <div class="part border m-2 p-4">{{config}}
         <div class="form-grid">
         <div class="form-group">
             <label for="part-width">Width (mm): </label>
