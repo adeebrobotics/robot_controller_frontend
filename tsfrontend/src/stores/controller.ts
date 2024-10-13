@@ -111,19 +111,19 @@ export const sampleController: Controller = {
         "network_idx": 0,
       },
       {
-        "enco_offst": 0,
+        "enco_offst": 1,
         "gear_ratio": 50
       },
       {
-        "enco_offst": 0,
+        "enco_offst": 2,
         "gear_ratio": 50
       },
       {
-        "enco_offst": 0,
+        "enco_offst": 3,
         "gear_ratio": 10
       },
       {
-        "enco_offst": 0,
+        "enco_offst": 4,
         "gear_ratio": 10
       }
     ],

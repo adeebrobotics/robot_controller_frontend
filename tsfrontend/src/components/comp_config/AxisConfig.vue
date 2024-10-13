@@ -15,6 +15,10 @@ const directionOptions = [
   { label: 'Reverse', value: 'reverse' }
 ];
 
+const props = defineProps<{
+  config: Axis
+}>();
+
 </script>
 
 <template>
@@ -22,19 +26,19 @@ const directionOptions = [
     <div class="form-grid">
         <div class="form-group">
           <label>Encoder Offset:</label>
-          <InputNumber v-model="axisInfo.enco_offst" mode="decimal" :step="1" />
+          <InputNumber v-model="config.enco_offst" mode="decimal" :step="1" />
         </div>
         <div class="form-group">
           <label>Gear Ratio:</label>
-          <InputNumber v-model="axisInfo.gear_ratio" mode="decimal" :step="0.1" />
+          <InputNumber v-model="config.gear_ratio" mode="decimal" :step="0.1" />
         </div>
         <div class="form-group">
           <label>Direction:</label>
-          <Select v-model="axisInfo.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
+          <Select v-model="config.direction" :options="directionOptions" optionLabel="label" optionValue="value" />
         </div>
         <div class="form-group">
           <label>Network Index:</label>
-          <InputNumber v-model="axisInfo.network_idx" mode="decimal" :step="1" />
+          <InputNumber v-model="config.network_idx" mode="decimal" :step="1" />
         </div>
     </div>
   </div>
