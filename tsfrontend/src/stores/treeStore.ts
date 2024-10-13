@@ -53,6 +53,8 @@ export const useTreeStore = defineStore('tree', () => {
         selectedKey.value = node.key;
     };
 
+    const getSelectedNode = () => selectedKey.value ? findNodeByKey(selectedKey.value) : null;
+
     return {
         tree,
         selectedKey,
@@ -62,6 +64,7 @@ export const useTreeStore = defineStore('tree', () => {
         addNode,
         findNodeByKey,
         selectNode,
+        getSelectedNode,
     };
 });
 
