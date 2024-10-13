@@ -1,7 +1,8 @@
 import { type Ref, ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat } from './controller'; // Adjust the path as needed
-import { sampleController } from './controller'; // Adjust the path as needed
+import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat, ConfigType } from './controller'; // Adjust the path as needed
+import { sampleController } from './controller'; 
+import { findConfigFromKey } from './treeui';
 
 const emptyController: Controller = {
     ethernet: {
@@ -31,8 +32,15 @@ export const useControllerStore = defineStore('controller', () =>{
         init_sample();
     }
 
+    const getConfigFromKey = (key: string): ConfigType | null => {
+        const cfg = findConfigFromKey(key, controller.value);
+        if (cfg == null) console.log('No config found for key', key);
+        return JSON.parse(JSON.stringify(cfg));
+    }
+
     return {
         controller,
         init,
+        getConfigFromKey,
     };
 });
