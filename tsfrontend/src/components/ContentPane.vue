@@ -4,14 +4,16 @@ import Button from 'primevue/button';
 import { useTreeStore } from '@/stores/treeStore'; 
 import { NodeType } from '@/stores/treeui';
 import type { ConfigType } from '@/stores/controller';
-
 import { useControllerStore } from '@/stores/useControllerStore';
-import PartConfig from '@/components/comp_config/PartConfig.vue';
 import AxisConfig from '@/components/comp_config/AxisConfig.vue';
+import PartConfig from '@/components/comp_config/PartConfig.vue';
+import CameraConfig from '@/components/comp_config/CameraConfig.vue';
+
 
 // Define the type for the configuration component
 type ConfigComponent =  InstanceType<typeof PartConfig> |
                         InstanceType<typeof AxisConfig> |
+                        InstanceType<typeof CameraConfig> |
                         null;
 
 const treeStore = useTreeStore(); 
@@ -48,6 +50,10 @@ const loadConfigComponent = (partType: NodeType) => {
     case NodeType.AXIS:
       configComponent = AxisConfig as ConfigComponent; // Type assertion
       break;
+    case NodeType.CAMERA:
+      configComponent = CameraConfig as ConfigComponent; // Type assertion
+      break;
+        
     default:
       configComponent = null; // No component for unknown type
   }
