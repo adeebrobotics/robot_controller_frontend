@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import type { Part } from '@/stores/controller';
@@ -21,7 +20,7 @@ const props = defineProps<{
 </script>
 
 <template>
-    <div class="part border m-2 p-4">{{config}}
+    <div class="part border m-2 p-4">
         <div class="form-grid">
         <div class="form-group">
             <label for="part-width">Width (mm): </label>

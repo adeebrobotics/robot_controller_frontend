@@ -1,14 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
-
-const axisInfo = ref({
-  enco_offst: 0,
-  gear_ratio: 1,
-  direction: 'straight',
-  network_idx: 0
-});
+import type { Axis } from '@/stores/controller'
 
 const directionOptions = [
   { label: 'Straight', value: 'straight' },
