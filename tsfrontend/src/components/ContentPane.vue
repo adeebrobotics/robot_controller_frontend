@@ -8,12 +8,15 @@ import { useControllerStore } from '@/stores/useControllerStore';
 import AxisConfig from '@/components/comp_config/AxisConfig.vue';
 import PartConfig from '@/components/comp_config/PartConfig.vue';
 import CameraConfig from '@/components/comp_config/CameraConfig.vue';
-
+import GroupConfig from '@/components/comp_config/GroupConfig.vue';
+import ConveyorConfig from '@/components/comp_config/ConveyorConfig.vue';
 
 // Define the type for the configuration component
 type ConfigComponent =  InstanceType<typeof PartConfig> |
                         InstanceType<typeof AxisConfig> |
                         InstanceType<typeof CameraConfig> |
+                        InstanceType<typeof GroupConfig> |
+                        InstanceType<typeof ConveyorConfig> |
                         null;
 
 const treeStore = useTreeStore(); 
@@ -53,7 +56,12 @@ const loadConfigComponent = (partType: NodeType) => {
     case NodeType.CAMERA:
       configComponent = CameraConfig as ConfigComponent; // Type assertion
       break;
-        
+    case NodeType.GROUP:
+      configComponent = GroupConfig as ConfigComponent; // Type assertion
+      break;
+    case NodeType.CONVEYOR:
+      configComponent = ConveyorConfig as ConfigComponent; // Type assertion
+      break;
     default:
       configComponent = null; // No component for unknown type
   }
