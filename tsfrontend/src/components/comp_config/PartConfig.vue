@@ -16,12 +16,15 @@ const shownPartInfo = ref({
   max_linear_error: 0,
 });
 
-// Dummy label options
-const labelOptions = ref([
-  { label: 'Part A', value: 'part_a' },
-  { label: 'Part B', value: 'part_b' },
-  { label: 'Part C', value: 'part_c' },
-]);
+// TODO it might be better to use an actual type for this instead of a string.
+//     We need to update the controller store to match.
+const labelOptions = [
+  { label: 'None', value: ''},
+  { label: 'Alphabetic', value: 'alphabetic' },
+  { label: 'Alphanumeric', value: 'alphanumeric' },
+  { label: 'Text', value: 'text' }
+];
+
 </script>
 
 <template>
@@ -57,14 +60,6 @@ const labelOptions = ref([
             <InputNumber v-model.number="shownPartInfo.max_linear_error" id="part-max_linear_error" mode="decimal" :step="0.1" />
         </div>
         </div>
-        
-        <!-- <div class="button-container">
-        <Button class="p-button-secondary p-2 mx-2" @click="cancel">Cancel</Button>
-        <Button class="p-button-success p-2 mx-2" @click="addPart" v-if="state == 'new'">Add</Button>
-        <Button class="p-button-success p-2 mx-2" @click="state = 'update'" v-if="state == 'show'">Edit</Button>
-        <Button class="p-button-success p-2 mx-2" @click="conf_update()" v-if="state == 'update'">Update</Button>
-        <Button class="p-button-danger p-2 mx-2" @click="conf_remove()" v-if="state == 'update'">Remove</Button>
-        </div> -->
     </div>
   </template>
   
