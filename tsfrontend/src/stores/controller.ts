@@ -92,6 +92,8 @@ export interface Controller {
     parts: Part[];
 }
 
+export type ConfigType = Axis | Group | Camera | Conveyor | Part | Ethercat | Controller;
+
 export const sampleController: Controller = {
     "ethernet": {
       "prioritize_usr_space_eth_drv": true
