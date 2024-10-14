@@ -53,6 +53,9 @@ watch(() => treeStore.selectedKey, (newKey) => {
   // TODO: making selectedNodeType accept null values make things a but ugly, how to fix?
   // Add is enabled if the component is a list or if the component is addable\
   if (selectedNodeType.value != null) {
+    // Reset editEnabled. 
+    editEnabled.value = false;
+
     removable.value = (selectedNodeType.value == NodeType.LIST);
     addable.value = (selectedNodeType.value == NodeType.LIST || addableComponents.includes(selectedNodeType.value));
     editable.value = (selectedNodeType.value != NodeType.LIST && selectedNodeType.value != NodeType.CONTROLLER);
