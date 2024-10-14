@@ -98,19 +98,11 @@ const remove = () => {
   // Logic to remove the selected component
 };
 
-const sync = () => {
-  // Logic to sync the configuration
-};
-
-const update = () => {
-  if (selectedNodeConfig.value == null) return;
-  // controller.updateConfig(treeStore.selectedKey, selectedNodeConfig.value);
-};
 </script>
 
 <template>
   <div class="flex-grow">
-    <ConfigManager @sync="sync" @update="update" /> <!-- Use the ConfigManager component -->
+    <ConfigManager /> <!-- Use the ConfigManager component -->
     <div class="flex items-center justify-between mb-4 p-4 shadow-inner">
       <span class="text-xl font-bold">{{ componentLabel }}</span> 
       <div>
