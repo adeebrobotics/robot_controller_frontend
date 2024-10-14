@@ -15,7 +15,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <span class="button-container flex flex-row-reverse">
+    <span class="button-container flex flex-row-reverse mt-4">
       <div>
         <Button class="mr-2 p-button-secondary" v-if="editEnabled" label="Cancel" @click="$emit('cancel')" />
         <Button class="mr-2 p-button-success" v-if="editEnabled" label="Update" @click="$emit('update')" />
