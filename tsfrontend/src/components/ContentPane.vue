@@ -10,6 +10,7 @@ import AxisConfig from '@/components/comp_config/AxisConfig.vue';
 import CameraConfig from '@/components/comp_config/CameraConfig.vue';
 import GroupConfig from '@/components/comp_config/GroupConfig.vue';
 import ConveyorConfig from '@/components/comp_config/ConveyorConfig.vue';
+import ConfigManager from '@/components/comp_config/ConfigManager.vue'; 
 
 // Define the type for the configuration component
 type ConfigComponent =  InstanceType<typeof PartConfig> |
@@ -109,26 +110,17 @@ const update = () => {
 
 <template>
   <div class="flex-grow">
-    <!-- Manage Section -->
-    <div class="mb-4 rounded shadow p-4">
-      <div class="bg-gray-100 flex justify-between items-center p-2">
-        <h3 class="text-lg font-semibold">Config Manager</h3>
-        <div>
-          <Button label="Sync" @click="sync" class="mr-2" /> <!-- Sync button -->
-          <Button label="Update" @click="update" /> <!-- Update button -->
-        </div>
+    <ConfigManager @sync="sync" @update="update" /> <!-- Use the ConfigManager component -->
+    <div class="flex items-center justify-between mb-4 p-4 shadow-inner">
+      <span class="text-xl font-bold">{{ componentLabel }}</span> 
+      <div>
+        <Button v-if="addable" label="Add New" @click="addNew" class="mr-2" /> 
+        <Button v-if="editable" label="Edit" @click="edit" class="mr-2" />
+        <Button v-if="removable" label="Remove" @click="remove" class="mr-2" />
       </div>
-      <div class="flex items-center justify-between mb-4 p-4 shadow-inner">
-        <span class="text-xl font-bold">{{ componentLabel }}</span> 
-        <div>
-          <Button v-if="addable" label="Add New" @click="addNew" class="mr-2" /> 
-          <Button v-if="editable" label="Edit" @click="edit" class="mr-2" />
-          <Button v-if="removable" label="Remove" @click="remove" class="mr-2" />
-        </div>
-      </div>
-      <component :is="configComponent" :config="selectedNodeConfig" :editEnabled="editEnabled"
-        @cancel="editEnabled = false" 
-      /> <!-- Dynamically load the configuration component -->
     </div>
+    <component :is="configComponent" :config="selectedNodeConfig" :editEnabled="editEnabled"
+      @cancel="editEnabled = false" 
+    /> <!-- Dynamically load the configuration component -->
   </div>
 </template>
