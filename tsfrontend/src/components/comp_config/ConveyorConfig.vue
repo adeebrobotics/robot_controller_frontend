@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import type { Conveyor } from '@/stores/controller'; // Assuming you have a Conveyor type defined
+import { useControllerStore } from '@/stores/useControllerStore'; // Import the controller store
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; // Import action buttons
+import { sample_components } from '@/stores/controller'; // Assuming this contains a sample conveyor configuration
 
 const props = defineProps<{
   config: Conveyor, // Use the appropriate type for the conveyor configuration
-    editEnabled: boolean, 
-    newConfig: boolean,
+  editEnabled: boolean, 
+  newConfig: boolean,
 }>();
-
 
 const emit = defineEmits<{
   (e: 'update'): void;
@@ -18,9 +19,31 @@ const emit = defineEmits<{
   (e: 'create'): void;
 }>();
 
+const controller = useControllerStore(); // Access the controller store
+
+const cfg = ref<Conveyor>(props.newConfig ? { ...sample_components.conveyor } : { ...props.config }); // Initialize with sample or existing config
+
+// Watch for changes in the config prop
+watch(() => props.config, (newVal) => {
+  if (!props.newConfig) {
+    cfg.value = newVal; // Update local state if not creating a new config
+  }
+});
+
+// Function to handle the creation of a new conveyor
+const create = () => {
+  console.log('create', cfg.value);
+  const created: Conveyor = controller.createConveyor(cfg.value); // Assuming you have a createConveyor method in your controller
+  console.log('created', created);
+  
+  emit('create'); // Emit the create event
+};
+
+// Function to handle updates (if needed)
 const update = () => {
-  // call controller update method?
-}
+  console.log('update', cfg.value);
+  emit('update'); // Emit the update event
+};
 
 </script>
 
@@ -29,23 +52,23 @@ const update = () => {
       <div class="form-grid">
         <div class="form-group">
           <label for="conveyor-width">Width (mm): </label>
-          <InputNumber v-model.number="config.width" id="conveyor-width" mode="decimal" :step="0.1" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
+          <InputNumber v-model.number="cfg.width" id="conveyor-width" mode="decimal" :step="0.1" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
         </div>
         <div class="form-group">
           <label for="conveyor-length">Length (mm): </label>
-          <InputNumber v-model.number="config.length" id="conveyor-length" mode="decimal" :step="0.1" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
+          <InputNumber v-model.number="cfg.length" id="conveyor-length" mode="decimal" :step="0.1" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
         </div>
         <div class="form-group">
           <label for="conveyor-cam_idx_vec">Camera Indices: </label>
-          <InputText v-model="config.cam_idx_vec" id="conveyor-cam_idx_vec" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
+          <InputText v-model="cfg.cam_idx_vec" id="conveyor-cam_idx_vec" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
         </div>
         <div class="form-group">
           <label for="conveyor-pos">Position: </label>
-          <InputText v-model="config.pos" id="conveyor-pos" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
+          <InputText v-model="cfg.pos" id="conveyor-pos" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
         </div>
       </div>
-      <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" 
-        @update="update" @cancel="$emit('cancel')" @create="$emit('create')" /> 
+      <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
+        @update="update" @cancel="$emit('cancel')" @create="create" /> 
     </div>
 </template>
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+
+import { ref, watch } from 'vue'
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import type { Part } from '@/stores/controller';
-import CompActionButtons from '@/components/comp_config/CompActionButtons.vue';
-
-// TODO it might be better to use an actual type for this instead of a string.
-//     We need to update the controller store to match.
+import { sample_components } from '@/stores/controller';
+import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
+import { useControllerStore } from '@/stores/useControllerStore';
 const labelOptions = [
   { label: 'None', value: ''},
   { label: 'Alphabetic', value: 'alphabetic' },
@@ -22,12 +23,30 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update'): void;
   (e: 'cancel'): void;
-  (e: 'create'): void;
+  (e: 'created'): void;
 }>();
 
+const controller = useControllerStore();
+const cfg = ref<Part>(props.newConfig ? { ...sample_components.part } : { ...props.config });
+
+watch(() => props.config, (newVal) => {
+  if (!props.newConfig) {
+    cfg.value = newVal;
+  }
+});
+
+const create = () => {
+  console.log('create', cfg.value);
+  const created: Part = controller.createPart(cfg.value);
+  console.log('created', created);
+  
+  emit('created');
+};
+
 const update = () => {
-  // call controller update method?
-}
+  console.log('update', cfg.value);
+  emit('update');
+};
 
 </script>
 
@@ -37,7 +56,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-width">Width (mm): </label>
                 <InputNumber 
-                    v-model.number="config.width" 
+                    v-model.number="cfg.width" 
                     id="part-width" 
                     mode="decimal" 
                     :step="0.1" 
@@ -47,7 +66,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-length">Length (mm): </label>
                 <InputNumber 
-                    v-model.number="config.length" 
+                    v-model.number="cfg.length" 
                     id="part-length" 
                     mode="decimal" 
                     :step="0.1" 
@@ -57,7 +76,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-height">Height (mm): </label>
                 <InputNumber 
-                    v-model.number="config.height" 
+                    v-model.number="cfg.height" 
                     id="part-height" 
                     mode="decimal" 
                     :step="0.1" 
@@ -67,7 +86,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-mass">Mass (Kg): </label>
                 <InputNumber 
-                    v-model.number="config.mass" 
+                    v-model.number="cfg.mass" 
                     id="part-mass" 
                     mode="decimal" 
                     :step="0.001" 
@@ -77,7 +96,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-inertia_zz">Inertia Zz (Kg.mm<sup>2</sup>): </label>
                 <InputNumber 
-                    v-model.number="config.inertia_zz" 
+                    v-model.number="cfg.inertia_zz" 
                     id="part-inertia_zz" 
                     mode="decimal" 
                     :step="0.1" 
@@ -87,7 +106,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-label">Label: </label>
                 <SelectButton 
-                    v-model="config.label" 
+                    v-model="cfg.label" 
                     :options="labelOptions" 
                     id="part-label" 
                     optionLabel="label" 
@@ -98,7 +117,7 @@ const update = () => {
             <div class="form-group">
                 <label for="part-max_linear_error">Max Linear Error (%): </label>
                 <InputNumber 
-                    v-model.number="config.max_linear_error" 
+                    v-model.number="cfg.max_linear_error" 
                     id="part-max_linear_error" 
                     mode="decimal" 
                     :step="0.1" 
@@ -106,8 +125,8 @@ const update = () => {
                 />
             </div>
         </div>
-        <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" 
-          @update="update" @cancel="$emit('cancel')" @create="$emit('create')" />
+        <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
+          @update="update" @cancel="$emit('cancel')" @create="create" />
     </div>
 </template>
 

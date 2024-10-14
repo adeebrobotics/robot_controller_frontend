@@ -2,8 +2,10 @@
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
 import type { Camera } from '@/stores/controller';
-import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; // Import action buttons
-
+import { useControllerStore } from '@/stores/useControllerStore';
+import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
+import { ref, watch } from 'vue';
+import { sample_components } from '@/stores/controller'; 
 
 const props = defineProps<{ 
   config: Camera, 
@@ -17,9 +19,31 @@ const emit = defineEmits<{
   (e: 'create'): void;
 }>();
 
+const controller = useControllerStore();
+
+const cfg = ref<Camera>(props.newConfig ? { ...sample_components.camera } : { ...props.config }); // Initialize with sample or existing config
+
+// Watch for changes in the config prop
+watch(() => props.config, (newVal) => {
+  if (!props.newConfig) {
+    cfg.value = newVal; // Update local state if not creating a new config
+  }
+});
+
+// Function to handle the creation of a new camera
+const create = () => {
+  // Call the controller's create method (assuming it exists)
+  const created: Camera = controller.createCamera(cfg.value); // Assuming you have a createCamera method in your controller
+  
+  emit('create'); // Emit the create event
+};
+
+// Function to handle updates (if needed)
 const update = () => {
-  // call controller update method?
-}
+  // Call controller update method if necessary
+  console.log('update', cfg.value);
+  emit('update'); // Emit the update event
+};
 
 </script>
 
@@ -28,30 +52,29 @@ const update = () => {
       <div class="form-grid">
         <div class="form-group">
           <label for="camera-id">ID: </label>
-          <InputText v-model="config.id" id="camera-id" :disabled="!editEnabled" /> 
+          <InputText v-model="cfg.id" id="camera-id" :disabled="!editEnabled" /> 
         </div>
         <div class="form-group">
           <label for="camera-exposure_time">Exposure Time (μs): </label>
-          <InputNumber v-model.number="config.exposure_time" id="camera-exposure_time" mode="decimal" :disabled="!editEnabled" /> 
+          <InputNumber v-model.number="cfg.exposure_time" id="camera-exposure_time" mode="decimal" :disabled="!editEnabled" /> 
         </div>
         <div class="form-group">
           <label for="camera-pixel_size">Pixel Size (μm): </label>
-          <InputNumber v-model.number="config.pixel_size" id="camera-pixel_size" mode="decimal" :step="0.01" :disabled="!editEnabled" /> 
+          <InputNumber v-model.number="cfg.pixel_size" id="camera-pixel_size" mode="decimal" :step="0.01" :disabled="!editEnabled" /> 
         </div>
         <div class="form-group">
           <label for="camera-focal_length">Focal Length (mm): </label>
-          <InputNumber v-model.number="config.focal_length" id="camera-focal_length" mode="decimal" :step="0.1" :disabled="!editEnabled" /> 
+          <InputNumber v-model.number="cfg.focal_length" id="camera-focal_length" mode="decimal" :step="0.1" :disabled="!editEnabled" /> 
         </div>
         <div class="form-group">
           <label for="camera-pos">Position: </label>
-          <InputText v-model="config.pos" id="camera-pos" :disabled="!editEnabled" /> 
+          <InputText v-model="cfg.pos" id="camera-pos" :disabled="!editEnabled" /> 
         </div>
       </div>
-      <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" 
-        @update="update" @cancel="$emit('cancel')" @create="$emit('create')" /> 
+      <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
+        @update="update" @cancel="$emit('cancel')" @create="create" /> 
     </div>
 </template>
-
 
 <style scoped>
 .form-grid {
