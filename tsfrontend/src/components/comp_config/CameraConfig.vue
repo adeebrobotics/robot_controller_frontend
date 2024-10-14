@@ -16,7 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update'): void;
   (e: 'cancel'): void;
-  (e: 'create'): void;
+  (e: 'created'): void;
 }>();
 
 const controller = useControllerStore();
@@ -30,12 +30,9 @@ watch(() => props.config, (newVal) => {
   }
 });
 
-// Function to handle the creation of a new camera
 const create = () => {
-  // Call the controller's create method (assuming it exists)
-  const created: Camera = controller.createCamera(cfg.value); // Assuming you have a createCamera method in your controller
-  
-  emit('create'); // Emit the create event
+  const created: Camera = controller.createCamera(cfg.value);  
+  emit('created'); // Emit the create event
 };
 
 // Function to handle updates (if needed)

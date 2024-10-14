@@ -40,10 +40,7 @@ watch(() => props.config, (newVal) => {
 });
 
 const create = () => {
-  console.log('create', cfg.value);
   const created: Group = controller.createGroup(cfg.value);
-  console.log('created', created);
-  
   emit('created');
 };
 

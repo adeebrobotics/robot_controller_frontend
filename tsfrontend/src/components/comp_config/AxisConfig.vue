@@ -34,10 +34,7 @@ const update = () => {
 }
 
 const create = () => {
-  console.log('create', cfg.value);
   const created: Axis = controller.createAxis(cfg.value);
-  console.log('created', created);
-  
   emit('created');
 
 };

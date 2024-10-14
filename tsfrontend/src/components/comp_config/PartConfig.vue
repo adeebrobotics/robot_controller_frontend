@@ -15,7 +15,7 @@ const labelOptions = [
 ];
 
 const props = defineProps<{
-  config: Part,
+  config: Part, 
   editEnabled: boolean,
   newConfig: boolean,
 }>();
@@ -36,10 +36,7 @@ watch(() => props.config, (newVal) => {
 });
 
 const create = () => {
-  console.log('create', cfg.value);
-  const created: Part = controller.createPart(cfg.value);
-  console.log('created', created);
-  
+  const created: Part = controller.createPart(cfg.value); 
   emit('created');
 };
 

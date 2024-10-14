@@ -16,7 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update'): void;
   (e: 'cancel'): void;
-  (e: 'create'): void;
+  (e: 'created'): void;
 }>();
 
 const controller = useControllerStore(); // Access the controller store
@@ -32,11 +32,8 @@ watch(() => props.config, (newVal) => {
 
 // Function to handle the creation of a new conveyor
 const create = () => {
-  console.log('create', cfg.value);
-  const created: Conveyor = controller.createConveyor(cfg.value); // Assuming you have a createConveyor method in your controller
-  console.log('created', created);
-  
-  emit('create'); // Emit the create event
+  const created: Conveyor = controller.createConveyor(cfg.value); 
+  emit('created'); 
 };
 
 // Function to handle updates (if needed)
