@@ -44,13 +44,6 @@ const create = () => {
 
 watch(() => props.config, (newVal) => { cfg.value = newVal; });
 
-watch(() => props.newConfig, (oldVal, newVal) => {
-  console.log("oldVal", oldVal)
-  console.log("newVal", newVal)
-  // newConfig.value = newVal; 
-  // props.editEnabled = true;
-});
-
 // const edit
 
 </script>

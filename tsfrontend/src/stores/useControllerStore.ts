@@ -45,10 +45,42 @@ export const useControllerStore = defineStore('controller', () =>{
         return controller.value.axes[oldlen];
     }
 
+    const createCamera = (camera: Camera) => {
+        const oldlen = controller.value.cameras.length;
+        controller.value.cameras.push(camera);
+        console.log('created camera. cameras:', controller.value.cameras);
+        return controller.value.cameras[oldlen];
+    }
+
+    const createConveyor = (conveyor: Conveyor) => {
+        const oldlen = controller.value.conveyors.length;
+        controller.value.conveyors.push(conveyor);
+        console.log('created conveyor. conveyors:', controller.value.conveyors);
+        return controller.value.conveyors[oldlen];
+    }
+
+    const createGroup = (group: Group) => {
+        const oldlen = controller.value.groups.length;
+        controller.value.groups.push(group);
+        console.log('created group. groups:', controller.value.groups);
+        return controller.value.groups[oldlen];
+    }
+
+    const createPart = (part: Part) => {
+        const oldlen = controller.value.parts.length;
+        controller.value.parts.push(part);
+        console.log('created part. parts:', controller.value.parts);
+        return controller.value.parts[oldlen];
+    }
+    
     return {
         controller,
         init,
         getConfigFromKey,
         createAxis,
+        createCamera,
+        createConveyor,
+        createGroup,
+        createPart,
     };
 });
