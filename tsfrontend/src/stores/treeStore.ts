@@ -1,17 +1,19 @@
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { defineStore } from 'pinia'; // Import defineStore from Pinia
 import { NodeType, type TreeNode } from './treeui'; // Import the tree data from treeui
 import type { Controller } from './controller';
 import { buildTreeFromController } from './treeui';
+import { useControllerStore } from './useControllerStore';
 
 export const useTreeStore = defineStore('tree', () => {
     // State to hold the tree data
-    const tree = ref<TreeNode[]>([]);
+    const controllerStore = useControllerStore();
+    const tree = computed<TreeNode[]>(() => buildTreeFromController(controllerStore.controller));
     const expandedKeys = ref<string[]>([]);
     const selectedKey = ref<string | null>(null);
 
-    const init = (treeData: Controller) => {
-        tree.value = buildTreeFromController(treeData);
+    const init = () => {
+        // tree is computed, so we need to initialize it with the first key.
         expandedKeys.value = [tree.value[0].key];
     }
 
@@ -49,9 +51,8 @@ export const useTreeStore = defineStore('tree', () => {
         return _find_iter(tree.value[0], key);
     };
 
-    const selectNode = (node: TreeNode) => {
-        selectedKey.value = node.key;
-    };
+    const selectNode = (node: TreeNode) => { selectedKey.value = node.key; };
+    const selectNodeByKey = (key: string) => { selectedKey.value = key; };
 
     const getSelectedNode = () => selectedKey.value ? findNodeByKey(selectedKey.value) : null;
 
@@ -66,6 +67,7 @@ export const useTreeStore = defineStore('tree', () => {
         addNode,
         findNodeByKey,
         selectNode,
+        selectNodeByKey,
         getSelectedNode,
         getSelectedNodeCopy,
     };

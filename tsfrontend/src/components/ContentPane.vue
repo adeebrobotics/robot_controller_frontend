@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, watch, defineAsyncComponent } from 'vue';
 import Button from 'primevue/button';
+
 import { useTreeStore } from '@/stores/treeStore'; 
-import { NodeType } from '@/stores/treeui';
+import { type TreeNode, NodeType } from '@/stores/treeui';
 import type { ConfigType } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
+import { ROOT_KEY } from '@/stores/treeui';
+
 import PartConfig from '@/components/comp_config/PartConfig.vue';
 import AxisConfig from '@/components/comp_config/AxisConfig.vue';
 import CameraConfig from '@/components/comp_config/CameraConfig.vue';
@@ -30,6 +33,7 @@ const addable = ref<boolean>(false);
 const removable = ref<boolean>(false);
 const editable = ref<boolean>(false);
 const editEnabled = ref<boolean>(false);
+const newConfig = ref<boolean>(false);
 
 
 const addableComponents = [NodeType.PART, NodeType.AXIS, NodeType.CAMERA, NodeType.GROUP, NodeType.CONVEYOR]
@@ -37,14 +41,15 @@ let configComponent: ConfigComponent = null; // Use a regular variable instead o
 
 // Watch for changes in the selectedKey from the tree store
 watch(() => treeStore.selectedKey, (newKey) => {
+  console.log('watch treeStore.selectedKey', newKey);
+  // TODO: do we need to change anything if nothing is selected?
+  newConfig.value = false;
   if (newKey == null) return;
-
+  
   const selectedNode = treeStore.getSelectedNode();
-  console.log('selectedKey changed to', newKey);
-  console.log(controller.getConfigFromKey(newKey));
   selectedNodeConfig.value = controller.getConfigFromKey(newKey);
   componentLabel.value = selectedNode ? selectedNode.label : '';
-
+  
   // Determine the part type and load the corresponding config component
   if (selectedNode) {
     selectedNodeType.value = selectedNode.type; // Assuming 'type' is a property of the node
@@ -52,7 +57,7 @@ watch(() => treeStore.selectedKey, (newKey) => {
   }
 
   // TODO: making selectedNodeType accept null values make things a but ugly, how to fix?
-  // Add is enabled if the component is a list or if the component is addable\
+  // Add is enabled if the component is a list or if the component is addable.
   if (selectedNodeType.value != null) {
     // Reset editEnabled. 
     editEnabled.value = false;
@@ -65,6 +70,8 @@ watch(() => treeStore.selectedKey, (newKey) => {
 
 // Function to load the appropriate configuration component based on part type
 const loadConfigComponent = (partType: NodeType) => {
+  console.log('loadConfigComponent', partType);
+  console.log('newConfig', newConfig.value, ': editEnabled ', editEnabled.value);
   switch (partType) {
     case NodeType.PART:
       configComponent = PartConfig as ConfigComponent; // Type assertion
@@ -91,11 +98,61 @@ const edit = () => {
 };
 
 const addNew = () => {
-  // Logic to add a new component
+  function _getType(node: TreeNode | null) {
+    if (node == null) { console.error("This shouldn't happen, but Unknown node type"); return; }
+
+    if (node.type == NodeType.LIST) { 
+      switch (node.label) {
+        case 'Parts':      return NodeType.PART;
+        case 'Axes':       return NodeType.AXIS;
+        case 'Cameras':    return NodeType.CAMERA;
+        case 'Groups':     return NodeType.GROUP;
+        case 'Conveyors':  return NodeType.CONVEYOR;
+        default:           return null;
+      }
+    }
+    return node.type;
+  }
+
+  const nType = _getType(treeStore.getSelectedNode());
+  if (nType == null) { console.error("Not an addable node type"); return; }
+    
+  newConfig.value = true;
+  editEnabled.value = true;
+  loadConfigComponent(nType);
+  
 };
+
+const created = () => {
+  editEnabled.value = false;
+  const currentKey = treeStore.getSelectedNode()?.key;
+
+  var parentKey = ''
+  if (currentKey == null) { console.error("No key found"); parentKey = ROOT_KEY }
+  parentKey = currentKey?.split('.').slice(0, -1).join('.') || ROOT_KEY;
+  console.log(parentKey)
+  treeStore.selectNodeByKey(parentKey);
+}
 
 const remove = () => {
   // Logic to remove the selected component
+};
+
+const cancel = () => {
+  editEnabled.value = false;
+
+  if (newConfig.value) {
+    newConfig.value = false;
+
+    // TODO: do we need to do this? Or can we load the previous component?
+    // selectedNodeConfig.value = null;
+    // Load the parent?
+    const parentKey = treeStore.getSelectedNode()?.key.split('.').slice(0, -1).join('.');
+    console.log(parentKey);
+    
+    if (parentKey == null) { console.error("No parent key found"); return; }
+    treeStore.selectNodeByKey(parentKey);
+  }
 };
 
 </script>
@@ -112,7 +169,7 @@ const remove = () => {
       </div>
     </div>
     <component :is="configComponent" :config="selectedNodeConfig" :editEnabled="editEnabled"
-      @cancel="editEnabled = false" 
+      :newConfig="newConfig" @cancel="cancel" @created="created"
     /> <!-- Dynamically load the configuration component -->
   </div>
 </template>

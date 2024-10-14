@@ -194,3 +194,48 @@ export const sampleController: Controller = {
       }
     ]
 }
+
+export const sample_components: any = {
+  "part": {
+    "width": 54.0,
+    "length": 70.0,
+    "height": 0.0,
+    "mass": 0.1,
+    "inertia_zz": 1.0,
+    "label": "alphabetic",
+    "max_linear_error": 15.0
+  },
+  "axis": {
+    "enco_offst": 0,
+    "gear_ratio": 50.0,
+    "network_idx": 0,
+  },
+  "group": {
+    "axs_idx_vec": [0, 1, 2, 3],
+    "joint_pos_min_vec": [-45, -45, -45, -91],
+    "joint_pos_max_vec": [90, 90, 90, 91],
+    "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    "world_limits_type": {
+      "type": "CylindricalZ",
+      "z_min": 665.0,
+      "z_max": 820.0,
+      "r_xy_max": 400.0
+    },
+    "group_type": {
+      
+    } 
+  },
+  "camera": {
+    "id": "Basler-23095347",
+    "exposure_time": 30000,
+    "pixel_size": 3.45,
+    "focal_length": 3.5,
+    "pos": [0.0, 580.0, -200.0, 35.0, 0.0, 0.0]
+  },
+  "conveyor": { 
+    "width": 300.0,
+    "length": 1030.0,
+    "cam_idx_vec": [0],
+    "pos": [-530.0, -160.0, 665.40, 0.0, 0.0, 0.5]
+  }
+}
