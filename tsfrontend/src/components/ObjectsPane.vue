@@ -9,8 +9,8 @@ const controllerStore = useControllerStore();
 const selectionKeys = ref([]);
 
 onMounted(() => {
-  controllerStore.init(); // Initialize the tree from the controller store
-  treeStore.init(controllerStore.controller); // Load the tree data
+  controllerStore.init();
+  treeStore.init(); 
 
   console.log(treeStore.expandedKeys);
 });
@@ -19,6 +19,8 @@ const onSelect = (node: any) => {
   treeStore.selectNode(node);
   // selectionKeys.value = node.keys;
 };
+
+
 </script>
 
 <template>

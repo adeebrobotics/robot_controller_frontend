@@ -7,7 +7,15 @@ import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
 const props = defineProps<{
   config: Conveyor, // Use the appropriate type for the conveyor configuration
-  editEnabled: boolean, // Added editEnabled prop
+    editEnabled: boolean, 
+    newConfig: boolean,
+}>();
+
+
+const emit = defineEmits<{
+  (e: 'update'): void;
+  (e: 'cancel'): void;
+  (e: 'create'): void;
 }>();
 
 const update = () => {
@@ -36,7 +44,8 @@ const update = () => {
           <InputText v-model="config.pos" id="conveyor-pos" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
         </div>
       </div>
-      <CompActionButtons :editEnabled="editEnabled" @update="update" @cancel="$emit('cancel')" /> <!-- Added action buttons -->
+      <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" 
+        @update="update" @cancel="$emit('cancel')" @create="$emit('create')" /> 
     </div>
 </template>
 

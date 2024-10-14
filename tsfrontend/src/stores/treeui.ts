@@ -106,6 +106,7 @@ function _find_next_child(secs_list: string[], parent: any | Controller): Config
     if (key === ROOT_KEY) return controller;
 
     // Split the key and remove the first element (ROOT_KEY)
+    console.log('key', key, 'type:', typeof key);
     const secs = key.split('.');
     return _find_next_child(secs.slice(1), controller);
 }

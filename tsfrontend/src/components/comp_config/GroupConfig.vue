@@ -10,6 +10,12 @@ import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 // TODO: WARN We need to update the selectOptions to work properly,
 //   add default selections, and show all fields on selection.
 
+const emit = defineEmits<{
+  (e: 'update'): void;
+  (e: 'cancel'): void;
+  (e: 'create'): void;
+}>();
+
 const groupTypeOptions = [
   { label: 'Delta', value: 'Delta' },
   { label: 'Gantry', value: 'Gantry' }
@@ -20,7 +26,11 @@ const worldLimitsTypeOptions = [
   // Add other limit types if needed
 ];
 
-const props = defineProps<{ config: Group, editEnabled: boolean }>(); // Added editEnabled prop
+const props = defineProps<{ 
+    config: Group, 
+    editEnabled: boolean,
+    newConfig: boolean,
+}>(); // Added editEnabled prop
 
 const update = () => {
   // call controller update method?
@@ -125,7 +135,8 @@ const update = () => {
         
       </template>
     </div>
-    <CompActionButtons :editEnabled="editEnabled" @update="update" @cancel="$emit('cancel')" /> <!-- Added action buttons -->
+    <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" 
+      @update="update" @cancel="$emit('cancel')" @create="$emit('create')" /> <!-- Added action buttons -->
   </div>
 </template>
 

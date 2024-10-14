@@ -38,9 +38,17 @@ export const useControllerStore = defineStore('controller', () =>{
         return JSON.parse(JSON.stringify(cfg));
     }
 
+    const createAxis = (axis: Axis) => {
+        const oldlen = controller.value.axes.length;
+        controller.value.axes.push(axis);
+        console.log('created axis. axes:', controller.value.axes);
+        return controller.value.axes[oldlen];
+    }
+
     return {
         controller,
         init,
         getConfigFromKey,
+        createAxis,
     };
 });

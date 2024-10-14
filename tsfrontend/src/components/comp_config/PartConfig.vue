@@ -16,6 +16,13 @@ const labelOptions = [
 const props = defineProps<{
   config: Part,
   editEnabled: boolean,
+  newConfig: boolean,
+}>();
+
+const emit = defineEmits<{
+  (e: 'update'): void;
+  (e: 'cancel'): void;
+  (e: 'create'): void;
 }>();
 
 const update = () => {
@@ -99,7 +106,8 @@ const update = () => {
                 />
             </div>
         </div>
-        <CompActionButtons :editEnabled="editEnabled" @update="update" @cancel="$emit('cancel')" />
+        <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" 
+          @update="update" @cancel="$emit('cancel')" @create="$emit('create')" />
     </div>
 </template>
 
