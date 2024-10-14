@@ -27,38 +27,80 @@ const update = () => {
 <template>
     <div class="part border m-2 p-4">
         <div class="form-grid">
-        <div class="form-group">
-            <label for="part-width">Width (mm): </label>
-            <InputNumber v-model.number="config.width" id="part-width" mode="decimal" :step="0.1" />
+            <div class="form-group">
+                <label for="part-width">Width (mm): </label>
+                <InputNumber 
+                    v-model.number="config.width" 
+                    id="part-width" 
+                    mode="decimal" 
+                    :step="0.1" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
+            <div class="form-group">
+                <label for="part-length">Length (mm): </label>
+                <InputNumber 
+                    v-model.number="config.length" 
+                    id="part-length" 
+                    mode="decimal" 
+                    :step="0.1" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
+            <div class="form-group">
+                <label for="part-height">Height (mm): </label>
+                <InputNumber 
+                    v-model.number="config.height" 
+                    id="part-height" 
+                    mode="decimal" 
+                    :step="0.1" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
+            <div class="form-group">
+                <label for="part-mass">Mass (Kg): </label>
+                <InputNumber 
+                    v-model.number="config.mass" 
+                    id="part-mass" 
+                    mode="decimal" 
+                    :step="0.001" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
+            <div class="form-group">
+                <label for="part-inertia_zz">Inertia Zz (Kg.mm<sup>2</sup>): </label>
+                <InputNumber 
+                    v-model.number="config.inertia_zz" 
+                    id="part-inertia_zz" 
+                    mode="decimal" 
+                    :step="0.1" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
+            <div class="form-group">
+                <label for="part-label">Label: </label>
+                <SelectButton 
+                    v-model="config.label" 
+                    :options="labelOptions" 
+                    id="part-label" 
+                    optionLabel="label" 
+                    optionValue="value" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
+            <div class="form-group">
+                <label for="part-max_linear_error">Max Linear Error (%): </label>
+                <InputNumber 
+                    v-model.number="config.max_linear_error" 
+                    id="part-max_linear_error" 
+                    mode="decimal" 
+                    :step="0.1" 
+                    :disabled="!editEnabled" 
+                />
+            </div>
         </div>
-        <div class="form-group">
-            <label for="part-length">Length (mm): </label>
-            <InputNumber v-model.number="config.length" id="part-length" mode="decimal" :step="0.1" />
-        </div>
-        <div class="form-group">
-            <label for="part-height">Height (mm): </label>
-            <InputNumber v-model.number="config.height" id="part-height" mode="decimal" :step="0.1" />
-        </div>
-        <div class="form-group">
-            <label for="part-mass">Mass (Kg): </label>
-              <InputNumber v-model.number="config.mass" id="part-mass" mode="decimal" :step="0.001" />
-        </div>
-        <div class="form-group">
-            <label for="part-inertia_zz">Inertia Zz (Kg.mm<sup>2</sup>): </label>
-            <InputNumber v-model.number="config.inertia_zz" id="part-inertia_zz" mode="decimal" :step="0.1" />
-        </div>
-        <div class="form-group">
-            <label for="part-label">Label: </label>
-            <SelectButton v-model="config.label" :options="labelOptions" id="part-label" 
-            optionLabel="label" optionValue="value" />
-        </div>
-        <div class="form-group">
-            <label for="part-max_linear_error">Max Linear Error (%): </label>
-            <InputNumber v-model.number="config.max_linear_error" id="part-max_linear_error" mode="decimal" :step="0.1" />
-        </div>
-        </div>
-      <CompActionButtons :editEnabled="editEnabled" @update="update" @cancel="$emit('cancel')" /> <!-- Use the new component -->
-  </div>
+        <CompActionButtons :editEnabled="editEnabled" @update="update" @cancel="$emit('cancel')" />
+    </div>
 </template>
 
 <style scoped>
