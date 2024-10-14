@@ -2,7 +2,7 @@
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import type { Part } from '@/stores/controller';
-
+import CompActionButtons from '@/components/comp_config/CompActionButtons.vue';
 
 // TODO it might be better to use an actual type for this instead of a string.
 //     We need to update the controller store to match.
@@ -14,8 +14,13 @@ const labelOptions = [
 ];
 
 const props = defineProps<{
-  config: Part
+  config: Part,
+  editEnabled: boolean,
 }>();
+
+const update = () => {
+  // call controller update method?
+}
 
 </script>
 
@@ -52,18 +57,18 @@ const props = defineProps<{
             <InputNumber v-model.number="config.max_linear_error" id="part-max_linear_error" mode="decimal" :step="0.1" />
         </div>
         </div>
-    </div>
-  </template>
-  
-  <style scoped>
+      <CompActionButtons :editEnabled="editEnabled" @update="update" @cancel="$emit('cancel')" /> <!-- Use the new component -->
+  </div>
+</template>
 
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr; /* Two columns */
-    gap: 10px; /* Space between grid items */
-  }
-  .form-group {
-    display: flex;
-    flex-direction: column; /* Stack label and input vertically */
-  }
-  </style>
+<style scoped>
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two columns */
+  gap: 10px; /* Space between grid items */
+}
+.form-group {
+  display: flex;
+  flex-direction: column; /* Stack label and input vertically */
+}
+</style>
