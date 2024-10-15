@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import { sample_components } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
-import type { Group, GroupType, WorldLimitsType } from '@/stores/controller';
+import type { Group, GroupType, WorldLimitsType, DeltaType, GantryType } from '@/stores/controller';
+import GroupTypeConfig from '@/components/comp_config/GroupTypeConfig.vue';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
 const emit = defineEmits<{
@@ -90,57 +90,12 @@ const updateGroupType = (e: any) => {
         <label for="group-pos">Position: </label>
         <InputText v-model="cfg.pos" id="group-pos" :disabled="!editEnabled" /> 
       </div>
-      <div class="form-group">
-        <label for="group-group_type">Group Type: </label>
-        <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
-        :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
+      <div class="form-group-col-2">
+          <label for="group-group_type">Group Type: </label>
+          <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
+          :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
+        <GroupTypeConfig :groupType="cfg.group_type" :editEnabled="editEnabled" :onUpdate="updateGroupType" />
       </div>
-      <template v-if="cfg.group_type?.type === 'Delta'">
-        <div class="form-group">
-          <label for="group-base_radius">Base Radius (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.base_radius" id="group-base_radius" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-base_offset">Base Offset (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.base_offset" id="group-base_offset" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-upper_arm_length">Upper Arm Length (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.upper_arm_length" id="group-upper_arm_length" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-lower_arm_length">Lower Arm Length (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.lower_arm_length" id="group-lower_arm_length" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-platform_offset">Platform Offset (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.platform_offset" id="group-platform_offset" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-platform_radius">Platform Radius (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.platform_radius" id="group-platform_radius" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-motor_angles">Motor Angles (deg): </label>
-          <InputText v-model="cfg.group_type.motor_angles" id="group-motor_angles" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-upper_arm_mass">Upper Arm Mass (kg): </label>
-          <InputNumber v-model.number="cfg.group_type.upper_arm_mass" id="group-upper_arm_mass" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-lower_arm_mass">Lower Arm Mass (kg): </label>
-          <InputNumber v-model.number="cfg.group_type.lower_arm_mass" id="group-lower_arm_mass" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-lower_plate_mass">Lower Plate Mass (kg): </label>
-          <InputNumber v-model.number="cfg.group_type.lower_plate_mass" id="group-lower_plate_mass" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-upper_arm_cm_radius">Upper Arm CM Radius (mm): </label>
-          <InputNumber v-model.number="cfg.group_type.upper_arm_cm_radius" id="group-upper_arm_cm_radius" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-      </template>
       <div class="form-group">
         <label for="group-world_limits_type">World Limits Type: </label>
         <SelectButton v-model="worldLimitsType" :options="worldLimitsTypeOptions" id="group-world_limits_type" 
@@ -175,5 +130,11 @@ const updateGroupType = (e: any) => {
 .form-group {
   display: flex;
   flex-direction: column; /* Stack label and input vertically */
+}
+
+.form-group-col-2 {
+  display: flex;
+  flex-direction: column; /* Stack label and input vertically */
+  grid-column: span 2;
 }
 </style>

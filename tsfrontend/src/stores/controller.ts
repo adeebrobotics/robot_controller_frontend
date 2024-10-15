@@ -51,22 +51,25 @@ export type WorldLimitsType = {
     }
 
 // Define the GroupType interface
-export type GroupType = 
-     { 'Delta': {
-        base_radius: number;
-        base_offset: number;
-        upper_arm_length: number;
-        lower_arm_length: number;
-        platform_offset: number;
-        platform_radius: number;
-        motor_angles: number[];
-        upper_arm_mass: number;
-        lower_arm_mass: number;
-        lower_plate_mass: number;
-        upper_arm_cm_radius: number;
-        upper_arm_cm_inertia: number;
-      }
-    } | { 'Gantry': {} };
+export type DeltaType = {
+  base_radius: number;
+  base_offset: number;
+  upper_arm_length: number;
+  lower_arm_length: number;
+  platform_offset: number;
+  platform_radius: number;
+  motor_angles: number[];
+  upper_arm_mass: number;
+  lower_arm_mass: number;
+  lower_plate_mass: number;
+  upper_arm_cm_radius: number;
+  upper_arm_cm_inertia: number;
+}
+
+export type GantryType = {
+}
+
+export type GroupType = { 'Delta': DeltaType } | { 'Gantry': GantryType };
 
 // Define the Group interface
 export interface Group {
