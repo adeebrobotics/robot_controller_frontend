@@ -26,18 +26,15 @@ const grpType = ref<GroupType>(props.config.group_type ?? sample_components.grou
 const worldLimitsType = ref<WorldLimitsType>(props.config.world_limits_type ?? sample_components.group.world_limits_type);
 
 const groupTypeOptions = [ 'Delta', 'Gantry' ];
-//   { label: 'Delta', value:   },
-//   { label: 'Gantry', value: grpType.value }
-// ];
 var savedGroupTypeValues = { 'Delta': null, 'Gantry': null };
 
 const worldLimitsTypeOptions = [
-  { label: 'CylindricalZ', value: worldLimitsType.value }
+  { label: 'CylindricalZ', value: worldLimitsType.value } // TODO: just the label is enough?
 ];
 
 const controller = useControllerStore();
 const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...props.config });
-var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
+// var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 
 watch(() => props.config, (newVal) => {
   if (!props.newConfig) {
@@ -71,7 +68,7 @@ const updateGroupType = (e: any) => {
 
 </script>
 
-<template>{{cfg.group_type?.type === 'Delta'}} -- {{ cfg }}
+<template>
   <div class="group border m-2 p-4">
     <div class="form-grid">
       <div class="form-group">
@@ -93,7 +90,7 @@ const updateGroupType = (e: any) => {
       <div class="grid grid-cols-subgrid gap-2 col-span-2">
       <div class="form-group ">
         <label for="group-group_type">Group Type: </label>
-        <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
+        <SelectButton v-model="Object.keys(cfg.group_type)[0]" :options="groupTypeOptions" id="group-group_type" 
         :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
       </div>
       <GroupTypeConfig
