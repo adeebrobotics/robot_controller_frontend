@@ -38,6 +38,9 @@ const newConfig = ref<boolean>(false);
 
 const addableComponents = [NodeType.PART, NodeType.AXIS, NodeType.CAMERA, NodeType.GROUP, NodeType.CONVEYOR]
 let configComponent: ConfigComponent = null; // Use a regular variable instead of a ref
+// TODO: I guess we don't need a ref here since we can update it on the watch, 
+//        we are loading the component on watch too.. so.. 
+var compIdx = -1;
 
 // Watch for changes in the selectedKey from the tree store
 watch(() => treeStore.selectedKey, (newKey) => {
@@ -52,6 +55,7 @@ watch(() => treeStore.selectedKey, (newKey) => {
   
   // Determine the part type and load the corresponding config component
   if (selectedNode) {
+    compIdx = parseInt(newKey.split('.').pop() || '-1');
     selectedNodeType.value = selectedNode.type; // Assuming 'type' is a property of the node
     loadConfigComponent(selectedNode.type);
   }
@@ -134,6 +138,11 @@ const created = () => {
   treeStore.selectNodeByKey(parentKey);
 }
 
+const updated = () => {
+  console.log('updated');
+  editEnabled.value = false;
+}
+
 const remove = () => {
   // Logic to remove the selected component
 };
@@ -168,8 +177,8 @@ const cancel = () => {
         <Button v-if="removable" label="Remove" @click="remove" class="mr-2" />
       </div>
     </div>
-    <component :is="configComponent" :config="selectedNodeConfig" :editEnabled="editEnabled"
-      :newConfig="newConfig" @cancel="cancel" @created="created"
+    <component :is="configComponent" :config="selectedNodeConfig" :compIdx="compIdx" :editEnabled="editEnabled"
+      :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated"
     /> <!-- Dynamically load the configuration component -->
   </div>
 </template>

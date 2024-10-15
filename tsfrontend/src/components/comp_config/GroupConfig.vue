@@ -15,20 +15,24 @@ const emit = defineEmits<{
   (e: 'created'): void;
 }>();
 
-const groupTypeOptions = [
-  { label: 'Delta', value: 'Delta' },
-  { label: 'Gantry', value: 'Gantry' }
-];
-
-const worldLimitsTypeOptions = [
-  { label: 'CylindricalZ', value: 'CylindricalZ' }
-];
-
 const props = defineProps<{ 
     config: Group, 
     editEnabled: boolean,
     newConfig: boolean,
 }>();
+
+const grpType = ref<GroupType>(props.config.group_type ?? sample_components.group.group_type);
+const worldLimitsType = ref<WorldLimitsType>(props.config.world_limits_type ?? sample_components.group.world_limits_type);
+
+const groupTypeOptions = [ 'Delta', 'Gantry' ];
+//   { label: 'Delta', value:   },
+//   { label: 'Gantry', value: grpType.value }
+// ];
+var savedGroupTypeValues = { 'Delta': null, 'Gantry': null };
+
+const worldLimitsTypeOptions = [
+  { label: 'CylindricalZ', value: worldLimitsType.value }
+];
 
 const controller = useControllerStore();
 const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...props.config });
@@ -49,9 +53,22 @@ const update = () => {
   emit('update');
 };
 
+const updateGroupType = (e: any) => {
+  const newGrpType = e.value;
+  const oldGrpType = cfg.value.group_type?.type ?? '';
+  // TODO: do we need to keep the null?
+  console.log('updateGroupType', e.value);
+  cfg.value.group_type = e.value;
+  
+  if (oldGrpType in ['Delta', 'Gantry']) {
+    // TODO: this should be fine, but check if we can get rid of the error...
+    savedGroupTypeValues[oldGrpType] = cfg.value.group_type;
+  }
+}
+
 </script>
 
-<template>
+<template>{{cfg.group_type?.type === 'Delta'}} -- {{ cfg }}
   <div class="group border m-2 p-4">
     <div class="form-grid">
       <div class="form-group">
@@ -72,8 +89,8 @@ const update = () => {
       </div>
       <div class="form-group">
         <label for="group-group_type">Group Type: </label>
-        <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
-          optionLabel="label" optionValue="value" :disabled="!editEnabled" />
+        <SelectButton v-model="grpType" :options="groupTypeOptions" id="group-group_type" 
+        :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
       </div>
       <template v-if="cfg.group_type?.type === 'Delta'">
         <div class="form-group">
@@ -123,7 +140,7 @@ const update = () => {
       </template>
       <div class="form-group">
         <label for="group-world_limits_type">World Limits Type: </label>
-        <SelectButton v-model="cfg.world_limits_type" :options="worldLimitsTypeOptions" id="group-world_limits_type" 
+        <SelectButton v-model="worldLimitsType" :options="worldLimitsTypeOptions" id="group-world_limits_type" 
           optionLabel="label" optionValue="value" :disabled="!editEnabled" /> 
       </div>
       <template v-if="cfg.world_limits_type?.type === 'CylindricalZ'">
