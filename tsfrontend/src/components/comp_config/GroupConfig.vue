@@ -89,12 +89,18 @@ const updateGroupType = (e: any) => {
       <div class="form-group">
         <label for="group-pos">Position: </label>
         <InputText v-model="cfg.pos" id="group-pos" :disabled="!editEnabled" /> 
+    </div>
+      <div class="grid grid-cols-subgrid gap-2 col-span-2">
+      <div class="form-group ">
+        <label for="group-group_type">Group Type: </label>
+        <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
+        :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
       </div>
-      <div class="form-group-col-2">
-          <label for="group-group_type">Group Type: </label>
-          <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
-          :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
-        <GroupTypeConfig :groupType="cfg.group_type" :editEnabled="editEnabled" :onUpdate="updateGroupType" />
+      <GroupTypeConfig
+        :groupType="cfg.group_type" 
+        :editEnabled="editEnabled" 
+        :onUpdate="updateGroupType" 
+        />
       </div>
       <div class="form-group">
         <label for="group-world_limits_type">World Limits Type: </label>
