@@ -18,20 +18,23 @@ const props = defineProps<{
   config: Part, 
   editEnabled: boolean,
   newConfig: boolean,
+  compIdx: number,
 }>();
 
 const emit = defineEmits<{
-  (e: 'update'): void;
+  (e: 'updated'): void;
   (e: 'cancel'): void;
   (e: 'created'): void;
 }>();
 
 const controller = useControllerStore();
 const cfg = ref<Part>(props.newConfig ? { ...sample_components.part } : { ...props.config });
+var savedCfg: Part = { ...cfg.value };
 
 watch(() => props.config, (newVal) => {
   if (!props.newConfig) {
     cfg.value = newVal;
+    savedCfg = newVal;
   }
 });
 
@@ -41,8 +44,14 @@ const create = () => {
 };
 
 const update = () => {
-  console.log('update', cfg.value);
-  emit('update');
+  const updateSuccess = controller.updatePart(props.compIdx, cfg.value); 
+  if (updateSuccess) { savedCfg = cfg.value; }
+  emit('updated');
+};
+
+const cancel = () => {
+  cfg.value = savedCfg;
+  emit('cancel');
 };
 
 </script>
@@ -123,7 +132,7 @@ const update = () => {
             </div>
         </div>
         <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
-          @update="update" @cancel="$emit('cancel')" @create="create" />
+          @update="update" @cancel="cancel" @create="create" />
     </div>
 </template>
 

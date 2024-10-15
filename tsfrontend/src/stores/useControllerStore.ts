@@ -54,6 +54,7 @@ export const useControllerStore = defineStore('controller', () =>{
     const createPart = (part: Part) => createComp('parts', part) as Part;
 
     const updateComp = (secName: ConfigListSectionName, idx: number, comp: Axis | Camera |  Conveyor | Group | Part) => {
+        console.log('updateComp', secName, idx, comp);
         if (idx == -1) {
             console.error('Invalid index');
             return false;

@@ -36,8 +36,8 @@ var savedCfg: Axis = { ...cfg.value }; // Save the config for update (need to re
 
 const update = () => {
   // call controller update method?
-  console.log('update', cfg.value);
   const updateSuccess = controller.updateAxis(props.compIdx, cfg.value);
+  if (updateSuccess) { savedCfg = cfg.value; }
   emit('updated');
 }
 
@@ -48,18 +48,14 @@ const create = () => {
 };
 
 const cancel = () => {
-  console.log('cancel', savedCfg);
   if (savedCfg != null) { cfg.value = savedCfg; }
   emit('cancel');
 }
 
 watch(() => props.config, (newVal) => { 
-  console.log('watch', newVal);
   savedCfg = newVal;
   cfg.value = newVal; 
 });
-
-// const edit
 
 </script>
 
