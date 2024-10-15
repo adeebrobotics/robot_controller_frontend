@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { type Ref, ref, watch, computed, onMounted } from 'vue';
 import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import { sample_components } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
 import type { Group, GroupType, WorldLimitsType, DeltaType, GantryType } from '@/stores/controller';
-import GroupTypeConfig from '@/components/comp_config/GroupTypeConfig.vue';
+// import GroupTypeConfig from '@/components/comp_config/GroupTypeConfig.vue';
+import DeltaTypeConfig from '@/components/comp_config/DeltaTypeConfig.vue';
+import GantryTypeConfig from '@/components/comp_config/GantryTypeConfig.vue';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
 const emit = defineEmits<{
@@ -22,25 +24,20 @@ const props = defineProps<{
     compIdx: number, // Added compIdx for index
 }>();
 
-const grpType = ref<GroupType>(props.config.group_type ?? sample_components.group.group_type);
+// const grpType = ref<GroupType>(props.config.group_type ?? sample_components.group.group_type);
 const worldLimitsType = ref<WorldLimitsType>(props.config.world_limits_type ?? sample_components.group.world_limits_type);
 
 const groupTypeOptions = [ 'Delta', 'Gantry' ];
-var savedGroupTypeValues = { 'Delta': null, 'Gantry': null };
-
-const worldLimitsTypeOptions = [
-  { label: 'CylindricalZ', value: worldLimitsType.value } // TODO: just the label is enough?
-];
+const worldLimitsTypeOptions = [ 'CylindricalZ' ];
 
 const controller = useControllerStore();
 const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...props.config });
-// var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
+const gtypeName = ref<string>(Object.keys(cfg.value.group_type)[0]);
 
-watch(() => props.config, (newVal) => {
-  if (!props.newConfig) {
-    cfg.value = newVal;
-  }
-});
+var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
+
+const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(props.config.group_type.Delta ?? sample_components.group.group_type.Delta);
+const cfgGTGantry: Ref<GantryType> = ref<GantryType>(props.config.group_type.Gantry ?? sample_components.group.group_type.Gantry);
 
 const create = () => {
   const created: Group = controller.createGroup(cfg.value);
@@ -49,22 +46,65 @@ const create = () => {
 
 const update = () => {
   const updateSuccess = controller.updateGroup(props.compIdx, cfg.value); // Updated to include compIdx
-  if (updateSuccess) { savedCfg = cfg.value; }
+//   if (updateSuccess) { savedCfg = cfg.value; }
   emit('updated');
 };
 
-const updateGroupType = (e: any) => {
-  const newGrpType = e.value;
-  const oldGrpType = cfg.value.group_type?.type ?? '';
-  // TODO: do we need to keep the null?
-  console.log('updateGroupType', e.value);
-  cfg.value.group_type = e.value;
-
-  if (oldGrpType in ['Delta', 'Gantry']) {
-    // TODO: this should be fine, but check if we can get rid of the error...
-    savedGroupTypeValues[oldGrpType] = cfg.value.group_type;
+const cancel = () => {
+  if (savedCfg != null) { 
+    console.log('cancel', savedCfg);
+    cfg.value = savedCfg; 
+    if (savedCfg.group_type.Delta) {
+        gtypeName.value = 'Delta';
+        cfgGTDelta.value = savedCfg.group_type.Delta;
+    }
+    else if (savedCfg.group_type.Gantry) {
+        gtypeName.value = 'Gantry';
+        cfgGTGantry.value = savedCfg.group_type.Gantry;
+    }
   }
+  emit('cancel');
 }
+
+const updateGroupType = (e: string) => {
+    if (! groupTypeOptions.includes(e)) { return; }
+    if (e == 'Delta') { cfg.value.group_type = {'Delta' : cfgGTDelta.value } as GroupType; }
+    else { cfg.value.group_type = {'Gantry' : cfgGTGantry.value } as GroupType; }
+}
+
+watch(() => props.config, (newVal) => {
+  if (!props.newConfig) {
+    cfg.value = newVal;
+    if (newVal.group_type.Delta) {
+        gtypeName.value = 'Delta';
+        cfgGTDelta.value = newVal.group_type.Delta;
+    }
+    else if (newVal.group_type.Gantry) {
+        gtypeName.value = 'Gantry';
+        cfgGTGantry.value = newVal.group_type.Gantry;
+    }
+  }
+});
+watch(() => props.editEnabled, (newVal) => {
+    if (newVal) { savedCfg = JSON.parse(JSON.stringify(cfg.value)); }
+});
+onMounted(() => {
+    if (!props.newConfig) {
+      cfg.value = props.config;
+      if (cfg.value.group_type.Delta) {
+        gtypeName.value = 'Delta';
+        cfgGTDelta.value = cfg.value.group_type.Delta;
+      }
+      else if (cfg.value.group_type.Gantry) {
+        gtypeName.value = 'Gantry';
+        cfgGTGantry.value = cfg.value.group_type.Gantry
+      }
+    } else {
+      cfg.value = sample_components.group;
+      gtypeName.value = 'Delta';
+      cfgGTDelta.value = sample_components.group.group_type.Delta;
+    }
+});
 
 </script>
 
@@ -86,23 +126,22 @@ const updateGroupType = (e: any) => {
       <div class="form-group">
         <label for="group-pos">Position: </label>
         <InputText v-model="cfg.pos" id="group-pos" :disabled="!editEnabled" /> 
-    </div>
-      <div class="grid grid-cols-subgrid gap-2 col-span-2">
-      <div class="form-group ">
-        <label for="group-group_type">Group Type: </label>
-        <SelectButton v-model="Object.keys(cfg.group_type)[0]" :options="groupTypeOptions" id="group-group_type" 
-        :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
       </div>
-      <GroupTypeConfig
-        :groupType="cfg.group_type" 
-        :editEnabled="editEnabled" 
-        :onUpdate="updateGroupType" 
-        />
+      <div class="grid grid-cols-subgrid gap-2 col-span-2">
+        <div class="form-group ">
+          <label for="group-group_type">Group Type: </label>
+          <SelectButton v-model="gtypeName" :options="groupTypeOptions" id="group-group_type" 
+            :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
+        </div>
+        <div class="form-group">
+          <DeltaTypeConfig v-if="gtypeName == 'Delta'" :deltaConfig="cfgGTDelta" :editEnabled="editEnabled" />
+          <GantryTypeConfig v-else-if="gtypeName == 'Gantry'" :gantryConfig="cfgGTGantry" :editEnabled="editEnabled" />
+        </div>
       </div>
       <div class="form-group">
         <label for="group-world_limits_type">World Limits Type: </label>
         <SelectButton v-model="worldLimitsType" :options="worldLimitsTypeOptions" id="group-world_limits_type" 
-          optionLabel="label" optionValue="value" :disabled="!editEnabled" /> 
+          :disabled="!editEnabled" /> 
       </div>
       <template v-if="cfg.world_limits_type?.type === 'CylindricalZ'">
         <div class="form-group">
@@ -120,7 +159,7 @@ const updateGroupType = (e: any) => {
       </template>
     </div>
     <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
-      @update="update" @cancel="$emit('cancel')" @create="create" />
+      @update="update" @cancel="cancel" @create="create" />
   </div>
 </template>
 
@@ -135,9 +174,4 @@ const updateGroupType = (e: any) => {
   flex-direction: column; /* Stack label and input vertically */
 }
 
-.form-group-col-2 {
-  display: flex;
-  flex-direction: column; /* Stack label and input vertically */
-  grid-column: span 2;
-}
 </style>

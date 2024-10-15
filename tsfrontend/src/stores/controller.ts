@@ -222,6 +222,7 @@ export const sample_components: any = {
       "z_max": 820.0,
       "r_xy_max": 400.0
     },
+    // Implementing both types for this sample, but only one should be used
     "group_type": {
       "Delta": {
         "base_radius": 255.0,
@@ -236,8 +237,9 @@ export const sample_components: any = {
         "lower_plate_mass": 0.828,
         "upper_arm_cm_radius": 135.66,
         "upper_arm_cm_inertia": 88819.45
-      }
-    } 
+      },
+      "Gantry": {}
+    }
   },
   "camera": {
     "id": "Basler-23095347",
