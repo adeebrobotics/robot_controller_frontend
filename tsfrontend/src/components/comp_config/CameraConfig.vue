@@ -11,10 +11,11 @@ const props = defineProps<{
   config: Camera, 
   editEnabled: boolean, 
   newConfig: boolean,
+  compIdx: number, // Added compIdx for index
 }>();
 
 const emit = defineEmits<{
-  (e: 'update'): void;
+  (e: 'updated'): void;
   (e: 'cancel'): void;
   (e: 'created'): void;
 }>();
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 const controller = useControllerStore();
 
 const cfg = ref<Camera>(props.newConfig ? { ...sample_components.camera } : { ...props.config }); // Initialize with sample or existing config
+var savedCfg: Camera = { ...cfg.value };
 
 // Watch for changes in the config prop
 watch(() => props.config, (newVal) => {
@@ -37,9 +39,9 @@ const create = () => {
 
 // Function to handle updates (if needed)
 const update = () => {
-  // Call controller update method if necessary
-  console.log('update', cfg.value);
-  emit('update'); // Emit the update event
+  const updateSuccess = controller.updateCamera(props.compIdx, cfg.value); // Updated to include compIdx
+  if (updateSuccess) { savedCfg = cfg.value; }
+  emit('updated'); // Emit the update event
 };
 
 </script>

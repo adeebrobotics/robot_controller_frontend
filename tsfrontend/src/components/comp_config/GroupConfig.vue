@@ -10,7 +10,7 @@ import type { Group, GroupType, WorldLimitsType } from '@/stores/controller';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
 const emit = defineEmits<{
-  (e: 'update'): void;
+  (e: 'updated'): void;
   (e: 'cancel'): void;
   (e: 'created'): void;
 }>();
@@ -19,6 +19,7 @@ const props = defineProps<{
     config: Group, 
     editEnabled: boolean,
     newConfig: boolean,
+    compIdx: number, // Added compIdx for index
 }>();
 
 const grpType = ref<GroupType>(props.config.group_type ?? sample_components.group.group_type);
@@ -36,6 +37,7 @@ const worldLimitsTypeOptions = [
 
 const controller = useControllerStore();
 const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...props.config });
+var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 
 watch(() => props.config, (newVal) => {
   if (!props.newConfig) {
@@ -49,26 +51,24 @@ const create = () => {
 };
 
 const update = () => {
-  console.log('update', cfg.value);
-  emit('update');
+  const updateSuccess = controller.updateGroup(props.compIdx, cfg.value); // Updated to include compIdx
+  if (updateSuccess) { savedCfg = cfg.value; }
+  emit('updated');
 };
 
 const updateGroupType = (e: any) => {
   const newGrpType = e.value;
   const oldGrpType = cfg.value.group_type?.type ?? '';
-  // TODO: do we need to keep the null?
-  console.log('updateGroupType', e.value);
   cfg.value.group_type = e.value;
-  
+
   if (oldGrpType in ['Delta', 'Gantry']) {
-    // TODO: this should be fine, but check if we can get rid of the error...
     savedGroupTypeValues[oldGrpType] = cfg.value.group_type;
   }
 }
 
 </script>
 
-<template>{{cfg.group_type?.type === 'Delta'}} -- {{ cfg }}
+<template>
   <div class="group border m-2 p-4">
     <div class="form-grid">
       <div class="form-group">
@@ -89,7 +89,7 @@ const updateGroupType = (e: any) => {
       </div>
       <div class="form-group">
         <label for="group-group_type">Group Type: </label>
-        <SelectButton v-model="grpType" :options="groupTypeOptions" id="group-group_type" 
+        <SelectButton v-model="cfg.group_type" :options="groupTypeOptions" id="group-group_type" 
         :allowEmpty="false" :disabled="!editEnabled" @change="updateGroupType"/>
       </div>
       <template v-if="cfg.group_type?.type === 'Delta'">
