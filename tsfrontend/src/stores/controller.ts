@@ -52,8 +52,7 @@ export type WorldLimitsType = {
 
 // Define the GroupType interface
 export type GroupType = 
-    | {
-        type: 'Delta';
+     { 'Delta': {
         base_radius: number;
         base_offset: number;
         upper_arm_length: number;
@@ -66,10 +65,8 @@ export type GroupType =
         lower_plate_mass: number;
         upper_arm_cm_radius: number;
         upper_arm_cm_inertia: number;
-    }
-    | {
-        type: 'Gantry';
-    };
+      }
+    } | { 'Gantry': {} };
 
 // Define the Group interface
 export interface Group {
@@ -77,8 +74,8 @@ export interface Group {
     joint_pos_min_vec: number[];
     joint_pos_max_vec: number[];
     pos: number[];
+    group_type: GroupType; // TODO: group type is not optional right?
     world_limits_type?: WorldLimitsType; // Optional field
-    group_type?: GroupType; // Updated to use the GroupType interface
 }
 
 // Main Controller interface
@@ -140,19 +137,20 @@ export const sampleController: Controller = {
           "r_xy_max": 400.0
         },
         "group_type": {
-          "type": "Delta",
-          "base_radius": 255.0,
-          "base_offset": 60.0,
-          "upper_arm_length": 416.92325433,
-          "lower_arm_length": 808.0,
-          "platform_offset": 65.0,
-          "platform_radius": 76.0,
-          "motor_angles": [0.0, 120, 240],
-          "upper_arm_mass": 3.09,
-          "lower_arm_mass": 0.815,
-          "lower_plate_mass": 0.828,
-          "upper_arm_cm_radius": 135.66,
-          "upper_arm_cm_inertia": 88819.45
+          "Delta": {
+            "base_radius": 255.0,
+            "base_offset": 60.0,
+            "upper_arm_length": 416.92325433,
+            "lower_arm_length": 808.0,
+            "platform_offset": 65.0,
+            "platform_radius": 76.0,
+            "motor_angles": [0.0, 120, 240],
+            "upper_arm_mass": 3.09,
+            "lower_arm_mass": 0.815,
+            "lower_plate_mass": 0.828,
+            "upper_arm_cm_radius": 135.66,
+            "upper_arm_cm_inertia": 88819.45
+          }
         }
       },
       {
@@ -161,7 +159,7 @@ export const sampleController: Controller = {
         "joint_pos_max_vec": [90, 90, 90, 91],
         "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         "group_type": {
-          "type": "Gantry"
+          "Gantry": {}
         }
       }
     ],
@@ -222,7 +220,20 @@ export const sample_components: any = {
       "r_xy_max": 400.0
     },
     "group_type": {
-      
+      "Delta": {
+        "base_radius": 255.0,
+        "base_offset": 60.0,
+        "upper_arm_length": 416.92325433,
+        "lower_arm_length": 808.0,
+        "platform_offset": 65.0,
+        "platform_radius": 76.0,
+        "motor_angles": [0.0, 120, 240],
+        "upper_arm_mass": 3.09,
+        "lower_arm_mass": 0.815,
+        "lower_plate_mass": 0.828,
+        "upper_arm_cm_radius": 135.66,
+        "upper_arm_cm_inertia": 88819.45
+      }
     } 
   },
   "camera": {
@@ -238,4 +249,5 @@ export const sample_components: any = {
     "cam_idx_vec": [0],
     "pos": [-530.0, -160.0, 665.40, 0.0, 0.0, 0.5]
   }
+
 }

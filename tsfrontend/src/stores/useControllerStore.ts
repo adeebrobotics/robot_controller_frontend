@@ -38,41 +38,59 @@ export const useControllerStore = defineStore('controller', () =>{
         return JSON.parse(JSON.stringify(cfg));
     }
 
-    const createAxis = (axis: Axis) => {
-        const oldlen = controller.value.axes.length;
-        controller.value.axes.push(axis);
-        console.log('created axis. axes:', controller.value.axes);
-        return controller.value.axes[oldlen];
+    type ConfigListSectionName = 'axes' | 'cameras' | 'conveyors' | 'groups' | 'parts';
+    const createComp = (secName: ConfigListSectionName, component: Axis | Camera |  Conveyor | Group | Part): ConfigType => {
+        const oldlen = controller.value[secName].length; 
+        // TODO: why is there this error? 
+        controller.value[secName].push(component); 
+        console.log(`created..`, controller.value[secName]);
+        return controller.value[secName][oldlen]; 
     }
 
-    const createCamera = (camera: Camera) => {
-        const oldlen = controller.value.cameras.length;
-        controller.value.cameras.push(camera);
-        console.log('created camera. cameras:', controller.value.cameras);
-        return controller.value.cameras[oldlen];
+    const createAxis = (axis: Axis) => createComp('axes', axis) as Axis;
+    const createCamera = (camera: Camera) => createComp('cameras', camera) as Camera;
+    const createConveyor = (conveyor: Conveyor) => createComp('conveyors', conveyor) as Conveyor;
+    const createGroup = (group: Group) => createComp('groups', group) as Group;
+    const createPart = (part: Part) => createComp('parts', part) as Part;
+
+    const updateComp = (secName: ConfigListSectionName, idx: number, comp: Axis | Camera |  Conveyor | Group | Part) => {
+        if (idx == -1) {
+            console.error('Invalid index');
+            return false;
+        }
+        controller.value[secName][idx] = comp;
+        return true; // TODO: what should we return? true/false or the updated config?
     }
 
-    const createConveyor = (conveyor: Conveyor) => {
-        const oldlen = controller.value.conveyors.length;
-        controller.value.conveyors.push(conveyor);
-        console.log('created conveyor. conveyors:', controller.value.conveyors);
-        return controller.value.conveyors[oldlen];
+    const updateAxis = (idx: number, axis: Axis) => updateComp('axes', idx, axis);
+    const updateCamera = (idx: number, camera: Camera) => updateComp('cameras', idx, camera);
+    const updateConveyor = (idx: number, conveyor: Conveyor) => updateComp('conveyors', idx, conveyor);
+    const updateGroup = (idx: number, group: Group) => updateComp('groups', idx, group);
+    const updatePart = (idx: number, part: Part) => updateComp('parts', idx, part);
+
+    // TODO: add update for ethercat and other non-list components
+
+    const removeComp = (secName: ConfigListSectionName, idx: number) => {
+        if (idx == -1) {
+            console.error('Invalid index');
+            return false;
+        }
+        if (idx != controller.value[secName].length - 1) {
+            console.error('Only support removing last element.');
+            return false;
+        }
+        controller.value[secName].splice(idx, 1);
+        return true; // TODO: what should we return? true/false or the updated config?
     }
 
-    const createGroup = (group: Group) => {
-        const oldlen = controller.value.groups.length;
-        controller.value.groups.push(group);
-        console.log('created group. groups:', controller.value.groups);
-        return controller.value.groups[oldlen];
-    }
-
-    const createPart = (part: Part) => {
-        const oldlen = controller.value.parts.length;
-        controller.value.parts.push(part);
-        console.log('created part. parts:', controller.value.parts);
-        return controller.value.parts[oldlen];
-    }
+    const removeAxis = (idx: number) => removeComp('axes', idx);
+    const removeCamera = (idx: number) => removeComp('cameras', idx);
+    const removeConveyor = (idx: number) => removeComp('conveyors', idx);
+    const removeGroup = (idx: number) => removeComp('groups', idx);
+    const removePart = (idx: number) => removeComp('parts', idx);
     
+    
+
     return {
         controller,
         init,
@@ -82,5 +100,15 @@ export const useControllerStore = defineStore('controller', () =>{
         createConveyor,
         createGroup,
         createPart,
+        updateAxis,
+        updateCamera,
+        updateConveyor,
+        updateGroup,
+        updatePart,
+        removeAxis,
+        removeCamera,
+        removeConveyor,
+        removeGroup,
+        removePart,
     };
 });

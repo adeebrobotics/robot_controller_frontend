@@ -16,12 +16,14 @@ const directionOptions = [
 
 const props = defineProps<{
   config: Axis,
+  // cfgKey: string, // Don't need this now, but maybe we might and can skip the idx?
+  compIdx: number,
   editEnabled: boolean,
   newConfig: boolean,
 }>();
 
 const emit = defineEmits<{
-  (e: 'update'): void;
+  (e: 'updated'): void;
   (e: 'cancel'): void;
   (e: 'created'): void;
 }>();
@@ -31,6 +33,9 @@ const cfg = ref<Axis>(sample_components.axis);
 
 const update = () => {
   // call controller update method?
+  console.log('update', cfg.value);
+  const updateSuccess = controller.updateAxis(props.compIdx, cfg.value);
+  emit('updated');
 }
 
 const create = () => {
