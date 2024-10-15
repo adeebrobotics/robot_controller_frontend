@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
 import type { Axis } from '@/stores/controller'
@@ -52,9 +52,14 @@ const cancel = () => {
   emit('cancel');
 }
 
+// TODO: is there a better way than to use both watch and onMounted?
+//       we need to decouple the prop config for editing, so maybe this is the only way..
 watch(() => props.config, (newVal) => { 
   savedCfg = newVal;
   cfg.value = newVal; 
+});
+onMounted(() => {
+  cfg.value = props.newConfig ? sample_components.axis : props.config;
 });
 
 </script>
