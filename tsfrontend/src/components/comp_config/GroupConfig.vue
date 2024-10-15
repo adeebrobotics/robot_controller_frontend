@@ -59,16 +59,19 @@ const update = () => {
 const updateGroupType = (e: any) => {
   const newGrpType = e.value;
   const oldGrpType = cfg.value.group_type?.type ?? '';
+  // TODO: do we need to keep the null?
+  console.log('updateGroupType', e.value);
   cfg.value.group_type = e.value;
 
   if (oldGrpType in ['Delta', 'Gantry']) {
+    // TODO: this should be fine, but check if we can get rid of the error...
     savedGroupTypeValues[oldGrpType] = cfg.value.group_type;
   }
 }
 
 </script>
 
-<template>
+<template>{{cfg.group_type?.type === 'Delta'}} -- {{ cfg }}
   <div class="group border m-2 p-4">
     <div class="form-grid">
       <div class="form-group">
