@@ -29,6 +29,9 @@ const emit = defineEmits<{
 }>();
 
 const cfg = ref<Axis>(sample_components.axis);
+// TODO: do we need to do a deep copy?
+// TODO: Maybe we should implement a Clone method for all components?
+var savedCfg: Axis = { ...cfg.value }; // Save the config for update (need to reset when cancel is pressed)
 // const newConfig = ref<boolean>(false);
 
 const update = () => {
@@ -44,7 +47,17 @@ const create = () => {
 
 };
 
-watch(() => props.config, (newVal) => { cfg.value = newVal; });
+const cancel = () => {
+  console.log('cancel', savedCfg);
+  if (savedCfg != null) { cfg.value = savedCfg; }
+  emit('cancel');
+}
+
+watch(() => props.config, (newVal) => { 
+  console.log('watch', newVal);
+  savedCfg = newVal;
+  cfg.value = newVal; 
+});
 
 // const edit
 
@@ -91,7 +104,7 @@ watch(() => props.config, (newVal) => { cfg.value = newVal; });
           />
         </div>
     </div>
-      <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" @update="update" @cancel="$emit('cancel')" 
+      <CompActionButtons :editEnabled="editEnabled" :newConfig="newConfig" @update="update" @cancel="cancel" 
         @create="create" />
   </div>
 </template>
