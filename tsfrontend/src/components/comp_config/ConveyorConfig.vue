@@ -11,10 +11,11 @@ const props = defineProps<{
   config: Conveyor, // Use the appropriate type for the conveyor configuration
   editEnabled: boolean, 
   newConfig: boolean,
+  compIdx: number, // Added compIdx for index
 }>();
 
 const emit = defineEmits<{
-  (e: 'update'): void;
+  (e: 'updated'): void;
   (e: 'cancel'): void;
   (e: 'created'): void;
 }>();
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 const controller = useControllerStore(); // Access the controller store
 
 const cfg = ref<Conveyor>(props.newConfig ? { ...sample_components.conveyor } : { ...props.config }); // Initialize with sample or existing config
+var savedCfg: Conveyor = { ...cfg.value };
 
 // Watch for changes in the config prop
 watch(() => props.config, (newVal) => {
@@ -38,8 +40,9 @@ const create = () => {
 
 // Function to handle updates (if needed)
 const update = () => {
-  console.log('update', cfg.value);
-  emit('update'); // Emit the update event
+  const updateSuccess = controller.updateConveyor(props.compIdx, cfg.value); // Updated to include compIdx
+  if (updateSuccess) { savedCfg = cfg.value; }
+  emit('updated'); // Emit the update event
 };
 
 </script>
