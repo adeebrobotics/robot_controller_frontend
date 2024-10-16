@@ -42,13 +42,14 @@ export interface Part {
     max_linear_error: number;
 }
 
+export interface CylindricalZ {
+  z_min: number;
+  z_max: number;
+  r_xy_max: number;
+}
+
 // Define the WorldLimitsType interface
-export type WorldLimitsType = {
-        type: 'CylindricalZ';
-        z_min: number;
-        z_max: number;
-        r_xy_max: number;
-    }
+export type WorldLimitsType = { 'CylindricalZ': CylindricalZ };
 
 // Define the GroupType interface
 export type DeltaType = {
@@ -134,10 +135,11 @@ export const sampleController: Controller = {
         "joint_pos_max_vec": [90, 90, 90, 91],
         "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         "world_limits_type": {
-          "type": "CylindricalZ",
-          "z_min": 665.0,
-          "z_max": 820.0,
-          "r_xy_max": 400.0
+          "CylindricalZ": {
+            "z_min": 665.0,
+            "z_max": 820.0,
+            "r_xy_max": 400.0
+          }
         },
         "group_type": {
           "Delta": {
@@ -217,10 +219,11 @@ export const sample_components: any = {
     "joint_pos_max_vec": [90, 90, 90, 91],
     "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
     "world_limits_type": {
-      "type": "CylindricalZ",
-      "z_min": 665.0,
-      "z_max": 820.0,
-      "r_xy_max": 400.0
+      "CylindricalZ": {
+        "z_min": 665.0,
+        "z_max": 820.0,
+        "r_xy_max": 400.0
+      }
     },
     // Implementing both types for this sample, but only one should be used
     "group_type": {
