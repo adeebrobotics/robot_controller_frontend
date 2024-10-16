@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, defineAsyncComponent } from 'vue';
 import Button from 'primevue/button';
+import ConfirmDialog from 'primevue/confirmdialog';
+import ConfirmationService from 'primevue/confirmationservice';
+
 
 import { useTreeStore } from '@/stores/treeStore'; 
 import { type TreeNode, NodeType } from '@/stores/treeui';
@@ -14,6 +17,8 @@ import CameraConfig from '@/components/comp_config/CameraConfig.vue';
 import GroupConfig from '@/components/comp_config/GroupConfig.vue';
 import ConveyorConfig from '@/components/comp_config/ConveyorConfig.vue';
 import ConfigManager from '@/components/comp_config/ConfigManager.vue'; 
+import { useConfirm } from "primevue/useconfirm";
+
 
 // Define the type for the configuration component
 type ConfigComponent =  InstanceType<typeof PartConfig> |
@@ -41,6 +46,8 @@ let configComponent: ConfigComponent = null; // Use a regular variable instead o
 // TODO: I guess we don't need a ref here since we can update it on the watch, 
 //        we are loading the component on watch too.. so.. 
 var compIdx = -1;
+// Confirm dialog
+const confirm = useConfirm();
 
 // Watch for changes in the selectedKey from the tree store
 watch(() => treeStore.selectedKey, (newKey) => {
@@ -73,9 +80,8 @@ watch(() => treeStore.selectedKey, (newKey) => {
 });
 
 // Function to load the appropriate configuration component based on part type
+// TODO: ConfigComponent type is not the correct way to do this since there are no common fields.
 const loadConfigComponent = (partType: NodeType) => {
-  console.log('loadConfigComponent', partType);
-  console.log('newConfig', newConfig.value, ': editEnabled ', editEnabled.value);
   switch (partType) {
     case NodeType.PART:
       configComponent = PartConfig as ConfigComponent; // Type assertion
@@ -143,8 +149,52 @@ const updated = () => {
   editEnabled.value = false;
 }
 
+const removeComp = (node: TreeNode) => {
+    if(node.type != NodeType.LIST) return false;
+    // TODO: NOTE: we can just say remove without the index and make it remove the last, but 
+    //  maybe we should do this explicitely, 
+    const lastIdx = (node.children.length ?? 0) - 1;
+    if (lastIdx < 0) { console.error("No children to remove"); return false; }
+ 
+    console.log( lastIdx);
+    switch (node.label) {
+      case 'Parts':
+        return controller.removePart(lastIdx);
+      case 'Axes':
+        return controller.removeAxis(lastIdx);
+      case 'Cameras':
+        return controller.removeCamera(lastIdx);
+      case 'Groups':
+        return controller.removeGroup(lastIdx);
+      case 'Conveyors':
+        return controller.removeConveyor(lastIdx);
+      default:
+        console.error("Unknown component type");
+    }
+    return true;
+}
+
+const confirmRemove = () => {
+  const node = treeStore.getSelectedNode();
+  if (node != null) {
+    removeComp(node);
+  }
+};
+
+const showConfirmDialog = () => {
+  confirm.require({
+    message: 'Are you sure you want to remove this component?',
+    header: 'Confirmation',
+    icon: 'pi pi-exclamation-triangle',
+    accept: confirmRemove,
+    reject: () => {
+      console.log('Remove action canceled');
+    }
+  });
+};
+
 const remove = () => {
-  // Logic to remove the selected component
+  showConfirmDialog();
 };
 
 const cancel = () => {
@@ -180,5 +230,6 @@ const cancel = () => {
     <component :is="configComponent" :config="selectedNodeConfig" :compIdx="compIdx" :editEnabled="editEnabled"
       :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated"
     /> <!-- Dynamically load the configuration component -->
+    <ConfirmDialog />
   </div>
 </template>
