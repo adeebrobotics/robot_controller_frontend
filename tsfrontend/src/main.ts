@@ -8,11 +8,13 @@ import { definePreset } from '@primevue/themes';
 import Aura from '@primevue/themes/aura';
 import App from './App.vue'
 import router from './router'
+import ConfirmationService from 'primevue/confirmationservice';
 
 const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
+app.use(ConfirmationService);
 
 const ADRBlueTheme = definePreset(Aura, {
     semantic: {

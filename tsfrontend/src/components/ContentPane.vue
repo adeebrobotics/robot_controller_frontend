@@ -15,7 +15,7 @@ const treeStore = useTreeStore();
 // Computed property to determine the current component based on selectedKey
 const currentComponent = computed(() => {
   const selKey = treeStore.selectedKey;
-  return selKey === ROOT_KEY ? ConfigPane : ARCSripting;
+  return selKey === ROOT_KEY ? ARCSripting : ConfigPane;
 });
 
 // Set initial value based on selected key when the component is mounted
