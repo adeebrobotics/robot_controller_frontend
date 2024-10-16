@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { type Ref, ref, watch, computed, onMounted } from 'vue';
 import InputText from 'primevue/inputtext';
-import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import { sample_components } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
-import type { Group, GroupType, WorldLimitsType, DeltaType, GantryType } from '@/stores/controller';
+import type { Group, GroupType, CylindricalZ, DeltaType, GantryType, WorldLimitsType } from '@/stores/controller';
 // import GroupTypeConfig from '@/components/comp_config/GroupTypeConfig.vue';
 import DeltaTypeConfig from '@/components/comp_config/DeltaTypeConfig.vue';
 import GantryTypeConfig from '@/components/comp_config/GantryTypeConfig.vue';
+import CylindricalZTypeConfig from '@/components/comp_config/CylindricalZTypeConfig.vue';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
+
+import type { SelectButtonChangeEvent } from 'primevue/selectbutton';
 
 const emit = defineEmits<{
   (e: 'updated'): void;
@@ -24,15 +26,15 @@ const props = defineProps<{
     compIdx: number, // Added compIdx for index
 }>();
 
-// const grpType = ref<GroupType>(props.config.group_type ?? sample_components.group.group_type);
-const worldLimitsType = ref<WorldLimitsType>(props.config.world_limits_type ?? sample_components.group.world_limits_type);
-
 const groupTypeOptions = [ 'Delta', 'Gantry' ];
 const worldLimitsTypeOptions = [ 'CylindricalZ' ];
 
 const controller = useControllerStore();
 const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...props.config });
 const gtypeName = ref<string>(Object.keys(cfg.value.group_type)[0]);
+// const wlTypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ[0] ?? null);
+const wltypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ ? 'CylindricalZ' : null);
+const wltype = ref<CylindricalZ | null>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
 
 var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 
@@ -66,10 +68,15 @@ const cancel = () => {
   emit('cancel');
 }
 
-const updateGroupType = (e: string) => {
-    if (! groupTypeOptions.includes(e)) { return; }
-    if (e == 'Delta') { cfg.value.group_type = {'Delta' : cfgGTDelta.value } as GroupType; }
+const updateGroupType = (e: SelectButtonChangeEvent) => {
+  if (! groupTypeOptions.includes(e.value)) { return; }
+    if (e.value == 'Delta') { cfg.value.group_type = {'Delta' : cfgGTDelta.value } as GroupType; }
     else { cfg.value.group_type = {'Gantry' : cfgGTGantry.value } as GroupType; }
+}
+
+const updateWorldLimitsType = (e: SelectButtonChangeEvent) => {
+  if (! worldLimitsTypeOptions.includes(e.value)) { return; }
+    if (e.value == 'CylindricalZ') { cfg.value.world_limits_type = {'CylindricalZ' : wltype.value } as WorldLimitsType; }
 }
 
 watch(() => props.config, (newVal) => {
@@ -83,6 +90,12 @@ watch(() => props.config, (newVal) => {
         gtypeName.value = 'Gantry';
         cfgGTGantry.value = newVal.group_type.Gantry;
     }
+
+    // update the worldLimits
+    if (newVal.world_limits_type && newVal.world_limits_type?.CylindricalZ) {
+        wltypeName.value = 'CylindricalZ';
+        wltype.value = newVal.world_limits_type.CylindricalZ;
+    } else { wltypeName.value = null; }
   }
 });
 watch(() => props.editEnabled, (newVal) => {
@@ -91,6 +104,11 @@ watch(() => props.editEnabled, (newVal) => {
 onMounted(() => {
     if (!props.newConfig) {
       cfg.value = props.config;
+      // update the worldLimits
+      if (cfg.value.world_limits_type && cfg.value.world_limits_type?.CylindricalZ) {
+          wltypeName.value = 'CylindricalZ';
+        wltype.value = cfg.value.world_limits_type.CylindricalZ;
+      } else { wltypeName.value = null; }
       if (cfg.value.group_type.Delta) {
         gtypeName.value = 'Delta';
         cfgGTDelta.value = cfg.value.group_type.Delta;
@@ -140,22 +158,11 @@ onMounted(() => {
       </div>
       <div class="form-group">
         <label for="group-world_limits_type">World Limits Type: </label>
-        <SelectButton v-model="worldLimitsType" :options="worldLimitsTypeOptions" id="group-world_limits_type" 
-          :disabled="!editEnabled" /> 
+        <SelectButton v-model="wltypeName" :options="worldLimitsTypeOptions" id="group-world_limits_type" 
+          :disabled="!editEnabled" @change="updateWorldLimitsType"/> 
       </div>
-      <template v-if="cfg.world_limits_type?.type === 'CylindricalZ'">
-        <div class="form-group">
-          <label for="group-z_min">Z Min (mm): </label>
-          <InputNumber v-model.number="cfg.world_limits_type.z_min" id="group-z_min" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-z_max">Z Max (mm): </label>
-          <InputNumber v-model.number="cfg.world_limits_type.z_max" id="group-z_max" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
-        <div class="form-group">
-          <label for="group-r_xy_max">R XY Max (mm): </label>
-          <InputNumber v-model.number="cfg.world_limits_type.r_xy_max" id="group-r_xy_max" mode="decimal" :step="0.1" :disabled="!editEnabled" />
-        </div>
+      <template v-if="wltypeName === 'CylindricalZ'">
+        <CylindricalZTypeConfig :cylindricalZType="wltype" :editEnabled="editEnabled" />
       </template>
     </div>
     <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
