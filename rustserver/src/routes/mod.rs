@@ -9,7 +9,7 @@ use rocket::serde::{json::Json, Serialize, Deserialize};
 use crate::config::Controller;
 
 #[derive(Serialize, Deserialize)]
-struct ApiResponse {
+pub struct ApiResponse {
     message: String,
 }
 #[get("/")]
