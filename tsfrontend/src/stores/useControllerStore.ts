@@ -3,6 +3,9 @@ import { defineStore } from 'pinia';
 import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat, ConfigType } from './controller'; // Adjust the path as needed
 import { sampleController } from './controller'; 
 import { findConfigFromKey } from './treeui';
+// import type ARCApi as ARCApiType from '@/services/arc_api';
+import ARCApi from '@/services/arc_api';
+
 
 const emptyController: Controller = {
     ethernet: {
@@ -21,8 +24,15 @@ const emptyController: Controller = {
     parts: [],
 };
 
-export const useControllerStore = defineStore('controller', () =>{
+export const useControllerStore = defineStore('controller', () => {
     const controller: Ref<Controller> = ref(emptyController);
+    // ARCAPI handles all the API calls, but we need to initialize it with the IP:port
+    // TODO: make it work in simulation mode without connecting to the server..
+    let api: ARCApi;
+    const init_api = (ip: string, port: number) => {
+        api = new ARCApi(ip, port);
+        return api;
+    }
     const init_sample = () => {
         controller.value = sampleController;
     }
@@ -38,6 +48,8 @@ export const useControllerStore = defineStore('controller', () =>{
         return JSON.parse(JSON.stringify(cfg));
     }
 
+    ///////////////////////////// TODO: Move thee above /////////////////////////////////////////////
+
     type ConfigListSectionName = 'axes' | 'cameras' | 'conveyors' | 'groups' | 'parts';
     const createComp = (secName: ConfigListSectionName, component: Axis | Camera |  Conveyor | Group | Part): ConfigType => {
         const oldlen = controller.value[secName].length; 
@@ -47,11 +59,6 @@ export const useControllerStore = defineStore('controller', () =>{
         return controller.value[secName][oldlen]; 
     }
 
-    const createAxis = (axis: Axis) => createComp('axes', axis) as Axis;
-    const createCamera = (camera: Camera) => createComp('cameras', camera) as Camera;
-    const createConveyor = (conveyor: Conveyor) => createComp('conveyors', conveyor) as Conveyor;
-    const createGroup = (group: Group) => createComp('groups', group) as Group;
-    const createPart = (part: Part) => createComp('parts', part) as Part;
 
     const updateComp = (secName: ConfigListSectionName, idx: number, comp: Axis | Camera |  Conveyor | Group | Part) => {
         console.log('updateComp', secName, idx, comp);
@@ -62,14 +69,6 @@ export const useControllerStore = defineStore('controller', () =>{
         controller.value[secName][idx] = comp;
         return true; // TODO: what should we return? true/false or the updated config?
     }
-
-    const updateAxis = (idx: number, axis: Axis) => updateComp('axes', idx, axis);
-    const updateCamera = (idx: number, camera: Camera) => updateComp('cameras', idx, camera);
-    const updateConveyor = (idx: number, conveyor: Conveyor) => updateComp('conveyors', idx, conveyor);
-    const updateGroup = (idx: number, group: Group) => updateComp('groups', idx, group);
-    const updatePart = (idx: number, part: Part) => updateComp('parts', idx, part);
-
-    // TODO: add update for ethercat and other non-list components
 
     const removeComp = (secName: ConfigListSectionName, idx: number) => {
         if (idx == -1) {
@@ -83,18 +82,35 @@ export const useControllerStore = defineStore('controller', () =>{
         controller.value[secName].splice(idx, 1);
         return true; // TODO: what should we return? true/false or the updated config?
     }
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
+    const createAxis = (axis: Axis) => createComp('axes', axis) as Axis;
+    const createCamera = (camera: Camera) => createComp('cameras', camera) as Camera;
+    const createConveyor = (conveyor: Conveyor) => createComp('conveyors', conveyor) as Conveyor;
+    const createGroup = (group: Group) => createComp('groups', group) as Group;
+    const createPart = (part: Part) => createComp('parts', part) as Part;
+
+
+    const updateAxis = (idx: number, axis: Axis) => updateComp('axes', idx, axis);
+    const updateCamera = (idx: number, camera: Camera) => updateComp('cameras', idx, camera);
+    const updateConveyor = (idx: number, conveyor: Conveyor) => updateComp('conveyors', idx, conveyor);
+    const updateGroup = (idx: number, group: Group) => updateComp('groups', idx, group);
+    const updatePart = (idx: number, part: Part) => updateComp('parts', idx, part);
+    
+    // TODO: add update for ethercat and other non-list components
+    
     const removeAxis = (idx: number) => removeComp('axes', idx);
     const removeCamera = (idx: number) => removeComp('cameras', idx);
     const removeConveyor = (idx: number) => removeComp('conveyors', idx);
     const removeGroup = (idx: number) => removeComp('groups', idx);
     const removePart = (idx: number) => removeComp('parts', idx);
     
-    
 
     return {
         controller,
+        api,
         init,
+        init_api,
         getConfigFromKey,
         createAxis,
         createCamera,
