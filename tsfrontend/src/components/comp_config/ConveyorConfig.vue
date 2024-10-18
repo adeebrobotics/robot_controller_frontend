@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import type { Conveyor } from '@/stores/controller'; // Assuming you have a Conveyor type defined
 import { useControllerStore } from '@/stores/useControllerStore'; // Import the controller store
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; // Import action buttons
 import { sample_components } from '@/stores/controller'; // Assuming this contains a sample conveyor configuration
+import { useToast } from 'primevue/usetoast';
+
+const controller = useControllerStore(); // Access the controller store
+const toast = useToast();
 
 const props = defineProps<{
   config: Conveyor, // Use the appropriate type for the conveyor configuration
+  compIdx: number, // Added compIdx for index
   editEnabled: boolean, 
   newConfig: boolean,
-  compIdx: number, // Added compIdx for index
 }>();
 
 const emit = defineEmits<{
@@ -20,31 +24,57 @@ const emit = defineEmits<{
   (e: 'created'): void;
 }>();
 
-const controller = useControllerStore(); // Access the controller store
 
 const cfg = ref<Conveyor>(props.newConfig ? { ...sample_components.conveyor } : { ...props.config }); // Initialize with sample or existing config
 var savedCfg: Conveyor = { ...cfg.value };
 
 // Watch for changes in the config prop
 watch(() => props.config, (newVal) => {
-  if (!props.newConfig) {
-    cfg.value = newVal; // Update local state if not creating a new config
-  }
+  savedCfg = newVal;
+  cfg.value = newVal; // Update local state if not creating a new config
 });
 
 // Function to handle the creation of a new conveyor
 const create = async () => {
-  const created: boolean = await controller.createConveyor(cfg.value);
-  if (created) { emit('created'); }
+  try {
+    const created: boolean = await controller.createConveyor(cfg.value);
+    if (created) {
+      emit('created');
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Configuration created successfully', life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to create configuration', life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error creating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
 // Function to handle updates (if needed)
 const update = async () => {
-  const updateSuccess = await controller.updateConveyor(props.compIdx, cfg.value); // Updated to include compIdx
-  if (updateSuccess) { savedCfg = cfg.value; }
-  emit('updated'); // Emit the update event
+  try {
+    const updateSuccess = await controller.updateConveyor(props.compIdx, cfg.value); // Updated to include compIdx
+    if (updateSuccess) {
+      savedCfg = cfg.value;
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Configuration updated successfully', life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update configuration', life: 3000 });
+    }
+    emit('updated'); // Emit the update event
+  } catch (error) {
+    console.error("Error updating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
+const cancel = () => {
+  if (savedCfg != null) { cfg.value = savedCfg; }
+  emit('cancel');
+};
+
+onMounted(() => {
+  cfg.value = props.newConfig ? sample_components.conveyor : props.config;
+});
 </script>
 
 <template>
@@ -68,7 +98,7 @@ const update = async () => {
         </div>
       </div>
       <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
-        @update="update" @cancel="$emit('cancel')" @create="create" /> 
+        @update="update" @cancel="cancel" @create="create" /> 
     </div>
 </template>
 

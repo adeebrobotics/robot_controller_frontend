@@ -7,6 +7,10 @@ import type { Part } from '@/stores/controller';
 import { sample_components } from '@/stores/controller';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 import { useControllerStore } from '@/stores/useControllerStore';
+import { useToast } from 'primevue/usetoast';
+
+const toast = useToast();
+
 const labelOptions = [
   { label: 'None', value: ''},
   { label: 'Alphabetic', value: 'alphabetic' },
@@ -38,9 +42,20 @@ watch(() => props.config, (newVal) => {
   }
 });
 
-const create = async () => {
-  const created: boolean = await controller.createPart(cfg.value);
-  if (created) { emit('created'); }
+const create = async () => {  
+  let success = false;
+  try {
+    success = await controller.createPart(cfg.value);
+    if (success) { 
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Part configuration created successfully', life: 3000 });
+      emit('created'); 
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to create part configuration', life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error creating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
 const update = async () => {

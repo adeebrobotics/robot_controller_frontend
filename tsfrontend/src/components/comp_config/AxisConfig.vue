@@ -6,8 +6,10 @@ import type { Axis } from '@/stores/controller'
 import { sample_components } from '@/stores/controller';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue';
 import { useControllerStore } from '@/stores/useControllerStore';
+import { useToast } from 'primevue/usetoast';
 
 const controller = useControllerStore();
+const toast = useToast();
 
 const directionOptions = [
   { label: 'Straight', value: 'straight' },
@@ -34,18 +36,37 @@ const cfg = ref<Axis>(sample_components.axis);
 var savedCfg: Axis = { ...cfg.value }; // Save the config for update (need to reset when cancel is pressed)
 // const newConfig = ref<boolean>(false);
 
-const update = () => {
-  // call controller update method?
-  const updateSuccess = controller.updateAxis(props.compIdx, cfg.value);
-  if (updateSuccess) { savedCfg = cfg.value; }
-  emit('updated');
+const update = async () => {
+  try {
+    // Call controller update method
+    const updateSuccess = await controller.updateAxis(props.compIdx, cfg.value);
+    if (updateSuccess) {
+      savedCfg = cfg.value;
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Configuration updated successfully', life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update configuration', life: 3000 });
+    }
+    emit('updated');
+  } catch (error) {
+    console.error("Error updating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 }
 
 const create = async () => {
-  console.log('create', cfg.value);
-  const created: boolean = await controller.createAxis(cfg.value);
-  if (created) { emit('created'); }
-
+  try {
+    console.log('create', cfg.value);
+    const created: boolean = await controller.createAxis(cfg.value);
+    if (created) {
+      emit('created');
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Configuration created successfully', life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to create configuration', life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error creating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
 const cancel = () => {
