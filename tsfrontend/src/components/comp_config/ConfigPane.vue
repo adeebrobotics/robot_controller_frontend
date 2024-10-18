@@ -2,8 +2,7 @@
 import { ref, watch, defineAsyncComponent } from 'vue';
 import Button from 'primevue/button';
 import ConfirmDialog from 'primevue/confirmdialog';
-import ConfirmationService from 'primevue/confirmationservice';
-
+import Toast from 'primevue/toast';
 
 import { useTreeStore } from '@/stores/treeStore'; 
 import { type TreeNode, NodeType } from '@/stores/treeui';
@@ -18,7 +17,9 @@ import GroupConfig from '@/components/comp_config/GroupConfig.vue';
 import ConveyorConfig from '@/components/comp_config/ConveyorConfig.vue';
 import ConfigManager from '@/components/comp_config/ConfigManager.vue'; 
 import { useConfirm } from "primevue/useconfirm";
+import { useToast } from "primevue/usetoast";
 
+const toast = useToast();
 
 // Define the type for the configuration component
 type ConfigComponent =  InstanceType<typeof PartConfig> |
@@ -51,7 +52,6 @@ const confirm = useConfirm();
 
 // Watch for changes in the selectedKey from the tree store
 watch(() => treeStore.selectedKey, (newKey) => {
-  console.log('watch treeStore.selectedKey', newKey);
   // TODO: do we need to change anything if nothing is selected?
   newConfig.value = false;
   if (newKey == null) return;
@@ -150,28 +150,49 @@ const updated = () => {
 }
 
 const removeComp = async (node: TreeNode) => {
-    if(node.type != NodeType.LIST) return false;
-    // TODO: NOTE: we can just say remove without the index and make it remove the last, but 
-    //  maybe we should do this explicitely, 
-    const lastIdx = (node.children.length ?? 0) - 1;
-    if (lastIdx < 0) { console.error("No children to remove"); return false; }
- 
-    console.log( lastIdx);
+  let success = false;
+  if (node.type != NodeType.LIST) return false;
+
+  const lastIdx = (node.children.length ?? 0) - 1;
+  if (lastIdx < 0) { 
+    console.error("No children to remove"); 
+    return false; 
+  }
+
+  try {
     switch (node.label) {
       case 'Parts':
-        return await controller.removePart(lastIdx);
+        success = await controller.removePart(lastIdx);
+        break;
       case 'Axes':
-        return await controller.removeAxis(lastIdx);
+        success = await controller.removeAxis(lastIdx);
+        break;
       case 'Cameras':
-        return await controller.removeCamera(lastIdx);
+        success = await controller.removeCamera(lastIdx);
+        break;
       case 'Groups':
-        return await controller.removeGroup(lastIdx);
+        success = await controller.removeGroup(lastIdx);
+        break;
       case 'Conveyors':
-        return await controller.removeConveyor(lastIdx);
+        success = await controller.removeConveyor(lastIdx);
+        break;
       default:
         console.error("Unknown component type");
+        return false;
     }
-    return true;
+
+    // Show toast message based on success or failure
+    if (success) {
+      toast.add({ severity: 'success', summary: 'Success', detail: `${node.label} removed`, life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: `Failed to remove ${node.label}`, life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error removing component:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: `Could not connect to the server or server not initialized.`, life: 3000 });
+  }
+
+  return success;
 }
 
 const confirmRemove = () => {
@@ -218,6 +239,7 @@ const cancel = () => {
 
 <template>
   <div class="flex-grow">
+    <Toast />
     <ConfigManager /> <!-- Use the ConfigManager component -->
     <div class="flex items-center justify-between mb-4 p-4 shadow-inner">
       <span class="text-xl font-bold">{{ componentLabel }}</span> 
@@ -233,3 +255,4 @@ const cancel = () => {
     <ConfirmDialog />
   </div>
 </template>
+

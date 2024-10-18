@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { type Ref, ref, watch, computed, onMounted } from 'vue';
+import { ref, watch, onMounted, type Ref } from 'vue';
 import InputText from 'primevue/inputtext';
 import SelectButton from 'primevue/selectbutton';
 import { sample_components } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
+import { useToast } from 'primevue/usetoast';
 import type { Group, GroupType, CylindricalZ, DeltaType, GantryType, WorldLimitsType } from '@/stores/controller';
-// import GroupTypeConfig from '@/components/comp_config/GroupTypeConfig.vue';
-import DeltaTypeConfig from '@/components/comp_config/DeltaTypeConfig.vue';
-import GantryTypeConfig from '@/components/comp_config/GantryTypeConfig.vue';
-import CylindricalZTypeConfig from '@/components/comp_config/CylindricalZTypeConfig.vue';
+import type { SelectButtonChangeEvent } from 'primevue/selectbutton';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
-import type { SelectButtonChangeEvent } from 'primevue/selectbutton';
+
+const toast = useToast();
 
 const emit = defineEmits<{
   (e: 'updated'): void;
@@ -42,25 +41,46 @@ const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(cfg.group_type?.Delta ?? sampl
 const cfgGTGantry: Ref<GantryType> = ref<GantryType>(cfg.group_type?.Gantry ?? sample_components.group.group_type.Gantry);
 
 const create = async () => {
-  const created: boolean = await controller.createGroup(cfg.value);
-  if (created) { emit('created'); }
+  let success = false;
+  try { 
+    success = await controller.createGroup(cfg.value);
+    if (success) { 
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Group configuration created successfully', life: 3000 });
+      emit('created'); 
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to create group configuration', life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error creating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
 const update = async () => {
-  const updateSuccess = await controller.updateGroup(props.compIdx, cfg.value); // Updated to include compIdx
-//   if (updateSuccess) { savedCfg = cfg.value; }
-  emit('updated');
+  let success = false;
+  try {
+    success = await controller.updateGroup(props.compIdx, cfg.value); // Updated to include compIdx
+    if (success) { 
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Group configuration updated successfully', life: 3000 });
+      emit('updated'); 
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update group configuration', life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error updating configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
 const cancel = () => {
   if (savedCfg != null) { 
     console.log('cancel', savedCfg);
     cfg.value = savedCfg; 
-    if (savedCfg.group_type.Delta) {
+    if ('Delta' in savedCfg.group_type) {
         gtypeName.value = 'Delta';
         cfgGTDelta.value = savedCfg.group_type.Delta;
     }
-    else if (savedCfg.group_type.Gantry) {
+    else if ('Gantry' in savedCfg.group_type) {
         gtypeName.value = 'Gantry';
         cfgGTGantry.value = savedCfg.group_type.Gantry;
     }

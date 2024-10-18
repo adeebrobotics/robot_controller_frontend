@@ -4,8 +4,9 @@ import InputNumber from 'primevue/inputnumber';
 import type { Camera } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import { sample_components } from '@/stores/controller'; 
+import { useToast } from 'primevue/usetoast'; // Added import for toast
 
 const props = defineProps<{ 
   config: Camera, 
@@ -21,29 +22,57 @@ const emit = defineEmits<{
 }>();
 
 const controller = useControllerStore();
+const toast = useToast();
 
 const cfg = ref<Camera>(props.newConfig ? { ...sample_components.camera } : { ...props.config }); // Initialize with sample or existing config
 var savedCfg: Camera = { ...cfg.value };
 
 // Watch for changes in the config prop
 watch(() => props.config, (newVal) => {
-  if (!props.newConfig) {
-    cfg.value = newVal; // Update local state if not creating a new config
-  }
+  savedCfg = newVal;
+  cfg.value = newVal; 
 });
 
 const create = async () => {
-  const created: boolean = await controller.createCamera(cfg.value);
-  if (created) { emit('created'); }
+  try {
+    const created: boolean = await controller.createCamera(cfg.value);
+    if (created) {
+      emit('created');
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Camera configuration created successfully', life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to create camera configuration', life: 3000 });
+    }
+  } catch (error) {
+    console.error("Error creating camera configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
 // Function to handle updates (if needed)
 const update = async () => {
-  const updateSuccess = await controller.updateCamera(props.compIdx, cfg.value); // Updated to include compIdx
-  if (updateSuccess) { savedCfg = cfg.value; }
-  emit('updated'); // Emit the update event
+  try {
+    const updateSuccess = await controller.updateCamera(props.compIdx, cfg.value); // Updated to include compIdx
+    if (updateSuccess) {
+      savedCfg = cfg.value;
+      toast.add({ severity: 'success', summary: 'Success', detail: 'Camera configuration updated successfully', life: 3000 });
+    } else {
+      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to update camera configuration', life: 3000 });
+    }
+    emit('updated'); // Emit the update event
+  } catch (error) {
+    console.error("Error updating camera configuration:", error);
+    toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
+  }
 };
 
+const cancel = () => {
+  if (savedCfg != null) { cfg.value = savedCfg; }
+  emit('cancel');
+}
+
+onMounted(() => {
+  cfg.value = props.newConfig ? sample_components.camera : props.config;
+});
 </script>
 
 <template>
@@ -71,7 +100,7 @@ const update = async () => {
         </div>
       </div>
       <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 
-        @update="update" @cancel="$emit('cancel')" @create="create" /> 
+        @update="update" @cancel="cancel" @create="create" /> 
     </div>
 </template>
 
