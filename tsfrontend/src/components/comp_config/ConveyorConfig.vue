@@ -33,14 +33,14 @@ watch(() => props.config, (newVal) => {
 });
 
 // Function to handle the creation of a new conveyor
-const create = () => {
-  const created: Conveyor = controller.createConveyor(cfg.value); 
-  emit('created'); 
+const create = async () => {
+  const created: boolean = await controller.createConveyor(cfg.value);
+  if (created) { emit('created'); }
 };
 
 // Function to handle updates (if needed)
-const update = () => {
-  const updateSuccess = controller.updateConveyor(props.compIdx, cfg.value); // Updated to include compIdx
+const update = async () => {
+  const updateSuccess = await controller.updateConveyor(props.compIdx, cfg.value); // Updated to include compIdx
   if (updateSuccess) { savedCfg = cfg.value; }
   emit('updated'); // Emit the update event
 };

@@ -149,7 +149,7 @@ const updated = () => {
   editEnabled.value = false;
 }
 
-const removeComp = (node: TreeNode) => {
+const removeComp = async (node: TreeNode) => {
     if(node.type != NodeType.LIST) return false;
     // TODO: NOTE: we can just say remove without the index and make it remove the last, but 
     //  maybe we should do this explicitely, 
@@ -159,15 +159,15 @@ const removeComp = (node: TreeNode) => {
     console.log( lastIdx);
     switch (node.label) {
       case 'Parts':
-        return controller.removePart(lastIdx);
+        return await controller.removePart(lastIdx);
       case 'Axes':
-        return controller.removeAxis(lastIdx);
+        return await controller.removeAxis(lastIdx);
       case 'Cameras':
-        return controller.removeCamera(lastIdx);
+        return await controller.removeCamera(lastIdx);
       case 'Groups':
-        return controller.removeGroup(lastIdx);
+        return await controller.removeGroup(lastIdx);
       case 'Conveyors':
-        return controller.removeConveyor(lastIdx);
+        return await controller.removeConveyor(lastIdx);
       default:
         console.error("Unknown component type");
     }

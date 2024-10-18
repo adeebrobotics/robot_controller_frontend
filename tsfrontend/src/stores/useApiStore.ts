@@ -7,31 +7,22 @@ export const useApiStore = defineStore('api', () => {
     const connected = ref(false);
     const baseUrl = computed(() => { return api?.baseUrl ?? ''});
 
-    async function connect(ip: string, port: number) {
+    const connect = async (ip: string, port: number) => {
         api = new ARCApi(ip, port);
         connected.value = await api.connect(); // Initialize connection
         return connected.value;
     };
 
-    const getData = async (endpoint: string) => {
-        if (!api) {
-            throw new Error('API not initialized. Call connect first.');
-        }
-        return await api.getData(endpoint);
-    };
-
-    const postData = async (endpoint: string, data: any) => {
-        if (!api) {
-            throw new Error('API not initialized. Call connect first.');
-        }
-        return await api.postData(endpoint, data);
+    // This way the api instance will always be ARCApi class, not null
+    const getApiConnection = (): ARCApi => { 
+        if (api && connected.value) { return api; } 
+        else throw new Error('API not initialized. Call connect first.');
     };
 
     return {
         baseUrl,
         connect,
-        getData,
-        postData,
+        getApiConnection,
     };
 });
 

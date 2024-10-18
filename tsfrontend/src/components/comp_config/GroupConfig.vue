@@ -41,13 +41,13 @@ var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(props.config.group_type.Delta ?? sample_components.group.group_type.Delta);
 const cfgGTGantry: Ref<GantryType> = ref<GantryType>(props.config.group_type.Gantry ?? sample_components.group.group_type.Gantry);
 
-const create = () => {
-  const created: Group = controller.createGroup(cfg.value);
-  emit('created');
+const create = async () => {
+  const created: boolean = await controller.createGroup(cfg.value);
+  if (created) { emit('created'); }
 };
 
-const update = () => {
-  const updateSuccess = controller.updateGroup(props.compIdx, cfg.value); // Updated to include compIdx
+const update = async () => {
+  const updateSuccess = await controller.updateGroup(props.compIdx, cfg.value); // Updated to include compIdx
 //   if (updateSuccess) { savedCfg = cfg.value; }
   emit('updated');
 };

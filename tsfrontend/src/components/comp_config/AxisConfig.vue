@@ -41,9 +41,10 @@ const update = () => {
   emit('updated');
 }
 
-const create = () => {
-  const created: Axis = controller.createAxis(cfg.value);
-  emit('created');
+const create = async () => {
+  console.log('create', cfg.value);
+  const created: boolean = await controller.createAxis(cfg.value);
+  if (created) { emit('created'); }
 
 };
 
