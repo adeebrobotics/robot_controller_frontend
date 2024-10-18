@@ -39,7 +39,7 @@ export const useControllerStore = defineStore('controller', () => {
         controller.value = sampleController;
     }
 
-    const init= () => {
+    const init = () => {
         // TODO: for now we'll use the sample controller.
         init_sample();
     }
@@ -55,9 +55,10 @@ export const useControllerStore = defineStore('controller', () => {
     type ConfigListSectionName = 'axes' | 'cameras' | 'conveyors' | 'groups' | 'parts';
     const createComp = async (secName: ConfigListSectionName, component: Axis | Camera | Conveyor | Group | Part): Promise<boolean> => {
         
-        console.log('createComp', secName, component);
         const oldlen = controller.value[secName].length; 
         let success = false;
+
+        if(!api.value) api.value = apiStore.getApiConnection();
         
         // Call the relevant ARCApi method
         // TODO: is there a better way to do this than using the `?? false`?
@@ -72,7 +73,8 @@ export const useControllerStore = defineStore('controller', () => {
         } else if (secName === 'parts') {
             success = await api.value?.appendPart(component as Part) ?? false;
         }
-
+        console.log('success ', success)
+        console.log('createComp', secName, component);
         if (success) {
             controller.value[secName].push(component); 
             console.log(`created..`, controller.value[secName]);
@@ -87,6 +89,8 @@ export const useControllerStore = defineStore('controller', () => {
             console.error('Invalid index');
             return false;
         }
+
+        if(!api.value) api.value = apiStore.getApiConnection();
         
         // Call the relevant ARCApi method
         if (secName === 'axes') {
@@ -117,7 +121,8 @@ export const useControllerStore = defineStore('controller', () => {
             console.error('Only support removing last element.');
             return false;
         }
-        const componentToRemove = controller.value[secName][idx];
+
+        if(!api.value) api.value = apiStore.getApiConnection();
         let success = false;
         // Call the relevant ARCApi method
         if (secName === 'axes') {

@@ -15,8 +15,9 @@ const connected = ref(false);
 const controller = useControllerStore();
 const api = useApiStore();
 
-async function connectToServer(ip: string, port: number) {
-  connected.value = await api.connect(ip, port);
+async function connectToServer(ip: string, port: string) {
+  const _port = parseInt(port);
+  connected.value = await api.connect(ip, _port);
 }
 
 // Function to open the dialog
