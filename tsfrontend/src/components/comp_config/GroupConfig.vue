@@ -34,12 +34,12 @@ const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...p
 const gtypeName = ref<string>(Object.keys(cfg.value.group_type)[0]);
 // const wlTypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ[0] ?? null);
 const wltypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ ? 'CylindricalZ' : null);
-const wltype = ref<CylindricalZ | null>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
+  const wltype = ref<CylindricalZ | null>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
 
 var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 
-const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(props.config.group_type.Delta ?? sample_components.group.group_type.Delta);
-const cfgGTGantry: Ref<GantryType> = ref<GantryType>(props.config.group_type.Gantry ?? sample_components.group.group_type.Gantry);
+const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(cfg.group_type?.Delta ?? sample_components.group.group_type.Delta);
+const cfgGTGantry: Ref<GantryType> = ref<GantryType>(cfg.group_type?.Gantry ?? sample_components.group.group_type.Gantry);
 
 const create = async () => {
   const created: boolean = await controller.createGroup(cfg.value);
