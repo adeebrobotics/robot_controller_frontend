@@ -32,14 +32,14 @@ watch(() => props.config, (newVal) => {
   }
 });
 
-const create = () => {
-  const created: Camera = controller.createCamera(cfg.value);  
-  emit('created'); // Emit the create event
+const create = async () => {
+  const created: boolean = await controller.createCamera(cfg.value);
+  if (created) { emit('created'); }
 };
 
 // Function to handle updates (if needed)
-const update = () => {
-  const updateSuccess = controller.updateCamera(props.compIdx, cfg.value); // Updated to include compIdx
+const update = async () => {
+  const updateSuccess = await controller.updateCamera(props.compIdx, cfg.value); // Updated to include compIdx
   if (updateSuccess) { savedCfg = cfg.value; }
   emit('updated'); // Emit the update event
 };

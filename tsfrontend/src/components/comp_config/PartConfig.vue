@@ -38,13 +38,13 @@ watch(() => props.config, (newVal) => {
   }
 });
 
-const create = () => {
-  const created: Part = controller.createPart(cfg.value); 
-  emit('created');
+const create = async () => {
+  const created: boolean = await controller.createPart(cfg.value);
+  if (created) { emit('created'); }
 };
 
-const update = () => {
-  const updateSuccess = controller.updatePart(props.compIdx, cfg.value); 
+const update = async () => {
+  const updateSuccess = await controller.updatePart(props.compIdx, cfg.value); 
   if (updateSuccess) { savedCfg = cfg.value; }
   emit('updated');
 };

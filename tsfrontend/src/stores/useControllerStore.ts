@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat, ConfigType } from './controller'; // Adjust the path as needed
 import { sampleController } from './controller'; 
 import { findConfigFromKey } from './treeui';
-// import type ARCApi as ARCApiType from '@/services/arc_api';
+import { useApiStore } from './useApiStore';
 import ARCApi from '@/services/arc_api';
 
 
@@ -28,10 +28,12 @@ export const useControllerStore = defineStore('controller', () => {
     const controller: Ref<Controller> = ref(emptyController);
     // ARCAPI handles all the API calls, but we need to initialize it with the IP:port
     // TODO: make it work in simulation mode without connecting to the server..
-    let api: ARCApi;
+    const apiStore = useApiStore();
+    // Handle this using errors instead of null? 
+    const api = ref<ARCApi | null>(null);
     const init_api = (ip: string, port: number) => {
-        api = new ARCApi(ip, port);
-        return api;
+        apiStore.connect(ip, port);
+        return apiStore.getApiConnection();
     }
     const init_sample = () => {
         controller.value = sampleController;
@@ -51,26 +53,62 @@ export const useControllerStore = defineStore('controller', () => {
     ///////////////////////////// TODO: Move thee above /////////////////////////////////////////////
 
     type ConfigListSectionName = 'axes' | 'cameras' | 'conveyors' | 'groups' | 'parts';
-    const createComp = (secName: ConfigListSectionName, component: Axis | Camera |  Conveyor | Group | Part): ConfigType => {
+    const createComp = async (secName: ConfigListSectionName, component: Axis | Camera | Conveyor | Group | Part): Promise<boolean> => {
+        
+        console.log('createComp', secName, component);
         const oldlen = controller.value[secName].length; 
-        // TODO: why is there this error? 
-        controller.value[secName].push(component); 
-        console.log(`created..`, controller.value[secName]);
-        return controller.value[secName][oldlen]; 
+        let success = false;
+        
+        // Call the relevant ARCApi method
+        // TODO: is there a better way to do this than using the `?? false`?
+        if (secName === 'axes') {
+            success = await api.value?.appendAxis(component as Axis) ?? false;
+        } else if (secName === 'cameras') {
+            success = await api.value?.appendCamera(component as Camera) ?? false;
+        } else if (secName === 'conveyors') {
+            success = await api.value?.appendConveyor(component as Conveyor) ?? false;
+        } else if (secName === 'groups') {
+            success = await api.value?.appendGroup(component as Group) ?? false;
+        } else if (secName === 'parts') {
+            success = await api.value?.appendPart(component as Part) ?? false;
+        }
+
+        if (success) {
+            controller.value[secName].push(component); 
+            console.log(`created..`, controller.value[secName]);
+        }
+        
+        return success; 
     }
 
-
-    const updateComp = (secName: ConfigListSectionName, idx: number, comp: Axis | Camera |  Conveyor | Group | Part) => {
-        console.log('updateComp', secName, idx, comp);
+    const updateComp = async (secName: ConfigListSectionName, idx: number, comp: Axis | Camera | Conveyor | Group | Part): Promise<boolean> => {
+        let success = false;
         if (idx == -1) {
             console.error('Invalid index');
             return false;
         }
-        controller.value[secName][idx] = comp;
-        return true; // TODO: what should we return? true/false or the updated config?
+        
+        // Call the relevant ARCApi method
+        if (secName === 'axes') {
+            success = await api.value?.updateAxis(comp as Axis) ?? false;
+        } else if (secName === 'cameras') {
+            success = await api.value?.updateCamera(comp as Camera) ?? false;
+        } else if (secName === 'conveyors') {
+            success = await api.value?.updateConveyor(comp as Conveyor) ?? false;
+        } else if (secName === 'groups') {
+            success = await api.value?.updateGroup(comp as Group) ?? false;
+        } else if (secName === 'parts') {
+            success = await api.value?.updatePart(comp as Part) ?? false;
+        }
+        
+        if (success) {
+            controller.value[secName][idx] = comp;
+            console.log('updateComp', secName, idx, comp);
+        }
+        return success; 
     }
 
-    const removeComp = (secName: ConfigListSectionName, idx: number) => {
+    const removeComp = async (secName: ConfigListSectionName, idx: number): Promise<boolean> => {
         if (idx == -1) {
             console.error('Invalid index');
             return false;
@@ -79,16 +117,33 @@ export const useControllerStore = defineStore('controller', () => {
             console.error('Only support removing last element.');
             return false;
         }
-        controller.value[secName].splice(idx, 1);
-        return true; // TODO: what should we return? true/false or the updated config?
+        const componentToRemove = controller.value[secName][idx];
+        let success = false;
+        // Call the relevant ARCApi method
+        if (secName === 'axes') {
+            success = await api.value?.removeLastAxis() ?? false;
+        } else if (secName === 'cameras') {
+            success = await api.value?.removeLastCamera() ?? false;
+        } else if (secName === 'conveyors') {
+            success = await api.value?.removeLastConveyor() ?? false;
+        } else if (secName === 'groups') {
+            success = await api.value?.removeLastGroup() ?? false;
+        } else if (secName === 'parts') {
+            success = await api.value?.removeLastPart() ?? false;
+        }
+
+        if (success) {
+            controller.value[secName].splice(idx, 1);
+        }
+        return success; 
     }
     ///////////////////////////////////////////////////////////////////////////////////////////////
 
-    const createAxis = (axis: Axis) => createComp('axes', axis) as Axis;
-    const createCamera = (camera: Camera) => createComp('cameras', camera) as Camera;
-    const createConveyor = (conveyor: Conveyor) => createComp('conveyors', conveyor) as Conveyor;
-    const createGroup = (group: Group) => createComp('groups', group) as Group;
-    const createPart = (part: Part) => createComp('parts', part) as Part;
+    const createAxis = (axis: Axis): Promise<boolean> => createComp('axes', axis);
+    const createCamera = (camera: Camera): Promise<boolean> => createComp('cameras', camera);
+    const createConveyor = (conveyor: Conveyor): Promise<boolean> => createComp('conveyors', conveyor);
+    const createGroup = (group: Group): Promise<boolean> => createComp('groups', group);
+    const createPart = (part: Part): Promise<boolean> => createComp('parts', part);
 
 
     const updateAxis = (idx: number, axis: Axis) => updateComp('axes', idx, axis);
