@@ -1,8 +1,9 @@
 import { type Ref, ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat, ConfigType } from './controller'; // Adjust the path as needed
+import type { Controller, Axis, Group, Camera, Conveyor, Part, Ethercat, ConfigType, Ethernet, } from './controller'; // Adjust the path as needed
 import { sampleController } from './controller'; 
 import { findConfigFromKey } from './treeui';
+import { ROOT_KEY } from './treeui';
 import { useApiStore } from './useApiStore';
 import ARCApi from '@/services/arc_api';
 
@@ -44,13 +45,19 @@ export const useControllerStore = defineStore('controller', () => {
         init_sample();
     }
 
-    const getConfigFromKey = (key: string): ConfigType | null => {
+    // TODO: update this when we know how we want the ethernet and ethercat configs to be displayeds
+    const getConfigFromKey = (key: string): ConfigType | null | { ethernet: Ethernet; ethercat: Ethercat } => {
+        console.log('getConfigFromKey', key);
+        if (key == `${ROOT_KEY}.ecat`) {
+            return { ethernet: controller.value.ethernet, ethercat: controller.value.ethercat };
+        }
+
         const cfg = findConfigFromKey(key, controller.value);
         if (cfg == null) console.log('No config found for key', key);
         return JSON.parse(JSON.stringify(cfg));
     }
 
-    ///////////////////////////// TODO: Move thee above /////////////////////////////////////////////
+    ///////////////////////////// TODO: Move these above /////////////////////////////////////////////
 
     type ConfigListSectionName = 'axes' | 'cameras' | 'conveyors' | 'groups' | 'parts';
     const createComp = async (secName: ConfigListSectionName, component: Axis | Camera | Conveyor | Group | Part): Promise<boolean> => {

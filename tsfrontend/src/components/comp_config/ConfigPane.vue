@@ -15,6 +15,7 @@ import AxisConfig from '@/components/comp_config/AxisConfig.vue';
 import CameraConfig from '@/components/comp_config/CameraConfig.vue';
 import GroupConfig from '@/components/comp_config/GroupConfig.vue';
 import ConveyorConfig from '@/components/comp_config/ConveyorConfig.vue';
+import EthercatConfig from '@/components/comp_config/EthercatConfig.vue';
 import ConfigManager from '@/components/comp_config/ConfigManager.vue'; 
 import { useConfirm } from "primevue/useconfirm";
 import { useToast } from "primevue/usetoast";
@@ -27,6 +28,7 @@ type ConfigComponent =  InstanceType<typeof PartConfig> |
                         InstanceType<typeof CameraConfig> |
                         InstanceType<typeof GroupConfig> |
                         InstanceType<typeof ConveyorConfig> |
+                        InstanceType<typeof EthercatConfig> |
                         null;
 
 const treeStore = useTreeStore(); 
@@ -58,6 +60,7 @@ watch(() => treeStore.selectedKey, (newKey) => {
   
   const selectedNode = treeStore.getSelectedNode();
   selectedNodeConfig.value = controller.getConfigFromKey(newKey);
+  console.log(selectedNodeConfig.value);
   componentLabel.value = selectedNode ? selectedNode.label : '';
   
   // Determine the part type and load the corresponding config component
@@ -97,6 +100,9 @@ const loadConfigComponent = (partType: NodeType) => {
       break;
     case NodeType.CONVEYOR:
       configComponent = ConveyorConfig as ConfigComponent; // Type assertion
+      break;
+    case NodeType.ETHERCAT:
+      configComponent = EthercatConfig as ConfigComponent; // Type assertion
       break;
     default:
       configComponent = null; // No component for unknown type
