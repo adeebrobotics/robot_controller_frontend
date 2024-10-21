@@ -36,6 +36,7 @@ class ARCApi {
     console.log('postData', endpoint, data);
     try {
       const response = await this.ax.post(`${this._baseUrl}/${endpoint}`, data);
+      console.log('postData response', response.data);
       return response.data;
     } catch (error) {
       console.error('Error posting data:', error);
@@ -56,90 +57,105 @@ class ARCApi {
 
   get baseUrl(): string { return this._baseUrl; }
 
+  /***************** Network API calls *************************/
+  async initNetwork(): Promise<boolean> {
+    const res = await this.postData('init_network', {});
+    // NOTE: the "true" is already converted to bool?
+    console.log('initNetwork response', res, typeof res);
+    return res;
+  }
+  async getNetworkState(): Promise<boolean> {
+    return this.getData('get_mode');
+  }
+  async setNetworkMode(mode: 'op' | 'preOp'): Promise<boolean> {
+    return this.postData('set_mode', {mode: mode});
+  }
+
   /***************** Axis API calls *************************/
   async getAxes(): Promise<any> {
-    return this.getData('/axes/');
+    return this.getData('axes/');
   }
   async getAxis(idx: number): Promise<any> {
-    return this.getData(`/axes/${idx}`);
+    return this.getData(`axes/${idx}`);
   }
   async appendAxis(data: Axis): Promise<boolean> {
-    return this.postData('/axes/append', data);
+    return this.postData('axes/append', data);
   }
   async updateAxis(data: Axis): Promise<boolean> {
-    return this.postData('/axes/update', data);
+    return this.postData('axes/update', data);
   }
   async removeLastAxis(): Promise<boolean> {
-    return this.postData('/axes/remove_last', {});
+    return this.postData('axes/remove_last', {});
   }
 
   /***************** Cameras API calls *************************/
   async getCameras(): Promise<any> {
-    return this.getData('/cameras/');
+    return this.getData('cameras/');
   }
   async getCamera(idx: number): Promise<any> {
-    return this.getData(`/cameras/${idx}`);
+    return this.getData(`cameras/${idx}`);
   }
   async appendCamera(data: Camera): Promise<boolean> {
-    return this.postData('/cameras/append', data);
+    return this.postData('cameras/append', data);
   }
   async updateCamera(data: Camera): Promise<boolean> {
-    return this.postData('/cameras/update', data);
+    return this.postData('cameras/update', data);
   }
   async removeLastCamera(): Promise<boolean> {
-    return this.postData('/cameras/remove_last', {});
+    return this.postData('cameras/remove_last', {});
   }
 
   /***************** Conveyors API calls *************************/
   async getConveyors(): Promise<any> {
-    return this.getData('/conveyors/');
+    return this.getData('conveyors/');
   }
   async getConveyor(idx: number): Promise<any> {
-    return this.getData(`/conveyors/${idx}`);
+    return this.getData(`conveyors/${idx}`);
   }
   async appendConveyor(data: Conveyor): Promise<boolean> {
-    return this.postData('/conveyors/append', data);
+    return this.postData('conveyors/append', data);
   }
   async updateConveyor(data: Conveyor): Promise<boolean> {
-    return this.postData('/conveyors/update', data);
+    return this.postData('conveyors/update', data);
   }
   async removeLastConveyor(): Promise<boolean> {
-    return this.postData('/conveyors/remove_last', {});
+    return this.postData('conveyors/remove_last', {});
   }
 
   /***************** Groups API calls *************************/
   async getGroups(): Promise<any> {
-    return this.getData('/groups/');
+    return this.getData('groups/');
   }
   async getGroup(idx: number): Promise<any> {
-    return this.getData(`/groups/${idx}`);
+    return this.getData(`groups/${idx}`);
   }
   async appendGroup(data: Group): Promise<boolean> {
-    return this.postData('/groups/append', data);
+    return this.postData('groups/append', data);
   }
   async updateGroup(data: Group): Promise<boolean> {
-    return this.postData('/groups/update', data);
+    return this.postData('groups/update', data);
   }
   async removeLastGroup(): Promise<boolean> {
-    return this.postData('/groups/remove_last', {});
+    return this.postData('groups/remove_last', {});
   }
 
   /***************** Parts API calls *************************/
   async getParts(): Promise<any> {
-    return this.getData('/parts/');
+    return this.getData('parts/');
   }
   async getPart(idx: number): Promise<any> {
-    return this.getData(`/parts/${idx}`);
+    return this.getData(`parts/${idx}`);
   }
   async appendPart(data: Part): Promise<boolean> {
-    return this.postData('/parts/append', data);
+    return this.postData('parts/append', data);
   }
   async updatePart(data: Part): Promise<boolean> {
-    return this.postData('/parts/update', data);
+    return this.postData('parts/update', data);
   }
   async removeLastPart(): Promise<boolean> {
-    return this.postData('/parts/remove_last', {});
+    return this.postData('parts/remove_last', {});
   }
+  
 }
 
 export default ARCApi;
