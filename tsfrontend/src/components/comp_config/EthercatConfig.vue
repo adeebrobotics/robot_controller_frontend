@@ -4,6 +4,13 @@ import InputText from 'primevue/inputtext';
 import InputNumber from 'primevue/inputnumber';
 import SelectButton from 'primevue/selectbutton';
 import { useToast } from 'primevue/usetoast';
+import Button from 'primevue/button';
+import { useControllerStore } from '@/stores/useControllerStore';
+
+const toast = useToast();
+const controller = useControllerStore();
+const ethState = ref(controller.networkInitDone);
+const ethMode = ref(controller.networkModeOp ? 'pre_op' : 'op');
 
 const props = defineProps<{
     config: {
@@ -29,10 +36,26 @@ const emit = defineEmits<{
 const ethernetConfig = ref({ ...props.config.ethernet });
 const ethercatConfig = ref({ ...props.config.ethercat });
 
+const setNetworkMode = (event: any) => {
+  console.log(event.value)
+  controller.setNetworkMode(event.value);
+}
+const initNetwork = async () => {
+  console.log('initNetwork');
+  let success = await controller.initNetwork();
+  if (success) toast.add({ severity: 'success', summary: 'Success', detail: 'Network Initialized', life: 3000 });
+  else toast.add({ severity: 'error', summary: 'Error', detail: 'Network Initialization Failed', life: 3000 });
+}
+
+watch(() => controller.networkInitDone, (newVal: boolean) => {
+  ethState.value = newVal;
+});
+watch(() => controller.networkModeOp, (newVal) => {
+  ethMode.value = newVal ? 'pre_op' : 'op';
+});
 watch(() => props.config.ethernet, (newVal) => {
   ethernetConfig.value = { ...newVal };
 });
-
 watch(() => props.config.ethercat, (newVal) => {
   ethercatConfig.value = { ...newVal };
 });
@@ -46,6 +69,30 @@ watch(() => props.config.ethercat, (newVal) => {
   <div class="ethercat-config border m-2 p-4">
 
     <div class="mb-4 bg-gray-200 rounded-md p-4"><h3>Ethernet Configuration</h3></div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="network-state">Network State:</label>
+        <span class="flex flex-row space-x-2">
+          <InputText v-model="ethState" id="network-state" :disabled="true" />
+          <Button label="Init Network" @click="initNetwork" />
+        </span>
+      </div>
+      <div class="form-group">
+        <label for="network-mode">Ethenet Mode:</label>
+        <SelectButton 
+          v-model="ethMode" 
+          :options="[
+            { label: 'Op Mode', value: 'op' },
+            { label: 'Pre-Op Mode', value: 'pre_op' }
+          ]"
+          optionLabel="label"
+          optionValue="value"
+          id="network-mode"
+          @change="setNetworkMode"
+        />
+      </div>
+    </div>
     <div class="form-grid">
     <div class="form-group">
       <label for="prioritize_usr_space_eth_drv">Prioritize User Space Ethernet Driver:</label>

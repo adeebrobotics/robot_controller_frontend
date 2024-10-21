@@ -7,6 +7,8 @@ import { ROOT_KEY } from './treeui';
 import { useApiStore } from './useApiStore';
 import ARCApi from '@/services/arc_api';
 
+const DEFAULT_IP = '127.0.0.1';
+const DEFAULT_PORT = 5000;
 
 const emptyController: Controller = {
     ethernet: {
@@ -32,17 +34,39 @@ export const useControllerStore = defineStore('controller', () => {
     const apiStore = useApiStore();
     // Handle this using errors instead of null? 
     const api = ref<ARCApi | null>(null);
-    const init_api = (ip: string, port: number) => {
-        apiStore.connect(ip, port);
+
+    // Init state of the network and mode (etherCAT Master)
+    let networkInitDone = ref(false);
+    let networkModeOp = ref(true); // what is the default? 'Op' == true, 'preOp' = false
+
+    const init_api = async (ip: string, port: number) => {
+        await apiStore.connect(ip, port);
         return apiStore.getApiConnection();
     }
     const init_sample = () => {
         controller.value = sampleController;
     }
 
+    const asyncInit = async () => {
+        // TODO: for now we'll use the sample controller.
+        api.value = await init_api(DEFAULT_IP, DEFAULT_PORT);
+        console.log('asyncInit api: ', api.value);
+        if (api.value) {
+            console.log('asyncInit initNetwork: ');
+            const res = await api.value.initNetwork();
+
+            networkInitDone.value = res;
+            console.log('asyncInit Done?: ', networkInitDone.value);
+
+            return res == true;
+        }
+        else return false;
+    }
+
     const init = () => {
         // TODO: for now we'll use the sample controller.
         init_sample();
+        asyncInit(); // Do not wait for async calls to finish.
     }
 
     // TODO: update this when we know how we want the ethernet and ethercat configs to be displayeds
@@ -172,12 +196,49 @@ export const useControllerStore = defineStore('controller', () => {
     const removeGroup = (idx: number) => removeComp('groups', idx);
     const removePart = (idx: number) => removeComp('parts', idx);
     
+    // Init network API call for ethercat master
+    const initNetwork = async () => {
+
+        console.log('initNetwork: ', networkInitDone); 
+        if (networkInitDone) return true;
+        let success = false;
+        
+        if (api.value == null){ 
+            console.error('API not initialized');
+            return false;
+        }
+        else success = await api.value.initNetwork() ?? false;
+        if (success) { networkInitDone.value = true; }
+        console.log('initNetwork: ', networkInitDone.value); 
+        return success;
+    }
+    const setNetworkMode = async (mode: 'op' | 'preOp') => {
+        let success = false;
+
+        if (api.value == null){
+            console.error('API not initialized');
+            // TODO: ideally we want to notify the component that the api is not initialized?
+            // TODO: do we set success here or return false? check style guide?
+            return false;
+        }
+        else success = await api.value.setNetworkMode(mode) ?? false;
+
+        if (success) {
+            networkModeOp.value = mode == 'op';
+        }
+        return success;
+    }
+
 
     return {
-        controller,
+        controller, 
         api,
+        networkInitDone,
+        networkModeOp,
         init,
         init_api,
+        initNetwork,
+        setNetworkMode,
         getConfigFromKey,
         createAxis,
         createCamera,

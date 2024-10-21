@@ -11,10 +11,6 @@ mod config;
 
 use crate::config::Controller;
 
-#[derive(Deserialize)]
-struct SetModeRequest {
-    mode: String,
-}
 
 #[derive(Deserialize)]
 struct InitNetworkRequest {
@@ -107,9 +103,9 @@ async fn main() -> Result<(), rocket::Error> {
             routes::cameras::get_camera,
             routes::conveyors::get_conveyors, 
             routes::parts::get_parts,
-            set_mode, 
-            init_network,
-            all_options, // to handle preflight option requests for CORS, make sure to keep all_options at the end, just incase we want to support "real" option requests in the future!
+            routes::ethercat::set_mode, 
+            routes::ethercat::get_mode,
+            routes::ethercat::init_network 
         ])
         .attach(CORS) // Attach the CORS fairing
         .configure(rocket::Config {
