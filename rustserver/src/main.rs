@@ -60,30 +60,6 @@ pub fn all_options() -> &'static str {
     "all options"
 }
 
-#[post("/set_mode", format = "json", data = "<request>")]
-fn set_mode(_controller: &rocket::State<Controller>, request: Json<SetModeRequest>) -> &'static str {
-    // Update the mode in the config
-    // let mut config = controller.inner().clone(); // Clone the config to modify it
-    // config.mode = Some(request.mode.clone());
-    // Here you would typically save the updated config back to a file or database
-    // For now, we just print it to the console
-    // println!("Mode set to: {:?}", config.mode);
-    println!("Mode set to: {:?}", Some(request.mode.clone()));
-    "Mode updated successfully"
-}
-
-#[post("/init_network")]
-fn init_network(_controller: &rocket::State<Controller>) -> &'static str {
-    // Update the network_init in the config
-    // let mut config = controller.inner().clone(); // Clone the config to modify it
-    // config.network_init = Some(request.network_init);
-    // Here you would typically save the updated config back to a file or database
-    // For now, we just print it to the console
-    // println!("Network initialized: {:?}", config.network_init);
-    println!("Network initialized: ");
-    "Network initialization status updated successfully"
-}
-
 #[rocket::main]
 async fn main() -> Result<(), rocket::Error> {
     let controller_cfg_path = Path::new("./cfg/app_config.yml");
