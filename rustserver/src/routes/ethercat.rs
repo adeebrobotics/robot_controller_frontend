@@ -1,10 +1,10 @@
 use rocket::serde::json::Json;
 use crate::config::Controller;
 use crate::models::ethercat::Ethercat;
-
+use serde::Deserialize;
 
 #[derive(Deserialize)]
-struct SetModeRequest {
+pub struct SetModeRequest {
     mode: String,
 }
 
