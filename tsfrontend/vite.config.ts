@@ -14,5 +14,8 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
+  },
+  server: {
+    host: '127.0.0.1', // Specifically set the host to 127.0.0.1 to work with no localhost resolving systems.
   }
 })
