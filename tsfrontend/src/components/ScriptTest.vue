@@ -4,7 +4,12 @@ import { VAceEditor } from 'vue3-ace-editor';
 import { ref, onMounted, computed } from 'vue';
 import { config } from 'ace-builds';
 import Button from 'primevue/button';
-import { quickJS } from "https://esm.sh/@sebastianwessel/quickjs@1.3.0";
+// import { quickJS } from "https://esm.sh/@sebastianwessel/quickjs@1.3.0";
+// import { quickJS } from '@sebastianwessel/quickjs';
+
+import variant from "@jitl/quickjs-wasmfile-release-sync"
+import { newQuickJSWASMModuleFromVariant } from "quickjs-emscripten-core"
+const QuickJS = await newQuickJSWASMModuleFromVariant(variant)
 
 const content = ref('console.log("from guest code");');
 config.set('basePath', '/node_modules/ace-builds/src-min-noconflict');
@@ -23,7 +28,8 @@ const result = ref("null");
 
 // TODO: IMPORTANT!! add a timeout for the guest code.
 const runScript = async () => {
-    const { createRuntime } = await quickJS('https://esm.sh/@jitl/quickjs-wasmfile-release-sync');
+    const { createRuntime } = await quickJS('@jitl/quickjs-wasmfile-release-sync');
+    // const { createRuntime } = await quickJS('https://esm.sh/@jitl/quickjs-wasmfile-release-sync');
     const qjsRuntime = await createRuntime({
         allowFetch: true,
         env: {
