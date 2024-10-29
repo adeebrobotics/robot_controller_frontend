@@ -4,10 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Python Scripting Window</title>
-  <!-- <link rel="stylesheet" href="https://pyscript.net/releases/2024.10.1/core.css">
-  <script type="module" src="https://pyscript.net/releases/2024.10.1/core.js"></script> -->
-  <script type="module" src="/pyscript/core.js"></script>
-  <link rel="stylesheet" href="/pyscript/core.css">
+  <script type="module" src="/pyscript/dist/core.js"></script>
+  <link rel="stylesheet" href="/pyscript/dist/core.css">
   <style>
     body, html {
       margin: 0;
@@ -25,21 +23,17 @@
   </style>
 </head>
 <body>
-  <!-- <py-config>
-    packages = ["requests"]
-  </py-config> -->
-
-  <script type="mpy-editor" target="editor">
+  <script type="mpy-editor" env="arc_env" config="pyscript.toml" setup>
     from pyscript import fetch
+    from arc import req_and_poll_res
+    </script>
+    
+    <script type="mpy-editor" env="arc_env" target="editor">
 
-
-    response = await fetch("http://127.0.0.1:5000/axes")
-    if response.ok:
-        data = await response.text()
-        print('Data Fetch done: ', data)
-    else:
-        print('Data Fetch failed: ', response.status)
-  </script>
+        #response = await fetch("http://127.0.0.1:5000/axes")
+        response = await req_and_poll_res("/axes")
+        print(response)
+    </script>
 
   <div id="editor"></div>
 </body>
