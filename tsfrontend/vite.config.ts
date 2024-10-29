@@ -17,5 +17,6 @@ export default defineConfig({
   },
   server: {
     host: '127.0.0.1', // Specifically set the host to 127.0.0.1 to work with no localhost resolving systems.
-  }
+  },
+
 })

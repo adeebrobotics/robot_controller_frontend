@@ -6,8 +6,7 @@
 import { computed, onMounted } from 'vue';
 
 import ConfigPane from '@/components/comp_config/ConfigPane.vue';
-import ARCSripting from '@/components/ARCSripting.vue';
-import ScriptTest from '@/components/ScriptTest.vue';
+import PyScript from '@/components/PyScript.vue';
 import { ROOT_KEY } from '@/stores/treeui';
 import { useTreeStore } from '@/stores/treeStore';
 
@@ -16,7 +15,7 @@ const treeStore = useTreeStore();
 // Computed property to determine the current component based on selectedKey
 const currentComponent = computed(() => {
   const selKey = treeStore.selectedKey;
-  return selKey === ROOT_KEY ? ScriptTest : ConfigPane;
+  return selKey === ROOT_KEY ? PyScript : ConfigPane;
 });
 
 // Set initial value based on selected key when the component is mounted

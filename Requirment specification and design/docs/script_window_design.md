@@ -7,6 +7,12 @@ Requirements:
  - Which means it should have access to all the objects and functions (api calls?) fron the main app
  and these should update ~real time..
 
+ Python:
+   + PyScript seems the most advanced, but it doesn't work well inside Vue components. 
+      (https://github.com/pyscript/pyscript/discussions/1838)
+   + Javascript implementations seem to lack support or doesn't have much functionality.
+   + Trying: https://bugzpodder.github.io/pysandbox/
+
  Language Choices:
     - **Javascript?/Typescript?**
     - Rust is too complicated, and python just adds another layer...
