@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Python Scripting Window</title>
-  <link rel="stylesheet" href="https://pyscript.net/releases/2024.10.1/core.css">
-  <script type="module" src="https://pyscript.net/releases/2024.10.1/core.js"></script>
+  <!-- <link rel="stylesheet" href="https://pyscript.net/releases/2024.10.1/core.css">
+  <script type="module" src="https://pyscript.net/releases/2024.10.1/core.js"></script> -->
+  <script type="module" src="/pyscript/core.js"></script>
+  <link rel="stylesheet" href="/pyscript/core.css">
   <style>
     body, html {
       margin: 0;
@@ -31,7 +33,7 @@
     from pyscript import fetch
 
 
-    response = await fetch("http://127.0.0.1:5000/api/axes")
+    response = await fetch("http://127.0.0.1:5000/axes")
     if response.ok:
         data = await response.text()
         print('Data Fetch done: ', data)

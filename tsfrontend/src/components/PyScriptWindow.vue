@@ -1,6 +1,6 @@
 <template>
     <div class="iframe-container">
-      <iframe src="pyscript.html" frameborder="0" class="iframe"></iframe>
+      <iframe src="pyscript/index.html" frameborder="0" class="iframe"></iframe>
     </div>
   </template>
   
