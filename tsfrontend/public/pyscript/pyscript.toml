@@ -1,4 +1,6 @@
 packages = [ "time" ]
 
+interpreter = "/micropython/micropython.mjs"
+
 [files]
 "arc.py" = "./arc.py"
