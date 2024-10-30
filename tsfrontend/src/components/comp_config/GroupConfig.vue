@@ -8,6 +8,9 @@ import { useToast } from 'primevue/usetoast';
 import type { Group, GroupType, CylindricalZ, DeltaType, GantryType, WorldLimitsType } from '@/stores/controller';
 import type { SelectButtonChangeEvent } from 'primevue/selectbutton';
 import PositionInput from '@/components/comp_config/tiny/PositionInput.vue';
+import DeltaTypeConfig from '@/components/comp_config/DeltaTypeConfig.vue';
+import GantryTypeConfig from '@/components/comp_config/GantryTypeConfig.vue';
+import CylindricalZTypeConfig from '@/components/comp_config/CylindricalZTypeConfig.vue'; 
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
 
