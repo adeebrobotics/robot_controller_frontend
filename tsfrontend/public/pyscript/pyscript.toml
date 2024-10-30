@@ -1,4 +1,4 @@
-packages = [ "time" ]
+packages = [ ]
 
 interpreter = "/micropython/micropython.mjs"
 

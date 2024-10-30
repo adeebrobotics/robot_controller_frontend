@@ -8,6 +8,9 @@ from math import pi
 # class CoordType(Enum):
 #     Joint = 0
 #     World = 1
+class CoordType():
+    Joint = 0
+    World = 1
 
 server = "http://127.0.0.1:5000"
 
@@ -125,14 +128,14 @@ async def axis_move_vel_def(axs_idx, cnv_spd_rad_per_sec, prcn):
 async def set_conv_spd(cnv_idx, cnv_spd):
     await req_and_poll_res("/set_conv_spd", json.loads(str([cnv_idx, cnv_spd])))
 
-# def group_move_pos_def(grp_idx, home_joint_pos, coord_type, prcn):
-#     if coord_type == CoordType.Joint:
-#         coord_type = 0
+def group_move_pos_def(grp_idx, home_joint_pos, coord_type, prcn):
+    if coord_type == CoordType.Joint:
+        coord_type = 0
     
-#     if coord_type == CoordType.World:
-#         coord_type = 1
+    if coord_type == CoordType.World:
+        coord_type = 1
     
-#     req_and_poll_res("/group_move_pos_def", json.loads(str([grp_idx, home_joint_pos, coord_type, prcn])))
+    req_and_poll_res("/group_move_pos_def", json.loads(str([grp_idx, home_joint_pos, coord_type, prcn])))
 
 async def group_wait_motion_done(grp_idx):
     await req_and_poll_res("/group_wait_motion_done", json.loads(str(grp_idx)))
@@ -159,14 +162,14 @@ async def group_conv_track_def(grp_idx, cnv_idx, prt_idx):
 async def group_conv_ascend_def(grp_idx, cnv_idx, prt_idx):
     await req_and_poll_res("/group_conv_ascend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
 
-# def get_group_bgn_pos(grp_idx, coord_type):
-#     if coord_type == CoordType.Joint:
-#         coord_type = 0
+def get_group_bgn_pos(grp_idx, coord_type):
+    if coord_type == CoordType.Joint:
+        coord_type = 0
     
-#     if coord_type == CoordType.World:
-#         coord_type = 1
+    if coord_type == CoordType.World:
+        coord_type = 1
     
-#     return req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
+    return req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
 
 async def coe_wr_u32(slv_idx, index, sub_index, val):
     data = {}
