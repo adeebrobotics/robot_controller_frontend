@@ -7,6 +7,7 @@ import { useControllerStore } from '@/stores/useControllerStore';
 import { useToast } from 'primevue/usetoast';
 import type { Group, GroupType, CylindricalZ, DeltaType, GantryType, WorldLimitsType } from '@/stores/controller';
 import type { SelectButtonChangeEvent } from 'primevue/selectbutton';
+import PositionInput from '@/components/comp_config/tiny/PositionInput.vue';
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
 
 
@@ -163,7 +164,7 @@ onMounted(() => {
       </div>
       <div class="form-group">
         <label for="group-pos">Position: </label>
-        <InputText v-model="cfg.pos" id="group-pos" :disabled="!editEnabled" /> 
+        <PositionInput :coordinates="cfg.pos" :editEnabled="editEnabled" />
       </div>
       <div class="grid grid-cols-subgrid gap-2 col-span-2">
         <div class="form-group ">
