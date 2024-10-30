@@ -10,6 +10,9 @@ class ARCApi {
   // TODO: maybe we should poll the server every so aften to check if the connection is alive
   private connected: boolean;
 
+  // Enable simulation mode by always retuning true on network calls
+  private simulationMode: boolean = true;
+
   // TODO: increase the timeout to match the timeout at the rust server.
   constructor(ip: string, port: number, timeout: number = 1000) {
     this._baseUrl = `http://${ip}:${port}`;
@@ -22,6 +25,10 @@ class ARCApi {
   // Method to get data from the server
   async getData(endpoint: string): Promise<any> {
     console.log('getData', endpoint);
+    // TODO: return more meaningful data here or at the caller level.
+    if (this.simulationMode) {
+      return true;
+    }
     try {
       const response = await this.ax.get(`${this.baseUrl}/${endpoint}`);
       return response.data;
@@ -34,6 +41,10 @@ class ARCApi {
   // Method to post data to the server
   async postData(endpoint: string, data: any): Promise<any> {
     console.log('postData', endpoint, data);
+    // TODO: return more meaningful data here or at the caller level.
+    if (this.simulationMode) {
+      return true;
+    }
     try {
       const response = await this.ax.post(`${this._baseUrl}/${endpoint}`, data);
       console.log('postData response', response.data);
@@ -45,6 +56,10 @@ class ARCApi {
   }
 
   async connect(): Promise<boolean>{
+    if (this.simulationMode) {
+      this.connected = true;
+      return true;
+    }
     return this.ax.get('/').then((response) => {
       this.connected = true; 
       return true;

@@ -7,7 +7,7 @@ import CompActionButtons from '@/components/comp_config/CompActionButtons.vue';
 import { ref, watch, onMounted } from 'vue';
 import { sample_components } from '@/stores/controller'; 
 import { useToast } from 'primevue/usetoast'; // Added import for toast
-
+import PositionInput from '@/components/comp_config/tiny/PositionInput.vue';
 const props = defineProps<{ 
   config: Camera, 
   editEnabled: boolean, 
@@ -19,6 +19,7 @@ const emit = defineEmits<{
   (e: 'updated'): void;
   (e: 'cancel'): void;
   (e: 'created'): void;
+  (e: 'error'): void;
 }>();
 
 const controller = useControllerStore();
@@ -60,6 +61,7 @@ const update = async () => {
     }
     emit('updated'); // Emit the update event
   } catch (error) {
+    emit('error')
     console.error("Error updating camera configuration:", error);
     toast.add({ severity: 'error', summary: 'Connection Error', detail: 'Could not connect to the server or server not initialized.', life: 3000 });
   }
@@ -96,7 +98,8 @@ onMounted(() => {
         </div>
         <div class="form-group">
           <label for="camera-pos">Position: </label>
-          <InputText v-model="cfg.pos" id="camera-pos" :disabled="!editEnabled" /> 
+          <!-- <InputText v-model="cfg.pos" id="camera-pos" :disabled="!editEnabled" />  -->
+          <PositionInput :coordinates="cfg.pos" :editEnabled="editEnabled" />
         </div>
       </div>
       <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 

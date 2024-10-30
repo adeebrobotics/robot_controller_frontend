@@ -135,7 +135,7 @@ export const useControllerStore = defineStore('controller', () => {
         } else if (secName === 'parts') {
             success = await api.value?.updatePart(comp as Part) ?? false;
         }
-        
+        success = true;
         if (success) {
             controller.value[secName][idx] = comp;
             console.log('updateComp', secName, idx, comp);
