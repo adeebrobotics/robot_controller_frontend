@@ -9,6 +9,8 @@
         placeholder="0"
         class="coordinate-input"
         :disabled="!props.editEnabled"
+        maxlength="5"
+        :style="{ maxWidth: '64px' }"
       />
     </InputGroup>
   </div>

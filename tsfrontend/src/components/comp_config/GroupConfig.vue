@@ -169,6 +169,8 @@ onMounted(() => {
             placeholder="0"
             class="joint-pos-min-input"
             :disabled="!editEnabled"
+            maxlength="4"
+            :style="{ maxWidth: '64px' }"
           />
         </InputGroup>
       </div>
@@ -181,6 +183,8 @@ onMounted(() => {
             placeholder="0"
             class="joint-pos-max-input"
             :disabled="!editEnabled"
+            maxlength="4"
+            :style="{ maxWidth: '64px' }"
           />
         </InputGroup>
       </div>
