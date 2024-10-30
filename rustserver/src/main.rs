@@ -82,6 +82,8 @@ async fn main() -> Result<(), rocket::Error> {
             routes::ethercat::set_mode, 
             routes::ethercat::get_mode,
             routes::ethercat::init_network,
+            routes::get_config,
+            routes::set_config,
             all_options, // to handle preflight option requests for CORS, make sure to keep all_options at the end, just incase we want to support "real" option requests in the future!
         ])
         .attach(CORS) // Attach the CORS fairing
