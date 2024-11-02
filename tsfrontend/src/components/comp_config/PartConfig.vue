@@ -143,6 +143,8 @@ const cancel = () => {
                     mode="decimal" 
                     :step="0.1" 
                     :disabled="!editEnabled" 
+                    :min="0"
+                    :max="100"
                 />
             </div>
         </div>

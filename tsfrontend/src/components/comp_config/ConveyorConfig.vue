@@ -7,7 +7,7 @@ import { useControllerStore } from '@/stores/useControllerStore'; // Import the 
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; // Import action buttons
 import { sample_components } from '@/stores/controller'; // Assuming this contains a sample conveyor configuration
 import { useToast } from 'primevue/usetoast';
-
+import PositionInput from '@/components/comp_config/tiny/PositionInput.vue';
 const controller = useControllerStore(); // Access the controller store
 const toast = useToast();
 
@@ -94,7 +94,7 @@ onMounted(() => {
         </div>
         <div class="form-group">
           <label for="conveyor-pos">Position: </label>
-          <InputText v-model="cfg.pos" id="conveyor-pos" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
+          <PositionInput :coordinates="cfg.pos" :editEnabled="editEnabled" />
         </div>
       </div>
       <CompActionButtons :editEnabled="editEnabled" :newConfig="props.newConfig" 

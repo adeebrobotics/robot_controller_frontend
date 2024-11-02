@@ -7,7 +7,13 @@ import { useControllerStore } from '@/stores/useControllerStore';
 import { useToast } from 'primevue/usetoast';
 import type { Group, GroupType, CylindricalZ, DeltaType, GantryType, WorldLimitsType } from '@/stores/controller';
 import type { SelectButtonChangeEvent } from 'primevue/selectbutton';
+import PositionInput from '@/components/comp_config/tiny/PositionInput.vue';
+import DeltaTypeConfig from '@/components/comp_config/DeltaTypeConfig.vue';
+import GantryTypeConfig from '@/components/comp_config/GantryTypeConfig.vue';
+import CylindricalZTypeConfig from '@/components/comp_config/CylindricalZTypeConfig.vue'; 
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; 
+import InputNumber from 'primevue/inputnumber';
+import InputGroup from 'primevue/inputgroup';
 
 
 const toast = useToast();
@@ -151,19 +157,40 @@ onMounted(() => {
     <div class="form-grid">
       <div class="form-group">
         <label for="group-axs_idx_vec">Axes Indices: </label>
+        <!-- TODO: How do we want to implement this? list of checkboxes for possible axes? -->
         <InputText v-model="cfg.axs_idx_vec" id="group-axs_idx_vec" :disabled="!editEnabled" /> 
       </div>
       <div class="form-group">
         <label for="group-joint_pos_min_vec">Joint Position Min: </label>
-        <InputText v-model="cfg.joint_pos_min_vec" id="group-joint_pos_min_vec" :disabled="!editEnabled" /> 
+        <InputGroup>
+          <InputNumber v-for="(joint, index) in cfg.joint_pos_min_vec"
+            :key="index"
+            v-model="cfg.joint_pos_min_vec[index]"
+            placeholder="0"
+            class="joint-pos-min-input"
+            :disabled="!editEnabled"
+            maxlength="4"
+            :style="{ maxWidth: '64px' }"
+          />
+        </InputGroup>
       </div>
       <div class="form-group">
         <label for="group-joint_pos_max_vec">Joint Position Max: </label>
-        <InputText v-model="cfg.joint_pos_max_vec" id="group-joint_pos_max_vec" :disabled="!editEnabled" /> 
+        <InputGroup>
+          <InputNumber v-for="(joint, index) in cfg.joint_pos_max_vec"
+            :key="index"
+            v-model="cfg.joint_pos_max_vec[index]"
+            placeholder="0"
+            class="joint-pos-max-input"
+            :disabled="!editEnabled"
+            maxlength="4"
+            :style="{ maxWidth: '64px' }"
+          />
+        </InputGroup>
       </div>
       <div class="form-group">
         <label for="group-pos">Position: </label>
-        <InputText v-model="cfg.pos" id="group-pos" :disabled="!editEnabled" /> 
+        <PositionInput :coordinates="cfg.pos" :editEnabled="editEnabled" />
       </div>
       <div class="grid grid-cols-subgrid gap-2 col-span-2">
         <div class="form-group ">

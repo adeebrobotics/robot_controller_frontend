@@ -155,6 +155,10 @@ const updated = () => {
   editEnabled.value = false;
 }
 
+const error = () => {
+  editEnabled.value = false;
+}
+
 const removeComp = async (node: TreeNode) => {
   let success = false;
   if (node.type != NodeType.LIST) return false;
@@ -256,7 +260,7 @@ const cancel = () => {
       </div>
     </div>
     <component :is="configComponent" :config="selectedNodeConfig" :compIdx="compIdx" :editEnabled="editEnabled"
-      :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated"
+      :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated" @error="error"
     /> <!-- Dynamically load the configuration component -->
     <ConfirmDialog />
   </div>
