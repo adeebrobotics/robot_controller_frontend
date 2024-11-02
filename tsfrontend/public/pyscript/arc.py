@@ -23,53 +23,37 @@ def get_table_z_decend_accend(i):
 
 
 async def req_and_poll_res(path, payload = {}):
+    
     server_path = server + path
     if payload == {}:
         res = await fetch(server_path, method='POST')
     else:
+        print(f'payload: {payload}')
         res = await fetch(server_path, method='POST', json=payload)
-
     
     print('req_and_poll_res: (path, res status) ', path, res.ok)
 
-    if( res.ok ):
-        try:
-            rjson = await res.json()
-            print('req_and_poll_res: (path, res json) ', path, rjson)
-            return rjson
-        except:
-            rtext = await res.text()
-            print('req_and_poll_res: (path, res text) ', path, rtext)
-            return rtext
-    else:
+    if( not res.ok ):
         print('Failed to req_and_poll_res: ', path, '\nStatus: ', res.status)
-        return False # res.status
+        return False
 
-    # while 1:
-    #     time.sleep(0.1)
-    #     resjson = await fetch(server_path, method='GET')
-    #     response = json.loads(await resjson.text())
-    #     if type(response) is list and response[0]:
-    #         return response[1]
-    #     if type(response) is bool and response:
-    #         break
+    while True:
+        try:
+            res = await fetch(server_path, method='GET')
+            print(f'{path}: {res.ok}, status: {res.status}')
+            rjson = await res.json()
+            if type(rjson) is list and rjson[0]:
+                return rjson[1]
+            elif type(rjson) is bool and rjson:
+                break
+        except Exception as e:
+            print('Exception at req_and_poll_res: Exception caught during polling', e)
+            print(f'{path} {res.status} ')
+            break
 
-# def req_and_poll_res(path, payload = {}):
-#     server = "http://127.0.0.1:5000"
-#     server_path = server + path
-#     if payload == {}:
-#         requests.post(server_path)
-#     else:
-#         requests.post(server_path, json=payload)
+        time.sleep(0.5)
 
-#     while 1:
-#         time.sleep(0.1)
-#         response = json.loads(requests.get(server_path).content)
-#         if type(response) is list and response[0]:
-#             return response[1]
-#         if type(response) is bool and response:
-#             break
-
+    raise Exception(f'{path} failed to complete')
 # ######################################################################################################
 
 #requests.post(server + "/set_ecat_mode", json=json.loads('{ "mode":"op"}'))
@@ -91,42 +75,82 @@ async def set_config(config):
         return response.status
 
 async def init_network():
-    await req_and_poll_res("/init_network")
+    try:
+        await req_and_poll_res("/init_network")
+    except Exception as e:
+        print('Exception at init_network: ', e)
 
 async def init_axes():
-    await req_and_poll_res("/init_axes")
+    try:
+        await req_and_poll_res("/init_axes")
+    except Exception as e:
+        print('Exception at init_axes: ', e)
 
 async def req_preop():
-    req_and_poll_res("/req_preop")
+    try:
+        await req_and_poll_res("/req_preop")
+    except Exception as e:
+        print('Exception at req_preop: ', e)
 
 async def req_op():
-    await req_and_poll_res("/req_op")
+    try:
+        await req_and_poll_res("/req_op")
+    except Exception as e:
+        print('Exception at req_op: ', e)
 
 async def axis_servo_on(axs_idx):
-    await req_and_poll_res("/axis_servo_on", json.loads(str(axs_idx)))
+    try:
+        await req_and_poll_res("/axis_servo_on", json.loads(str(axs_idx)))  
+    except Exception as e:
+        print('Exception at axis_servo_on: ', e)
 
 async def axis_servo_off(axs_idx):
-    await req_and_poll_res("/axis_servo_off", json.loads(str(axs_idx)))
+    try:
+        await req_and_poll_res("/axis_servo_off", json.loads(str(axs_idx)))
+    except Exception as e:
+        print('Exception at axis_servo_off: ', e)
 
 async def group_servo_on(grp_idx):
-    await req_and_poll_res("/group_servo_on", json.loads(str(grp_idx)))
+    try:
+        await req_and_poll_res("/group_servo_on", json.loads(str(grp_idx)))
+    except Exception as e:
+        print('Exception at group_servo_on: ', e)
 
 async def group_servo_off(grp_idx):
-    await req_and_poll_res("/group_servo_off", json.loads(str(grp_idx)))
+    try:
+        await req_and_poll_res("/group_servo_off", json.loads(str(grp_idx)))
+    except Exception as e:
+        print('Exception at group_servo_off: ', e)
 
 async def get_number_of_slaves():
-    print('get_number_of_slaves')
-    return await req_and_poll_res("/get_number_of_slaves")
+    try:
+        nslaves = await req_and_poll_res("/get_number_of_slaves")
+        print('get_number_of_slaves', nslaves, type(nslaves))
+        return int(nslaves)
+    except Exception as e:
+        print('Exception at get_number_of_slaves: ', e)
+
+    # What should we do for these errors?
+    return 0
 
 async def set_cia402_op_mode(slv_idx, op_mode):
     print('set_cia402_op_mode: ', slv_idx, op_mode)
-    await req_and_poll_res("/set_cia402_op_mode", json.loads(str([slv_idx, op_mode])))
+    try:
+        await req_and_poll_res("/set_cia402_op_mode", json.loads(str([slv_idx, op_mode])))
+    except Exception as e:
+        print('Exception at set_cia402_op_mode: ', e)
 
 async def axis_move_vel_def(axs_idx, cnv_spd_rad_per_sec, prcn):
-    await req_and_poll_res("/axis_move_vel_def", json.loads(str([axs_idx, cnv_spd_rad_per_sec, prcn])))
+    try:
+        await req_and_poll_res("/axis_move_vel_def", json.loads(str([axs_idx, cnv_spd_rad_per_sec, prcn])))
+    except Exception as e:
+        print('Exception at axis_move_vel_def: ', e)
 
 async def set_conv_spd(cnv_idx, cnv_spd):
-    await req_and_poll_res("/set_conv_spd", json.loads(str([cnv_idx, cnv_spd])))
+    try:
+        await req_and_poll_res("/set_conv_spd", json.loads(str([cnv_idx, cnv_spd])))
+    except Exception as e:
+        print('Exception at set_conv_spd: ', e)
 
 def group_move_pos_def(grp_idx, home_joint_pos, coord_type, prcn):
     if coord_type == CoordType.Joint:
@@ -135,10 +159,16 @@ def group_move_pos_def(grp_idx, home_joint_pos, coord_type, prcn):
     if coord_type == CoordType.World:
         coord_type = 1
     
-    req_and_poll_res("/group_move_pos_def", json.loads(str([grp_idx, home_joint_pos, coord_type, prcn])))
+    try:
+        await req_and_poll_res("/group_move_pos_def", json.loads(str([grp_idx, home_joint_pos, coord_type, prcn])))
+    except Exception as e:
+        print('Exception at group_move_pos_def: ', e)
 
 async def group_wait_motion_done(grp_idx):
-    await req_and_poll_res("/group_wait_motion_done", json.loads(str(grp_idx)))
+    try:
+        await req_and_poll_res("/group_wait_motion_done", json.loads(str(grp_idx)))
+    except Exception as e:
+        print('Exception at group_wait_motion_done: ', e)
 
 # returns true if the part was found and the move was added to the motion que
 async def group_conv_intercept_def(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
@@ -150,17 +180,29 @@ async def group_conv_intercept_def(grp_idx, cnv_idx, prt_idx, label, drop_rz, pr
     data["drop_rz"] = drop_rz
     data["prcn"]    = prcn
     data["success"] = False
-    return await req_and_poll_res("/group_conv_intercept_def", data)
+    try:
+        return await req_and_poll_res("/group_conv_intercept_def", data)
+    except Exception as e:
+        print('Exception at group_conv_intercept_def: ', e)
 
 
 async def group_conv_descend_def(grp_idx, cnv_idx, prt_idx):
-    await req_and_poll_res("/group_conv_descend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+    try:
+        await req_and_poll_res("/group_conv_descend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+    except Exception as e:
+        print('Exception at group_conv_descend_def: ', e)
 
 async def group_conv_track_def(grp_idx, cnv_idx, prt_idx):
-    await req_and_poll_res("/group_conv_track_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+    try:
+        await req_and_poll_res("/group_conv_track_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+    except Exception as e:
+        print('Exception at group_conv_track_def: ', e)
 
 async def group_conv_ascend_def(grp_idx, cnv_idx, prt_idx):
-    await req_and_poll_res("/group_conv_ascend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+    try:
+        await req_and_poll_res("/group_conv_ascend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+    except Exception as e:
+        print('Exception at group_conv_ascend_def: ', e)
 
 def get_group_bgn_pos(grp_idx, coord_type):
     if coord_type == CoordType.Joint:
@@ -169,7 +211,10 @@ def get_group_bgn_pos(grp_idx, coord_type):
     if coord_type == CoordType.World:
         coord_type = 1
     
-    return req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
+    try:
+        return await req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
+    except Exception as e:
+        print('Exception at get_group_bgn_pos: ', e)
 
 async def coe_wr_u32(slv_idx, index, sub_index, val):
     data = {}
@@ -178,4 +223,7 @@ async def coe_wr_u32(slv_idx, index, sub_index, val):
     data["sub_index"] = sub_index
     data["val"]       = val
     data["success"]   = False
-    req_and_poll_res("/coe_wr_u32", data)
+    try:
+        await req_and_poll_res("/coe_wr_u32", data)
+    except Exception as e:
+        print('Exception at coe_wr_u32: ', e)
