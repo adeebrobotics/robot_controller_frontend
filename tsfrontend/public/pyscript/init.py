@@ -15,3 +15,8 @@
     num_slaves = await get_number_of_slaves()
     for slv_idx in range(num_slaves):
         await set_cia402_op_mode(slv_idx, CIA402_MODE_OF_OP_CSP)
+
+    running = False
+
+    def stop_script():
+        running = False

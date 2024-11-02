@@ -204,7 +204,7 @@ async def group_conv_ascend_def(grp_idx, cnv_idx, prt_idx):
     except Exception as e:
         print('Exception at group_conv_ascend_def: ', e)
 
-def get_group_bgn_pos(grp_idx, coord_type):
+async def get_group_bgn_pos(grp_idx, coord_type):
     if coord_type == CoordType.Joint:
         coord_type = 0
     
@@ -212,7 +212,8 @@ def get_group_bgn_pos(grp_idx, coord_type):
         coord_type = 1
     
     try:
-        return await req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
+        res1 = await req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
+        print('get_group_bgn_pos: ', res1)
     except Exception as e:
         print('Exception at get_group_bgn_pos: ', e)
 
