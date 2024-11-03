@@ -5,17 +5,24 @@ import ObjectsPane from '../components/ObjectsPane.vue'
 import ContentPane from '../components/ContentPane.vue'
 import Console from '../components/Console.vue'
 import StatusBar from '../components/StatusBar.vue'
+import LogoSticker from '../components/LogoSticker.vue'
+
 </script>
 
 <template>
   <div class="flex flex-col h-screen">
     <!-- Header -->
-    <Head />
+    <!-- <Head /> -->
 
     <!-- Main Content -->
     <main class="flex-grow flex flex-col">
       <!-- Meta Settings -->
-      <MetaSettings />
+      <div class="flex">
+        <LogoSticker />
+        <div class="flex-grow">
+          <MetaSettings />
+        </div>
+      </div>
 
       <!-- Data Section -->
       <div class="flex-grow flex">

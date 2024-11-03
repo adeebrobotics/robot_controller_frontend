@@ -32,8 +32,8 @@ function closeDialog() {
 </script>
 
 <template>
-  <div class="bg-gray-100 p-4 h-[150px]">
-    <span class="pi pi-cog flex justify-between">
+  <div class="bg-gray-100 p-4 h-[150px] ">
+    <span class="pi pi-cog flex justify-between pt-10">
       <h2 class="text-lg font-semibold">Server Settings</h2>
       <Button label="Connect" icon="pi pi-save" @click="openDialog" :disabled="connected"/>
     </span>
