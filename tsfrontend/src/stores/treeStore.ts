@@ -4,17 +4,21 @@ import { NodeType, type TreeNode } from './treeui'; // Import the tree data from
 import type { Controller } from './controller';
 import { buildTreeFromController } from './treeui';
 import { useControllerStore } from './useControllerStore';
+import type { TreeSelectionKeys } from 'primevue/tree'; // Import TreeSelectionKeys
 
 export const useTreeStore = defineStore('tree', () => {
     // State to hold the tree data
     const controllerStore = useControllerStore();
     const tree = computed<TreeNode[]>(() => buildTreeFromController(controllerStore.controller));
-    const expandedKeys = ref<string[]>([]);
+    const expandedKeys = ref<TreeSelectionKeys>({}); // Define expandedKeys with TreeSelectionKeys type
     const selectedKey = ref<string | null>(null);
 
     const init = () => {
         // tree is computed, so we need to initialize it with the first key.
-        expandedKeys.value = [tree.value[0].key];
+        const rootKey: string = tree.value[0].key;
+        if (rootKey) {
+            expandedKeys.value[rootKey] = true;
+        }
     }
 
     // Getter to access the tree data
