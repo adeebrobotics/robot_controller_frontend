@@ -2,6 +2,7 @@ from pyscript import fetch
 from arc import *
 
 from pyscript import document
+from pyscript import when
 # config = await get_config()
 # set_config(config)
 
@@ -17,8 +18,8 @@ def stop_script():
     global running
     running = False
 
-def run_init_routines():
-    print("run_init_routines")
+async def run_init_routines():
+    print("run_init_routines...")
 
     await init_network()
     # req_op, init_axes not implemented in server
@@ -35,7 +36,7 @@ def run_init_routines():
     global init_done
     init_done = True
 
-def run_default():
+async def run_default():
     if not init_done:
         run_init_routines()
 

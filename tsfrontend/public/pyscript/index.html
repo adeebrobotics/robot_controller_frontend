@@ -33,21 +33,16 @@
   </style>
 </head>
 <body>
-  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup>
-  </script>
-
+  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup></script>
   <script type="mpy-editor"  env="arc_env" target="editor">
 # import json
 import time
 from math import pi
 import random
 
-global running
-running = True
-
-
-def run_init_routines():
-    print("run_init_routines")
+async def main():
+    running = True
+    print("Start main...")
 
     await init_network()
     # req_op, init_axes not implemented in server
@@ -61,15 +56,6 @@ def run_init_routines():
     for slv_idx in range(num_slaves):
         await set_cia402_op_mode(slv_idx, CIA402_MODE_OF_OP_CSP)
 
-    global init_done
-    init_done = True
-
-def main():
-    if not init_done:
-        run_init_routines()
-
-    global running
-    running = True
     home_joint_pos = [0, 0, 0, 0]
 
     labels = ["A", "D", "E", "E", "B"]
@@ -200,14 +186,12 @@ def main():
         await group_wait_motion_done(grp_idx)
         time.sleep(1)
   
-# main()
+# await main()
 
     </script>
-
-    <div id="editor-setup"></div>
     <div id="editor"></div>
     <div id="button-container">
-      <button id="stop_button">Stop</button>
+      <!-- <button id="stop_button">Stop</button> -->
     </div>
 </body>
 </html>
