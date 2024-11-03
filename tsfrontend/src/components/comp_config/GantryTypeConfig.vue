@@ -12,7 +12,6 @@ const props = defineProps<{
 <template>
   <div class="form-gtype-gantry">
     <!-- Add your Gantry configuration fields here -->
-    <p>Gantry configuration fields go here.</p>
   </div>
 </template>
 
