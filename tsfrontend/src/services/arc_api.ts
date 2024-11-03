@@ -11,7 +11,7 @@ class ARCApi {
   private connected: boolean;
 
   // Enable simulation mode by always retuning true on network calls
-  private simulationMode: boolean = true;
+  private simulationMode: boolean = false;
 
   // TODO: increase the timeout to match the timeout at the rust server.
   constructor(ip: string, port: number, timeout: number = 1000) {

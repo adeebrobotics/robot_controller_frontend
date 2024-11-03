@@ -17,10 +17,8 @@ server = "http://127.0.0.1:5000"
 def test():
     return time.time()
 
-
 def get_table_z_decend_accend(i):
     return 75.0 + i*0.13
-
 
 async def req_and_poll_res(path, payload = {}):
     
@@ -134,21 +132,34 @@ async def get_number_of_slaves():
     return 0
 
 async def set_cia402_op_mode(slv_idx, op_mode):
+    data = {
+        "slv_idx": slv_idx,
+        "op_mode": op_mode
+    }
     print('set_cia402_op_mode: ', slv_idx, op_mode)
     try:
-        await req_and_poll_res("/set_cia402_op_mode", json.loads(str([slv_idx, op_mode])))
+        await req_and_poll_res("/set_cia402_op_mode", data)
     except Exception as e:
         print('Exception at set_cia402_op_mode: ', e)
 
 async def axis_move_vel_def(axs_idx, cnv_spd_rad_per_sec, prcn):
+    data = {
+        "axs_idx": axs_idx,
+        "cnv_spd_rad_per_sec": cnv_spd_rad_per_sec,
+        "prcn": prcn
+    }
     try:
-        await req_and_poll_res("/axis_move_vel_def", json.loads(str([axs_idx, cnv_spd_rad_per_sec, prcn])))
+        await req_and_poll_res("/axis_move_vel_def", data)
     except Exception as e:
         print('Exception at axis_move_vel_def: ', e)
 
 async def set_conv_spd(cnv_idx, cnv_spd):
+    data = {
+        "cnv_idx": cnv_idx,
+        "cnv_spd": cnv_spd
+    }
     try:
-        await req_and_poll_res("/set_conv_spd", json.loads(str([cnv_idx, cnv_spd])))
+        await req_and_poll_res("/set_conv_spd", data)
     except Exception as e:
         print('Exception at set_conv_spd: ', e)
 
@@ -158,9 +169,15 @@ def group_move_pos_def(grp_idx, home_joint_pos, coord_type, prcn):
     
     if coord_type == CoordType.World:
         coord_type = 1
-    
+
+    data = {
+        "grp_idx": grp_idx,
+        "home_joint_pos": home_joint_pos,
+        "coord_type": coord_type,
+        "prcn": prcn
+    }
     try:
-        await req_and_poll_res("/group_move_pos_def", json.loads(str([grp_idx, home_joint_pos, coord_type, prcn])))
+        await req_and_poll_res("/group_move_pos_def", data)
     except Exception as e:
         print('Exception at group_move_pos_def: ', e)
 
@@ -187,20 +204,35 @@ async def group_conv_intercept_def(grp_idx, cnv_idx, prt_idx, label, drop_rz, pr
 
 
 async def group_conv_descend_def(grp_idx, cnv_idx, prt_idx):
+    data = {
+        "grp_idx": grp_idx,
+        "cnv_idx": cnv_idx,
+        "prt_idx": prt_idx
+    }
     try:
-        await req_and_poll_res("/group_conv_descend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+        await req_and_poll_res("/group_conv_descend_def", data)
     except Exception as e:
         print('Exception at group_conv_descend_def: ', e)
 
 async def group_conv_track_def(grp_idx, cnv_idx, prt_idx):
+    data = {
+        "grp_idx": grp_idx,
+        "cnv_idx": cnv_idx,
+        "prt_idx": prt_idx
+    }
     try:
-        await req_and_poll_res("/group_conv_track_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+        await req_and_poll_res("/group_conv_track_def", data)
     except Exception as e:
         print('Exception at group_conv_track_def: ', e)
 
 async def group_conv_ascend_def(grp_idx, cnv_idx, prt_idx):
+    data = {
+        "grp_idx": grp_idx,
+        "cnv_idx": cnv_idx,
+        "prt_idx": prt_idx
+    }
     try:
-        await req_and_poll_res("/group_conv_ascend_def", json.loads(str([grp_idx, cnv_idx, prt_idx])))
+        await req_and_poll_res("/group_conv_ascend_def", data)
     except Exception as e:
         print('Exception at group_conv_ascend_def: ', e)
 
@@ -211,8 +243,12 @@ async def get_group_bgn_pos(grp_idx, coord_type):
     if coord_type == CoordType.World:
         coord_type = 1
     
+    data = {
+        "grp_idx": grp_idx,
+        "coord_type": coord_type
+    }
     try:
-        res1 = await req_and_poll_res("/get_group_bgn_pos", json.loads(str([grp_idx, coord_type])))
+        res1 = await req_and_poll_res("/get_group_bgn_pos", data)
         print('get_group_bgn_pos: ', res1)
     except Exception as e:
         print('Exception at get_group_bgn_pos: ', e)
