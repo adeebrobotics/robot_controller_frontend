@@ -25,7 +25,7 @@ const onSelect = (node: any) => {
 
 <template>
   <div class="w-1/4 min-w-[300px] bg-gray-200 p-4">
-    <h3 class="text-lg font-semibold">Controller Tree: {{ treeStore.selectedKey }}</h3>
+    <h3 class="text-lg font-semibold pb-2">Controller Tree</h3>
     <Tree id="arc-tree" selectionMode="single"
         :value="treeStore.tree" 
         v-model:expandedKeys="treeStore.expandedKeys" 

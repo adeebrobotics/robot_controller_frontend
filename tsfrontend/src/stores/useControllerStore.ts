@@ -69,6 +69,33 @@ export const useControllerStore = defineStore('controller', () => {
         asyncInit(); // Do not wait for async calls to finish.
     }
 
+    // Method to read configuration from the server
+    const readConfig = async () => {
+        try {
+            if (!api.value) {
+                api.value = apiStore.getApiConnection();
+            }
+            const config = await api.value.getConfig(); // Call the getConfig API
+            controller.value = config; // Update the controller state with the fetched config
+            console.log('Configuration read successfully:', controller.value);
+        } catch (error) {
+            console.error('Error reading configuration:', error);
+        }
+    };
+
+    // Method to write configuration to the server
+    const writeConfig = async () => {
+        try {
+            if (!api.value) {
+                api.value = apiStore.getApiConnection();
+            }
+            const response = await api.value.setConfig(controller.value); // Call the setConfig API
+            console.log('Configuration written successfully:', response);
+        } catch (error) {
+            console.error('Error writing configuration:', error);
+        }
+    };
+
     // TODO: update this when we know how we want the ethernet and ethercat configs to be displayeds
     const getConfigFromKey = (key: string): ConfigType | null | { ethernet: Ethernet; ethercat: Ethercat } => {
         console.log('getConfigFromKey', key);
@@ -239,6 +266,8 @@ export const useControllerStore = defineStore('controller', () => {
         init_api,
         initNetwork,
         setNetworkMode,
+        readConfig,
+        writeConfig,
         getConfigFromKey,
         createAxis,
         createCamera,
