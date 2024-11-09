@@ -1,8 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+  <!-- TODO: 
+    - add a button to run/stop the scripts that is outside of the editor box,
+    - Properly integrate the styles for the editor box and the output box.
+  -->
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, height=100%">
   <title>Python Scripting Window</title>
   <script type="module" src="/pyscript/dist/core.js"></script>
   <link rel="stylesheet" href="/pyscript/dist/core.css">
@@ -30,11 +34,27 @@
       padding: 10px 20px;
       font-size: 16px;
     }
+    .mpy-editor-input {
+      min-height: 450px;
+      max-height: calc(100vh - 250px);
+      height: auto;
+      overflow-y: auto;
+    }
+    .mpy-editor-output {
+      font-family: monospace;
+      height: 250px;
+      padding: 1rem;
+      background-color: #2d3748;
+      color: #e2e8f0;
+      border-top: 1px solid #ccc;
+      overflow-y: auto;
+      flex: 1;
+    }
   </style>
 </head>
 <body>
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup></script>
-  <script type="mpy-editor"  env="arc_env" target="editor">
+  <script type="mpy-editor" env="arc_env" target="editor">
 # import json
 import time
 from math import pi
@@ -187,12 +207,17 @@ async def main():
         time.sleep(1)
   
 # await main()
-
     </script>
-    <div id="editor"></div>
-    <div id="button-container">
-      <!-- <button id="stop_button">Stop</button> -->
-    </div>
+      <div id="editor" style="display: flex; flex-direction: column;"></div>
+
+      <!-- <div class="console-div">
+        <h3 class="text-lg font-semibold">Console</h3>
+        <div id="console-out"></div>
+      </div> -->
+      
+      <div id="button-container">
+        <!-- <button id="stop_button">Stop</button> -->
+      </div>
 </body>
 </html>
 </body>

@@ -35,7 +35,9 @@ import LogoSticker from '../components/LogoSticker.vue'
           <ContentPane />
 
           <!-- Console -->
-          <Console />
+           <!-- TODO: NOTE: We might only need the console for the scripting window. 
+                      So remove this for now.  -->
+          <!-- <Console /> -->
         </div>
       </div>
     </main>
