@@ -2,7 +2,7 @@ from pyscript import fetch
 from arc import *
 
 from pyscript import document
-from pyscript import when
+from pyscript import when, display
 # config = await get_config()
 # set_config(config)
 
@@ -10,13 +10,13 @@ running = False
 init_done = False
 print("init.py loaded")
 
-@when("button#stop_button", "click")
-def test():
-    print("test")
 
-def stop_script():
-    global running
-    running = False
+#TODO: remove/change this test
+# @when("click", "#stop_button")
+# def stop_script():
+#     print("stop_script called...")
+#     global running
+#     running = False
 
 async def run_init_routines():
     print("run_init_routines...")

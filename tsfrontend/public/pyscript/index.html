@@ -22,23 +22,91 @@
     }
     #button-container {
       display: flex;
-      justify-content: center;
-      padding: 10px;
+      justify-content: right;
+      padding: 2px;
     }
     button {
-      margin: 0 10px;
-      padding: 10px 20px;
+      margin: 0 8px;
+      padding: 8px 16px;
       font-size: 16px;
     }
   </style>
+
+  <script type="module">
+    import { hooks }from "/pyscript/dist/core.js"
+    hooks.worker.onReady.add((wrap, xworker) => {
+        console.log("worker", "onReady");
+        // if (location.search === '?debug') {
+        console.debug("worker", "wrap", wrap);
+        console.debug("worker", "xworker", xworker);
+      // }
+    });
+
+
+  </script>
 </head>
 <body>
+<<<<<<< Updated upstream
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup></script>
   <script type="mpy-editor"  env="arc_env" target="editor">
+=======
+  <div id="button-container">
+    <button id="start_button" onclick="testjs()">Run</button>
+    <button id="stop_button">Stop</button>
+  </div>
+    <div id="editor" style="display: flex; flex-direction: column;"></div>
+
+    <!-- <div class="console-div">
+      <h3 class="text-lg font-semibold">Console</h3>
+      <div id="console-out"></div>
+    </div> -->
+
+    <script type="mpy">
+      from pyscript import document
+      from pyscript import window, when
+
+      window.stop_flag = False
+      @when("click", "#stop_button")
+      def stop_script():
+          print("stop_script called...")
+          window.stop_flag = True
+
+      # Grab reference to the editor
+      client_editor = document.querySelector('#client-script')
+      default_handleEvent = client_editor.handleEvent
+      
+      #@when("click", "#start_button")
+      def run_code(event):
+        #client_editor = document.querySelector('#client-script')
+        #client_editor.process(client_editor.code)
+        print("run_code called...")
+        print("event: ", event)
+        print("default_handleEvent: ", default_handleEvent)
+        return default_handleEvent(event)
+      
+      # client_editor.handleEvent = run_code
+      </script> 
+
+  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
+  <script type="mpy-editor" env="arc_env" target="editor" id="client-script">
+>>>>>>> Stashed changes
 # import json
 import time
 from math import pi
 import random
+from pyscript import window
+
+async def test_main():
+    print("test_main...")
+    running = True
+    while running:
+      time.sleep(1)
+      if window.stop_flag:
+          running = False
+
+await test_main()
+    </script>
+<!--
 
 async def main():
     running = True
@@ -186,6 +254,7 @@ async def main():
         await group_wait_motion_done(grp_idx)
         time.sleep(1)
   
+<<<<<<< Updated upstream
 # await main()
 
     </script>
@@ -195,5 +264,33 @@ async def main():
     </div>
 </body>
 </html>
+=======
+# await main()    
+
+-->
+<script>
+  // This script runs after the DOM is fully loaded
+  document.addEventListener("DOMContentLoaded", () => {
+      // Get a reference to the Python script element
+      const pythonScriptElement = document.querySelector('#init-script');
+      
+      // Log the element to the console
+      console.log("Python Script Element:", pythonScriptElement.target);
+      
+      // You can access the content of the script if needed
+      const pythonCode = pythonScriptElement.innerHTML;
+      console.log("Python Code:", pythonCode);
+  });
+
+  async function testjs(event){ 
+    console.log("testjs called...");
+    const pythonScriptElement = document.getElementById('client-script');
+    const tgt = pythonScriptElement.target;
+    console.log("ev:", event);
+    console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
+
+  }
+</script>
+>>>>>>> Stashed changes
 </body>
 </html>
