@@ -9,14 +9,16 @@
   
   <style scoped>
   .iframe-container {
-    width: 100%;
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    border: none;
+    min-height: 400px; /* TODO: This is a hack, try to make the window take full height */
+    width: 100%;
   }
   
   .iframe {
+    flex: 1;
     width: 100%;
-    height: 100%;
-    border: 2px;
+    border: none;
   }
   </style>

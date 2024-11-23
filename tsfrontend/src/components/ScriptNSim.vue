@@ -5,7 +5,7 @@
                 <Tab value="0">PyScript</Tab>
                 <Tab value="1">3D Simulation</Tab>
             </TabList>
-            <TabPanels>
+            <TabPanels class="h-full min-h-[400px]">
                 <TabPanel value="0">
                     <PyScriptWindow />
                 </TabPanel>
@@ -24,7 +24,7 @@ import Tab from 'primevue/tab';
 import TabPanels from 'primevue/tabpanels';
 import TabPanel from 'primevue/tabpanel'
 
-import PyScriptWindow from './PyScriptWindow.vue';
+import PyScriptWindow from '@/components/PyScriptWindow.vue';
 import Sim3DWindow from '@/components/Sim3DWindow.vue';
 </script>
 
