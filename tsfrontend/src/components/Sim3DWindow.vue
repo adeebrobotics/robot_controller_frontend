@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // Import the GLB file from the assets folder
-import FoxGltf from '@/assets/Fox.glb'; // Ensure this path is correct
+import AR1000Gltf from '@/assets/AR1000.glb'; // Ensure this path is correct
 
 const container = ref<HTMLDivElement | null>(null);
 let scene: THREE.Scene;
@@ -17,8 +17,8 @@ let camera: THREE.PerspectiveCamera;
 let renderer: THREE.WebGLRenderer;
 let mixer: THREE.AnimationMixer;
 let model: THREE.Group;
-let animations: THREE.AnimationClip[] = []; // Store animations
-let currentAnimationIndex = 0; // Track the current animation index
+let animations: THREE.AnimationClip[] = []; 
+let currentAnimationIndex = 0;
 let resizeObserver: ResizeObserver;
 
 onMounted(() => {
@@ -29,7 +29,7 @@ onMounted(() => {
         onContainerResize();
     });
     if (container.value) {
-        resizeObserver.observe(container.value); // Start observing the container
+        resizeObserver.observe(container.value); 
     }
     // Add click event listener to the canvas
     container.value?.addEventListener('click', onCanvasClick);
@@ -46,8 +46,14 @@ onUnmounted(() => {
 
 function initScene() {
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(75, getContainerWidth() / getContainerHeight(), 0.1, 900);
-    camera.position.z = 5;
+    scene.background = new THREE.Color(0xe5e5e5);
+    camera = new THREE.PerspectiveCamera(60, getContainerWidth() / getContainerHeight(), 0.1, 2000);
+    camera.position.z = 100;
+    camera.position.y = 1200;
+
+    // Rotate the camera to look at the origin (0, 0, 0)
+    // camera.lookAt(0, 0, -1000); // Make the camera look at the center of the scene
+
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(700, 630);
@@ -57,17 +63,25 @@ function initScene() {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.update();
 
-    const light = new THREE.AmbientLight(0xffffff, 0.5);
+    const light = new THREE.AmbientLight(0xffffff, 0.8);
     scene.add(light);
+    // Add directional light
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1); // Bright white light
+    directionalLight.position.set(5, 10, 7.5); // Position the light
+    scene.add(directionalLight);
 }
 
 function loadModel() {
     const loader = new GLTFLoader();
     loader.load(
-        FoxGltf, // Use the imported GLB file
+        AR1000Gltf, // Use the imported GLB file
         (gltf) => {
             model = gltf.scene;
             scene.add(model);
+
+            // Rotate the model 90 degrees around the Y-axis
+            // model.rotation.x = Math.PI / 2; // 90 degrees in radians
+            model.position.set(-100, 0, -200);
 
             // Setup animation mixer
             mixer = new THREE.AnimationMixer(model);
