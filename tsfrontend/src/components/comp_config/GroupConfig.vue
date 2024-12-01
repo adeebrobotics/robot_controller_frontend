@@ -39,12 +39,20 @@ const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...p
 const gtypeName = ref<string>(Object.keys(cfg.value.group_type)[0]);
 // const wlTypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ[0] ?? null);
 const wltypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ ? 'CylindricalZ' : null);
-  const wltype = ref<CylindricalZ | null>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
+  const wltype = ref<CylindricalZ>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
 
 var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 
-const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(cfg.group_type?.Delta ?? sample_components.group.group_type.Delta);
-const cfgGTGantry: Ref<GantryType> = ref<GantryType>(cfg.group_type?.Gantry ?? sample_components.group.group_type.Gantry);
+const cfgGTDelta: Ref<DeltaType> = ref<DeltaType>(
+  cfg.value.group_type && 'Delta' in cfg.value.group_type 
+    ? cfg.value.group_type.Delta 
+    : sample_components.group.group_type.Delta
+);
+const cfgGTGantry: Ref<GantryType> = ref<GantryType>(
+  cfg.value.group_type && 'Gantry' in cfg.value.group_type 
+    ? cfg.value.group_type.Gantry 
+    : sample_components.group.group_type.Gantry
+);
 
 const create = async () => {
   let success = false;
@@ -108,13 +116,13 @@ const updateWorldLimitsType = (e: SelectButtonChangeEvent) => {
 watch(() => props.config, (newVal) => {
   if (!props.newConfig) {
     cfg.value = newVal;
-    if (newVal.group_type.Delta) {
-        gtypeName.value = 'Delta';
-        cfgGTDelta.value = newVal.group_type.Delta;
+    if (newVal.group_type && 'Delta' in newVal.group_type) {
+      gtypeName.value = 'Delta';
+      cfgGTDelta.value = newVal.group_type.Delta;
     }
-    else if (newVal.group_type.Gantry) {
-        gtypeName.value = 'Gantry';
-        cfgGTGantry.value = newVal.group_type.Gantry;
+    if (newVal.group_type && 'Gantry' in newVal.group_type) {
+      gtypeName.value = 'Gantry';
+      cfgGTGantry.value = newVal.group_type.Gantry;
     }
 
     // update the worldLimits
@@ -135,11 +143,11 @@ onMounted(() => {
           wltypeName.value = 'CylindricalZ';
         wltype.value = cfg.value.world_limits_type.CylindricalZ;
       } else { wltypeName.value = null; }
-      if (cfg.value.group_type.Delta) {
+      if (cfg.value.group_type && 'Delta' in cfg.value.group_type) {
         gtypeName.value = 'Delta';
         cfgGTDelta.value = cfg.value.group_type.Delta;
       }
-      else if (cfg.value.group_type.Gantry) {
+      else if (cfg.value.group_type && 'Gantry' in cfg.value.group_type) {
         gtypeName.value = 'Gantry';
         cfgGTGantry.value = cfg.value.group_type.Gantry
       }
