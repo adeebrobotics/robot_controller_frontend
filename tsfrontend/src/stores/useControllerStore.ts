@@ -97,7 +97,7 @@ export const useControllerStore = defineStore('controller', () => {
     };
 
     // TODO: update this when we know how we want the ethernet and ethercat configs to be displayeds
-    const getConfigFromKey = (key: string): ConfigType | null | { ethernet: Ethernet; ethercat: Ethercat } => {
+    const getConfigFromKey = (key: string): ConfigType | null => {
         console.log('getConfigFromKey', key);
         if (key == `${ROOT_KEY}.ecat`) {
             return { ethernet: controller.value.ethernet, ethercat: controller.value.ethercat };

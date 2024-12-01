@@ -93,7 +93,18 @@ export interface Controller {
     parts: Part[];
 }
 
-export type ConfigType = Axis | Group | Camera | Conveyor | Part | Ethercat | Controller;
+export type ConfigType = Axis | Group | Camera | Conveyor | Part | {Ethernet: Ethernet, Ethercat: Ethercat} | Controller ;
+
+export enum CfgType {
+    AXIS,
+    GROUP,
+    CAMERA,
+    CONVEYOR,
+    PART,
+    ETHERCAT,
+    ETHERNET,
+    CONTROLLER,
+}
 
 export const sampleController: Controller = {
     "ethernet": {

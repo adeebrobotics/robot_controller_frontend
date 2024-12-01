@@ -14,11 +14,7 @@
       :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated" @error="error"
     /> <!-- Dynamically load the configuration component -->
     <div class="mt-4" v-if="showList">
-        <li v-for="item in treeStore.getSelectedNode()?.children" :key="item.key" 
-            @click="treeStore.selectNodeByKey(item.key)"
-            class="list-item">
-            {{ item.label }}
-        </li>
+      <CompListPane :compIdx="compIdx" />
     </div>
     <ConfirmDialog />
   </div>
@@ -45,17 +41,18 @@ import EthercatConfig from '@/components/comp_config/EthercatConfig.vue';
 import ConfigManager from '@/components/comp_config/ConfigManager.vue'; 
 import { useConfirm } from "primevue/useconfirm";
 import { useToast } from "primevue/usetoast";
+import CompListPane from '@/components/comp_config/CompListPane.vue';
 
 const toast = useToast();
 
 // Define the type for the configuration component
-type ConfigComponent =  InstanceType<typeof PartConfig> |
-                        InstanceType<typeof AxisConfig> |
-                        InstanceType<typeof CameraConfig> |
-                        InstanceType<typeof GroupConfig> |
-                        InstanceType<typeof ConveyorConfig> |
-                        InstanceType<typeof EthercatConfig> |
-                        null;
+// type ConfigComponent =  InstanceType<typeof PartConfig> |
+//                         InstanceType<typeof AxisConfig> |
+//                         InstanceType<typeof CameraConfig> |
+//                         InstanceType<typeof GroupConfig> |
+//                         InstanceType<typeof ConveyorConfig> |
+//                         InstanceType<typeof EthercatConfig> |
+//                         null;
 
 const treeStore = useTreeStore(); 
 const controller = useControllerStore();
@@ -75,8 +72,24 @@ const showList = computed(() => {
          !newConfig.value);
 });
 
+const configComponent = computed(() => {
+    if (!selectedNodeType.value) return null;
+    
+    const componentMap: Record<NodeType, any> = {
+        [NodeType.PART]: PartConfig,
+        [NodeType.AXIS]: AxisConfig,
+        [NodeType.CAMERA]: CameraConfig,
+        [NodeType.GROUP]: GroupConfig,
+        [NodeType.CONVEYOR]: ConveyorConfig,
+        [NodeType.ETHERCAT]: EthercatConfig,
+        [NodeType.LIST]: null,
+        [NodeType.CONTROLLER]: ConfigManager,
+    };
+    return componentMap[selectedNodeType.value] || null;
+});
+
 const addableComponents = [NodeType.PART, NodeType.AXIS, NodeType.CAMERA, NodeType.GROUP, NodeType.CONVEYOR]
-let configComponent: ConfigComponent = null; // Use a regular variable instead of a ref
+// let configComponent: ConfigComponent = null; // Use a regular variable instead of a ref
 // TODO: I guess we don't need a ref here since we can update it on the watch, 
 //        we are loading the component on watch too.. so.. 
 var compIdx = -1;
@@ -101,7 +114,7 @@ watch(() => treeStore.selectedKey, (newKey) => {
   if (selectedNode) {
     compIdx = parseInt(newKey.split('.').pop() || '-1');
     selectedNodeType.value = selectedNode.type; // Assuming 'type' is a property of the node
-    loadConfigComponent(selectedNode.type);
+    // loadConfigComponent(selectedNode.type);
   }
 
   // TODO: making selectedNodeType accept null values make things a but ugly, how to fix?
@@ -116,32 +129,6 @@ watch(() => treeStore.selectedKey, (newKey) => {
   }
 });
 
-// Function to load the appropriate configuration component based on part type
-// TODO: ConfigComponent type is not the correct way to do this since there are no common fields.
-const loadConfigComponent = (partType: NodeType) => {
-  switch (partType) {
-    case NodeType.PART:
-      configComponent = PartConfig as ConfigComponent; // Type assertion
-      break;
-    case NodeType.AXIS:
-      configComponent = AxisConfig as ConfigComponent; // Type assertion
-      break;
-    case NodeType.CAMERA:
-      configComponent = CameraConfig as ConfigComponent; // Type assertion
-      break;
-    case NodeType.GROUP:
-      configComponent = GroupConfig as ConfigComponent; // Type assertion
-      break;
-    case NodeType.CONVEYOR:
-      configComponent = ConveyorConfig as ConfigComponent; // Type assertion
-      break;
-    case NodeType.ETHERCAT:
-      configComponent = EthercatConfig as ConfigComponent; // Type assertion
-      break;
-    default:
-      configComponent = null; // No component for unknown type
-  }
-};
 
 const edit = () => {
   editEnabled.value = true;
@@ -169,8 +156,6 @@ const addNew = () => {
     
   newConfig.value = true;
   editEnabled.value = true;
-  loadConfigComponent(nType);
-  
 };
 
 const created = () => {
