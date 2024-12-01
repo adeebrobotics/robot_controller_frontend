@@ -19,6 +19,8 @@ export const useTreeStore = defineStore('tree', () => {
         if (rootKey) {
             expandedKeys.value[rootKey] = true;
         }
+        selectedKey.value = rootKey;
+
     }
 
     // Getter to access the tree data
@@ -55,7 +57,10 @@ export const useTreeStore = defineStore('tree', () => {
         return _find_iter(tree.value[0], key);
     };
 
-    const selectNode = (node: TreeNode) => { selectedKey.value = node.key; };
+    const selectNode = (node: TreeNode) => {
+        selectedKey.value = node.key; 
+        console.log('Node selected:', node);
+    };
     const selectNodeByKey = (key: string) => { selectedKey.value = key; };
 
     const getSelectedNode = () => selectedKey.value ? findNodeByKey(selectedKey.value) : null;

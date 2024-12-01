@@ -2,9 +2,11 @@
 import { onMounted, ref } from 'vue';
 import Tree from 'primevue/tree';
 import { useTreeStore } from '@/stores/treeStore'; // Import the tree store
+import { TabType, useAppStore } from '@/stores/useAppStore'; // Import the controller store
 import { useControllerStore } from '@/stores/useControllerStore'; // Import the controller store
 
 const treeStore = useTreeStore();
+const app = useAppStore();
 const controllerStore = useControllerStore();
 const selectionKeys = ref([]);
 
@@ -14,14 +16,10 @@ onMounted(() => {
 });
 
 const onSelect = (node: any) => {
-
-  console.log(node);
   treeStore.selectNode(node);
+  app.switchTab(TabType.CONFIG);
 };
-
-const clicked = (node: any) => {
-  console.log(node);
-};
+// TODO: do we need a seperate 'undelected' event?
 
 
 </script>
@@ -35,7 +33,6 @@ const clicked = (node: any) => {
         v-model:selectionKeys="selectionKeys"
         @nodeSelect="onSelect"
         @nodeUnselect="onSelect"
-        @click="clicked"
       />
   </div>
 </template>

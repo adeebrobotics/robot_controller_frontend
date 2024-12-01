@@ -2,7 +2,7 @@
 import Head from '../components/Head.vue'
 import MetaSettings from '../components/MetaSettings.vue'
 import ObjectsPane from '../components/ObjectsPane.vue'
-import ContentPane from '../components/ContentPane.vue'
+import RootPane from '../components/RootPane.vue'
 import Console from '../components/Console.vue'
 import StatusBar from '../components/StatusBar.vue'
 import LogoSticker from '../components/LogoSticker.vue'
@@ -32,7 +32,7 @@ import LogoSticker from '../components/LogoSticker.vue'
         <!-- Right Pane -->
         <div class="flex-grow flex flex-col">
           <!-- Content -->
-          <ContentPane />
+          <RootPane />
 
           <!-- Console -->
            <!-- TODO: NOTE: We might only need the console for the scripting window. 

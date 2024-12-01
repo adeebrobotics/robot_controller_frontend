@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-4 rounded shadow p-4">
+  <div>
     <div class="bg-gray-100 flex justify-between items-center p-2">
       <h3 class="text-lg font-semibold">Config Manager</h3>
       <div>

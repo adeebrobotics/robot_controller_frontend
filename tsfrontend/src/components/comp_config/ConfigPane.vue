@@ -1,5 +1,31 @@
+<template>
+  <div class="flex-grow">
+    <Toast />
+    <ConfigManager /> <!-- Use the ConfigManager component -->
+    <div class="flex items-center justify-between mb-4 p-4 shadow-inner">
+      <span class="text-xl font-bold">{{ componentLabel }}</span> 
+      <div>
+        <Button v-if="addable" label="Add New" @click="addNew" class="mr-2" /> 
+        <Button v-if="editable" label="Edit" @click="edit" class="mr-2" />
+        <Button v-if="removable" label="Remove" @click="remove" class="mr-2" />
+      </div>
+    </div>
+    <component :is="configComponent" :config="selectedNodeConfig" :compIdx="compIdx" :editEnabled="editEnabled"
+      :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated" @error="error"
+    /> <!-- Dynamically load the configuration component -->
+    <div class="mt-4" v-if="showList">
+        <li v-for="item in treeStore.getSelectedNode()?.children" :key="item.key" 
+            @click="treeStore.selectNodeByKey(item.key)"
+            class="list-item">
+            {{ item.label }}
+        </li>
+    </div>
+    <ConfirmDialog />
+  </div>
+</template>
+
 <script setup lang="ts">
-import { ref, watch, defineAsyncComponent } from 'vue';
+import { ref, watch, computed } from 'vue';
 import Button from 'primevue/button';
 import ConfirmDialog from 'primevue/confirmdialog';
 import Toast from 'primevue/toast';
@@ -43,6 +69,11 @@ const editable = ref<boolean>(false);
 const editEnabled = ref<boolean>(false);
 const newConfig = ref<boolean>(false);
 
+const showList = computed(() => {
+  return ((selectedNodeType.value == NodeType.LIST ||
+          selectedNodeType.value == NodeType.CONTROLLER) &&
+         !newConfig.value);
+});
 
 const addableComponents = [NodeType.PART, NodeType.AXIS, NodeType.CAMERA, NodeType.GROUP, NodeType.CONVEYOR]
 let configComponent: ConfigComponent = null; // Use a regular variable instead of a ref
@@ -257,32 +288,6 @@ const cancel = () => {
 };
 
 </script>
-
-<template>
-  <div class="flex-grow">
-    <Toast />
-    <ConfigManager /> <!-- Use the ConfigManager component -->
-    <div class="flex items-center justify-between mb-4 p-4 shadow-inner">
-      <span class="text-xl font-bold">{{ componentLabel }}</span> 
-      <div>
-        <Button v-if="addable" label="Add New" @click="addNew" class="mr-2" /> 
-        <Button v-if="editable" label="Edit" @click="edit" class="mr-2" />
-        <Button v-if="removable" label="Remove" @click="remove" class="mr-2" />
-      </div>
-    </div>
-    <component :is="configComponent" :config="selectedNodeConfig" :compIdx="compIdx" :editEnabled="editEnabled"
-      :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated" @error="error"
-    /> <!-- Dynamically load the configuration component -->
-    <div class="mt-4" v-if="selectedNodeType == NodeType.LIST && !newConfig">
-        <li v-for="item in treeStore.getSelectedNode()?.children" :key="item.key" 
-            @click="treeStore.selectNodeByKey(item.key)"
-            class="list-item">
-            {{ item.label }}
-        </li>
-    </div>
-    <ConfirmDialog />
-  </div>
-</template>
 
 <style scoped>
 
