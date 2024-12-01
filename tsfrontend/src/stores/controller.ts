@@ -93,7 +93,7 @@ export interface Controller {
     parts: Part[];
 }
 
-export type ConfigType = Axis | Group | Camera | Conveyor | Part | {Ethernet: Ethernet, Ethercat: Ethercat} | Controller ;
+export type ConfigType = Axis | Group | Camera | Conveyor | Part | {ethernet: Ethernet, ethercat: Ethercat} | Controller ;
 
 export enum CfgType {
     AXIS,
