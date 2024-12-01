@@ -55,6 +55,9 @@ const confirm = useConfirm();
 // Watch for changes in the selectedKey from the tree store
 watch(() => treeStore.selectedKey, (newKey) => {
   // TODO: do we need to change anything if nothing is selected?
+
+  console.log('selectedKey.value', newKey);
+    
   newConfig.value = false;
   if (newKey == null) return;
   
@@ -141,13 +144,21 @@ const addNew = () => {
 
 const created = () => {
   editEnabled.value = false;
-  const currentKey = treeStore.getSelectedNode()?.key;
+  const node = treeStore.getSelectedNode();
+  var currentKey = node?.key;
+  // TODO: this is not possible ideally... so maybe convert to an assert or som..
+  if (currentKey == null) { console.error("No key found"); currentKey = ROOT_KEY }
 
-  var parentKey = ''
-  if (currentKey == null) { console.error("No key found"); parentKey = ROOT_KEY }
-  parentKey = currentKey?.split('.').slice(0, -1).join('.') || ROOT_KEY;
-  console.log(parentKey)
-  treeStore.selectNodeByKey(parentKey);
+  // select the newly created node if possible
+  if (node?.type == NodeType.LIST) {
+    const newIdx = (node.children.length ?? 0) - 1;
+    const newkey = (newIdx >= 0) ? currentKey + '.' + newIdx : ROOT_KEY;
+    treeStore.selectNodeByKey(newkey);
+  }
+  else {
+    treeStore.selectNodeByKey(currentKey);
+  }
+  newConfig.value = false;
 }
 
 const updated = () => {
@@ -262,7 +273,38 @@ const cancel = () => {
     <component :is="configComponent" :config="selectedNodeConfig" :compIdx="compIdx" :editEnabled="editEnabled"
       :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated" @error="error"
     /> <!-- Dynamically load the configuration component -->
+    <div class="mt-4" v-if="selectedNodeType == NodeType.LIST && !newConfig">
+        <li v-for="item in treeStore.getSelectedNode()?.children" :key="item.key" 
+            @click="treeStore.selectNodeByKey(item.key)"
+            class="list-item">
+            {{ item.label }}
+        </li>
+    </div>
     <ConfirmDialog />
   </div>
 </template>
 
+<style scoped>
+
+.list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-left: 1rem;    /* ml-4 */
+  margin-right: 1rem;   /* mr-4 */
+  padding: 1rem;        /* p-4 */
+  box-shadow: inset 0 0 3px #cecece;  /* shadow-inner */
+  border-radius: 4px;
+  list-style-type: none;
+  cursor: pointer;
+  color: var(--p-tree-color);
+}
+
+.list-item:hover {
+  background-color: #f3f4f6;  /* hover:bg-gray-100 */
+}
+
+li {
+  list-style: none;
+}
+</style>
