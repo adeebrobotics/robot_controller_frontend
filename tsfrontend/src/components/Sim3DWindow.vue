@@ -3,15 +3,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, shallowRef } from 'vue';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // Import the GLB file from the assets folder
-import AR1000Gltf from '@/assets/AR1000.glb'; // Ensure this path is correct
+// TODO: build doesn't work without the `?url`, is there a better way?
+import AR1000Gltf from '@/assets/AR1000.glb?url';
 
-const container = ref<HTMLDivElement | null>(null);
+const container = shallowRef<HTMLDivElement>();
 let scene: THREE.Scene;
 let camera: THREE.PerspectiveCamera;
 let renderer: THREE.WebGLRenderer;
@@ -22,29 +23,33 @@ let currentAnimationIndex = 0;
 let resizeObserver: ResizeObserver;
 
 onMounted(() => {
+    if (!container.value) { return; }
+    
     initScene();
     loadModel();
     // Create a ResizeObserver to monitor the container's size
     resizeObserver = new ResizeObserver(() => {
         onContainerResize();
     });
-    if (container.value) {
-        resizeObserver.observe(container.value); 
-    }
+    resizeObserver.observe(container.value); 
     // Add click event listener to the canvas
-    container.value?.addEventListener('click', onCanvasClick);
+    container.value.addEventListener('click', onCanvasClick);
 });
 
 onUnmounted(() => {
     // Cleanup
     renderer.dispose();
-    if (resizeObserver && container.value) {
+    if (!container.value) { return; }
+
+    if (resizeObserver) {
         resizeObserver.unobserve(container.value); // Stop observing
     }
-    container.value?.removeEventListener('click', onCanvasClick); // Remove click event listener
+    container.value.removeEventListener('click', onCanvasClick); // Remove click event listener
 });
 
 function initScene() {
+    if (!container.value) { return; }
+
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0xe5e5e5);
     camera = new THREE.PerspectiveCamera(60, getContainerWidth() / getContainerHeight(), 0.1, 2000);
