@@ -20,7 +20,6 @@ const currentComponent = computed(() => {
 
 // Set initial value based on selected key when the component is mounted
 onMounted(() => {
-  // This is optional since the computed property will handle it
-  // You can perform any additional logic here if needed
+  treeStore.selectNodeByKey(ROOT_KEY);
 });
 </script>
