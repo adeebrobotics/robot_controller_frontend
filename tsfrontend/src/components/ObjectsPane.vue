@@ -8,8 +8,6 @@ const treeStore = useTreeStore();
 const controllerStore = useControllerStore();
 const selectionKeys = ref([]);
 
-const initex = "arc0"
-
 onMounted(() => {
   controllerStore.init();
   treeStore.init(); 
