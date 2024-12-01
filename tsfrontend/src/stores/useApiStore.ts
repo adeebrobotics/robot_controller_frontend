@@ -5,11 +5,15 @@ import { computed, ref } from 'vue';
 export const useApiStore = defineStore('api', () => {
     let api: ARCApi | null = null;
     const connected = ref(false);
+    const connecting = ref(false);
+    
     const baseUrl = computed(() => { return api?.baseUrl ?? ''});
 
     const connect = async (ip: string, port: number) => {
         api = new ARCApi(ip, port);
-        connected.value = await api.connect(); // Initialize connection
+        connecting.value = true;
+        connected.value = await api.connect();
+        connecting.value = false;
         return connected.value;
     };
 
@@ -20,9 +24,10 @@ export const useApiStore = defineStore('api', () => {
     };
 
     return {
+        connected,
+        connecting,
         baseUrl,
         connect,
         getApiConnection,
     };
 });
-

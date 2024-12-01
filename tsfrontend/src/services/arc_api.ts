@@ -7,10 +7,6 @@ class ARCApi {
   private _baseUrl: string;
   private ax: AxiosInstance;
 
-  // this is just a flag to see we were able to make a connection to the server. 
-  // TODO: maybe we should poll the server every so aften to check if the connection is alive
-  private connected: boolean;
-
   // Enable simulation mode by always retuning true on network calls
   private simulationMode: boolean = true;
 
@@ -18,9 +14,10 @@ class ARCApi {
   constructor(ip: string, port: number, timeout: number = 1000) {
     this._baseUrl = `http://${ip}:${port}`;
     this.ax = axios.create({baseURL: this._baseUrl, timeout: timeout});
-    this.connected = false
+  }
 
-    // this.connect(); // Initialize on construct?
+  get baseUrl(): string {
+    return this._baseUrl;
   }
 
   // Method to get data from the server
@@ -58,15 +55,12 @@ class ARCApi {
 
   async connect(): Promise<boolean>{
     if (this.simulationMode) {
-      this.connected = true;
       return true;
     }
     return this.ax.get('/').then((response) => {
-      this.connected = true; 
       return true;
     }).catch((error) => {
       console.error('Error:', error);
-      this.connected = false;
       return false;
     });
   }
@@ -102,8 +96,6 @@ class ARCApi {
         throw error;
       }
     }
-
-  get baseUrl(): string { return this._baseUrl; }
 
   /***************** Network API calls *************************/
   async initNetwork(): Promise<boolean> {
