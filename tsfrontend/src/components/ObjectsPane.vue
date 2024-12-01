@@ -14,7 +14,13 @@ onMounted(() => {
 });
 
 const onSelect = (node: any) => {
+
+  console.log(node);
   treeStore.selectNode(node);
+};
+
+const clicked = (node: any) => {
+  console.log(node);
 };
 
 
@@ -28,6 +34,8 @@ const onSelect = (node: any) => {
         v-model:expandedKeys="treeStore.expandedKeys" 
         v-model:selectionKeys="selectionKeys"
         @nodeSelect="onSelect"
+        @nodeUnselect="onSelect"
+        @click="clicked"
       />
   </div>
 </template>
