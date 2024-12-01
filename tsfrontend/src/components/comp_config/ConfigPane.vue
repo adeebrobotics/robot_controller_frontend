@@ -14,7 +14,7 @@
       :newConfig="newConfig" @cancel="cancel" @created="created" @updated="updated" @error="error"
     /> <!-- Dynamically load the configuration component -->
     <div class="mt-4" v-if="showList">
-      <CompListPane :compIdx="compIdx" />
+      <CompListPane />
     </div>
     <ConfirmDialog />
   </div>
@@ -83,7 +83,7 @@ const configComponent = computed(() => {
         [NodeType.CONVEYOR]: ConveyorConfig,
         [NodeType.ETHERCAT]: EthercatConfig,
         [NodeType.LIST]: null,
-        [NodeType.CONTROLLER]: ConfigManager,
+        [NodeType.CONTROLLER]: null,
     };
     return componentMap[selectedNodeType.value] || null;
 });

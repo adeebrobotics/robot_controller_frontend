@@ -1,8 +1,8 @@
 <template>
     <li v-for="item in treeStore.getSelectedNode()?.children" :key="item.key" 
-    @click="treeStore.selectNodeByKey(item.key)"
-    class="list-item">
-    {{ item.label }}
+        @click="treeStore.selectNodeByKey(item.key)"
+        class="list-item">
+        {{ item.label }}
     </li>
 </template>
 
