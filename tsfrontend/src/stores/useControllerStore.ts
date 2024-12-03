@@ -36,8 +36,8 @@ export const useControllerStore = defineStore('controller', () => {
     const api = ref<ARCApi | null>(null);
 
     // Init state of the network and mode (etherCAT Master)
-    let networkInitDone = ref(false);
-    let networkModeOp = ref(true); // what is the default? 'Op' == true, 'preOp' = false
+    let networkInitDone: Ref<boolean> = ref(false);
+    let networkModeOp: Ref<boolean> = ref(true); // what is the default? 'Op' == true, 'preOp' = false
 
     const init_api = async (ip: string, port: number) => {
         await apiStore.connect(ip, port);
@@ -53,12 +53,9 @@ export const useControllerStore = defineStore('controller', () => {
         console.log('asyncInit api: ', api.value);
         if (api.value) {
             console.log('asyncInit initNetwork: ');
-            const res = await api.value.initNetwork();
+            networkInitDone.value = await api.value.initNetwork();
 
-            networkInitDone.value = res;
-            console.log('asyncInit Done?: ', networkInitDone.value);
-
-            return res == true;
+            return networkInitDone.value;
         }
         else return false;
     }
@@ -69,8 +66,35 @@ export const useControllerStore = defineStore('controller', () => {
         asyncInit(); // Do not wait for async calls to finish.
     }
 
+    // Method to read configuration from the server
+    const readConfig = async () => {
+        try {
+            if (!api.value) {
+                api.value = apiStore.getApiConnection();
+            }
+            const config = await api.value.getConfig(); // Call the getConfig API
+            controller.value = config; // Update the controller state with the fetched config
+            console.log('Configuration read successfully:', controller.value);
+        } catch (error) {
+            console.error('Error reading configuration:', error);
+        }
+    };
+
+    // Method to write configuration to the server
+    const writeConfig = async () => {
+        try {
+            if (!api.value) {
+                api.value = apiStore.getApiConnection();
+            }
+            const response = await api.value.setConfig(controller.value); // Call the setConfig API
+            console.log('Configuration written successfully:', response);
+        } catch (error) {
+            console.error('Error writing configuration:', error);
+        }
+    };
+
     // TODO: update this when we know how we want the ethernet and ethercat configs to be displayeds
-    const getConfigFromKey = (key: string): ConfigType | null | { ethernet: Ethernet; ethercat: Ethercat } => {
+    const getConfigFromKey = (key: string): ConfigType | null => {
         console.log('getConfigFromKey', key);
         if (key == `${ROOT_KEY}.ecat`) {
             return { ethernet: controller.value.ethernet, ethercat: controller.value.ethercat };
@@ -84,7 +108,8 @@ export const useControllerStore = defineStore('controller', () => {
     ///////////////////////////// TODO: Move these above /////////////////////////////////////////////
 
     type ConfigListSectionName = 'axes' | 'cameras' | 'conveyors' | 'groups' | 'parts';
-    const createComp = async (secName: ConfigListSectionName, component: Axis | Camera | Conveyor | Group | Part): Promise<boolean> => {
+    const createComp = async (secName: ConfigListSectionName, 
+                              component: Axis | Camera | Conveyor | Group | Part): Promise<boolean> => {
         
         const oldlen = controller.value[secName].length; 
         let success = false;
@@ -95,19 +120,22 @@ export const useControllerStore = defineStore('controller', () => {
         // TODO: is there a better way to do this than using the `?? false`?
         if (secName === 'axes') {
             success = await api.value?.appendAxis(component as Axis) ?? false;
+            controller.value['axes'].push(component as Axis); 
         } else if (secName === 'cameras') {
             success = await api.value?.appendCamera(component as Camera) ?? false;
+            controller.value['cameras'].push(component as Camera);
         } else if (secName === 'conveyors') {
             success = await api.value?.appendConveyor(component as Conveyor) ?? false;
+            controller.value['conveyors'].push(component as Conveyor);
         } else if (secName === 'groups') {
             success = await api.value?.appendGroup(component as Group) ?? false;
+            controller.value['groups'].push(component as Group);
         } else if (secName === 'parts') {
             success = await api.value?.appendPart(component as Part) ?? false;
+            controller.value['parts'].push(component as Part);
         }
-        console.log('success ', success)
         console.log('createComp', secName, component);
         if (success) {
-            controller.value[secName].push(component); 
             console.log(`created..`, controller.value[secName]);
         }
         
@@ -198,18 +226,16 @@ export const useControllerStore = defineStore('controller', () => {
     
     // Init network API call for ethercat master
     const initNetwork = async () => {
-
         console.log('initNetwork: ', networkInitDone); 
-        if (networkInitDone) return true;
-        let success = false;
-        
+        if (networkInitDone.value) return true;
         if (api.value == null){ 
             console.error('API not initialized');
             return false;
         }
-        else success = await api.value.initNetwork() ?? false;
+
+        const success  = await api.value.initNetwork() ?? false;  
         if (success) { networkInitDone.value = true; }
-        console.log('initNetwork: ', networkInitDone.value); 
+        
         return success;
     }
     const setNetworkMode = async (mode: 'op' | 'preOp') => {
@@ -239,6 +265,8 @@ export const useControllerStore = defineStore('controller', () => {
         init_api,
         initNetwork,
         setNetworkMode,
+        readConfig,
+        writeConfig,
         getConfigFromKey,
         createAxis,
         createCamera,

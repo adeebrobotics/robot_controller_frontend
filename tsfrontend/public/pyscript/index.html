@@ -1,8 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
+  <!-- TODO: 
+    - add a button to run/stop the scripts that is outside of the editor box,
+    - Properly integrate the styles for the editor box and the output box.
+  -->
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, height=100%">
   <title>Python Scripting Window</title>
   <script type="module" src="/pyscript/dist/core.js"></script>
   <link rel="stylesheet" href="/pyscript/dist/core.css">
@@ -29,6 +33,22 @@
       margin: 0 8px;
       padding: 8px 16px;
       font-size: 16px;
+    }
+    .mpy-editor-input {
+      min-height: 450px;
+      max-height: calc(100vh - 300px);
+      height: auto;
+      overflow-y: auto;
+    }
+    .mpy-editor-output {
+      font-family: monospace;
+      max-height: 220px;
+      padding: 1rem;
+      background-color: #2d3748;
+      color: #e2e8f0;
+      border-top: 1px solid #ccc;
+      overflow-y: auto;
+      flex: 1;
     }
   </style>
 

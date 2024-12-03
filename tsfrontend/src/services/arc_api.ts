@@ -1,25 +1,23 @@
 import axios, { type AxiosInstance } from 'axios';
 
-import type { Axis, Camera, Conveyor, Group, Part } from '@/stores/controller';
+import { sampleController } from '@/stores/controller'; 
+import type { Axis, Camera, Conveyor, Group, Part, Controller} from '@/stores/controller';
 
 class ARCApi {
   private _baseUrl: string;
   private ax: AxiosInstance;
 
-  // this is just a flag to see we were able to make a connection to the server. 
-  // TODO: maybe we should poll the server every so aften to check if the connection is alive
-  private connected: boolean;
-
   // Enable simulation mode by always retuning true on network calls
-  private simulationMode: boolean = false;
+  private simulationMode: boolean = true;
 
   // TODO: increase the timeout to match the timeout at the rust server.
   constructor(ip: string, port: number, timeout: number = 1000) {
     this._baseUrl = `http://${ip}:${port}`;
     this.ax = axios.create({baseURL: this._baseUrl, timeout: timeout});
-    this.connected = false
+  }
 
-    // this.connect(); // Initialize on construct?
+  get baseUrl(): string {
+    return this._baseUrl;
   }
 
   // Method to get data from the server
@@ -57,20 +55,47 @@ class ARCApi {
 
   async connect(): Promise<boolean>{
     if (this.simulationMode) {
-      this.connected = true;
       return true;
     }
     return this.ax.get('/').then((response) => {
-      this.connected = true; 
       return true;
     }).catch((error) => {
       console.error('Error:', error);
-      this.connected = false;
       return false;
     });
   }
 
-  get baseUrl(): string { return this._baseUrl; }
+    // Method to get the configuration from the server
+    async getConfig(): Promise<Controller> {
+      console.log('getConfig');
+      if (this.simulationMode) {
+        return sampleController as Controller; // Return a mock config in simulation mode
+      }
+      try {
+        const response = await this.ax.get('/get_config');
+        console.log('getConfig response', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('Error fetching config:', error);
+        throw error;
+      }
+    }
+  
+    // Method to set the configuration on the server
+    async setConfig(config: Controller): Promise<string> {
+      console.log('setConfig', config);
+      if (this.simulationMode) {
+        return 'set config'; // Return a mock response in simulation mode
+      }
+      try {
+        const response = await this.ax.post('/set_config', config);
+        console.log('setConfig response', response.data);
+        return response.data; // Assuming the response is a string
+      } catch (error) {
+        console.error('Error setting config:', error);
+        throw error;
+      }
+    }
 
   /***************** Network API calls *************************/
   async initNetwork(): Promise<boolean> {

@@ -3,21 +3,18 @@ import { ref } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
-import { useControllerStore } from '@/stores/useControllerStore';
 import { useApiStore } from '@/stores/useApiStore';
 
 // Reactive variables for dialog visibility and input values
 const showDialog = ref(false);
 const ip = ref('127.0.0.1');
 const port = ref('5000');
-const connected = ref(false);
 
-const controller = useControllerStore();
 const api = useApiStore();
 
 async function connectToServer(ip: string, port: string) {
   const _port = parseInt(port);
-  connected.value = await api.connect(ip, _port);
+  await api.connect(ip, _port);
 }
 
 // Function to open the dialog
@@ -32,12 +29,12 @@ function closeDialog() {
 </script>
 
 <template>
-  <div class="bg-gray-100 p-4 h-[150px]">
-    <span class="pi pi-cog flex justify-between">
+  <div class="bg-gray-100 p-4 h-[150px] ">
+    <span class="pi pi-cog flex justify-between pt-10">
       <h2 class="text-lg font-semibold">Server Settings</h2>
-      <Button label="Connect" icon="pi pi-save" @click="openDialog" :disabled="connected"/>
+      <Button label="Connect" icon="pi pi-save" @click="openDialog" :disabled="api.connected"/>
     </span>
-    <span v-if="connected">Connected to {{ api.baseUrl }}</span>
+    <span v-if="api.connected">Connected to {{ api.baseUrl }}</span>
     <!-- Add your meta settings content here -->
 
     <!-- Dialog for connecting to server -->
