@@ -62,7 +62,6 @@
       // }
     });
 
-
   </script>
 </head>
 <body>
@@ -101,26 +100,26 @@
         return default_handleEvent(event)
       
       # client_editor.handleEvent = run_code
-      </script> 
+    </script> 
 
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script">
-# import json
-import time
-from math import pi
-import random
-from pyscript import window
+    # import json
+    import time
+    from math import pi
+    import random
+    from pyscript import window
 
-async def test_main():
-    print("test_main...")
-    running = True
-    while running:
-      time.sleep(1)
-      if window.stop_flag:
-          running = False
+    async def test_main():
+        print("test_main...")
+        running = True
+        while running:
+          time.sleep(1)
+          if window.stop_flag:
+              running = False
 
-await test_main()
-    </script>
+    await test_main()
+  </script>
 <!--
 
 async def main():
@@ -292,7 +291,6 @@ async def main():
     const tgt = pythonScriptElement.target;
     console.log("ev:", event);
     console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
-
   }
 </script>
 </body>
