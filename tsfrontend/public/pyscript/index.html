@@ -12,95 +12,91 @@
   <link rel="stylesheet" href="/pyscript/dist/core.css">
   <style>
     body, html {
-      margin: 0;
-      padding: 0;
+      margin: 0rem;
+      padding: 0rem;
       height: 100%;
       display: flex;
       flex-direction: column;
+      overflow: hidden; /* prevent body scroll */
     }
+    /*
     #output {
       padding: 1rem;
       background-color: #f5f5f5;
       border-top: 1px solid #ccc;
       flex: 1;
     }
+      */
     #button-container {
       display: flex;
       justify-content: right;
       padding: 2px;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      z-index: 10;
     }
     button {
       margin: 0 8px;
       padding: 8px 16px;
       font-size: 16px;
     }
-    .mpy-editor-input {
-      min-height: 450px;
-      max-height: calc(100vh - 300px);
-      height: auto;
-      overflow-y: auto;
-    }
-    .mpy-editor-output {
-      font-family: monospace;
-      max-height: 220px;
-      padding: 1rem;
-      background-color: #2d3748;
-      color: #e2e8f0;
-      border-top: 1px solid #ccc;
-      overflow-y: auto;
+
+    #editor {
       flex: 1;
+      overflow-y: auto;
+      height: calc(100vh - 50px); /* adjust based on button container height */
+    }
+
+    .mpy-editor {
+      height: 100%;
+    }
+
+    /* hide the default run button */
+    .mpy-editor-run-button {
+      display: none !important; /* completely remove from layout */
+      visibility: hidden;
+      width: 0;
+      height: 0;
+      padding: 0;
+      margin: 0;
+      border: 0;
+    }
+    /* hide the default output box, we will watch this div and copy the output 
+       into a div inside the parent. We can't make it not display since that  
+       interferes with the output formatting
+    */
+    .mpy-editor-output {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 100%;
+      height: auto;
+      opacity: 0;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: monospace;
+      background-color: transparent;
+      color: transparent;
+      overflow: visible;
     }
   </style>
 
-  <script type="module">
-    import { hooks }from "/pyscript/dist/core.js"
-    hooks.worker.onReady.add((wrap, xworker) => {
-        console.log("worker", "onReady");
-        // if (location.search === '?debug') {
-        console.debug("worker", "wrap", wrap);
-        console.debug("worker", "xworker", xworker);
-      // }
-    });
-
-  </script>
 </head>
 <body>
   <div id="button-container">
-    <button id="start_button" onclick="testjs()">Run</button>
+    <button id="start_button">Run</button>
     <button id="stop_button">Stop</button>
   </div>
-    <div id="editor" style="display: flex; flex-direction: column;"></div>
-
+    <div id="editor" style="display: flex; flex-direction: column;" 
+      class="m-2"></div>
     <!-- <div class="console-div">
       <h3 class="text-lg font-semibold">Console</h3>
       <div id="console-out"></div>
     </div> -->
 
-    <script type="mpy">
-      from pyscript import document
-      from pyscript import window, when
+    <script type="mpy" src="script_events.py"></script>
 
-      window.stop_flag = False
-      @when("click", "#stop_button")
-      def stop_script():
-          print("stop_script called...")
-          window.stop_flag = True
-
-      # Grab reference to the editor
-      client_editor = document.querySelector('#client-script')
-      default_handleEvent = client_editor.handleEvent
-      
-      #@when("click", "#start_button")
-      def run_code(event):
-        #client_editor = document.querySelector('#client-script')
-        #client_editor.process(client_editor.code)
-        print("run_code called...")
-        print("event: ", event)
-        print("default_handleEvent: ", default_handleEvent)
-        return default_handleEvent(event)
-      
-      # client_editor.handleEvent = run_code
-    </script> 
 
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script">
@@ -109,12 +105,16 @@
     from math import pi
     import random
     from pyscript import window
+    from pyscript import display
 
     async def test_main():
         print("test_main...")
         running = True
+        i = 0
         while running:
           time.sleep(1)
+          print("running...:", i)
+          i += 1
           if window.stop_flag:
               running = False
 
@@ -273,25 +273,58 @@ async def main():
 -->
 <script>
   // This script runs after the DOM is fully loaded
-  document.addEventListener("DOMContentLoaded", () => {
-      // Get a reference to the Python script element
-      const pythonScriptElement = document.querySelector('#init-script');
+  // document.addEventListener("DOMContentLoaded", () => {
+  //     // Get a reference to the Python script element
+  //     const pythonScriptElement = document.querySelector('#init-script');
       
-      // Log the element to the console
-      console.log("Python Script Element:", pythonScriptElement.target);
+  //     // Log the element to the console
+  //     console.log("Python Script Element:", pythonScriptElement.target);
       
-      // You can access the content of the script if needed
-      const pythonCode = pythonScriptElement.innerHTML;
-      console.log("Python Code:", pythonCode);
+  //     // You can access the content of the script if needed
+  //     const pythonCode = pythonScriptElement.innerHTML;
+  //     console.log("Python Code:", pythonCode);
+  // });
+
+  // async function testjs(event){ 
+  //   console.log("testjs called...");
+  //   const pythonScriptElement = document.getElementById('client-script');
+  //   const tgt = pythonScriptElement.target;
+  //   console.log("ev:", event);
+  //   // console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
+  // }
+</script>
+<script>
+  // Monitor output changes and send to parent
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.type === 'childList' || mutation.type === 'characterData') {
+        const outputDiv = document.querySelector('.mpy-editor-output');
+        if (outputDiv) {
+          window.parent.postMessage({
+            type: 'pyscript-output',
+            content: outputDiv.innerHTML
+          }, '*');
+        }
+      }
+    });
   });
 
-  async function testjs(event){ 
-    console.log("testjs called...");
-    const pythonScriptElement = document.getElementById('client-script');
-    const tgt = pythonScriptElement.target;
-    console.log("ev:", event);
-    console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
+  // Start observing the output div once it's available
+  function startObserving() {
+    const outputDiv = document.querySelector('.mpy-editor-output');
+    if (outputDiv) {
+      observer.observe(outputDiv, {
+        childList: true,
+        characterData: true,
+        subtree: true
+      });
+    } else {
+      setTimeout(startObserving, 100); // Try again if element not found
+    }
   }
+
+  // Start when DOM is loaded
+  document.addEventListener('DOMContentLoaded', startObserving);
 </script>
 </body>
 </html>
