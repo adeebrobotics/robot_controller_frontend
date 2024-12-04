@@ -13,7 +13,7 @@
   // Handle messages from iframe
   const handleMessage = (event: MessageEvent) => {
     if (event.data.type === 'pyscript-output') {
-      consoleStore.updateOutput(event.data.content)
+      consoleStore.append(event.data.content)
     }
   }
 

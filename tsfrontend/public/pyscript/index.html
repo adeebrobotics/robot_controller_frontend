@@ -66,19 +66,7 @@
        interferes with the output formatting
     */
     .mpy-editor-output {
-      position: fixed;
-      left: -9999px;
-      top: 0;
-      width: 100%;
-      height: auto;
-      opacity: 0;
-      pointer-events: none;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      font-family: monospace;
-      background-color: transparent;
-      color: transparent;
-      overflow: visible;
+      display: none !important;
     }
   </style>
 
@@ -90,15 +78,9 @@
   </div>
     <div id="editor" style="display: flex; flex-direction: column;" 
       class="m-2"></div>
-    <!-- <div class="console-div">
-      <h3 class="text-lg font-semibold">Console</h3>
-      <div id="console-out"></div>
-    </div> -->
-
-    <script type="mpy" src="script_events.py"></script>
-
 
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
+  <script type="mpy" src="script_events.py" env="arc_env"></script>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script">
     # import json
     import time
@@ -292,39 +274,6 @@ async def main():
   //   console.log("ev:", event);
   //   // console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
   // }
-</script>
-<script>
-  // Monitor output changes and send to parent
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.type === 'childList' || mutation.type === 'characterData') {
-        const outputDiv = document.querySelector('.mpy-editor-output');
-        if (outputDiv) {
-          window.parent.postMessage({
-            type: 'pyscript-output',
-            content: outputDiv.innerHTML
-          }, '*');
-        }
-      }
-    });
-  });
-
-  // Start observing the output div once it's available
-  function startObserving() {
-    const outputDiv = document.querySelector('.mpy-editor-output');
-    if (outputDiv) {
-      observer.observe(outputDiv, {
-        childList: true,
-        characterData: true,
-        subtree: true
-      });
-    } else {
-      setTimeout(startObserving, 100); // Try again if element not found
-    }
-  }
-
-  // Start when DOM is loaded
-  document.addEventListener('DOMContentLoaded', startObserving);
 </script>
 </body>
 </html>

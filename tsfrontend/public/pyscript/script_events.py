@@ -3,6 +3,7 @@ from pyscript import window, when, display
 
 # global flag to message the main script to stop
 window.stop_flag = False
+
 @when("click", "#stop_button")
 def stop_script():
     print("stop_script called...")

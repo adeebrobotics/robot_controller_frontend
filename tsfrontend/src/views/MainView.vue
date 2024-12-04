@@ -33,7 +33,7 @@ import LogoSticker from '@/components/LogoSticker.vue'
         <div class="flex-grow flex flex-col">
           <!-- Content -->
           <RootPane />
-          <!-- Console -->>
+          <!-- Console -->
           <Console />
         </div>
       </div>

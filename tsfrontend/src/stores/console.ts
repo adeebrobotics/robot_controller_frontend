@@ -7,6 +7,12 @@ export const useConsoleStore = defineStore('console', {
   actions: {
     updateOutput(content: string) {
       this.output = content
+    },
+    append(content: string) {
+      this.output += content
+    },
+    clear() {
+      this.output = ''
     }
   }
 })
