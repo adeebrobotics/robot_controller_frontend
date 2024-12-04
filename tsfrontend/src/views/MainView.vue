@@ -7,6 +7,13 @@ import Console from '@/components/Console.vue'
 import StatusBar from '@/components/StatusBar.vue'
 import LogoSticker from '@/components/LogoSticker.vue'
 
+import Toolbar from 'primevue/toolbar'
+import Button from 'primevue/button'
+
+function toggleDarkMode() {
+  document.documentElement.classList.toggle('app-dark-mode');
+}
+
 </script>
 
 <template>
@@ -17,9 +24,14 @@ import LogoSticker from '@/components/LogoSticker.vue'
     <!-- Main Content -->
     <main class="flex-grow flex flex-col">
       <!-- Meta Settings -->
-      <div class="flex">
+      <div class="flex h-[144px]">
         <LogoSticker />
         <div class="flex-grow">
+          <Toolbar>
+            <template #end>
+              <Button @click="toggleDarkMode" icon="pi pi-palette" class="ml-2 h-3" text/>
+            </template>
+          </Toolbar>
           <MetaSettings />
         </div>
       </div>
@@ -43,7 +55,6 @@ import LogoSticker from '@/components/LogoSticker.vue'
     <StatusBar />
   </div>
 </template>
-
 
 <style scoped>
 </style>

@@ -25,7 +25,7 @@ const onSelect = (node: any) => {
 </script>
 
 <template>
-  <div class="w-1/4 min-w-[300px] bg-gray-200 p-4">
+  <div class="w-1/4 min-w-[300px] p-4">
     <h3 class="text-lg font-semibold pb-2">Controller Tree</h3>
     <Tree id="arc-tree" selectionMode="single"
         :value="treeStore.tree" 

@@ -29,12 +29,13 @@ function closeDialog() {
 </script>
 
 <template>
-  <div class="bg-gray-100 p-4 h-[150px] ">
-    <span class="pi pi-cog flex justify-between pt-10">
+  <!-- the toolbar height is 44px total -->
+  <div class="p-4 h-[100px] flex flex-col">
+    <span class="flex justify-between">
       <h2 class="text-lg font-semibold">Server Settings</h2>
-      <Button label="Connect" icon="pi pi-save" @click="openDialog" :disabled="api.connected"/>
+      <Button label="Connect" icon="pi pi-sign-in" @click="openDialog" :disabled="api.connected"/>
     </span>
-    <span v-if="api.connected">Connected to {{ api.baseUrl }}</span>
+    <span v-if="api.connected" class="p-1">Connected to {{ api.baseUrl }}</span>
     <!-- Add your meta settings content here -->
 
     <!-- Dialog for connecting to server -->
