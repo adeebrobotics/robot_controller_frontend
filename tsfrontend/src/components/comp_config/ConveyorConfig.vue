@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch, onMounted, computed } from 'vue';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
+import MultiSelect from 'primevue/multiselect';
 import type { Conveyor } from '@/stores/controller'; // Assuming you have a Conveyor type defined
 import { useControllerStore } from '@/stores/useControllerStore'; // Import the controller store
 import CompActionButtons from '@/components/comp_config/CompActionButtons.vue'; // Import action buttons
@@ -27,6 +28,14 @@ const emit = defineEmits<{
 
 const cfg = ref<Conveyor>(props.newConfig ? { ...sample_components.conveyor } : { ...props.config }); // Initialize with sample or existing config
 var savedCfg: Conveyor = { ...cfg.value };
+
+// Compute available cameras for the multiselect
+const cams = computed(() => {
+  return controller.controller.cameras.map((_, index) => ({
+    value: index,
+    label: `Camera ${index}`
+  }));
+});
 
 // Watch for changes in the config prop
 watch(() => props.config, (newVal) => {
@@ -90,7 +99,15 @@ onMounted(() => {
         </div>
         <div class="form-group">
           <label for="conveyor-cam_idx_vec">Camera Indices: </label>
-          <InputText v-model="cfg.cam_idx_vec" id="conveyor-cam_idx_vec" :disabled="!editEnabled" /> <!-- Disabled when editEnabled is false -->
+          <MultiSelect
+            v-model="cfg.cam_idx_vec"
+            :options="cams"
+            optionLabel="label"
+            optionValue="value"
+            :disabled="!editEnabled"
+            placeholder="Select Cameras"
+            display="chip"
+          />
         </div>
         <div class="form-group">
           <label for="conveyor-pos">Position: </label>

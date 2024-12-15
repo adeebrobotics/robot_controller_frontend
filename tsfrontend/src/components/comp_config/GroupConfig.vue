@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, type Ref } from 'vue';
+import { ref, watch, onMounted, type Ref, computed } from 'vue';
 import InputText from 'primevue/inputtext';
 import SelectButton from 'primevue/selectbutton';
+import MultiSelect from 'primevue/multiselect';
 import { sample_components } from '@/stores/controller';
 import { useControllerStore } from '@/stores/useControllerStore';
 import { useToast } from 'primevue/usetoast';
@@ -37,9 +38,17 @@ const worldLimitsTypeOptions = [ 'CylindricalZ' ];
 const controller = useControllerStore();
 const cfg = ref<Group>(props.newConfig ? { ...sample_components.group } : { ...props.config });
 const gtypeName = ref<string>(Object.keys(cfg.value.group_type)[0]);
-// const wlTypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ[0] ?? null);
+
+// Compute available axes for the multiselect
+const axes = computed(() => {
+  return controller.controller.axes.map((_, index) => ({
+    value: index,
+    label: `Axis ${index}`
+  }));
+});
+
 const wltypeName = ref<string | null>(cfg.value.world_limits_type?.CylindricalZ ? 'CylindricalZ' : null);
-  const wltype = ref<CylindricalZ>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
+const wltype = ref<CylindricalZ>(cfg.value.world_limits_type?.CylindricalZ ?? sample_components.group.world_limits_type?.CylindricalZ);
 
 var savedCfg: Group = JSON.parse(JSON.stringify(cfg.value));
 
@@ -165,8 +174,15 @@ onMounted(() => {
     <div class="form-grid">
       <div class="form-group">
         <label for="group-axs_idx_vec">Axes Indices: </label>
-        <!-- TODO: How do we want to implement this? list of checkboxes for possible axes? -->
-        <InputText v-model="cfg.axs_idx_vec" id="group-axs_idx_vec" :disabled="!editEnabled" /> 
+        <MultiSelect
+          v-model="cfg.axs_idx_vec"
+          :options="axes"
+          optionLabel="label"
+          optionValue="value"
+          :disabled="!editEnabled"
+          placeholder="Select Axes"
+          display="chip"
+        />
       </div>
       <div class="form-group">
         <label for="group-joint_pos_min_vec">Joint Position Min: </label>
