@@ -87,18 +87,18 @@
                 
             </div>
 
-            <div class="flex gap-4">
-                <IftaLabel variant="on">
-                    <InputNumber id="linearDistance" v-model="linearDistance" 
+            <div class="flex gap-4 mt-2">
+                <FloatLabel variant="on">
+                    <InputNumber  class="jb_inpnum200" id="jp_linearDistance" v-model="linearDistance" 
                     />
                     <label for="linearDistance">Linear Distance (mm)</label>
-                </IftaLabel>
+                </FloatLabel>
 
-                <IftaLabel variant="on">
-                    <InputNumber id="rotationalDistance" v-model="rotationalDistance"
+                <FloatLabel variant="on">
+                    <InputNumber class="jb_inpnum200" id="jp_rotationalDistance" v-model="rotationalDistance"
                     />
                     <label for="rotationalDistance">Rotational Distance (deg)</label>
-                </IftaLabel>
+                </FloatLabel>
             </div>
         </div>
 
@@ -170,8 +170,17 @@ const jog = (axis: string, direction: number) => {
     font-size: 1rem;
 } */
 
- :deep(#jp_jogValue .p-inputnumber-input) {
+:deep(#jp_jogValue .p-inputnumber-input) {
     /* TODO: is there a better way to add a width to the number input? */
     width: 100px;
 }
+
+:deep(#jp_linearDistance .p-inputnumber-input) {
+    width: 170px;
+}
+
+:deep(#jp_rotationalDistance .p-inputnumber-input) {
+    width: 170px;
+}
+
 </style>
