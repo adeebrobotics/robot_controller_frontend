@@ -1,20 +1,18 @@
 <template>
     <div class="axis-params p-2 border rounded mb-2">
-        <div class="flex gap-2 mb-3">
-            <span class="flex items-center gap-2">
-                SERVO 
-                <span class="flex items-center gap-1">
-                    <span class="text-sm">OFF</span>
-                    <ToggleSwitch class=""
-                        v-model="isServoOn" 
-                        @click="toggleServo"
-                    />
-                    <span class="text-sm">ON</span>
-                </span>
+        <div class="flex justify-between mb-3">
+            <span class="flex items-center gap-1">
+                <span class="mr-4">Servo</span>
+                <span class="text-sm" :class="{ 'text-gray-400': isServoOn, 'text-red-500': !isServoOn }">OFF</span>
+                <ToggleSwitch class=""
+                    v-model="isServoOn" 
+                    @click="toggleServo"
+                />
+                <span class="text-sm" :class="{ 'text-green-500': isServoOn, 'text-gray-400': !isServoOn }">ON</span>
             </span>
-            <span class="gap-2 flex items-center]">
-                <FloatLabel variant="on">
-                    <InputNumber id="distance" v-model="distance"
+            <span class="gap-2 flex items-center">
+                <FloatLabel variant="on"  id="axp_flt_distance">
+                    <InputNumber v-model="distance"
                     />
                     <label for="distance">Distance</label>
                 </FloatLabel>
@@ -105,6 +103,10 @@ const setZeroAxis = () => {
 
 <style scoped>
 
+:deep(#axp_flt_distance .p-inputnumber-input) {
+    /* TODO: is there a better way to add a width to the number input? */
+    width: 120px;
+}
 /* :deep(.p-button) {
     padding: 0.5rem 1rem;
 }

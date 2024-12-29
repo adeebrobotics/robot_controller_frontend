@@ -78,8 +78,13 @@
 
         <div class="flex flex-col gap-4 p-4 border rounded-lg">
             <div class="flex items-center gap-2">
-                <span>Group Servo</span>
-                <ToggleSwitch v-model="groupServo" />
+                <span class="flex items-center gap-1">
+                    <span class="mr-4">Group Servo</span>
+                    <span class="text-sm" :class="{ 'text-gray-400': groupServo, 'text-red-500': !groupServo }">OFF</span>
+                    <ToggleSwitch v-model="groupServo" />
+                    <span class="text-sm" :class="{ 'text-green-500': groupServo, 'text-gray-400': !groupServo }">ON</span>
+                </span>
+                
             </div>
 
             <div class="flex gap-4">
@@ -101,9 +106,8 @@
             <span class="text-sm font-semibold">Jog Values</span>
             <div class="flex flex-col gap-2">
                 <div v-for="axis in axes" :key="axis" class="flex items-center gap-2">
-                    <span class="">{{ axis }}</span>
-                    <InputNumber v-model="jogValues[axis]" 
-                        class=""
+                    <span class="w-6">{{ axis }}</span>
+                    <InputNumber id="jp_jogValue" v-model="jogValues[axis]" 
                         :minFractionDigits="0"
                         :maxFractionDigits="2"
                         :useGrouping="false"
@@ -165,4 +169,9 @@ const jog = (axis: string, direction: number) => {
 /* :deep(.p-button .pi) {
     font-size: 1rem;
 } */
+
+ :deep(#jp_jogValue .p-inputnumber-input) {
+    /* TODO: is there a better way to add a width to the number input? */
+    width: 100px;
+}
 </style>
