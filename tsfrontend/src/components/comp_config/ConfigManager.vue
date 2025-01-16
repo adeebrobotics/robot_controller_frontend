@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="bg-gray-100 flex justify-between items-center p-2">
+    <div class="flex justify-between items-center p-2">
       <h3 class="text-lg font-semibold">Config Manager</h3>
       <div>
         <Button label="Read" @click="read" class="mr-2" /> <!-- Sync button -->

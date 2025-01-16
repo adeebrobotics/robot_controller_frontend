@@ -12,53 +12,97 @@
   <link rel="stylesheet" href="/pyscript/dist/core.css">
   <style>
     body, html {
-      margin: 0;
-      padding: 0;
+      margin: 0rem;
+      padding: 0rem;
       height: 100%;
       display: flex;
       flex-direction: column;
+      overflow: hidden; /* prevent body scroll */
     }
+    /*
     #output {
       padding: 1rem;
       background-color: #f5f5f5;
       border-top: 1px solid #ccc;
       flex: 1;
     }
+      */
     #button-container {
       display: flex;
-      justify-content: center;
-      padding: 10px;
+      justify-content: right;
+      padding: 2px;
+      background: rgb(252, 252, 252);
+      border-bottom: 1px solid #e5e7eb;
+      z-index: 10;
     }
     button {
-      margin: 0 10px;
-      padding: 10px 20px;
-      font-size: 16px;
+      margin: 8px 8px;
+      padding: 8px 16px;
+      font-size: 14px;
     }
-    .mpy-editor-input {
-      min-height: 450px;
-      max-height: calc(100vh - 300px);
-      height: auto;
-      overflow-y: auto;
-    }
-    .mpy-editor-output {
-      font-family: monospace;
-      max-height: 220px;
-      padding: 1rem;
-      background-color: #2d3748;
-      color: #e2e8f0;
-      border-top: 1px solid #ccc;
-      overflow-y: auto;
+
+    #editor {
       flex: 1;
+      overflow-y: auto;
+      height: calc(100vh - 50px); /* adjust based on button container height */
+    }
+
+    .mpy-editor {
+      height: 100%;
+    }
+
+    /* hide the default run button */
+    .mpy-editor-run-button {
+      display: none !important; /* completely remove from layout */
+      visibility: hidden;
+      width: 0;
+      height: 0;
+      padding: 0;
+      margin: 0;
+      border: 0;
+    }
+    /* hide the default output box, we will watch this div and copy the output 
+       into a div inside the parent. We can't make it not display since that  
+       interferes with the output formatting
+    */
+    .mpy-editor-output {
+      display: none !important;
     }
   </style>
+
 </head>
 <body>
-  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup></script>
-  <script type="mpy-editor" env="arc_env" target="editor">
-# import json
-import time
-from math import pi
-import random
+  <div id="button-container">
+    <button id="start_button">Run</button>
+    <button id="stop_button">Stop</button>
+  </div>
+    <div id="editor" style="display: flex; flex-direction: column;" 
+      class="m-2"></div>
+
+  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
+  <script type="mpy" src="script_events.py" env="arc_env"></script>
+  <script type="mpy-editor" env="arc_env" target="editor" id="client-script">
+    # import json
+    import time
+    from math import pi
+    import random
+    from pyscript import window
+    from pyscript import display
+
+    async def test_main():
+        print("test_main...")
+        running = True
+        i = 0
+        while running:
+          time.sleep(1)
+          print("running...:", i)
+          i += 1
+          if window.stop_flag:
+              running = False
+
+    await test_main()
+  </script>
+<!--
 
 async def main():
     running = True
@@ -206,19 +250,30 @@ async def main():
         await group_wait_motion_done(grp_idx)
         time.sleep(1)
   
-# await main()
-    </script>
-      <div id="editor" style="display: flex; flex-direction: column;"></div>
+# await main()    
 
-      <!-- <div class="console-div">
-        <h3 class="text-lg font-semibold">Console</h3>
-        <div id="console-out"></div>
-      </div> -->
+-->
+<script>
+  // This script runs after the DOM is fully loaded
+  // document.addEventListener("DOMContentLoaded", () => {
+  //     // Get a reference to the Python script element
+  //     const pythonScriptElement = document.querySelector('#init-script');
       
-      <div id="button-container">
-        <!-- <button id="stop_button">Stop</button> -->
-      </div>
-</body>
-</html>
+  //     // Log the element to the console
+  //     console.log("Python Script Element:", pythonScriptElement.target);
+      
+  //     // You can access the content of the script if needed
+  //     const pythonCode = pythonScriptElement.innerHTML;
+  //     console.log("Python Code:", pythonCode);
+  // });
+
+  // async function testjs(event){ 
+  //   console.log("testjs called...");
+  //   const pythonScriptElement = document.getElementById('client-script');
+  //   const tgt = pythonScriptElement.target;
+  //   console.log("ev:", event);
+  //   // console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
+  // }
+</script>
 </body>
 </html>

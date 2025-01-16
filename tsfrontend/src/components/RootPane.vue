@@ -5,6 +5,7 @@
                 <Tab value="0">Config</Tab>
                 <Tab value="1">PyScript</Tab>
                 <Tab value="2">3D Simulation</Tab>
+                <Tab value="3">Jog Panel</Tab>
             </TabList>
             <TabPanels class="h-full min-h-[400px]">
                 <TabPanel value="0">
@@ -15,6 +16,9 @@
                 </TabPanel>
                 <TabPanel value="2">
                     <Sim3DWindow />
+                </TabPanel>
+                <TabPanel value="3">
+                    <JogPanel />
                 </TabPanel>
             </TabPanels>
         </Tabs>
@@ -36,6 +40,7 @@ import TabPanel from 'primevue/tabpanel';
 import PyScriptWindow from '@/components/PyScriptWindow.vue';
 import Sim3DWindow from '@/components/Sim3DWindow.vue';
 import ConfigPane from '@/components/comp_config/ConfigPane.vue';
+import JogPanel from '@/components/JogPanel.vue';
 
 const treeStore = useTreeStore();
 const app = useAppStore();

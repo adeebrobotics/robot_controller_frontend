@@ -1,10 +1,30 @@
 <template>
     <div class="iframe-container">
-      <iframe src="pyscript/index.html" class="iframe" ></iframe>
+      <iframe src="pyscript/index.html" class="iframe" ref="scriptFrame"></iframe>
     </div>
   </template>
   
   <script setup lang="ts">
+  import { ref, onMounted, onUnmounted } from 'vue'
+  import { useConsoleStore } from '@/stores/console'
+
+  const consoleStore = useConsoleStore()
+  
+  // Handle messages from iframe
+  const handleMessage = (event: MessageEvent) => {
+    if (event.data.type === 'pyscript-output') {
+      consoleStore.append(event.data.content)
+    }
+  }
+
+  // Setup and cleanup message listener
+  onMounted(() => {
+    window.addEventListener('message', handleMessage)
+  })
+
+  onUnmounted(() => {
+    window.removeEventListener('message', handleMessage)
+  })
   </script>
   
   <style scoped>
@@ -12,7 +32,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-height: 400px; /* TODO: This is a hack, try to make the window take full height */
+    min-height: 400px;
     width: 100%;
   }
   

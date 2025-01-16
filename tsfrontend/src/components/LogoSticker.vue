@@ -1,7 +1,7 @@
 <script setup lang="ts">
 </script>
 <template>
-    <div class="logo-shadow w-1/4 min-w-[300px] flex items-center bg-gray-200 justify-center h-full p-8 shadow-inner-lg">
+    <div class="logo-shadow w-1/4 min-w-[300px] flex items-centerjustify-center h-full p-8 shadow-inner-lg">
         <img src="@/assets/plain_LOGO.png" alt="Adeeb Robotics Logo"  />
     </div>
   </template>

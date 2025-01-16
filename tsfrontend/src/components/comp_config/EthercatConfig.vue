@@ -9,7 +9,7 @@ import { useControllerStore } from '@/stores/useControllerStore';
 
 const toast = useToast();
 const controller = useControllerStore();
-const ethState = ref(controller.networkInitDone);
+const ethState = ref(controller.networkInitDone ? 'Initialized' : 'Not Initialized');
 const ethMode = ref(controller.networkModeOp ? 'pre_op' : 'op');
 
 const props = defineProps<{
@@ -48,7 +48,7 @@ const initNetwork = async () => {
 }
 
 watch(() => controller.networkInitDone, (newVal: boolean) => {
-  ethState.value = newVal;
+  ethState.value = newVal ? 'Initialized' : 'Not Initialized';
 });
 watch(() => controller.networkModeOp, (newVal) => {
   ethMode.value = newVal ? 'pre_op' : 'op';
@@ -75,7 +75,7 @@ watch(() => props.config.ethercat, (newVal) => {
         <label for="network-state">Network State:</label>
         <span class="flex flex-row space-x-2">
           <InputText v-model="ethState" id="network-state" :disabled="true" />
-          <Button label="Init Network" @click="initNetwork" />
+          <Button label="Init Network" @click="initNetwork" :disabled="controller.networkInitDone" />
         </span>
       </div>
       <div class="form-group">

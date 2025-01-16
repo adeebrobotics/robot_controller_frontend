@@ -1,11 +1,12 @@
-import './assets/main.css'
-
+import '@/assets/main.css'
+import 'primeicons/primeicons.css';
+import { definePreset } from '@primevue/themes';
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
 import PrimeVue from 'primevue/config';
-import { definePreset } from '@primevue/themes';
 import Aura from '@primevue/themes/aura';
+
 import App from './App.vue'
 import router from './router'
 import ConfirmationService from 'primevue/confirmationservice';
@@ -15,8 +16,6 @@ const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
-app.use(ConfirmationService);   
-app.use(ToastService);
 
 const ADRBlueTheme = definePreset(Aura, {
     semantic: {
@@ -35,11 +34,20 @@ const ADRBlueTheme = definePreset(Aura, {
         }
     }
 });
-// app.use(PrimeVue, { unstyled: true });
+
 app.use(PrimeVue, {
+    // Default theme configuration
     theme: {
-        preset: ADRBlueTheme
+        preset: ADRBlueTheme,
+        options: {
+            prefix: 'p',
+            darkModeSelector: '.app-dark-mode',
+            cssLayer: false
+        }
     }
-});
+ });
+app.use(ConfirmationService);   
+app.use(ToastService);
+
 
 app.mount('#app')

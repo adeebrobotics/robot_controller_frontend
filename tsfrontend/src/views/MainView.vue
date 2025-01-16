@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import Head from '../components/Head.vue'
-import MetaSettings from '../components/MetaSettings.vue'
-import ObjectsPane from '../components/ObjectsPane.vue'
-import RootPane from '../components/RootPane.vue'
-import Console from '../components/Console.vue'
-import StatusBar from '../components/StatusBar.vue'
-import LogoSticker from '../components/LogoSticker.vue'
+import Head from '@/components/Head.vue'
+import MetaSettings from '@/components/MetaSettings.vue'
+import ObjectsPane from '@/components/ObjectsPane.vue'
+import RootPane from '@/components/RootPane.vue'
+import Console from '@/components/Console.vue'
+import StatusBar from '@/components/StatusBar.vue'
+import LogoSticker from '@/components/LogoSticker.vue'
+
+import Toolbar from 'primevue/toolbar'
+import Button from 'primevue/button'
+
+function toggleDarkMode() {
+  document.documentElement.classList.toggle('app-dark-mode');
+}
 
 </script>
 
@@ -17,9 +24,14 @@ import LogoSticker from '../components/LogoSticker.vue'
     <!-- Main Content -->
     <main class="flex-grow flex flex-col">
       <!-- Meta Settings -->
-      <div class="flex">
+      <div class="flex h-[144px]">
         <LogoSticker />
         <div class="flex-grow">
+          <Toolbar>
+            <template #end>
+              <Button @click="toggleDarkMode" icon="pi pi-palette" class="ml-2 h-3" text/>
+            </template>
+          </Toolbar>
           <MetaSettings />
         </div>
       </div>
@@ -33,11 +45,8 @@ import LogoSticker from '../components/LogoSticker.vue'
         <div class="flex-grow flex flex-col">
           <!-- Content -->
           <RootPane />
-
           <!-- Console -->
-           <!-- TODO: NOTE: We might only need the console for the scripting window. 
-                      So remove this for now.  -->
-          <!-- <Console /> -->
+          <Console />
         </div>
       </div>
     </main>
@@ -46,7 +55,6 @@ import LogoSticker from '../components/LogoSticker.vue'
     <StatusBar />
   </div>
 </template>
-
 
 <style scoped>
 </style>
