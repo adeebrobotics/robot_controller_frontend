@@ -22,149 +22,73 @@ Last Updated: 2025-07-01
 | API Route       | Method | Description                              | Sample Payload |
 |-----------------|--------|------------------------------------------|----------------|
 | `/init_network` | POST   | Initiates network initialization         | N/A            |
-| `/init_network` | GET    | Checks network initialization completion | CmdRspRslt     |
-
-#### Payload Details
-
-| Payload    | Fields | Types    |
-|------------|--------|----------|
-| CmdRspRslt | done   | Boolean  |
+| `/init_network` | GET    | Checks network initialization completion | [CmdRspRslt](#cmdrsprslt) |
 
 ### Axis Initialization
 
 | API Route    | Method | Description                           | Sample Payload |
 |--------------|--------|---------------------------------------|----------------|
 | `/init_axes` | POST   | Initiates axes initialization         | N/A            |
-| `/init_axes` | GET    | Checks axes initialization completion | CmdRspRslt     |
-
-#### Payload Details
-
-| Payload    | Fields | Types   |
-|------------|--------|---------|
-| CmdRspRslt | done   | Boolean |
+| `/init_axes` | GET    | Checks axes initialization completion | [CmdRspRslt](#cmdrsprslt) |
 
 ### Operation Mode Control
 
 | API Route    | Method | Description                                    | Sample Payload |
 |--------------|--------|------------------------------------------------|----------------|
 | `/req_preop` | POST   | Initiates pre-operational mode request         | N/A            |
-| `/req_preop` | GET    | Checks pre-operational mode request completion | CmdRspRslt     |
+| `/req_preop` | GET    | Checks pre-operational mode request completion | [CmdRspRslt](#cmdrsprslt) |
 | `/req_op`    | POST   | Initiates operational mode request             | N/A            |
-| `/req_op`    | GET    | Checks operational mode request completion     | CmdRspRslt     |
-
-#### Payload Details
-
-| Payload    | Fields | Types   |
-|------------|--------|---------|
-| CmdRspRslt | done   | Boolean |
+| `/req_op`    | GET    | Checks operational mode request completion     | [CmdRspRslt](#cmdrsprslt) |
 
 ## Slave Management
 
 | API Route               | Method | Description                           | Sample Payload |
 |-------------------------|--------|---------------------------------------|----------------|
 | `/get_number_of_slaves` | POST   | Initiates slave count request         | N/A            |
-| `/get_number_of_slaves` | GET    | Checks slave count request completion | NumSlvsCmdRsp  |
-
-#### Payload Details
-
-| Payload       | Fields     | Types            |
-|---------------|------------|------------------|
-| NumSlvsCmdRsp | num_slaves | Unsigned Integer |
-|               | success    | Boolean          |
-|               | done       | Boolean          |
+| `/get_number_of_slaves` | GET    | Checks slave count request completion | [NumSlvsCmdRsp](#numslvscmdrsp) |
 
 ## Motion Control
 
 ### Axis Control
 
-| API Route            | Method | Description                         | Sample Payload     |
-|----------------------|--------|-------------------------------------|----------------    |
-| `/axis_servo_on`     | POST   | Initiates servo on command          | AxisData           |
-| `/axis_servo_on`     | GET    | Checks servo on completion          | AxisData           |
-| `/axis_servo_off`    | POST   | Initiates servo off command         | AxisData           |
-| `/axis_servo_off`    | GET    | Checks servo off completion         | AxisData           |
-| `/axis_move_pos_def` | POST   | Initiates position movement         | AxisMovePosDefData |
-| `/axis_move_pos_def` | GET    | Checks position movement completion | AxisMovePosDefData |
-| `/axis_move_vel_def` | POST   | Initiates velocity movement         | AxisMoveVelDefData |
-| `/axis_move_vel_def` | GET    | Checks velocity movement completion | AxisMoveVelDefData |
-
-#### Payload Details
-
-| Payload            | Fields  | Types                  |
-|--------------------|---------|------------------------|
-| AxisData           | axs_idx | Unsigned Integer       |
-|                    | done    | Boolean                |
-| AxisMovePosDefData | axs_idx | Unsigned Integer       |
-|                    | end_pos | 64-bit Floating Point  |
-|                    | prcn    | 8-bit Unsigned Integer |
-|                    | done    | Boolean                |
-| AxisMoveVelDefData | axs_idx | Unsigned Integer       |
-|                    | end_vel | 64-bit Floating Point  |
-|                    | prcn    | 8-bit Unsigned Integer |
-|                    | done    | Boolean                |
+| API Route            | Method | Description                         | Sample Payload |
+|----------------------|--------|-------------------------------------|----------------|
+| `/axis_servo_on`     | POST   | Initiates servo on command          | [AxisData](#axisdata) |
+| `/axis_servo_on`     | GET    | Checks servo on completion          | [AxisData](#axisdata) |
+| `/axis_servo_off`    | POST   | Initiates servo off command         | [AxisData](#axisdata) |
+| `/axis_servo_off`    | GET    | Checks servo off completion         | [AxisData](#axisdata) |
+| `/axis_move_pos_def` | POST   | Initiates position movement         | [AxisMovePosDefData](#axismoveposdefdata) |
+| `/axis_move_pos_def` | GET    | Checks position movement completion | [AxisMovePosDefData](#axismoveposdefdata) |
+| `/axis_move_vel_def` | POST   | Initiates velocity movement         | [AxisMoveVelDefData](#axismoveveldefdata) |
+| `/axis_move_vel_def` | GET    | Checks velocity movement completion | [AxisMoveVelDefData](#axismoveveldefdata) |
 
 ### Group Control
 
-| API Route                 | Method | Description                                      | Sample Payload      |
-|---------------------------|--------|--------------------------------------------------|---------------------|
-| `/group_servo_on`         | POST   | Initiates group servo on                         | GroupData           |
-| `/group_servo_on`         | GET    | Checks group servo on completion                 | GroupData           |
-| `/group_servo_off`        | POST   | Initiates group servo off                        | GroupData           |
-| `/group_servo_off`        | GET    | Checks group servo off completion                | GroupData           |
-| `/group_move_pos_def`     | POST   | Initiates group position movement                | GroupMovePosDefData |
-| `/group_move_pos_def`     | GET    | Checks group position movement completion        | GroupMovePosDefData |
-| `/group_wait_motion_done` | POST   | Initiates wait for motion completion             | GroupData           |
-| `/group_wait_motion_done` | GET    | Checks if motion is complete                     | GroupData           |
-
-#### Payload Details
-
-| Payload             | Fields     | Types                  |
-|---------------------|------------|------------------------|
-| GroupData           | grp_idx    | Unsigned Integer       |
-|                     | done       | Boolean                |
-| GroupMovePosDefData | grp_idx    | Unsigned Integer       |
-|                     | end_pos    | 64-bit Floating Vector |
-|                     | coord_type | String                 |
-|                     | prcn       | 8-bit Unsigned Integer |
-|                     | done       | Boolean                |
+| API Route                 | Method | Description                                      | Sample Payload |
+|---------------------------|--------|--------------------------------------------------|----------------|
+| `/group_servo_on`         | POST   | Initiates group servo on                         | [GroupData](#groupdata) |
+| `/group_servo_on`         | GET    | Checks group servo on completion                 | [GroupData](#groupdata) |
+| `/group_servo_off`        | POST   | Initiates group servo off                        | [GroupData](#groupdata) |
+| `/group_servo_off`        | GET    | Checks group servo off completion                | [GroupData](#groupdata) |
+| `/group_move_pos_def`     | POST   | Initiates group position movement                | [GroupMovePosDefData](#groupmoveposdefdata) |
+| `/group_move_pos_def`     | GET    | Checks group position movement completion        | [GroupMovePosDefData](#groupmoveposdefdata) |
+| `/group_wait_motion_done` | POST   | Initiates wait for motion completion             | [GroupData](#groupdata) |
+| `/group_wait_motion_done` | GET    | Checks if motion is complete                     | [GroupData](#groupdata) |
 
 ### Conveyor Operations
 
-| API Route                   | Method | Description                              | Sample Payload            |
-|-----------------------------|--------|------------------------------------------|---------------------------|
-| `/set_conv_spd`             | POST   | Initiates conveyor speed setting         | ConvSpdData               |
-| `/set_conv_spd`             | GET    | Checks conveyor speed setting completion | ConvSpdData               |
-| `/group_conv_intercept_def` | POST   | Initiates conveyor intercept operation   | GroupConvInterceptDefData |
-| `/group_conv_intercept_def` | GET    | Checks conveyor intercept completion     | GroupConvInterceptDefData |
-| `/group_conv_descend_def`   | POST   | Initiates conveyor descend operation     | GroupConvDefData          |
-| `/group_conv_descend_def`   | GET    | Checks conveyor descend completion       | GroupConvDefData          |
-| `/group_conv_track_def`     | POST   | Initiates conveyor tracking              | GroupConvDefData          |
-| `/group_conv_track_def`     | GET    | Checks conveyor tracking completion      | GroupConvDefData          |
-| `/group_conv_ascend_def`    | POST   | Initiates conveyor ascend operation      | GroupConvDefData          |
-| `/group_conv_ascend_def`    | GET    | Checks conveyor ascend completion        | GroupConvDefData          |
-
-#### Payload Details
-
-| Payload                    | Fields           | Types                  |
-|----------------------------|------------------|------------------------|
-| ConvSpdData                | cnv_idx          | Unsigned Integer       |
-|                            | cnv_spd          | 64-bit floating point  |
-|                            | done             | Boolean                |
-| GroupConvInterceptDefData  | grp_idx          | Unsigned Integer       |
-|                            | cnv_idx          | Unsigned Integer       |
-|                            | prt_idx          | Unsigned Integer       |
-|                            | label            | String                 |
-|                            | drop_rz          | 64-bit Floating Point  |
-|                            | prcn             | 8-bit Unsigned Integer |
-|                            | found            | Boolean                |
-|                            | done             | Boolean                |
-| GroupConvDefData           | grp_idx          | Unsigned Integer       |
-|                            | cnv_idx          | Unsigned Integer       |
-|                            | prcn             | 8-bit Unsigned Integer |
-|                            | done             | Boolean                |
-
-
-
+| API Route                   | Method | Description                              | Sample Payload |
+|-----------------------------|--------|------------------------------------------|----------------|
+| `/set_conv_spd`             | POST   | Initiates conveyor speed setting         | [ConvSpdData](#convspddata) |
+| `/set_conv_spd`             | GET    | Checks conveyor speed setting completion | [ConvSpdData](#convspddata) |
+| `/group_conv_intercept_def` | POST   | Initiates conveyor intercept operation   | [GroupConvInterceptDefData](#groupconvinterceptdefdata) |
+| `/group_conv_intercept_def` | GET    | Checks conveyor intercept completion     | [GroupConvInterceptDefData](#groupconvinterceptdefdata) |
+| `/group_conv_descend_def`   | POST   | Initiates conveyor descend operation     | [GroupConvDefData](#groupconvdefdata) |
+| `/group_conv_descend_def`   | GET    | Checks conveyor descend completion       | [GroupConvDefData](#groupconvdefdata) |
+| `/group_conv_track_def`     | POST   | Initiates conveyor tracking              | [GroupConvDefData](#groupconvdefdata) |
+| `/group_conv_track_def`     | GET    | Checks conveyor tracking completion      | [GroupConvDefData](#groupconvdefdata) |
+| `/group_conv_ascend_def`    | POST   | Initiates conveyor ascend operation      | [GroupConvDefData](#groupconvdefdata) |
+| `/group_conv_ascend_def`    | GET    | Checks conveyor ascend completion        | [GroupConvDefData](#groupconvdefdata) |
 
 ## Low-level Control
 
@@ -172,69 +96,156 @@ Last Updated: 2025-07-01
 
 | API Route     | Method | Description                   | Sample Payload |
 |---------------|--------|-------------------------------|----------------|
-| `/coe_wr_u8`  | POST   | Initiates U8 write operation  | CoeU8Data      |
-| `/coe_wr_u8`  | GET    | Checks U8 write completion    | CoeU8Data      |
-| `/coe_wr_u16` | POST   | Initiates U16 write operation | CoeU16Data     |
-| `/coe_wr_u16` | GET    | Checks U16 write completion   | CoeU16Data     |
-| `/coe_wr_u32` | POST   | Initiates U32 write operation | CoeU32Data     |
-| `/coe_wr_u32` | GET    | Checks U32 write completion   | CoeU32Data     |
-| `/coe_rd_u8`  | POST   | Initiates U8 read operation   | CoeU8Data      |
-| `/coe_rd_u8`  | GET    | Checks U8 read completion     | CoeU8Data      |
-| `/coe_rd_u16` | POST   | Initiates U16 read operation  | CoeU16Data     |
-| `/coe_rd_u16` | GET    | Checks U16 read completion    | CoeU16Data     |
-| `/coe_rd_u32` | POST   | Initiates U32 read operation  | CoeU32Data     |
-| `/coe_rd_u32` | GET    | Checks U32 read completion    | CoeU32Data     |
-
-#### Payload Details
-
-| Payload    | Fields    | Types                   |
-|------------|-----------|-------------------------|
-| CoeU8Data  | slv_idx   | Unsigned Integer        |
-|            | index     | 16-bit Unsigned Integer |
-|            | sub_index | 8-bit Unsigned Integer  |
-|            | val       | 8-bit Unsigned Integer  |
-|            | done      | Boolean                 |
-| CoeU16Data | slv_idx   | Unsigned Integer        |
-|            | index     | 16-bit Unsigned Integer |
-|            | sub_index | 8-bit Unsigned Integer  |
-|            | val       | 16-bit Unsigned Integer |
-|            | done      | Boolean                 |
-| CoeU32Data | slv_idx   | Unsigned Integer        |
-|            | index     | 16-bit Unsigned Integer |
-|            | sub_index | 8-bit Unsigned Integer  |
-|            | val       | 32-bit Unsigned Integer |
-|            | done      | Boolean                 |
+| `/coe_wr_u8`  | POST   | Initiates U8 write operation  | [CoeU8Data](#coeu8data) |
+| `/coe_wr_u8`  | GET    | Checks U8 write completion    | [CoeU8Data](#coeu8data) |
+| `/coe_wr_u16` | POST   | Initiates U16 write operation | [CoeU16Data](#coeu16data) |
+| `/coe_wr_u16` | GET    | Checks U16 write completion   | [CoeU16Data](#coeu16data) |
+| `/coe_wr_u32` | POST   | Initiates U32 write operation | [CoeU32Data](#coeu32data) |
+| `/coe_wr_u32` | GET    | Checks U32 write completion   | [CoeU32Data](#coeu32data) |
+| `/coe_rd_u8`  | POST   | Initiates U8 read operation   | [CoeU8Data](#coeu8data) |
+| `/coe_rd_u8`  | GET    | Checks U8 read completion     | [CoeU8Data](#coeu8data) |
+| `/coe_rd_u16` | POST   | Initiates U16 read operation  | [CoeU16Data](#coeu16data) |
+| `/coe_rd_u16` | GET    | Checks U16 read completion    | [CoeU16Data](#coeu16data) |
+| `/coe_rd_u32` | POST   | Initiates U32 read operation  | [CoeU32Data](#coeu32data) |
+| `/coe_rd_u32` | GET    | Checks U32 read completion    | [CoeU32Data](#coeu32data) |
 
 ### CIA402 Operations
 
-| API Route             | Method | Description                                     | Sample Payload   |
-|-----------------------|--------|-------------------------------------------------|------------------|
-| `/set_cia402_op_mode` | POST   | Initiates CIA402 operation mode setting         | Cia402OpModeData |
-| `/set_cia402_op_mode` | GET    | Checks CIA402 operation mode setting completion | Cia402OpModeData |
-
-#### Payload Details
-
-| Payload           | Fields    | Types                   |
-|-------------------|-----------|-------------------------|
-| Cia402OpModeData  | slv_idx   | Unsigned Integer        |
-|                   | op_mode   | 8-bit Unsigned Integer  |
-|                   | done      | Boolean                 |
-
+| API Route             | Method | Description                                     | Sample Payload |
+|-----------------------|--------|-------------------------------------------------|----------------|
+| `/set_cia402_op_mode` | POST   | Initiates CIA402 operation mode setting         | [Cia402OpModeData](#cia402opmodedata) |
+| `/set_cia402_op_mode` | GET    | Checks CIA402 operation mode setting completion | [Cia402OpModeData](#cia402opmodedata) |
 
 ## Position Information
 
-| API Route            | Method | Description                                        | Sample Payload  |
-|----------------------|--------|----------------------------------------------------|-----------------|
-| `/get_group_bgn_pos` | POST   | Initiates group beginning position request         | GroupBgnPosData |
-| `/get_group_bgn_pos` | GET    | Checks group beginning position request completion | GroupBgnPosData |
-
-#### Payload Details
-
-| Payload           | Fields    | Types                   |
-|-------------------|-----------|-------------------------|
-| GroupBgnPosData   | grp_idx   | Unsigned Integer        |
-|                   | coord_type| String                  |
-|                   | bgn_pos   | 64-bit Floating Vector  |
-|                   | done      | Boolean                 |
+| API Route            | Method | Description                                        | Sample Payload |
+|----------------------|--------|----------------------------------------------------|----------------|
+| `/get_group_bgn_pos` | POST   | Initiates group beginning position request         | [GroupBgnPosData](#groupbgnposdata) |
+| `/get_group_bgn_pos` | GET    | Checks group beginning position request completion | [GroupBgnPosData](#groupbgnposdata) |
 
 Note: All endpoints that have POST/GET pairs follow an asynchronous pattern where the operation is initiated with the POST endpoint and its completion can be checked with the GET endpoint.
+
+## Appendix: Payload Details
+
+### Basic Payloads
+#### CmdRspRslt
+| Fields | Types   |
+|--------|---------|
+| done   | Boolean |
+
+#### NumSlvsCmdRsp
+| Fields     | Types            |
+|------------|------------------|
+| num_slaves | Unsigned Integer |
+| success    | Boolean          |
+| done       | Boolean          |
+
+### Motion Control Payloads
+#### AxisData
+| Fields  | Types                  |
+|---------|------------------------|
+| axs_idx | Unsigned Integer       |
+| done    | Boolean                |
+
+#### AxisMovePosDefData
+| Fields  | Types                  |
+|---------|------------------------|
+| axs_idx | Unsigned Integer       |
+| end_pos | 64-bit Floating Point  |
+| prcn    | 8-bit Unsigned Integer |
+| done    | Boolean                |
+
+#### AxisMoveVelDefData
+| Fields  | Types                  |
+|---------|------------------------|
+| axs_idx | Unsigned Integer       |
+| end_vel | 64-bit Floating Point  |
+| prcn    | 8-bit Unsigned Integer |
+| done    | Boolean                |
+
+#### GroupData
+| Fields  | Types                  |
+|---------|------------------------|
+| grp_idx | Unsigned Integer       |
+| done    | Boolean                |
+
+#### GroupMovePosDefData
+| Fields     | Types                  |
+|------------|------------------------|
+| grp_idx    | Unsigned Integer       |
+| end_pos    | 64-bit Floating Vector |
+| coord_type | String                 |
+| prcn       | 8-bit Unsigned Integer |
+| done       | Boolean                |
+
+### Conveyor Operation Payloads
+#### ConvSpdData
+| Fields  | Types                  |
+|---------|------------------------|
+| cnv_idx | Unsigned Integer       |
+| cnv_spd | 64-bit floating point  |
+| done    | Boolean                |
+
+#### GroupConvInterceptDefData
+| Fields     | Types                  |
+|------------|------------------------|
+| grp_idx    | Unsigned Integer       |
+| cnv_idx    | Unsigned Integer       |
+| prt_idx    | Unsigned Integer       |
+| label      | String                 |
+| drop_rz    | 64-bit Floating Point  |
+| prcn       | 8-bit Unsigned Integer |
+| found      | Boolean                |
+| done       | Boolean                |
+
+#### GroupConvDefData
+| Fields  | Types                  |
+|---------|------------------------|
+| grp_idx | Unsigned Integer       |
+| cnv_idx | Unsigned Integer       |
+| prcn    | 8-bit Unsigned Integer |
+| done    | Boolean                |
+
+### Low-level Control Payloads
+#### CoeU8Data
+| Fields    | Types                   |
+|-----------|-------------------------|
+| slv_idx   | Unsigned Integer        |
+| index     | 16-bit Unsigned Integer |
+| sub_index | 8-bit Unsigned Integer  |
+| val       | 8-bit Unsigned Integer  |
+| done      | Boolean                 |
+
+#### CoeU16Data
+| Fields    | Types                   |
+|-----------|-------------------------|
+| slv_idx   | Unsigned Integer        |
+| index     | 16-bit Unsigned Integer |
+| sub_index | 8-bit Unsigned Integer  |
+| val       | 16-bit Unsigned Integer |
+| done      | Boolean                 |
+
+#### CoeU32Data
+| Fields    | Types                   |
+|-----------|-------------------------|
+| slv_idx   | Unsigned Integer        |
+| index     | 16-bit Unsigned Integer |
+| sub_index | 8-bit Unsigned Integer  |
+| val       | 32-bit Unsigned Integer |
+| done      | Boolean                 |
+
+#### Cia402OpModeData
+| Fields    | Types                   |
+|-----------|-------------------------|
+| slv_idx   | Unsigned Integer        |
+| op_mode   | 8-bit Unsigned Integer  |
+| done      | Boolean                 |
+
+### Position Information Payloads
+#### GroupBgnPosData
+| Fields     | Types                   |
+|------------|-------------------------|
+| grp_idx    | Unsigned Integer        |
+| coord_type | String                  |
+| bgn_pos    | 64-bit Floating Vector  |
+| done       | Boolean                 |
