@@ -1,4 +1,7 @@
 <template>
+    <div class="sim-buttons">
+        <button @click="playSim()">Play</button> 
+    </div>
     <div ref="container" class="canvas-container"></div>
 </template>
 
@@ -8,11 +11,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-// Import the GLB file from the assets folder
-// TODO: build doesn't work without the `?url`, is there a better way?
-import AR1000Gltf from '@/assets/AR1000.glb?url';
+// Import the GLB parts
+import AR1000Gltf from '@/assets/GLB_Parts/AR1000.2.glb?url';
+import LowerPlateGltf from '@/assets/GLB_Parts/Lower_Plate.glb?url';
+import LowerRodGltf from '@/assets/GLB_Parts/Lower_rod.glb?url';
+import RzPart1Gltf from '@/assets/GLB_Parts/Rz_Part_1.glb?url';
+import RzPart2Gltf from '@/assets/GLB_Parts/Rz_Part_2.glb?url';
+import UpperArmGltf from '@/assets/GLB_Parts/Upper_Arm.glb?url';
+import UpperPlateGltf from '@/assets/GLB_Parts/Upper_Plate.glb?url';
 
 const container = shallowRef<HTMLDivElement>();
+const loadedParts = shallowRef<THREE.Group[]>([]);
 let scene: THREE.Scene;
 let camera: THREE.PerspectiveCamera;
 let renderer: THREE.WebGLRenderer;
@@ -26,7 +35,7 @@ onMounted(() => {
     if (!container.value) { return; }
     
     initScene();
-    loadModel();
+    loadModelMultiPart();
     // Create a ResizeObserver to monitor the container's size
     resizeObserver = new ResizeObserver(() => {
         onContainerResize();
@@ -53,17 +62,12 @@ function initScene() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0xe5e5e5);
     camera = new THREE.PerspectiveCamera(60, getContainerWidth() / getContainerHeight(), 0.1, 2000);
-    camera.position.z = 100;
-    camera.position.y = 1200;
-
-    // Rotate the camera to look at the origin (0, 0, 0)
-    // camera.lookAt(0, 0, -1000); // Make the camera look at the center of the scene
-
+    camera.position.set(250, 0, 0);
+    camera.lookAt(0, 0, 0); // Make the camera look at the center of the scene
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(700, 630);
     container.value.appendChild(renderer.domElement);
-
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.update();
@@ -76,44 +80,43 @@ function initScene() {
     scene.add(directionalLight);
 }
 
-function loadModel() {
+function loadModelMultiPart() {
     const loader = new GLTFLoader();
-    loader.load(
-        AR1000Gltf, // Use the imported GLB file
-        (gltf) => {
-            model = gltf.scene;
-            scene.add(model);
+    const parts = [
+        { url: LowerPlateGltf, position: new THREE.Vector3(0, -50, 0) },
+        { url: LowerRodGltf, position: new THREE.Vector3(0, 0, 0) },
+        { url: RzPart1Gltf, position: new THREE.Vector3(0, 0, 0) },
+        { url: RzPart2Gltf, position: new THREE.Vector3(0, 0, 0) },
+        { url: UpperArmGltf, position: new THREE.Vector3(0, 0, 0) },
+        { url: UpperPlateGltf, position: new THREE.Vector3(0, 0, 0) }
+    ];
 
-            // Rotate the model 90 degrees around the Y-axis
-            // model.rotation.x = Math.PI / 2; // 90 degrees in radians
-            model.position.set(-100, 0, -200);
+    const clock = new THREE.Clock();
+    function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+    }
+    animate();
 
-            // Setup animation mixer
-            mixer = new THREE.AnimationMixer(model);
-            animations = gltf.animations; // Store animations
-
-            // Play the first animation if available
-            if (animations.length > 0) {
-                playAnimation(currentAnimationIndex);
+    parts.forEach((part) => {
+        loader.load(
+            part.url,
+            (gltf) => {
+                const partModel = gltf.scene;
+                partModel.position.copy(part.position);
+                partModel.scale.set(100, 100, 100);
+                scene.add(partModel);
+                loadedParts.value.push(partModel); // Store reference to the loaded part
+            },
+            // TODO: show this as an animation spinner on the UI
+            (progress) => {
+                console.log(`Loading ${part.url}: ${(progress.loaded / progress.total * 100).toFixed(2)}%`);
+            },
+            (error) => {
+                console.error('An error occurred loading the model:', error);
             }
-
-            // Animation render loop
-            const clock = new THREE.Clock();
-            function animate() {
-                requestAnimationFrame(animate);
-                const delta = clock.getDelta();
-                mixer?.update(delta);
-                renderer.render(scene, camera);
-            }
-            animate();
-        },
-        (progress) => {
-            console.log('Loading progress:', (progress.loaded / progress.total) * 100 + '%');
-        },
-        (error) => {
-            console.error('Error loading model:', error);
-        }
-    );
+        );
+    });
 }
 
 function onContainerResize() {
@@ -150,6 +153,35 @@ function getContainerWidth() {
 
 function getContainerHeight() {
     return container.value ? container.value.clientHeight : window.innerHeight;
+}
+
+// function movePart(toTStamp: number, part: THREE.Group, x: number, y: number, z: number, ) {
+//     const startTime = Date.now();
+//     part.position.set(x, y, z);
+
+function playSim() {
+    if (loadedParts.value.length === 0) return;
+    
+    const part = loadedParts.value[0]; // Get the first part
+    const startPosition = part.position.x;
+    const targetPosition = startPosition + 100;
+    const duration = 1000; // 1 second
+    const startTime = Date.now();
+
+    function animate() {
+        const currentTime = Date.now();
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        // Linear interpolation between start and target position
+        part.position.x = startPosition + (targetPosition - startPosition) * progress;
+
+        if (progress < 1) {
+            requestAnimationFrame(animate);
+        }
+    }
+
+    animate();
 }
 </script>
 
