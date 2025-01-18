@@ -77,91 +77,104 @@ Last Updated: 2025-07-01
 
 ### Axis Control
 
-| API Route            | Method | Description                         | Sample Payload     |
-|----------------------|--------|-------------------------------------|----------------    |
-| `/axis_servo_on`     | POST   | Initiates servo on command          | AxisData           |
-| `/axis_servo_on`     | GET    | Checks servo on completion          | AxisData           |
-| `/axis_servo_off`    | POST   | Initiates servo off command         | AxisData           |
-| `/axis_servo_off`    | GET    | Checks servo off completion         | AxisData           |
-| `/axis_move_pos_def` | POST   | Initiates position movement         | AxisMovePosDefData |
-| `/axis_move_pos_def` | GET    | Checks position movement completion | AxisMovePosDefData |
-| `/axis_move_vel_def` | POST   | Initiates velocity movement         | AxisMoveVelDefData |
-| `/axis_move_vel_def` | GET    | Checks velocity movement completion | AxisMoveVelDefData |
+| API Route             | Method | Description                         | Sample Payload      |
+|-----------------------|--------|-------------------------------------|---------------------|
+| `/axis_servo_on`      | POST   | Initiates servo on command          | AxisData            |
+| `/axis_servo_on`      | GET    | Checks servo on completion          | AxisData            |
+| `/axis_servo_off`     | POST   | Initiates servo off command         | AxisData            |
+| `/axis_servo_off`     | GET    | Checks servo off completion         | AxisData            |
+| `/axis_move_pos_prcn` | POST   | Initiates absolute position movement| AxisMovePosPrcnData |
+| `/axis_move_pos_prcn` | GET    | Checks position movement completion | AxisMovePosPrcnData |
+| `/axis_move_vel_prcn` | POST   | Initiates velocity movement         | AxisMoveVelPrcnData |
+| `/axis_move_vel_prcn` | GET    | Checks velocity movement completion | AxisMoveVelPrcnData |
+| `/axis_move_rel_prcn` | POST   | Initiates relative position movement| AxisMoveRelPrcnData |
+| `/axis_move_rel_prcn` | GET    | Checks position movement completion | AxisMoveRelPrcnData |
 
 #### Payload Details
 
-| Payload            | Fields  | Types                  |
-|--------------------|---------|------------------------|
-| AxisData           | axs_idx | Unsigned Integer       |
-|                    | done    | Boolean                |
-| AxisMovePosDefData | axs_idx | Unsigned Integer       |
-|                    | end_pos | 64-bit Floating Point  |
-|                    | prcn    | 8-bit Unsigned Integer |
-|                    | done    | Boolean                |
-| AxisMoveVelDefData | axs_idx | Unsigned Integer       |
-|                    | end_vel | 64-bit Floating Point  |
-|                    | prcn    | 8-bit Unsigned Integer |
-|                    | done    | Boolean                |
+| Payload             | Fields  | Types                  |
+|---------------------|---------|------------------------|
+| AxisData            | axs_idx | Unsigned Integer       |
+|                     | done    | Boolean                |
+| AxisMovePosPrcnData | axs_idx | Unsigned Integer       |
+|                     | end_pos | 64-bit Floating Point  |
+|                     | prcn    | 8-bit Unsigned Integer |
+|                     | done    | Boolean                |
+| AxisMoveVelPrcnData | axs_idx | Unsigned Integer       |
+|                     | end_vel | 64-bit Floating Point  |
+|                     | prcn    | 8-bit Unsigned Integer |
+|                     | done    | Boolean                |
+| AxisMoveRelPrcnData | axs_idx | Unsigned Integer       |
+|                     | rel_pos | 64-bit Floating Point  |
+|                     | prcn    | 8-bit Unsigned Integer |
+|                     | done    | Boolean                |
 
 ### Group Control
 
-| API Route                 | Method | Description                                      | Sample Payload      |
-|---------------------------|--------|--------------------------------------------------|---------------------|
-| `/group_servo_on`         | POST   | Initiates group servo on                         | GroupData           |
-| `/group_servo_on`         | GET    | Checks group servo on completion                 | GroupData           |
-| `/group_servo_off`        | POST   | Initiates group servo off                        | GroupData           |
-| `/group_servo_off`        | GET    | Checks group servo off completion                | GroupData           |
-| `/group_move_pos_def`     | POST   | Initiates group position movement                | GroupMovePosDefData |
-| `/group_move_pos_def`     | GET    | Checks group position movement completion        | GroupMovePosDefData |
-| `/group_wait_motion_done` | POST   | Initiates wait for motion completion             | GroupData           |
-| `/group_wait_motion_done` | GET    | Checks if motion is complete                     | GroupData           |
+| API Route                 | Method | Description                                      | Sample Payload       |
+|---------------------------|--------|--------------------------------------------------|----------------------|
+| `/group_servo_on`         | POST   | Initiates group servo on                         | GroupData            |
+| `/group_servo_on`         | GET    | Checks group servo on completion                 | GroupData            |
+| `/group_servo_off`        | POST   | Initiates group servo off                        | GroupData            |
+| `/group_servo_off`        | GET    | Checks group servo off completion                | GroupData            |
+| `/group_move_pos_prcn`    | POST   | Initiates group absolute position movement       | GroupMovePosPrcnData |
+| `/group_move_pos_prcn`    | GET    | Checks group position movement completion        | GroupMovePosPrcnData |
+| `/group_move_rel_prcn`    | POST   | Initiates group relative position movement       | GroupMoveRelPrcnData |
+| `/group_move_rel_prcn`    | GET    | Checks group position movement completion        | GroupMoveRelPrcnData |
+| `/group_wait_motion_done` | POST   | Initiates wait for motion completion             | GroupData            |
+| `/group_wait_motion_done` | GET    | Checks if motion is complete                     | GroupData            |
 
 #### Payload Details
 
-| Payload             | Fields     | Types                  |
-|---------------------|------------|------------------------|
-| GroupData           | grp_idx    | Unsigned Integer       |
-|                     | done       | Boolean                |
-| GroupMovePosDefData | grp_idx    | Unsigned Integer       |
-|                     | end_pos    | 64-bit Floating Vector |
-|                     | coord_type | String                 |
-|                     | prcn       | 8-bit Unsigned Integer |
-|                     | done       | Boolean                |
+| Payload              | Fields     | Types                  |
+|----------------------|------------|------------------------|
+| GroupData            | grp_idx    | Unsigned Integer       |
+|                      | done       | Boolean                |
+| GroupMovePosPrcnData | grp_idx    | Unsigned Integer       |
+|                      | end_pos    | 64-bit Floating Vector |
+|                      | coord_type | String                 |
+|                      | prcn       | 8-bit Unsigned Integer |
+|                      | done       | Boolean                |
+| GroupMoveRelPrcnData | grp_idx    | Unsigned Integer       |
+|                      | rel_pos    | 64-bit Floating Vector |
+|                      | coord_type | String                 |
+|                      | prcn       | 8-bit Unsigned Integer |
+|                      | done       | Boolean                |
 
 ### Conveyor Operations
 
-| API Route                   | Method | Description                              | Sample Payload            |
-|-----------------------------|--------|------------------------------------------|---------------------------|
-| `/set_conv_spd`             | POST   | Initiates conveyor speed setting         | ConvSpdData               |
-| `/set_conv_spd`             | GET    | Checks conveyor speed setting completion | ConvSpdData               |
-| `/group_conv_intercept_def` | POST   | Initiates conveyor intercept operation   | GroupConvInterceptDefData |
-| `/group_conv_intercept_def` | GET    | Checks conveyor intercept completion     | GroupConvInterceptDefData |
-| `/group_conv_descend_def`   | POST   | Initiates conveyor descend operation     | GroupConvDefData          |
-| `/group_conv_descend_def`   | GET    | Checks conveyor descend completion       | GroupConvDefData          |
-| `/group_conv_track_def`     | POST   | Initiates conveyor tracking              | GroupConvDefData          |
-| `/group_conv_track_def`     | GET    | Checks conveyor tracking completion      | GroupConvDefData          |
-| `/group_conv_ascend_def`    | POST   | Initiates conveyor ascend operation      | GroupConvDefData          |
-| `/group_conv_ascend_def`    | GET    | Checks conveyor ascend completion        | GroupConvDefData          |
-
+| API Route                    | Method | Description                              | Sample Payload             |
+|------------------------------|--------|------------------------------------------|----------------------------|
+| `/set_conv_spd`              | POST   | Initiates conveyor speed setting         | ConvSpdData                |
+| `/set_conv_spd`              | GET    | Checks conveyor speed setting completion | ConvSpdData                |
+| `/group_conv_intercept_prcn` | POST   | Initiates conveyor intercept operation   | GroupConvInterceptPrcnData |
+| `/group_conv_intercept_prcn` | GET    | Checks conveyor intercept completion     | GroupConvInterceptPrcnData |
+| `/group_conv_descend_prcn`   | POST   | Initiates conveyor descend operation     | GroupConvPrcnData          |
+| `/group_conv_descend_prcn`   | GET    | Checks conveyor descend completion       | GroupConvPrcnData          |
+| `/group_conv_track_prcn`     | POST   | Initiates conveyor tracking              | GroupConvPrcnData          |
+| `/group_conv_track_prcn`     | GET    | Checks conveyor tracking completion      | GroupConvPrcnData          |
+| `/group_conv_ascend_prcn`    | POST   | Initiates conveyor ascend operation      | GroupConvPrcnData          |
+| `/group_conv_ascend_prcn`    | GET    | Checks conveyor ascend completion        | GroupConvPrcnData          |
+ 
 #### Payload Details
 
-| Payload                    | Fields           | Types                  |
-|----------------------------|------------------|------------------------|
-| ConvSpdData                | cnv_idx          | Unsigned Integer       |
-|                            | cnv_spd          | 64-bit floating point  |
-|                            | done             | Boolean                |
-| GroupConvInterceptDefData  | grp_idx          | Unsigned Integer       |
-|                            | cnv_idx          | Unsigned Integer       |
-|                            | prt_idx          | Unsigned Integer       |
-|                            | label            | String                 |
-|                            | drop_rz          | 64-bit Floating Point  |
-|                            | prcn             | 8-bit Unsigned Integer |
-|                            | found            | Boolean                |
-|                            | done             | Boolean                |
-| GroupConvDefData           | grp_idx          | Unsigned Integer       |
-|                            | cnv_idx          | Unsigned Integer       |
-|                            | prcn             | 8-bit Unsigned Integer |
-|                            | done             | Boolean                |
+| Payload                     | Fields           | Types                  |
+|-----------------------------|------------------|------------------------|
+| ConvSpdData                 | cnv_idx          | Unsigned Integer       |
+|                             | cnv_spd          | 64-bit floating point  |
+|                             | done             | Boolean                |
+| GroupConvInterceptPrcnData  | grp_idx          | Unsigned Integer       |
+|                             | cnv_idx          | Unsigned Integer       |
+|                             | prt_idx          | Unsigned Integer       |
+|                             | label            | String                 |
+|                             | drop_rz          | 64-bit Floating Point  |
+|                             | prcn             | 8-bit Unsigned Integer |
+|                             | found            | Boolean                |
+|                             | done             | Boolean                |
+| GroupConvPrcnData           | grp_idx          | Unsigned Integer       |
+|                             | cnv_idx          | Unsigned Integer       |
+|                             | prcn             | 8-bit Unsigned Integer |
+|                             | done             | Boolean                |
 
 
 
