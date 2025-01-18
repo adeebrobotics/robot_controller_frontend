@@ -1,3 +1,7 @@
+server:
+  ip: [127, 0, 0, 1]
+  port: 5000
+
 ethernet:
   prioritize_usr_space_eth_drv: false
 
@@ -6,6 +10,7 @@ ethercat:
   prioritize_esi_config: true
   cycle_time: 1000                             # [us], only multiples of 250 us supported, i.e 250, 500, 750, 1000...
   shift_time: 30                              # [% cycle time], DC master frm send to sync0 off, 5% worst value! set to max latency!: _frm_|_sync0_____frm_|_sync0_____frm_|_sync0_
+  rx_frame_timeout: 750                       # [us], unix systems only (i.e Linux and MacOS), must be between 1/4 and 3 times the cycle_time
 
 axes:
   - enco_offst: 350343                        # axis pos [tics] = motor pos [tics] - enco_offst [tics]
