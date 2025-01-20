@@ -83,6 +83,14 @@ pub struct GroupBgnPosData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct GroupCurrPosData {
+    pub grp_idx:    usize,
+    pub joint_pos:  Vec<f64>,
+    pub world_pos:  Vec<f64>,
+    pub done:       bool,
+}
+
+#[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ConvSpdData {
     pub cnv_idx: usize,
     pub cnv_spd: f64,

@@ -194,6 +194,14 @@ def get_group_bgn_pos(grp_idx, coord_type):
     rsp = req_and_poll_rsp("/get_group_bgn_pos", cmd)
     return rsp["bgn_pos"]
 
+def get_group_curr_pos(grp_idx):
+    cmd = {}
+    cmd["grp_idx"]    = grp_idx
+    cmd["joint_pos"]  = []
+    cmd["world_pos"]  = []
+    rsp = req_and_poll_rsp("/get_group_curr_pos", cmd)
+    return (rsp["joint_pos"], rsp["world_pos"])
+
 def coe_wr_u32(slv_idx, index, sub_index, val):
     cmd = {}
     cmd["slv_idx"]   = slv_idx

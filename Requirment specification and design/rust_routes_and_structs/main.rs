@@ -8,7 +8,7 @@ use rocket::fairing::{Fairing, Info, Kind};
 extern crate tools;
 extern crate ethercat;
 
-use motion::motn_cmd::{AxisData, AxisMovePosPrcnData, AxisMoveRelPrcnData, AxisMoveVelPrcnData, ConvSpdData, GroupBgnPosData, GroupConvInterceptPrcnData, GroupConvPrcnData, GroupData, GroupMovePosPrcnData, GroupMoveRelPrcnData, MotnCmd};
+use motion::motn_cmd::{AxisData, AxisMovePosPrcnData, AxisMoveRelPrcnData, AxisMoveVelPrcnData, ConvSpdData, GroupBgnPosData, GroupConvInterceptPrcnData, GroupConvPrcnData, GroupCurrPosData, GroupData, GroupMovePosPrcnData, GroupMoveRelPrcnData, MotnCmd};
 use ethercat::ecat_cmd::{EcatCmd, CoeU8Data, CoeU16Data, CoeU32Data, Cia402OpModeData};
 use ethercat::frame_cmd::NumSlvsCmdRsp;
 use rocket::serde::{Serialize, Deserialize, json::Json};
@@ -704,6 +704,29 @@ fn get_group_bgn_pos_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> J
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+#[post("/get_group_curr_pos", format = "json", data = "<request>")]
+fn get_group_curr_pos_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupCurrPosData>) {
+
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupGetCurrPos { data: request.0 } );
+}
+
+#[get("/get_group_curr_pos")]
+fn get_group_curr_pos_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupCurrPosData> {
+
+    let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
+    
+    if rslt.is_ok() {
+        match rslt.unwrap() {
+            MotnCmd::GroupGetCurrPos { data } => { return Json(data); },
+            _ => { panic!("motn get group curr pos: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+        };
+    }
+
+    Json(GroupCurrPosData::default())
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 // below we add cors handling, i.e cross origin request support, see here for more details: https://stackoverflow.com/questions/62412361/how-to-set-up-cors-or-options-for-rocket-rs
 // this is basically because the front end is sending requests to a server deferent from the one that served the front end files, so its a matter of security
 // this should be safe because we only allow a particular ip and port to do so
@@ -863,6 +886,9 @@ async fn main() -> Result<(), rocket::Error> {
 
             get_group_bgn_pos_start,
             get_group_bgn_pos_done,
+
+            get_group_curr_pos_start,
+            get_group_curr_pos_done,
 
             all_options,
         ])
