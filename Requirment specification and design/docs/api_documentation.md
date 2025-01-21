@@ -111,18 +111,22 @@ Last Updated: 2025-07-01
 
 ### Group Control
 
-| API Route                 | Method | Description                                      | Sample Payload       |
-|---------------------------|--------|--------------------------------------------------|----------------------|
-| `/group_servo_on`         | POST   | Initiates group servo on                         | GroupData            |
-| `/group_servo_on`         | GET    | Checks group servo on completion                 | GroupData            |
-| `/group_servo_off`        | POST   | Initiates group servo off                        | GroupData            |
-| `/group_servo_off`        | GET    | Checks group servo off completion                | GroupData            |
-| `/group_move_pos_prcn`    | POST   | Initiates group absolute position movement       | GroupMovePosPrcnData |
-| `/group_move_pos_prcn`    | GET    | Checks group position movement completion        | GroupMovePosPrcnData |
-| `/group_move_rel_prcn`    | POST   | Initiates group relative position movement       | GroupMoveRelPrcnData |
-| `/group_move_rel_prcn`    | GET    | Checks group position movement completion        | GroupMoveRelPrcnData |
-| `/group_wait_motion_done` | POST   | Initiates wait for motion completion             | GroupData            |
-| `/group_wait_motion_done` | GET    | Checks if motion is complete                     | GroupData            |
+| API Route                 | Method | Description                                                  | Sample Payload       |
+|---------------------------|--------|--------------------------------------------------------------|----------------------|
+| `/group_servo_on`         | POST   | Initiates group servo on                                     | GroupData            |
+| `/group_servo_on`         | GET    | Checks group servo on completion                             | GroupData            |
+| `/group_servo_off`        | POST   | Initiates group servo off                                    | GroupData            |
+| `/group_servo_off`        | GET    | Checks group servo off completion                            | GroupData            |
+| `/group_move_pos_prcn`    | POST   | Initiates group absolute position movement                   | GroupMovePosPrcnData |
+| `/group_move_pos_prcn`    | GET    | Checks group position movement completion                    | GroupMovePosPrcnData |
+| `/group_move_rel_prcn`    | POST   | Initiates group relative position movement                   | GroupMoveRelPrcnData |
+| `/group_move_rel_prcn`    | GET    | Checks group position movement completion                    | GroupMoveRelPrcnData |
+| `/group_wait_motion_done` | POST   | Initiates wait for motion completion                         | GroupData            |
+| `/group_wait_motion_done` | GET    | Checks if motion is complete                                 | GroupData            |
+| `/get_group_bgn_pos`      | POST   | Intiates getting next motion queue begin position            | GroupBgnPosData      |
+| `/get_group_bgn_pos`      | GET    | Checks getting next motion queue begin position completion   | GroupBgnPosData      |
+| `/get_group_curr_pos`     | POST   | Intiates getting group current position                      | GroupCurrPosData     |
+| `/get_group_curr_pos`     | GET    | Checks getting group current position completion             | GroupCurrPosData     |
 
 #### Payload Details
 
@@ -139,6 +143,14 @@ Last Updated: 2025-07-01
 |                      | rel_pos    | 64-bit Floating Vector |
 |                      | coord_type | String                 |
 |                      | prcn       | 8-bit Unsigned Integer |
+|                      | done       | Boolean                |
+| GroupBgnPosData      | grp_idx    | Unsigned Integer       |
+|                      | coord_type | String                 |
+|                      | bgn_pos    | 64-bit Floating Vector |
+|                      | done       | Boolean                |
+| GroupCurrPosData     | grp_idx    | Unsigned Integer       |
+|                      | joint_pos  | 64-bit Floating Vector |
+|                      | world_pos  | 64-bit Floating Vector |
 |                      | done       | Boolean                |
 
 ### Conveyor Operations
