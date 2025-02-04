@@ -12,7 +12,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 // import UpperPlateGltf from '@/assets/GLB_Parts/Upper_Plate.glb?url';
 import UpperPlateGltf from '@/assets/GLB_Parts/Upper_Plate.glb?url';
 import UpperArmGltf from '@/assets/GLB_Parts/Upper_Arm.glb?url';
-import LowerRodGltf from '@/assets/GLB_Parts/Lower_rod.glb?url';
+import LowerRodGltf from '@/assets/GLB_Parts/Lower_Rod.glb?url';
 import LowerPlateGltf from '@/assets/GLB_Parts/Lower_Plate.glb?url';
 
 export class Sim3DPainter {
@@ -29,12 +29,21 @@ export class Sim3DPainter {
     private container: HTMLDivElement;
     private clock: THREE.Clock;
     private resizeObserver: ResizeObserver;
+    private rootGroup: THREE.Group;
 
     private readonly DEFAULT_CANVAS_WIDTH = 700;
     private readonly DEFAULT_CANVAS_HEIGHT = 630;
     private readonly ARROW_CANVAS_WIDTH = 150;
     private readonly ARROW_CANVAS_HEIGHT = 150;
     private BG_COLOR = 0xe5e5e5;
+
+    // TODO: This seem to be wrong, threejs is right-handed heer?
+    // Quaternion for converting from left-handed Y-up to right-handed Z-down
+    // This represents a 90-degree rotation around X followed by Y-axis flip
+    private GLOBAL_TRANSFORM = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(Math.PI/2, 0, 0, 'XYZ')
+        // new THREE.Euler(Math.PI/2, Math.PI, 0, 'XYZ') // ai code
+    );
 
     private DEFAULT_BASE_RADIUS = -0.255;
     private DEFAULT_BASE_HEIGHT = 0.06;
@@ -55,7 +64,7 @@ export class Sim3DPainter {
             near: 0.1,
             far: 2000
         },
-        position: [0, 0, 1],
+        position: [0, 0, 2],
         lookAt: [0, 0, 0]
     }
 
@@ -78,10 +87,13 @@ export class Sim3DPainter {
         }
     ]
 
-    constructor() {
+    constructor(container: HTMLDivElement) {
+        this.container = container;
         this.clock = new THREE.Clock();
         this.scene = new THREE.Scene();
-        
+        this.rootGroup = new THREE.Group();
+        this.rootGroup.quaternion.copy(this.GLOBAL_TRANSFORM); // Apply the global transformation
+        this.scene.add(this.rootGroup);
     }
 
     public init(container: HTMLDivElement): void {
@@ -120,9 +132,19 @@ export class Sim3DPainter {
         }
     }
 
+    private setup_vars(): void{
+        // TODO: implement setting up config (rots, pos, dims etc)
+    }
+
     private initScene(): void {
         this.scene.background = new THREE.Color(this.BG_COLOR);
         
+        // Create origin marker (cube)
+        const originGeometry = new THREE.BoxGeometry(0.02, 0.02, 0.02); // 2cm cube
+        const originMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 }); // black color
+        const originCube = new THREE.Mesh(originGeometry, originMaterial);
+        this.rootGroup.add(originCube);
+
         this.camera = new THREE.PerspectiveCamera(
             this.CAM_SETTINGS.perspective.fov,
             this.getContainerWidth() / this.getContainerHeight(),
@@ -188,6 +210,12 @@ export class Sim3DPainter {
 
         // Create arrow scene and camera
         this.arrowScene = new THREE.Scene();
+        
+        // Create root group for arrow scene and apply global transform
+        const arrowRootGroup = new THREE.Group();
+        arrowRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
+        this.arrowScene.add(arrowRootGroup);
+        
         this.arrowCamera = new THREE.PerspectiveCamera(
             50,
             this.ARROW_CANVAS_WIDTH / this.ARROW_CANVAS_HEIGHT,
@@ -204,11 +232,11 @@ export class Sim3DPainter {
 
         // Add ambient light to arrow scene
         const arrowLight = new THREE.AmbientLight(0xffffff, 1);
-        this.arrowScene.add(arrowLight);
+        arrowRootGroup.add(arrowLight);
 
-        this.arrowScene.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), arrowPos, arrowLength, 0xff0000, headLength, headWidth));
-        this.arrowScene.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), arrowPos, arrowLength, 0x00ff00, headLength, headWidth));
-        this.arrowScene.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), arrowPos, arrowLength, 0x0000ff, headLength, headWidth));
+        arrowRootGroup.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), arrowPos, arrowLength, 0xff0000, headLength, headWidth));
+        arrowRootGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), arrowPos, arrowLength, 0x00ff00, headLength, headWidth));
+        arrowRootGroup.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), arrowPos, arrowLength, 0x0000ff, headLength, headWidth));
 
         // Set initial camera position
         this.arrowCamera.position.set(200, 200, 200);
@@ -227,10 +255,13 @@ export class Sim3DPainter {
         // Original position vector
         const originalPos = new THREE.Vector3(-0.255, 0.06, 0);
 
-        let upparm_pos = [0, 0, 0]; // this.get_default_upparm_origins();
-        let motor_rots = [0, 0, 0]; // this.get_default_motor_rotations_y();
-        let pltf_pos = new THREE.Vector3(); // this.get_default_endeff_pos();
+        let upparm_pos = this.get_default_upparm_origins();
+        let motor_rots = this.get_default_motor_rotations_y();
+        let pltf_pos =  new THREE.Vector3(); // this.get_default_endeff_pos();
         let lowarm_pos = new THREE.Vector3(); // this.get_default_lowarm_pos();
+
+
+        console.log(motor_rots);
 
         const parts = [
             {
@@ -240,12 +271,12 @@ export class Sim3DPainter {
                 rotation: new THREE.Vector3(...this.DEFAULT_BASE_ROT.map(
                     angle => THREE.MathUtils.degToRad(angle)))
             },
-            // {
-            //     name: 'upperarm0',
-            //     url: UpperArmGltf,
-            //     position: upparm_pos[0],
-            //     rotation: new THREE.Vector3(0, motor_rots[0], 0)
-            // },
+            {
+                name: 'upperarm0',
+                url: UpperArmGltf,
+                position:  new THREE.Vector3(0, 0, 0), //upparm_pos[0],
+                rotation: new THREE.Vector3(0, 0, 0)
+            },
             // {
             //     name: 'lowerrod0a',
             //     url: LowerRodGltf,
@@ -300,7 +331,7 @@ export class Sim3DPainter {
                         model.rotation.z = part.rotation.z;
                     }
 
-                    this.scene.add(model);
+                    this.rootGroup.add(model);
                     this.loadedParts.push(model);
                 },
                 (progress) => {
@@ -375,7 +406,12 @@ export class Sim3DPainter {
     }
 
     public get_default_motor_rotations_y() {
-        return this.DEFAULT_MOTOR_ANGLES.map(angle => THREE.MathUtils.degToRad(angle));
+        // TODO: make this work for arbitrary base rotations. probably need to think more about 
+        //  making it work for all other parts too
+        // let rots = this.DEFAULT_BASE_ROT;
+        return this.DEFAULT_MOTOR_ANGLES.map(angle => {
+            return THREE.MathUtils.degToRad(angle)
+        });
     }
 
     private rotate_point(point: THREE.Vector3, axis: THREE.Vector3, angle: number): THREE.Vector3 {
@@ -444,6 +480,26 @@ export class Sim3DPainter {
                 action.play();
             }
         }
+    }
+
+    public setGlobalRotation(x: number, y: number, z: number): void {
+        this.rootGroup.rotation.set(x, y, z);
+    }
+
+    public rotateGlobal(x: number, y: number, z: number): void {
+        this.rootGroup.rotateX(x);
+        this.rootGroup.rotateY(y);
+        this.rootGroup.rotateZ(z);
+    }
+
+    public setGlobalPosition(x: number, y: number, z: number): void {
+        this.rootGroup.position.set(x, y, z);
+    }
+
+    public translateGlobal(x: number, y: number, z: number): void {
+        this.rootGroup.translateX(x);
+        this.rootGroup.translateY(y);
+        this.rootGroup.translateZ(z);
     }
 
     private getContainerWidth(): number {
