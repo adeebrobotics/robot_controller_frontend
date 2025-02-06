@@ -152,6 +152,8 @@ const loadModel = (file: File | string) => {
     const gsize = 20
     const divisions = 20
     const gridHelper = new THREE.GridHelper(gsize, divisions)
+    gridHelper.material.opacity = 0.25
+    gridHelper.material.transparent = true
     scene.add(gridHelper)
 
     // Reset camera position

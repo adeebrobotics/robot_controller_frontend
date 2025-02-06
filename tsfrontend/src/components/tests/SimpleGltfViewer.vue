@@ -61,6 +61,8 @@ const initThreeJs = () => {
 
   // Add grid helper
   const gridHelper = new GridHelper(20, 20)
+  gridHelper.material.opacity = 0.25
+  gridHelper.material.transparent = true
   scene.add(gridHelper)
 
   // Handle window resize
