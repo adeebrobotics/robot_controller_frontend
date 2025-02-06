@@ -277,37 +277,37 @@ export class Sim3DPainter {
                 position:  new THREE.Vector3(0, 0, 0), //upparm_pos[0],
                 rotation: new THREE.Vector3(0, 0, 0)
             },
-            // {
-            //     name: 'lowerrod0a',
-            //     url: LowerRodGltf,
-            //     position: new THREE.Vector3(-0.255-.417, 0.06-0.7, 0),
-            //     rotation: new THREE.Vector3(0, 0, 0)
-            // },
-            // {
-            //     name: 'lowerrod0b',
-            //     url: LowerRodGltf,
-            //     position: new THREE.Vector3(0, 0, -0.06733),
-            //     rotation: new THREE.Vector3(0, 0, 0)
-            // },
-            // {
-            //     name: 'upperarm1',
-            //     url: UpperArmGltf,
-            //     position: upparm_pos[1], // originalPos.clone().applyMatrix4(rot120),
-            //     rotation: new THREE.Vector3(0, motor_rots[1], 0)
-            // },
-            // {
-            //     name: 'upperarm2',
-            //     url: UpperArmGltf,
-            //     position: upparm_pos[2], // originalPos.clone().applyMatrix4(rot240),
-            //     rotation: new THREE.Vector3(0, motor_rots[2], 0)
-            // },
-            // {
-            //     name: 'lowerplate',
-            //     url: LowerPlateGltf,
-            //     position: pltf_pos,
-            //     rotation: new THREE.Vector3(...this.DEFAULT_PLTF_ROT.map(
-            //         angle => THREE.MathUtils.degToRad(angle)))
-            // }
+            {
+                name: 'lowerrod0a',
+                url: LowerRodGltf,
+                position: new THREE.Vector3(-0.255-.417, 0.06-0.7, 0),
+                rotation: new THREE.Vector3(0, 0, 0)
+            },
+            {
+                name: 'lowerrod0b',
+                url: LowerRodGltf,
+                position: new THREE.Vector3(0, 0, -0.06733),
+                rotation: new THREE.Vector3(0, 0, 0)
+            },
+            {
+                name: 'upperarm1',
+                url: UpperArmGltf,
+                position: upparm_pos[1], // originalPos.clone().applyMatrix4(rot120),
+                rotation: new THREE.Vector3(0, motor_rots[1], 0)
+            },
+            {
+                name: 'upperarm2',
+                url: UpperArmGltf,
+                position: upparm_pos[2], // originalPos.clone().applyMatrix4(rot240),
+                rotation: new THREE.Vector3(0, motor_rots[2], 0)
+            },
+            {
+                name: 'lowerplate',
+                url: LowerPlateGltf,
+                position: pltf_pos,
+                rotation: new THREE.Vector3(...this.DEFAULT_PLTF_ROT.map(
+                    angle => THREE.MathUtils.degToRad(angle)))
+            }
         ];
 
         // const full_body = {
