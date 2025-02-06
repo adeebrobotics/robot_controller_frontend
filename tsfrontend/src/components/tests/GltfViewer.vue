@@ -130,18 +130,9 @@ const loadModel = (file: File | string) => {
     }
 
     currentModel = gltf.scene
+    // Set a fixed scale that works well with most models
+    currentModel.scale.setScalar(0.5)
     scene.add(currentModel)
-
-    // Center and scale the model
-    const box = new THREE.Box3().setFromObject(currentModel)
-    const center = box.getCenter(new THREE.Vector3())
-    const size = box.getSize(new THREE.Vector3())
-
-    const maxDim = Math.max(size.x, size.y, size.z)
-    const scale = 3 / maxDim
-    currentModel.scale.setScalar(scale)
-
-    currentModel.position.sub(center.multiplyScalar(scale))
 
     // Add axes helper after model is centered
     const axesHelper = new AxesHelper(10) // Increased size for visibility
@@ -237,9 +228,9 @@ const handleFile = (file: File) => {
 
 onMounted(() => {
   initThreeJs()
-  // Load initial model
-  selectedFile.value = { name: 'Box.gltf', type: 'model/gltf+json' } as File
-  loadModel(testFile)
+  // TODO: Load initial model if needed
+  // selectedFile.value = { name: 'Box.gltf', type: 'model/gltf+json' } as File
+  // loadModel(testFile)
 })
 
 const resetViewer = () => {

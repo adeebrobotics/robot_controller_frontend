@@ -100,18 +100,9 @@ const loadModel = () => {
       }
 
       currentModel = gltf.scene
+      // Set a fixed scale that works well with most models
+      currentModel.scale.setScalar(0.5)
       scene.add(currentModel)
-
-      // Center and scale the model
-      const box = new THREE.Box3().setFromObject(currentModel)
-      const center = box.getCenter(new THREE.Vector3())
-      const size = box.getSize(new THREE.Vector3())
-
-      const maxDim = Math.max(size.x, size.y, size.z)
-      const scale = 3 / maxDim
-      currentModel.scale.setScalar(scale)
-
-      currentModel.position.sub(center.multiplyScalar(scale))
 
       // Reset camera position
       camera.position.set(0, 2, 5)
