@@ -8,9 +8,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-// Import the GLB file from the assets folder
-// TODO: build doesn't work without the `?url`, is there a better way?
-import AR1000Gltf from '@/assets/AR1000.glb?url';
+// For GLB files (self-contained), we can use ?url
+import modelUrl from '@/assets/Fox.glb?url';
+
+// For development debugging
+const DEBUG = true;
 
 const container = shallowRef<HTMLDivElement>();
 let scene: THREE.Scene;
@@ -78,37 +80,46 @@ function initScene() {
 
 function loadModel() {
     const loader = new GLTFLoader();
+    
+    if (DEBUG) console.log('Loading model from:', modelUrl);
+
+    // Load the GLB file (self-contained format)
     loader.load(
-        AR1000Gltf, // Use the imported GLB file
+        modelUrl,
         (gltf) => {
+            if (DEBUG) console.log('Model loaded successfully:', gltf);
+            
             model = gltf.scene;
             scene.add(model);
 
-            // Rotate the model 90 degrees around the Y-axis
-            // model.rotation.x = Math.PI / 2; // 90 degrees in radians
-            model.position.set(-100, 0, -200);
+            // Center the model
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+
+            // Calculate scale to make the model a reasonable size
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 50 / maxDim; // Adjust this value to change model size
+            model.scale.setScalar(scale);
+
+            // Center the model
+            model.position.sub(center.multiplyScalar(scale));
 
             // Setup animation mixer
             mixer = new THREE.AnimationMixer(model);
-            animations = gltf.animations; // Store animations
+            animations = gltf.animations;
+            
+            if (DEBUG) console.log('Available animations:', animations);
 
             // Play the first animation if available
             if (animations.length > 0) {
                 playAnimation(currentAnimationIndex);
             }
-
-            // Animation render loop
-            const clock = new THREE.Clock();
-            function animate() {
-                requestAnimationFrame(animate);
-                const delta = clock.getDelta();
-                mixer?.update(delta);
-                renderer.render(scene, camera);
-            }
-            animate();
         },
         (progress) => {
-            console.log('Loading progress:', (progress.loaded / progress.total) * 100 + '%');
+            if (DEBUG) {
+                console.log('Loading progress:', Math.round((progress.loaded / progress.total) * 100) + '%');
+            }
         },
         (error) => {
             console.error('Error loading model:', error);
