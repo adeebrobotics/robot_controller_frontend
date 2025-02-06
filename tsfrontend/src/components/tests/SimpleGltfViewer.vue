@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
+import { AxesHelper, GridHelper } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader'
 
@@ -52,6 +53,15 @@ const initThreeJs = () => {
   const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5)
   directionalLight.position.set(0, 1, 0)
   scene.add(directionalLight)
+
+  // Add axes helper
+  const axesHelper = new AxesHelper(10) // Increased size for visibility
+  axesHelper.material.linewidth = 2 // Make lines thicker
+  scene.add(axesHelper)
+
+  // Add grid helper
+  const gridHelper = new GridHelper(20, 20)
+  scene.add(gridHelper)
 
   // Handle window resize
   window.addEventListener('resize', handleResize)

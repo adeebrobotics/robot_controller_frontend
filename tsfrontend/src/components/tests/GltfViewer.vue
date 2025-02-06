@@ -47,12 +47,12 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
+import { AxesHelper } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader'
 
 // Import test file path
 import testFile from '@/assets/Box.gltf?url'
-
 
 const isDragging = ref(false)
 const selectedFile = ref<File | null>(null)
@@ -143,8 +143,20 @@ const loadModel = (file: File | string) => {
 
     currentModel.position.sub(center.multiplyScalar(scale))
 
+    // Add axes helper after model is centered
+    const axesHelper = new AxesHelper(10) // Increased size for visibility
+    axesHelper.material.linewidth = 2 // Make lines thicker
+    scene.add(axesHelper)
+
+    // Add grid helper
+    const gsize = 20
+    const divisions = 20
+    const gridHelper = new THREE.GridHelper(gsize, divisions)
+    scene.add(gridHelper)
+
     // Reset camera position
-    camera.position.set(0, 2, 5)
+    camera.position.set(10, 10, 10) // Move camera further out
+    camera.lookAt(0, 0, 0)
     controls.reset()
   }
 
@@ -223,6 +235,9 @@ const handleFile = (file: File) => {
 
 onMounted(() => {
   initThreeJs()
+  // Load initial model
+  selectedFile.value = { name: 'Box.gltf', type: 'model/gltf+json' } as File
+  loadModel(testFile)
 })
 
 const resetViewer = () => {
@@ -241,8 +256,6 @@ onBeforeUnmount(() => {
   renderer?.dispose()
   controls?.dispose()
 })
-
-
 </script>
 
 <style scoped>
