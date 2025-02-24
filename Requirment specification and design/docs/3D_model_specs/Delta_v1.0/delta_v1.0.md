@@ -7,40 +7,61 @@
 ## Parts
 
 1. [Upper Plate](#upper-plate)
-2. [Lower Plate](#lower-plate)
-3. [Upper Arm](#upper-arm)
-4. [Lower Arm](#lower-arm)
+2. [Upper Arm](#upper-arm)
+3. [Lower Arm](#lower-arm)
+4. [Lower Plate](#lower-plate) 
+5. [Upper Rz](#Upper-Rz)
+6. [Lower Rz](#Lower-Rz)
 
-Upper plate part contains the upper plate, motor mounts, gearboxes, and motors. Its coordinate frame center is located at the center of the upper plate. Its positive z direction is orthogonal to the plate and positive towards the motors
+### 1. Upper Plate
+
+The upper plate assembly consists of the upper plate, three main motor mounts, four gearboxes, four motors, the telescope motor mount, and the upper yoke of the upper U-joint. The coordinate frame's center is located at the middle of the upper plate, with the positive z-axis perpendicular to the plate and oriented downwards.
 
 ![Upper plate assembly](./images/upper_plate.png)
 
-The upper arm is an assembly and contains the upper arm part and two male ball joints. It has its positive z axis along the joint axis of rotation, while its x axis extends outwards along the upper arm away from the upper plate.
+### 2. Upper Arm
 
----
+The upper arm assembly consists of the upper arm component and two male ball joints. Its positive z-axis aligns with the joint’s axis of rotation, while the x-axis extends outward along the upper arm, away from the upper plate.
+
 ![Upper arm assembly - view 1](./images/upper_arm_1.png)
 
-The upper arm x axis runs along the center of the arm as shown below:
+The upper arm x-axis runs along the center of the arm as shown below:
 
 
 ![Upper arm assembly - view 2](./images/upper_arm_2.png)
 
 Each delta robot contains 3 of the upper arm assemblies
 
----
+### 3. Lower Rod
 
-The lower rod is an assembly and contains three parts, 2 female ball joints and a single carbon fiber rod, its z axis is orthogonal to the female ball joint flat surface, and its x axis is along the rod direction. Its origin is at the center of the female ball joint
+The lower rod assembly consists of three components: two female ball joints and a single carbon fiber rod. The z-axis is perpendicular to the flat surface of the female ball joint, while the x-axis aligns with the rod’s direction. The origin is located at the center of the female ball joint.
 
 ![Lower rod assembly - view 1](./images/lower_rod_1.png)
 ![Lower rod assembly - view 2](./images/lower_rod_2.png)
 
-Each delta robot contains 6 of the lower rod assemblies, i.e. 3 pairs, each two pairs for a given upper arm have their x axis parallel all the time and have a fixed distance between their coordinate frame centers of 123 mm (todo need to double check this!)
+Each delta robot contains six lower rod assemblies, arranged in three pairs. Each upper arm is connected to a pair of lower rod assemblies, whose x-axes remain parallel at all times and maintain a fixed distance of 123.08 mm between their coordinate frame centers.
 
----
+### 4. Lower Plate
 
-The lower plate is an assembly and contains the lower plate along with 6 male ball joints and an end effector. Its coordinate frame is at the center of the lower plate, with the z axis being orthogonal to the lower plate and pointing downwards just as with the upper plate.
+The lower plate assembly consists of the lower plate, six male ball joints, the lower yoke of the lower U-joint, the triangular flange, and the end effector subassembly, which houses the vacuum suction apparatus. Its coordinate frame is located at the center of the vacuum suction cup, with the z-axis perpendicular to the lower plate and pointing downward, consistent with the orientation of the upper plate.
 
 ![Lower plate assembly](./images/lower_plate.png)
+
+### 5. Upper Rz
+
+The Rz assembly consists of two subassemblies: upper_rz and lower_rz.
+
+The upper_rz subassembly consists of the telescope guide bottom, two outer rods, telescope fixture top, bottom yoke of the top U-joint, large and small pins of the U-joint, and the cube where the origin is located. The z-axis runs along the rods and is oriented downward, while the x-axis aligns with the length of the telescope fixture top.
+
+![Upper Rz assembly - view 1](./images/upper_rz_1.png)
+![Upper Rz assembly - view 2](./images/upper_rz_2.png)
+
+### 6. Lower Rz
+
+The lower_rz subassembly includes the telescope guide top, inner rod, top yoke of the bottom U-joint, large and small pins of the U-joint, and the cube where the coordinate frame center is located. The z-axis runs along the inner rod and is oriented downward, while the x-axis aligns with the length of the telescope guide top.
+
+![Lower Rz assembly - view 1](./images/Lower_rz_1.png)
+![Lower Rz assembly - view 2](./images/Lower_rz_2.png)
 
 ---
 
