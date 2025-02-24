@@ -1,5 +1,8 @@
 # Delta Robot 3D model Documentation
 
+Version: 1.2.0 <br />
+Last Updated: 2025-02-24
+
 ## Overview
 
 ![Sample full robot](./images/arc_full.png)
