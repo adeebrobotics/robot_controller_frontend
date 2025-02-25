@@ -1,4 +1,14 @@
+use std::sync::{LazyLock, RwLock};
+
 use serde::{Serialize, Deserialize};
+
+use crate::{constants::BASE_CYCLE_TIME_US, utilities::transforms::{deg_to_rad, deg_to_rad_pos, rad_to_deg, rad_to_deg_pos}};
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+pub struct Server {
+    pub ip: [u8; 4],
+    pub port: u16,
+}
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Ethernet {
@@ -9,8 +19,9 @@ pub struct Ethernet {
 pub struct EtherCAT {
     pub esi_file_path:         String,
     pub prioritize_esi_config: bool,
-    pub cycle_time:            u32,     // [us]
-    pub shift_time:            u32,     // [% cycle time]
+    pub cycle_time:            u32,         // [us]
+    pub shift_time:            u32,         // [% cycle time]
+    pub rx_frame_timeout:      Option<u32>, // [us] only supported on unix based platforms, i.e Linux or MacOS
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
@@ -124,12 +135,18 @@ pub struct PartConfig {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Config {
+    pub server:               Option<Server>,
     pub ethernet:             Ethernet,
     pub ethercat:             EtherCAT,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub axes:                 Vec<AxisConfig>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub groups:               Vec<GroupConfig>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub cameras:              Vec<CameraConfig>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub conveyors:            Vec<ConveyorConfig>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub parts:                Vec<PartConfig>,
 }
 

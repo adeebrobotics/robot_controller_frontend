@@ -82,19 +82,31 @@ def set_cia402_op_mode(slv_idx, op_mode):
     cmd["op_mode"] = op_mode
     req_and_poll_rsp("/set_cia402_op_mode", cmd)
 
-def axis_move_pos_def(axs_idx, end_pos, prcn):
+def axis_move_pos_prcn(axs_idx, end_pos, prcn):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["end_pos"] = end_pos
     cmd["prcn"]    = prcn
-    req_and_poll_rsp("/axis_move_pos_def", cmd)
+    req_and_poll_rsp("/axis_move_pos_prcn", cmd)
 
-def axis_move_vel_def(axs_idx, end_vel, prcn):
+def axis_move_vel_prcn(axs_idx, end_vel, prcn):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["end_vel"] = end_vel
     cmd["prcn"]    = prcn
-    req_and_poll_rsp("/axis_move_vel_def", cmd)
+    req_and_poll_rsp("/axis_move_vel_prcn", cmd)
+
+def axis_move_rel_prcn(axs_idx, rel_pos, prcn):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    cmd["rel_pos"] = rel_pos
+    cmd["prcn"]    = prcn
+    req_and_poll_rsp("/axis_move_rel_prcn", cmd)
+
+def axis_wait_motion_done(axs_idx):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    req_and_poll_rsp("/axis_wait_motion_done", cmd)
 
 def set_conv_spd(cnv_idx, cnv_spd):
     cmd = {}
@@ -102,7 +114,7 @@ def set_conv_spd(cnv_idx, cnv_spd):
     cmd["cnv_spd"] = cnv_spd
     req_and_poll_rsp("/set_conv_spd", cmd)
 
-def group_move_pos_def(grp_idx, end_pos, coord_type, prcn):
+def group_move_pos_prcn(grp_idx, end_pos, coord_type, prcn):
     if coord_type == CoordType.Joint:
         coord_type = "Joint"
     
@@ -114,7 +126,21 @@ def group_move_pos_def(grp_idx, end_pos, coord_type, prcn):
     cmd["end_pos"]    = end_pos
     cmd["coord_type"] = coord_type
     cmd["prcn"]       = prcn
-    req_and_poll_rsp("/group_move_pos_def", cmd)
+    req_and_poll_rsp("/group_move_pos_prcn", cmd)
+
+def group_move_rel_prcn(grp_idx, rel_pos, coord_type, prcn):
+    if coord_type == CoordType.Joint:
+        coord_type = "Joint"
+    
+    if coord_type == CoordType.World:
+        coord_type = "World"
+    
+    cmd = {}
+    cmd["grp_idx"]    = grp_idx
+    cmd["rel_pos"]    = rel_pos
+    cmd["coord_type"] = coord_type
+    cmd["prcn"]       = prcn
+    req_and_poll_rsp("/group_move_rel_prcn", cmd)
 
 def group_wait_motion_done(grp_idx):
     cmd = {}
@@ -122,7 +148,7 @@ def group_wait_motion_done(grp_idx):
     req_and_poll_rsp("/group_wait_motion_done", cmd)
 
 # returns true if the part was found and the move was added to the motion que
-def group_conv_intercept_def(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
+def group_conv_intercept_prcn(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
@@ -131,29 +157,28 @@ def group_conv_intercept_def(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
     cmd["drop_rz"] = drop_rz
     cmd["prcn"]    = prcn
     cmd["found"]   = False
-    return req_and_poll_rsp("/group_conv_intercept_def", cmd)
+    return req_and_poll_rsp("/group_conv_intercept_prcn", cmd)
 
-
-def group_conv_descend_def(grp_idx, cnv_idx, prcn):
+def group_conv_descend_prcn(grp_idx, cnv_idx, prcn):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prcn"]    = prcn
-    req_and_poll_rsp("/group_conv_descend_def", cmd)
+    req_and_poll_rsp("/group_conv_descend_prcn", cmd)
 
-def group_conv_track_def(grp_idx, cnv_idx, prcn):
+def group_conv_track_prcn(grp_idx, cnv_idx, prcn):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prcn"]    = prcn
-    req_and_poll_rsp("/group_conv_track_def", cmd)
+    req_and_poll_rsp("/group_conv_track_prcn", cmd)
 
-def group_conv_ascend_def(grp_idx, cnv_idx, prcn):
+def group_conv_ascend_prcn(grp_idx, cnv_idx, prcn):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prcn"]    = prcn
-    req_and_poll_rsp("/group_conv_ascend_def", cmd)
+    req_and_poll_rsp("/group_conv_ascend_prcn", cmd)
 
 def get_group_bgn_pos(grp_idx, coord_type):
     if coord_type == CoordType.Joint:
@@ -168,6 +193,14 @@ def get_group_bgn_pos(grp_idx, coord_type):
     cmd["bgn_pos"]    = []
     rsp = req_and_poll_rsp("/get_group_bgn_pos", cmd)
     return rsp["bgn_pos"]
+
+def get_group_curr_pos(grp_idx):
+    cmd = {}
+    cmd["grp_idx"]    = grp_idx
+    cmd["joint_pos"]  = []
+    cmd["world_pos"]  = []
+    rsp = req_and_poll_rsp("/get_group_curr_pos", cmd)
+    return (rsp["joint_pos"], rsp["world_pos"])
 
 def coe_wr_u32(slv_idx, index, sub_index, val):
     cmd = {}

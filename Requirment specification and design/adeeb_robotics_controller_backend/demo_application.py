@@ -15,10 +15,10 @@ from arc import *
 def get_table_z_decend_accend(i):
     return 30.0 + i*0.13
 
-def group_conv_intercept_def_retry(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
+def group_conv_intercept_prcn_retry(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
 
     for i in range(30):
-        rsp = group_conv_intercept_def(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn)
+        rsp = group_conv_intercept_prcn(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn)
         if rsp["found"]:
             return True
     return False
@@ -38,7 +38,7 @@ for slv_idx in range(num_slaves):
 
 home_joint_pos = [0, 0, 0, 0]
 
-labels = ["A", "", "E", "E", ""]
+labels = ["A", "", "E", "E", "B"]
 dist_bet_labels = 65.0
 
 # lable drop off rz onto the table is 90 degrees since text direction is +90 degrees relative to robot positive x axis,
@@ -63,7 +63,7 @@ conv_axs_idx = 4
 prcn = 120
 
 # conveyor speed, 3x prcn is usually a ballanced robot/conveyor speed
-cnv_spd = 30.0 # [mm/s]
+cnv_spd = 60.0 # [mm/s]
 ###############################################################
 
 group_servo_on(grp_idx)
@@ -75,12 +75,12 @@ cnv_spd_rad_per_sec = cnv_spd/cnv_mm_per_axis_rad # [rad/s]
 
 
 # start conveyor motion
-axis_move_vel_def(conv_axs_idx, cnv_spd_rad_per_sec, prcn) # [rad/s] bec axis configured as revolute axis and not as a linear axis
-set_conv_spd(cnv_idx, cnv_spd) # [mm/s]
+axis_move_vel_prcn(conv_axs_idx, cnv_spd_rad_per_sec, prcn) # [rad/s] bec axis configured as revolute axis and not as a linear axis
+#set_conv_spd(cnv_idx, cnv_spd) # [mm/s]
 
 
 # start from home pos
-group_move_pos_def(grp_idx, home_joint_pos, CoordType.Joint, prcn)
+group_move_pos_prcn(grp_idx, home_joint_pos, CoordType.Joint, prcn)
 group_wait_motion_done(grp_idx)
 #time.sleep(1)
 
@@ -101,14 +101,14 @@ while 1:
         # api below finds the part orientation on the conveyor and subtracts from it the table_drop_rz value, then divides it by half and flips its sign
         # to get the orientation of the end effect of the robot during the pickup phase, the subsequent group move drop of api needs to flip the sign again to
         # complete the placement, this allows the end effector to not have to rotate by more than +/- 90 degrees due to the presense of the vaccume hose
-        if group_conv_intercept_def_retry(grp_idx, cnv_idx, prt_idx, labels[i], subsequent_move_table_drop_rz, prcn):
-            group_conv_descend_def(grp_idx, cnv_idx, prcn)
+        if group_conv_intercept_prcn_retry(grp_idx, cnv_idx, prt_idx, labels[i], subsequent_move_table_drop_rz, prcn):
+            group_conv_descend_prcn(grp_idx, cnv_idx, prcn)
 
             group_wait_motion_done(grp_idx)
             coe_wr_u32(0, 0x60FE, 1, 1 << SO2_BIT_OFF_DIGI_OUT_VAC_GEN) # bgn vaccume generation, SO2 pin 23+  pin 24-
-            group_conv_track_def(grp_idx, cnv_idx, prcn)
+            group_conv_track_prcn(grp_idx, cnv_idx, prcn)
 
-            group_conv_ascend_def(grp_idx, cnv_idx, prcn)
+            group_conv_ascend_prcn(grp_idx, cnv_idx, prcn)
 
             # dropoff onto table
             ####################################################################################################################################/
@@ -117,10 +117,10 @@ while 1:
             end_angle = -get_group_bgn_pos(grp_idx, CoordType.World)[3]
             curr_label_disp_pos[3] = end_angle
 
-            group_move_pos_def(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
+            group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
 
             curr_label_disp_pos[2] += get_table_z_decend_accend(i) # z decend down
-            group_move_pos_def(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
+            group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
 
             group_wait_motion_done(grp_idx)
             coe_wr_u32(0, 0x60FE, 1, 0 << SO2_BIT_OFF_DIGI_OUT_VAC_GEN) # end vaccume generation
@@ -129,7 +129,7 @@ while 1:
             coe_wr_u32(0, 0x60FE, 1, 0 << SO3_BIT_OFF_DIGI_OUT_VAC_REL) # end vaccume release
 
             curr_label_disp_pos[2] -= get_table_z_decend_accend(i)
-            group_move_pos_def(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
+            group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
         else:
             print("conv intercept failed, label: " + labels[i] + " not found")
 
@@ -146,29 +146,29 @@ while 1:
         curr_label_disp_pos = label_disp_bgn_pos.copy()
         curr_label_disp_pos[1] += dist_bet_labels*i # increment y according to label index
         curr_label_disp_pos[3] = 0                  # during pickup, we always want the robot to be at zero rz
-        group_move_pos_def(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
+        group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
 
         curr_label_disp_pos[2] += get_table_z_decend_accend(i) # z decend down
-        group_move_pos_def(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
+        group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
 
         group_wait_motion_done(grp_idx)
         coe_wr_u32(0, 0x60FE, 1, 1 << SO2_BIT_OFF_DIGI_OUT_VAC_GEN) # bgn vaccume generation, SO2 pin 23+  pin 24-
         time.sleep(0.1)
 
         curr_label_disp_pos[2] -= get_table_z_decend_accend(i)
-        group_move_pos_def(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
+        group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
 
         # drop off onto conveyor
         #############################################################################################################################
         
         conv_drop_off[3] = random.uniform(-pi/2, pi/2) # use a random oreintation during drop of
-        group_move_pos_def(grp_idx, conv_drop_off, CoordType.World, prcn)
-        group_conv_descend_def(grp_idx, cnv_idx, prcn)
+        group_move_pos_prcn(grp_idx, conv_drop_off, CoordType.World, prcn)
+        group_conv_descend_prcn(grp_idx, cnv_idx, prcn)
 
         group_wait_motion_done(grp_idx)
         coe_wr_u32(0, 0x60FE, 1, 0 << SO2_BIT_OFF_DIGI_OUT_VAC_GEN) # end vaccume generation
         coe_wr_u32(0, 0x60FE, 1, 1 << SO3_BIT_OFF_DIGI_OUT_VAC_REL) # bgn vaccume release, SO3 pin 25+  pin 26-
-        group_conv_track_def(grp_idx, cnv_idx, prcn)
+        group_conv_track_prcn(grp_idx, cnv_idx, prcn)
         coe_wr_u32(0, 0x60FE, 1, 0 << SO3_BIT_OFF_DIGI_OUT_VAC_REL) # end vaccume release
 
-        group_conv_ascend_def(grp_idx, cnv_idx, prcn)
+        group_conv_ascend_prcn(grp_idx, cnv_idx, prcn)

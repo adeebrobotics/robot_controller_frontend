@@ -13,7 +13,7 @@ pub struct GroupData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct GroupConvInterceptDefData {
+pub struct GroupConvInterceptPrcnData {
     pub grp_idx: usize,
     pub cnv_idx: usize,
     pub prt_idx: usize,
@@ -25,7 +25,7 @@ pub struct GroupConvInterceptDefData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct AxisMovePosDefData {
+pub struct AxisMovePosPrcnData {
     pub axs_idx: usize,
     pub end_pos: f64,
     pub prcn:    u8,
@@ -33,7 +33,7 @@ pub struct AxisMovePosDefData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct AxisMoveVelDefData {
+pub struct AxisMoveVelPrcnData {
     pub axs_idx: usize,
     pub end_vel: f64,
     pub prcn:    u8,
@@ -41,7 +41,15 @@ pub struct AxisMoveVelDefData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct GroupMovePosDefData {
+pub struct AxisMoveRelPrcnData {
+    pub axs_idx: usize,
+    pub rel_pos: f64,
+    pub prcn:    u8,
+    pub done:    bool
+}
+
+#[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct GroupMovePosPrcnData {
     pub grp_idx:    usize,
     pub end_pos:    Vec<f64>,
     pub coord_type: String,
@@ -50,7 +58,16 @@ pub struct GroupMovePosDefData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
-pub struct GroupConvDefData {
+pub struct GroupMoveRelPrcnData {
+    pub grp_idx:    usize,
+    pub rel_pos:    Vec<f64>,
+    pub coord_type: String,
+    pub prcn:       u8,
+    pub done:       bool
+}
+
+#[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct GroupConvPrcnData {
     pub grp_idx: usize,
     pub cnv_idx: usize,
     pub prcn:    u8,
@@ -66,9 +83,16 @@ pub struct GroupBgnPosData {
 }
 
 #[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct GroupCurrPosData {
+    pub grp_idx:    usize,
+    pub joint_pos:  Vec<f64>,
+    pub world_pos:  Vec<f64>,
+    pub done:       bool,
+}
+
+#[derive(Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ConvSpdData {
     pub cnv_idx: usize,
     pub cnv_spd: f64,
     pub done:    bool,
 }
-

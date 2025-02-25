@@ -8,8 +8,7 @@ use rocket::fairing::{Fairing, Info, Kind};
 extern crate tools;
 extern crate ethercat;
 
-use motion::motn_cmd::{MotnCmd, AxisData, AxisMovePosDefData, AxisMoveVelDefData, ConvSpdData, GroupConvInterceptDefData,
-                           GroupData, GroupMovePosDefData, GroupConvDefData, GroupBgnPosData};
+use motion::motn_cmd::{AxisData, AxisMovePosPrcnData, AxisMoveRelPrcnData, AxisMoveVelPrcnData, ConvSpdData, GroupBgnPosData, GroupConvInterceptPrcnData, GroupConvPrcnData, GroupCurrPosData, GroupData, GroupMovePosPrcnData, GroupMoveRelPrcnData, MotnCmd};
 use ethercat::ecat_cmd::{EcatCmd, CoeU8Data, CoeU16Data, CoeU32Data, Cia402OpModeData};
 use ethercat::frame_cmd::NumSlvsCmdRsp;
 use rocket::serde::{Serialize, Deserialize, json::Json};
@@ -412,46 +411,90 @@ fn group_servo_off_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Jso
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/axis_move_pos_def", format = "json", data = "<request>")]
-fn axis_move_pos_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<AxisMovePosDefData>) {
+#[post("/axis_move_pos_prcn", format = "json", data = "<request>")]
+fn axis_move_pos_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<AxisMovePosPrcnData>) {
 
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::AxisMovePosDef { data: request.0} );
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::AxisMovePosPrcn { data: request.0} );
 }
 
-#[get("/axis_move_pos_def")]
-fn axis_move_pos_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<AxisMovePosDefData> {
+#[get("/axis_move_pos_prcn")]
+fn axis_move_pos_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<AxisMovePosPrcnData> {
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::AxisMovePosDef { data } => { return Json(data); },
-            _ => { panic!("motn axis move pos def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::AxisMovePosPrcn { data } => { return Json(data); },
+            _ => { panic!("motn axis move pos prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(AxisMovePosDefData::default())
+    Json(AxisMovePosPrcnData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/axis_move_vel_def", format = "json", data = "<request>")]
-fn axis_move_vel_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<AxisMoveVelDefData>) {
+#[post("/axis_move_vel_prcn", format = "json", data = "<request>")]
+fn axis_move_vel_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<AxisMoveVelPrcnData>) {
 
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::AxisMoveVelDef { data: request.0} );
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::AxisMoveVelPrcn { data: request.0} );
 }
 
-#[get("/axis_move_vel_def")]
-fn axis_move_vel_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<AxisMoveVelDefData> {
+#[get("/axis_move_vel_prcn")]
+fn axis_move_vel_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<AxisMoveVelPrcnData> {
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::AxisMoveVelDef { data } => { return Json(data); },
-            _ => { panic!("motn axis move vel def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::AxisMoveVelPrcn { data } => { return Json(data); },
+            _ => { panic!("motn axis move vel prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(AxisMoveVelDefData::default())
+    Json(AxisMoveVelPrcnData::default())
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+#[post("/axis_move_rel_prcn", format = "json", data = "<request>")]
+fn axis_move_rel_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<AxisMoveRelPrcnData>) {
+
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::AxisMoveRelPrcn { data: request.0} );
+}
+
+#[get("/axis_move_rel_prcn")]
+fn axis_move_rel_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<AxisMoveRelPrcnData> {
+
+    let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
+    if rslt.is_ok() {
+        match rslt.unwrap() {
+            MotnCmd::AxisMoveRelPrcn { data } => { return Json(data); },
+            _ => { panic!("motn axis move rel prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+        };
+    }
+
+    Json(AxisMoveRelPrcnData::default())
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+#[post("/axis_wait_motion_done", format = "json", data = "<request>")]
+fn axis_wait_motion_done_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<AxisData>) {
+
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::AxisWaitMotionDone { data: request.0 } );
+}
+
+#[get("/axis_wait_motion_done")]
+fn axis_wait_motion_done_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<AxisData> {
+
+    let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
+
+    if rslt.is_ok() {
+        match rslt.unwrap() {
+            MotnCmd::AxisWaitMotionDone { data } => { return Json(data); },
+            _ => { panic!("motn axis wait motion done: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+        };
+    }
+
+    Json(AxisData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -479,24 +522,46 @@ fn set_conv_spd_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<C
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/group_move_pos_def", format = "json", data = "<request>")]
-fn group_move_pos_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupMovePosDefData>) {
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupMovePosDef { data: request.0 } );
+#[post("/group_move_pos_prcn", format = "json", data = "<request>")]
+fn group_move_pos_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupMovePosPrcnData>) {
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupMovePosPrcn { data: request.0 } );
 }
 
-#[get("/group_move_pos_def")]
-fn group_move_pos_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupMovePosDefData> {
+#[get("/group_move_pos_prcn")]
+fn group_move_pos_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupMovePosPrcnData> {
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
     
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::GroupMovePosDef { data } => { return Json(data); },
-            _ => { panic!("motn group move pos def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::GroupMovePosPrcn { data } => { return Json(data); },
+            _ => { panic!("motn group move pos prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(GroupMovePosDefData::default())
+    Json(GroupMovePosPrcnData::default())
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+#[post("/group_move_rel_prcn", format = "json", data = "<request>")]
+fn group_move_rel_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupMoveRelPrcnData>) {
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupMoveRelPrcn { data: request.0 } );
+}
+
+#[get("/group_move_rel_prcn")]
+fn group_move_rel_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupMoveRelPrcnData> {
+
+    let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
+    
+    if rslt.is_ok() {
+        match rslt.unwrap() {
+            MotnCmd::GroupMoveRelPrcn { data } => { return Json(data); },
+            _ => { panic!("motn group move rel prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+        };
+    }
+
+    Json(GroupMoveRelPrcnData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -524,94 +589,94 @@ fn group_wait_motion_done_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>)
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/group_conv_intercept_def", format = "json", data = "<request>")]
-fn group_conv_intercept_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvInterceptDefData>) {
+#[post("/group_conv_intercept_prcn", format = "json", data = "<request>")]
+fn group_conv_intercept_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvInterceptPrcnData>) {
 
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvInterceptDef { data: request.0 } );
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvInterceptPrcn { data: request.0 } );
 }
 
-#[get("/group_conv_intercept_def")]
-fn group_conv_intercept_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvInterceptDefData> { // first bool is successful completion of intercept move, second bool is that the part was found
+#[get("/group_conv_intercept_prcn")]
+fn group_conv_intercept_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvInterceptPrcnData> { // first bool is successful completion of intercept move, second bool is that the part was found
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
 
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::GroupConvInterceptDef { data } => { return Json(data); },
-            _ => { panic!("motn group conv intercept def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::GroupConvInterceptPrcn { data } => { return Json(data); },
+            _ => { panic!("motn group conv intercept prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(GroupConvInterceptDefData::default())
+    Json(GroupConvInterceptPrcnData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/group_conv_descend_def", format = "json", data = "<request>")]
-fn group_conv_descend_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvDefData>) {
+#[post("/group_conv_descend_prcn", format = "json", data = "<request>")]
+fn group_conv_descend_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvPrcnData>) {
 
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvDescendDef { data: request.0 } );
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvDescendPrcn { data: request.0 } );
 }
 
-#[get("/group_conv_descend_def")]
-fn group_conv_descend_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvDefData> {
+#[get("/group_conv_descend_prcn")]
+fn group_conv_descend_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvPrcnData> {
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
     
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::GroupConvDescendDef { data } => { return Json(data); },
-            _ => { panic!("motn group conv descend def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::GroupConvDescendPrcn { data } => { return Json(data); },
+            _ => { panic!("motn group conv descend prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(GroupConvDefData::default())
+    Json(GroupConvPrcnData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/group_conv_track_def", format = "json", data = "<request>")]
-fn group_conv_track_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvDefData>) {
+#[post("/group_conv_track_prcn", format = "json", data = "<request>")]
+fn group_conv_track_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvPrcnData>) {
 
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvTrackDef { data: request.0 } );
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvTrackPrcn { data: request.0 } );
 }
 
-#[get("/group_conv_track_def")]
-fn group_conv_track_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvDefData> {
+#[get("/group_conv_track_prcn")]
+fn group_conv_track_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvPrcnData> {
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
 
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::GroupConvTrackDef { data } => { return Json(data); },
-            _ => { panic!("motn group conv track def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::GroupConvTrackPrcn { data } => { return Json(data); },
+            _ => { panic!("motn group conv track prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(GroupConvDefData::default())
+    Json(GroupConvPrcnData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#[post("/group_conv_ascend_def", format = "json", data = "<request>")]
-fn group_conv_ascend_def_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvDefData>) {
+#[post("/group_conv_ascend_prcn", format = "json", data = "<request>")]
+fn group_conv_ascend_prcn_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupConvPrcnData>) {
 
-    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvAscendDef { data: request.0 } );
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupConvAscendPrcn { data: request.0 } );
 }
 
-#[get("/group_conv_ascend_def")]
-fn group_conv_ascend_def_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvDefData> {
+#[get("/group_conv_ascend_prcn")]
+fn group_conv_ascend_prcn_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupConvPrcnData> {
 
     let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
     
     if rslt.is_ok() {
         match rslt.unwrap() {
-            MotnCmd::GroupConvAscendDef { data } => { return Json(data); },
-            _ => { panic!("motn group conv ascend def: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+            MotnCmd::GroupConvAscendPrcn { data } => { return Json(data); },
+            _ => { panic!("motn group conv ascend prcn: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
         };
     }
 
-    Json(GroupConvDefData::default())
+    Json(GroupConvPrcnData::default())
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -639,25 +704,28 @@ fn get_group_bgn_pos_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> J
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-// example post command with arguments, note that this uses blocking version of the api!
-/*
-#[post("/set_ecat_mode", format = "json", data = "<request>")]
-fn set_ecat_mode(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<SetECatModeRequest>) -> &'static str {
+#[post("/get_group_curr_pos", format = "json", data = "<request>")]
+fn get_group_curr_pos_start(arc: &rocket::State<Arc<Mutex<controller::ARC>>>, request: Json<GroupCurrPosData>) {
 
-    if request.mode == "preop" {
-        arc.lock().unwrap().req_preop();
-    }
-    else if request.mode == "op" {
-        arc.lock().unwrap().req_op();
-    }
-    else {
-        println!("arc server: unidentified ecat mode requested");
-    }
-
-    println!("Mode set to: {:?}", Some(request.mode.clone()));
-    "Mode updated successfully"
+    let _ = arc.lock().unwrap().tx_arc_to_motn.send(MotnCmd::GroupGetCurrPos { data: request.0 } );
 }
-*/
+
+#[get("/get_group_curr_pos")]
+fn get_group_curr_pos_done(arc: &rocket::State<Arc<Mutex<controller::ARC>>>) -> Json<GroupCurrPosData> {
+
+    let rslt = arc.lock().unwrap().rx_arc_from_motn.try_recv();
+    
+    if rslt.is_ok() {
+        match rslt.unwrap() {
+            MotnCmd::GroupGetCurrPos { data } => { return Json(data); },
+            _ => { panic!("motn get group curr pos: unexpected response received on motion channel, are multiple requests being sent withiout waiting for the responses in between?"); }
+        };
+    }
+
+    Json(GroupCurrPosData::default())
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // below we add cors handling, i.e cross origin request support, see here for more details: https://stackoverflow.com/questions/62412361/how-to-set-up-cors-or-options-for-rocket-rs
 // this is basically because the front end is sending requests to a server deferent from the one that served the front end files, so its a matter of security
@@ -696,6 +764,24 @@ pub fn all_options() -> &'static str {
     "all options"
 }
 
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const DEFAULT_SERVER_IP: [u8; 4] = [127, 0, 0, 1];
+const DEFAULT_SERVER_PORT: u16 = 5000;
+
+fn get_server_ip() -> std::net::IpAddr {
+    if CONFIG.read().unwrap().server.is_some() {
+        return std::net::IpAddr::from(CONFIG.read().unwrap().server.as_ref().unwrap().ip);
+    }
+    std::net::IpAddr::from(DEFAULT_SERVER_IP)
+}
+
+fn get_server_port() -> u16 {
+    if CONFIG.read().unwrap().server.is_some() {
+        return CONFIG.read().unwrap().server.as_ref().unwrap().port;
+    }
+    DEFAULT_SERVER_PORT
+}
 
 #[rocket::main]
 async fn main() -> Result<(), rocket::Error> {
@@ -762,47 +848,57 @@ async fn main() -> Result<(), rocket::Error> {
             group_servo_off_start,
             group_servo_off_done,
 
-            axis_move_pos_def_start,
-            axis_move_pos_def_done,
+            axis_move_pos_prcn_start,
+            axis_move_pos_prcn_done,
 
-            axis_move_vel_def_start,
-            axis_move_vel_def_done,
+            axis_move_vel_prcn_start,
+            axis_move_vel_prcn_done,
+
+            axis_move_rel_prcn_start,
+            axis_move_rel_prcn_done,
+
+            axis_wait_motion_done_start,
+            axis_wait_motion_done_done,
 
             set_conv_spd_start,
             set_conv_spd_done,
 
-            group_move_pos_def_start,
-            group_move_pos_def_done,
+            group_move_pos_prcn_start,
+            group_move_pos_prcn_done,
+
+            group_move_rel_prcn_start,
+            group_move_rel_prcn_done,
 
             group_wait_motion_done_start,
             group_wait_motion_done_done,
 
-            group_conv_intercept_def_start,
-            group_conv_intercept_def_done,
+            group_conv_intercept_prcn_start,
+            group_conv_intercept_prcn_done,
 
-            group_conv_descend_def_start,
-            group_conv_descend_def_done,
+            group_conv_descend_prcn_start,
+            group_conv_descend_prcn_done,
 
-            group_conv_track_def_start,
-            group_conv_track_def_done,
+            group_conv_track_prcn_start,
+            group_conv_track_prcn_done,
 
-            group_conv_ascend_def_start,
-            group_conv_ascend_def_done,
+            group_conv_ascend_prcn_start,
+            group_conv_ascend_prcn_done,
 
             get_group_bgn_pos_start,
             get_group_bgn_pos_done,
 
-            //set_ecat_mode,
-            
+            get_group_curr_pos_start,
+            get_group_curr_pos_done,
 
             all_options,
         ])
         .configure(rocket::Config {
-            address: std::net::IpAddr::from([127, 0, 0, 1]),
-            port: 5000,
+            address: get_server_ip(),
+            port: get_server_port(),
             ..Default::default()
         })
         .launch()
         .await?;
     Ok(())
 }
+
