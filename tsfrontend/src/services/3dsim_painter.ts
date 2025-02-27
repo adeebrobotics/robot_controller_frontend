@@ -1,6 +1,9 @@
+import { Vector3, Quaternion } from 'three';
 import * as THREE from 'three';
+import { BoxGeometry, MeshBasicMaterial, Mesh } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { ModelConfigARC1000, ModelARC1000 } from '@/services/kinematic_models/ARC1000';
 
 // Import the GLB parts
 // import AR1000Gltf from '@/assets/GLB_Parts/AR1000.2.glb?url';
@@ -10,10 +13,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 // import RzPart2Gltf from '@/assets/GLB_Parts/Rz_Part_2.glb?url';
 // import UpperArmGltf from '@/assets/GLB_Parts/Upper_Arm.glb?url';
 // import UpperPlateGltf from '@/assets/GLB_Parts/Upper_Plate.glb?url';
-import UpperPlateGltf from '@/assets/GLB_Parts/Upper_Plate.glb?url';
-import UpperArmGltf from '@/assets/GLB_Parts/Upper_Arm.glb?url';
-import LowerRodGltf from '@/assets/GLB_Parts/Lower_Rod.glb?url';
-import LowerPlateGltf from '@/assets/GLB_Parts/Lower_Plate.glb?url';
+import UpperPlateGltf from '@/assets/glb_files/upper_plate.glb?url';
+import UpperArmGltf from '@/assets/glb_files/upper_arm.glb?url';
+import LowerRodGltf from '@/assets/glb_files/lower_rod.glb?url';
+import LowerPlateGltf from '@/assets/glb_files/lower_plate.glb?url';
 
 export class Sim3DPainter {
     private scene: THREE.Scene;
@@ -37,6 +40,8 @@ export class Sim3DPainter {
     private readonly ARROW_CANVAS_HEIGHT = 150;
     private BG_COLOR = 0xe5e5e5;
 
+    private MODEL_ORIGIN = new THREE.Vector3(0, 0, 0);
+    private DEFAULT_BASE_ROT = [0, 0, 0];
     // TODO: This seem to be wrong, threejs is right-handed heer?
     // Quaternion for converting from left-handed Y-up to right-handed Z-down
     // This represents a 90-degree rotation around X followed by Y-axis flip
@@ -44,18 +49,6 @@ export class Sim3DPainter {
         new THREE.Euler(Math.PI/2, 0, 0, 'XYZ')
         // new THREE.Euler(Math.PI/2, Math.PI, 0, 'XYZ') // ai code
     );
-
-    private DEFAULT_BASE_RADIUS = -0.255;
-    private DEFAULT_BASE_HEIGHT = 0.06;
-    private DEFAULT_PLTF_RADIUS = 0.076;
-    private DEFAULT_PLTF_OFFSET = 0.065;
-    private DEFAULT_BASE_POS = [0, 0, 0];
-    private DEFAULT_BASE_ROT = [0, 0, 0];
-    private DEFAULT_PLTF_ROT = [0, 0, 0];
-
-    private DEFAULT_MOTOR_ANGLES = [0, 120, 240];
-    private DEFAULT_UPPARM_LEN = 0.41692325433;
-    private DEFAULT_LOWARM_LEN = 0.808;
 
     private CAM_SETTINGS = {
         perspective: {
@@ -130,10 +123,6 @@ export class Sim3DPainter {
         if (this.container) {
             this.container.removeEventListener('click', this.onCanvasClick.bind(this));
         }
-    }
-
-    private setup_vars(): void{
-        // TODO: implement setting up config (rots, pos, dims etc)
     }
 
     private initScene(): void {
@@ -246,79 +235,140 @@ export class Sim3DPainter {
     private loadModelMultiPart(): void {
         const loader = new GLTFLoader();
 
-        // Create rotation matrices
-        const rot120 = new THREE.Matrix4();
-        rot120.makeRotationY(THREE.MathUtils.degToRad(-120));
-        const rot240 = new THREE.Matrix4();
-        rot240.makeRotationY(THREE.MathUtils.degToRad(-240));
+        const modelcfg = new ModelConfigARC1000();
+        let deltaModel = new ModelARC1000(modelcfg);
+        let defJP = deltaModel.defaultJointPositions();
+        let defEEP = deltaModel.defaultEndEffectorPosition();
+        let eeJP = deltaModel.calcPlatformJointPositions(defEEP);
+        let orientations = deltaModel.getOrientations(defJP, defEEP);
 
-        // Original position vector
-        const originalPos = new THREE.Vector3(-0.255, 0.06, 0);
+            // Create a simple cube geometry for markers
+        const markerGeometry = new BoxGeometry(0.04, 0.04, 0.04);
+        const markerMaterial = new MeshBasicMaterial({ color: 0xff0000 });
+        const markerMaterial2 = new MeshBasicMaterial({ color: 0x00ff00 });
+        const markerMesh = new Mesh(markerGeometry, markerMaterial);
+        const markerMesh2 = new Mesh(markerGeometry, markerMaterial2);
+        const markerGltf = { scene: markerMesh };
+        const markerGltf2 = { scene: markerMesh2 };
 
-        let upparm_pos = this.get_default_upparm_origins();
-        let motor_rots = this.get_default_motor_rotations_y();
-        let pltf_pos =  new THREE.Vector3(); // this.get_default_endeff_pos();
-        let lowarm_pos = new THREE.Vector3(); // this.get_default_lowarm_pos();
-
-
-        console.log(motor_rots);
+        // Function to create an arrow marker
+        const createArrowMarker = (start: Vector3, end: Vector3, color: number = 0x0000ff) => {
+            const direction = end.clone().sub(start);
+            const length = direction.length();
+            direction.normalize();
+            
+            // Create arrow helper with custom dimensions
+            const arrowHelper = new THREE.ArrowHelper(
+                direction,
+                start,
+                length,
+                color,
+                length * 0.2,  // headLength (20% of total length)
+                length * 0.1   // headWidth (10% of total length)
+            );
+            return arrowHelper;
+        };
 
         const parts = [
-            {
-                name: 'upperplate',
-                url: UpperPlateGltf,
-                position: new THREE.Vector3(...this.DEFAULT_BASE_POS),
-                rotation: new THREE.Vector3(...this.DEFAULT_BASE_ROT.map(
-                    angle => THREE.MathUtils.degToRad(angle)))
-            },
-            {
-                name: 'upperarm0',
-                url: UpperArmGltf,
-                position:  new THREE.Vector3(0, 0, 0), //upparm_pos[0],
-                rotation: new THREE.Vector3(0, 0, 0)
-            },
-            {
-                name: 'lowerrod0a',
-                url: LowerRodGltf,
-                position: new THREE.Vector3(-0.255-.417, 0.06-0.7, 0),
-                rotation: new THREE.Vector3(0, 0, 0)
-            },
-            {
-                name: 'lowerrod0b',
-                url: LowerRodGltf,
-                position: new THREE.Vector3(0, 0, -0.06733),
-                rotation: new THREE.Vector3(0, 0, 0)
-            },
-            {
-                name: 'upperarm1',
-                url: UpperArmGltf,
-                position: upparm_pos[1], // originalPos.clone().applyMatrix4(rot120),
-                rotation: new THREE.Vector3(0, motor_rots[1], 0)
-            },
-            {
-                name: 'upperarm2',
-                url: UpperArmGltf,
-                position: upparm_pos[2], // originalPos.clone().applyMatrix4(rot240),
-                rotation: new THREE.Vector3(0, motor_rots[2], 0)
-            },
-            {
-                name: 'lowerplate',
-                url: LowerPlateGltf,
-                position: pltf_pos,
-                rotation: new THREE.Vector3(...this.DEFAULT_PLTF_ROT.map(
-                    angle => THREE.MathUtils.degToRad(angle)))
-            }
+                {
+                    name: 'upperplate',
+                    url: UpperPlateGltf,
+                    position: this.MODEL_ORIGIN,
+                    // rotation: new THREE.Vector3(...this.DEFAULT_BASE_ROT.map(
+                    //     angle => THREE.MathUtils.degToRad(angle)))
+                },
+                {
+                    name: 'upperarm0',
+                    url: UpperArmGltf,
+                    position: orientations.upperArms[0].o,
+                    rotation: orientations.upperArms[0].R
+                },
+                {
+                    name: 'lowerrod0a',
+                    url: LowerRodGltf,
+                    position: orientations.lowerArms[0].o,
+                    rotation: orientations.lowerArms[0].R
+                },
+                {
+                    name: 'lowerrod0b',
+                    url: LowerRodGltf,
+                    position: orientations.lowerArms[1].o,
+                    rotation: orientations.lowerArms[1].R
+                },
+                {
+                    name: 'upperarm1',
+                    url: UpperArmGltf,
+                    position: orientations.upperArms[1].o,
+                    rotation: orientations.upperArms[1].R
+                },
+                {
+                    name: 'lowerrod1a',
+                    url: LowerRodGltf,
+                    position: orientations.lowerArms[2].o,
+                    rotation: orientations.lowerArms[2].R
+                },
+                {
+                    name: 'lowerrod1b',
+                    url: LowerRodGltf,
+                    position: orientations.lowerArms[3].o,
+                    rotation: orientations.lowerArms[3].R
+                },
+                {
+                    name: 'upperarm2',
+                    url: UpperArmGltf,
+                    position: orientations.upperArms[2].o,
+                    rotation: orientations.upperArms[2].R
+                },
+                {
+                    name: 'lowerrod2a',
+                    url: LowerRodGltf,
+                    position: orientations.lowerArms[4].o,
+                    rotation: orientations.lowerArms[4].R
+                },
+                {
+                    name: 'lowerrod2b',
+                    url: LowerRodGltf,
+                    position: orientations.lowerArms[5].o,
+                    rotation: orientations.lowerArms[5].R
+                },
+                {
+                    name: 'lowerplate',
+                    url: LowerPlateGltf,
+                    position: orientations.lowerPlate.o,
+                    rotation: orientations.lowerPlate.R
+                }
         ];
-
-        // const full_body = {
-        //     name: 'AR1000',
-        //     url: AR1000Gltf,
-        //     position: new THREE.Vector3(1, 0, 0),
-        //     rotation: new THREE.Vector3(0, 0, 0)
-        // };
-        // parts.push(full_body);
+        let markers: any[] = [            // Add markers for key points
+            // {
+            //     name: 'marker_base0',
+            //     mesh: markerMesh.clone(),
+            //     position: orientations.lowerArms[2].o
+            // },
+            // {
+            //     name: 'marker_platform0',
+            //     mesh: markerMesh2.clone(),
+            //     position: eeJP[1]
+            // },
+            // {
+            //     name: 'vector_marker',
+            //     mesh: createArrowMarker(eeJP[1], defJP[1], 0x0000ff),
+            //     position: eeJP[1]  // Position is handled by ArrowHelper
+            // }
+        ]
 
         parts.forEach((part) => {
+            // Log each part
+            console.log({
+                part: part.name,
+                pos: [part.position.x, part.position.y, part.position.z],
+                rot: part.rotation instanceof THREE.Quaternion
+                    ? [
+                        part.rotation.x,
+                        part.rotation.y,
+                        part.rotation.z
+                    ]
+                    : [0, 0, 0]
+            })
             loader.load(
                 part.url,
                 (gltf) => {
@@ -326,9 +376,9 @@ export class Sim3DPainter {
                     model.position.copy(part.position);
 
                     if (part.rotation) {
-                        model.rotation.x = part.rotation.x;
-                        model.rotation.y = part.rotation.y;
-                        model.rotation.z = part.rotation.z;
+                        model.rotation.setFromQuaternion(part.rotation) //= part.rotation.;
+                        // model.rotation.y = part.rotation.y;
+                        // model.rotation.z = part.rotation.z;
                     }
 
                     this.rootGroup.add(model);
@@ -342,82 +392,14 @@ export class Sim3DPainter {
                 }
             );
         });
-    }
 
-    /**
-     * 
-     * @param joint_pos 
-     * @param endeff_pos 
-     * 
-     * @returns translations, --positions and rotations for the six arms (upper and lower)
-     */
-    public arm_translations(joint_pos: number[], endeff_pos: number[]): 
-         { translations: number[][], positions: number[][], rotations: number[][] } {
-
-        const translations = [[], [], [], [], [], []];
-        const positions = [[], [], [], [], [], []];
-        const rotations = [[], [], [], [], [], []];
-
-        return { translations, positions, rotations };
-    }
-
-    public get_arm_translation(){
-        // we need: point a, b, c,
-        // return: the arm rotations?
-    }
-
-    public get_default_endeff_pos() {
-        const hb = this.DEFAULT_BASE_HEIGHT;
-        const hp = this.DEFAULT_PLTF_OFFSET;
-        const rb = this.DEFAULT_BASE_RADIUS;
-        const rp = this.DEFAULT_PLTF_RADIUS;
-        const lb = this.DEFAULT_LOWARM_LEN;
-        const lp = this.DEFAULT_LOWARM_LEN;
-        
-        // Calculate the verticle displacement due to the lower arm, 
-        //  assuming the upper arm is horizontal.
-        let hq = Math.sqrt(lp**2 - (rb - rp + lb)**2);
-
-        // The verticlly down axis is +y
-        let y = -(hb + hp + hq);
-        return new THREE.Vector3(0, y, 0);
-    }
-
-    public get_default_upparm_origins() {
-        const hb = this.DEFAULT_BASE_HEIGHT;
-        const x0 = this.DEFAULT_BASE_RADIUS;
-        const rot_angles = this.DEFAULT_MOTOR_ANGLES.map(angle => THREE.MathUtils.degToRad(angle));
-
-        const def_pos = new THREE.Vector3(x0, hb, 0);
-        const def_rot = new THREE.Vector3(0, 1, 0);
-
-        return rot_angles.map(angle => this.rotate_point(def_pos, def_rot, angle));
-    }
-
-    public get_default_lowarm_pos() {
-        const pvec = this.get_default_endeff_pos();
-        const rp = this.DEFAULT_PLTF_RADIUS;
-        const rot_angles = this.DEFAULT_MOTOR_ANGLES.map(angle => THREE.MathUtils.degToRad(angle));
-
-        const def_pos = new THREE.Vector3(rp + pvec.x, pvec.y, pvec.z);
-        const def_rot = new THREE.Vector3(0, 1, 0);
-
-        return rot_angles.map(angle => this.rotate_point(def_pos, def_rot, angle));
-    }
-
-    public get_default_motor_rotations_y() {
-        // TODO: make this work for arbitrary base rotations. probably need to think more about 
-        //  making it work for all other parts too
-        // let rots = this.DEFAULT_BASE_ROT;
-        return this.DEFAULT_MOTOR_ANGLES.map(angle => {
-            return THREE.MathUtils.degToRad(angle)
+        markers.forEach((marker) => {
+            const markerGroup = new THREE.Group();
+            marker.mesh.position.copy(marker.position);
+            markerGroup.add(marker.mesh);
+            this.rootGroup.add(markerGroup);
+            this.loadedParts.push(markerGroup);
         });
-    }
-
-    private rotate_point(point: THREE.Vector3, axis: THREE.Vector3, angle: number): THREE.Vector3 {
-        const quaternion = new THREE.Quaternion();
-        quaternion.setFromAxisAngle(axis, angle);
-        return point.clone().applyQuaternion(quaternion);
     }
 
     private animate(): void {

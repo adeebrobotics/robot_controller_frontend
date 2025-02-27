@@ -4,7 +4,7 @@
 
 ![Sample full robot](./images/arc_full.png)
 
-## Parts
+## Model Parts
 
 1. [Upper Plate](#upper-plate)
 2. [Lower Plate](#lower-plate)
@@ -61,8 +61,18 @@ The following parameters are defined in the config file:
 | motor_angles | [0, 120, 240] | deg | Angular positions of the motors |
 
 
+## Model Construction
 
-
+| Part Name | Part Type | Default Position/Rotation | Dimensions |
+|-----------|-----------|---------------------------|------------|
+| upper plate | upper_plate | 0, 0, 0 |  |
+| upper arm 1 |  upper_arm | 0, 0, 0 |  |
+| upper arm 2 |  upper_arm | 0, 0, 0 |  |
+| upper arm 3 |  upper_arm | 0, 0, 0 |  |
+| lower arm 1 |  lower_arm | 0, 0, 0 |  |
+| lower arm 2 |  lower_arm | 0, 0, 0 |  |
+| lower arm 3 |  lower_arm | 0, 0, 0 |  |
+| lower_plate | lower_plate | 0, 0, 0 |  |
 
 
 
