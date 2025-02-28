@@ -66,6 +66,13 @@ The lower_rz subassembly includes the telescope guide top, inner rod, top yoke o
 ![Lower Rz assembly - view 1](./images/Lower_rz_1.png)
 ![Lower Rz assembly - view 2](./images/Lower_rz_2.png)
 
+## U-Joints Coordinates
+
+Distance from Robot origin to upper U-joint = 7.730000 mm <br />
+Distance from End effector origin to lower U-joint = 95.441500 mm
+
+![U Joints Coordinate](./images/u_joints_coordinate.png)
+
 ---
 
 ## Kinematic Parameters
