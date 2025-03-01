@@ -1,6 +1,7 @@
 #set page(
-  paper: "a4",
-  margin: (left: 20mm, right: 20mm, top: 10mm, bottom: 10mm),
+  paper: "us-letter",
+  margin: (left: 10mm, right: 10mm, top: 10mm, bottom: 10mm),
+  numbering: "-1-",
   )
 
 #grid(
@@ -27,8 +28,8 @@
     },
   align: (x, y) => if x == 0 or y == 0 { left } else { left },
 )
-Version: 1.2.0 \          
-Last Updated: 2025-07-01
+Version: 1.3.0 \          
+Last Updated: 2025-03-01
 
 == System Information
 
@@ -59,28 +60,12 @@ Last Updated: 2025-07-01
   [`/init_network`], [GET],    [Initiates network initialization],         [N/A],
   [`/init_network`], [POST],   [Checks network initialization completion], [CmdRspRslt],
 )
-
-==== Payload Details
-
-#table(
-  columns: 3,
-  [Payload], [Fields], [Types],
-
-  [CmdRspRslt], [done], [Boolean],
-)
 === Axis Initialization
 #table(
   columns: 4,
   [API Route],   [Method], [Description],                          [Sample Payload],
   [`/init_axes`],[POST],   [Initiates axes initialization],        [N/A],
   [`/init_axes`],[GET],    [Checks axes initialization completion],[CmdRspRslt],
-)
-==== Payload Details
-#table(
-  columns: 3,
-  [Payload],    [Fields], [Types],
-
-  [CmdRspRslt], [done],   [Boolean],
 )
 === Operation Mode Control
 #table(
@@ -91,12 +76,13 @@ Last Updated: 2025-07-01
   [`/req_op`],   [POST],   [Initiates operational mode request],            [N/A],
   [`/req_op`],   [GET],    [Checks operational mode request completion],    [CmdRspRslt],
 )
-==== Payload Details
-#table(
-  columns: 3,
-  [Payload], [Fields], [Types],
+== Slave Management
 
-  [CmdRspRslt], [done], [Boolean],
+#table(
+  columns: 4,
+  [API Route], [Method], [Description], [Sample Payload],
+  [`/get_number_of_slaves`],[POST],[Initiates slave count],[N/A],
+  [`/get_number_of_slaves`],[GET],[Checks slave count request completion],[NumSlvsCmdRsp],
 )
 == Motion Control
 === Axis Control
@@ -114,29 +100,6 @@ Last Updated: 2025-07-01
   [`/axis_move_rel_prcn`],[POST],[Initiates relative position movement],[AxisMoveRelPrcnData],
   [`/axis_move_rel_prcn`],[GET],[Checks position movement completion],[AxisMoveRelPrcnData],
 )
-==== Payload Details
-#table(
-  columns: 3,
-  table.header(
-    [Payload], 
-    [Fields], 
-    [Types]
-    ),
-  [AxisData], [axs_idx], [Unsigned Integer],
-  [], [done], [Boolean],
-  [AxisMovePosPrcnData], [axs_idx], [Unsigned Integer],
-  [], [end_pos], [64-bit Floating Point],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-  [AxisMoveVelPrcnData], [axs_idx], [Unsigned Integer],
-  [], [end_vel], [64-bit Floating Point],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-  [AxisMoveRelPrcnData], [axs_idx], [Unsigned Integer],
-  [], [rel_pos], [64-bit Floating Point],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-)
 === Group Control
 #table(
   columns: 4,
@@ -147,39 +110,14 @@ Last Updated: 2025-07-01
   [`/group_servo_off`],[GET],[Checks group servo off completion],[GroupData],
   [`/group_move_pos_prcn`],[POST],[Initiates group absolute position movement],[GroupMovePosPrcnData],
   [`/group_move_pos_prcn`],[GET],[Checks group position movement completion],[GroupMovePosPrcnData],
-  [`/axis_move_rel_prcn`],[POST],[Initiates group relative position movement],[GroupMovePosPrcnData],
-  [`/axis_move_rel_prcn`],[GET],[Checks group position movement completion],[GroupMovePosPrcnData],
+  [`/group_move_rel_prcn`],[POST],[Initiates group relative position movement],[GroupMovePosPrcnData],
+  [`/group_move_rel_prcn`],[GET],[Checks group position movement completion],[GroupMovePosPrcnData],
   [`/group_wait_motion_done`],[POST],[	Initiates wait for motion completion],[GroupData],
   [`/group_wait_motion_done`],[GET],[Checks if motion is complete],[GroupData],
   [`/get_group_bgn_pos`],[POST],[Intiates getting next motion queue begin position	G],[GroupBgnPosData],
   [`/get_group_bgn_pos`],[GET],[Checks getting next motion queue begin position completion],[GroupBgnPosData],
   [`/get_group_curr_pos`],[POST],[Intiates getting group current position],[GroupCurrPosData],
   [`/get_group_curr_pos`],[GET],[Checks getting group current position completion],[GroupCurrPosData],
-)
-==== Payload Details
-#table(
-  columns: 3,
-  [Payload], [Fields], [Types],
-  [GroupData], [grp_idx], [Unsigned Integer],
-  [], [done], [Boolean],
-  [GroupMovePosPrcnData], [grp_idx], [Unsigned Integer],
-  [], [end_pos], [64-bit Floating Vector],
-  [], [coord_type], [String],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-  [GroupMoveRelPrcnData], [grp_idx], [Unsigned Integer],
-  [], [rel_pos], [64-bit Floating Vector],
-  [], [coord_type], [String],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-  [GroupBgnPosData], [grp_idx], [Unsigned Integer],
-  [], [coord_type], [String],
-  [], [bgn_pos], [64-bit Floating Vector],
-  [], [done], [Boolean],
-  [GroupCurrPosData], [grp_idx], [Unsigned Integer],
-  [], [joint_pos], [64-bit Floating Vector],
-  [], [world_pos], [64-bit Floating Vector],
-  [], [done], [Boolean],
 )
 === Conveyor Operations
 #table(
@@ -196,27 +134,7 @@ Last Updated: 2025-07-01
   [`/group_conv_ascend_prcn`],[POST],[Initiates conveyor ascend operation],[GroupConvPrcnData],
   [`/group_conv_ascend_prcn`],[GET],[Checks conveyor ascend completion],[GroupConvPrcnData],
 )
-==== Payload Details
-#table(
-  columns: 3,
-  [Payload], [Fields], [Types],
-  [ConvSpdData], [cnv_idx], [Unsigned Integer],
-  [], [cnv_spd], [64-bit floating point],
-  [], [done], [Boolean],
-  [GroupConvInterceptPrcnData], [grp_idx], [Unsigned Integer],
-  [], [cnv_idx], [Unsigned Integer],
-  [], [prt_idx], [Unsigned Integer ],
-  [], [label], [String],
-  [], [drop_rz], [64-bit Floating Point],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [found], [Boolean],
-  [], [done], [Boolean],
-  [GroupConvPrcnData], [grp_idx], [Unsigned Integer],
-  [], [cnv_idx], [Unsigned Integer],
-  [], [coord_type], [String],
-  [], [prcn], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-)
+
 == Low-level Control
 === COE (CANopen over EtherCAT) Operations
 #table(
@@ -235,41 +153,13 @@ Last Updated: 2025-07-01
   [`/coe_rd_u32`],[POST],[Initiates U32 read operation],[CoeU32Data],
   [`/coe_rd_u32`],[GET],[Checks U32 read completion],[CoeU32Data],
 )
-#pagebreak()
-==== Payload Details
-#table(
-  columns: 3,
-  [Payload], [Fields], [Types],
-  [CoeU8Data], [slv_idx], [Unsigned Integer],
-  [], [index], [16-bit Unsigned Integer],
-  [], [sub_index], [8-bit Unsigned Integer],
-  [], [val], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
-  [CoeU16Data], [slv_idx], [Unsigned Integer],
-  [], [index], [16-bit Unsigned Integer],
-  [], [sub_index], [8-bit Unsigned Integer],
-  [], [val], [16-bit Unsigned Integer],
-  [], [done], [Boolean],
-  [CoeU32Data], [slv_idx], [Unsigned Integer],
-  [], [index], [16-bit Unsigned Integer],
-  [], [sub_index], [8-bit Unsigned Integer],
-  [], [val], [32-bit Unsigned Integer],
-  [], [done], [Boolean],
-)
+
 === CIA402 Operations
 #table(
   columns: 4,
   [API Route], [Method], [Description], [Sample Payload],
   [`/set_cia402_op_mode`],[POST],[Initiates CIA402 operation mode setting],[Cia402OpModeData],
   [`/set_cia402_op_mode`],[GET],[Checks CIA402 operation mode setting completion],[Cia402OpModeData],
-)
-==== Payload Details
-#table(
-  columns: 3,
-  [Payload], [Fields], [Types],
-  [CoeU8Data], [slv_idx], [Unsigned Integer],
-  [], [op_mode], [8-bit Unsigned Integer],
-  [], [done], [Boolean],
 )
 == Position Information
 #table(
@@ -278,13 +168,199 @@ Last Updated: 2025-07-01
   [`/get_group_bgn_pos`],[POST],[Initiates group beginning position request],[GroupBgnPosData],
   [`/get_group_bgn_pos`],[GET],[Checks group beginning position request completion],[GroupBgnPosData],
 )
-==== Payload Details
+Note: All endpoints that have POST/GET pairs follow an asynchronous pattern where the operation is initiated with the POST endpoint and its completion can be checked with the GET endpoint.
+
+#pagebreak()
+
+== Appendix A: Payload Details
+
 #table(
   columns: 3,
   [Payload], [Fields], [Types],
-  [CoeU8Data], [grp_idx], [Unsigned Integer],
-  [], [coord_type], [String],
-  [], [bgn_pos], [64-bit Floating Vector],
-  [], [done], [Boolean],
+
+  [CmdRspRslt], [`done`], [Boolean],
 )
-Note: All endpoints that have POST/GET pairs follow an asynchronous pattern where the operation is initiated with the POST endpoint and its completion can be checked with the GET endpoint.
+
+#table(
+  columns: 3,
+  table.header(
+    [Payload], 
+    [Fields], 
+    [Types]
+    ),
+  table.cell(rowspan: 3)[AxisData], [`axs_idx`], [Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 5)[AxisMovePosPrcnData], [`axs_idx`], [Unsigned Integer],
+  [`end_pos`], [64-bit Floating Point],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 5)[AxisMoveVelPrcnData], [`axs_idx`], [Unsigned Integer],
+  [`end_vel`], [64-bit Floating Point],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+  table.cell(rowspan: 5)[AxisMoveRelPrcnData], [`axs_idx`], [Unsigned Integer],
+  [`rel_pos`], [64-bit Floating Point],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+)
+
+#table(
+  columns: 3,
+  [Payload], [Fields], [Types],
+  table.cell(rowspan: 3)[GroupData], [`grp_idx`], [Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 6)[GroupMovePosPrcnData], [`grp_idx`], [Unsigned Integer],
+  [`end_pos`], [64-bit Floating Vector],
+  [`coord_type`], [String],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 6)[GroupMoveRelPrcnData], [`grp_idx`], [Unsigned Integer],
+  [`rel_pos`], [64-bit Floating Vector],
+  [`coord_type`], [String],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 5)[GroupBgnPosData], [grp_idx], [Unsigned Integer],
+  [`coord_type`], [String],
+  [`bgn_pos`], [64-bit Floating Vector],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 5)[GroupCurrPosData], [`grp_idx`], [Unsigned Integer],
+  [`joint_pos`], [64-bit Floating Vector],
+  [`world_pos`], [64-bit Floating Vector],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+)
+
+#table(
+  columns: 3,
+  [Payload], [Fields], [Types],
+
+  table.cell(rowspan: 4)[ConvSpdData], [`cnv_idx`], [Unsigned Integer],
+  [`cnv_spd`], [64-bit floating point],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 9)[GroupConvInterceptPrcnData], [`grp_idx`], [Unsigned Integer],
+  [`cnv_idx`], [Unsigned Integer],
+  [`prt_idx`], [Unsigned Integer ],
+  [`label`], [String],
+  [`drop_rz`], [64-bit Floating Point],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`found`], [Boolean],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 6)[GroupConvPrcnData], [`grp_idx`], [Unsigned Integer],
+  [`cnv_idx`], [Unsigned Integer],
+  [`coord_type`], [String],
+  [`prcn`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]],
+  [`done`], [Boolean],
+)
+
+#table(
+  columns: 3,
+  [Payload], [Fields], [Types],
+
+  table.cell(rowspan: 6)[CoeU8Data], [`slv_idx`], [Unsigned Integer],
+  [`index`], [16-bit Unsigned Integer],
+  [`sub_index`], [8-bit Unsigned Integer],
+  [`val`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix C: ECAT result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 6)[CoeU16Data], [`slv_idx`], [Unsigned Integer],
+  [`index`], [16-bit Unsigned Integer],
+  [`sub_index`], [8-bit Unsigned Integer],
+  [`val`], [16-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix C: ECAT result error code.]],
+  [`done`], [Boolean],
+
+  table.cell(rowspan: 6)[CoeU32Data], [`slv_idx`], [Unsigned Integer],
+  [`index`], [16-bit Unsigned Integer],
+  [`sub_index`], [8-bit Unsigned Integer],
+  [`val`], [32-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix C: ECAT result error code.]],
+  [`done`], [Boolean],
+)
+
+#table(
+  columns: 3,
+  [Payload], [Fields], [Types],
+
+  table.cell(rowspan: 4)[CoeU8Data], [`slv_idx`], [Unsigned Integer],
+  [`op_mode`], [8-bit Unsigned Integer],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix C: ECAT result error code.]],
+  [`done`], [Boolean],
+)
+
+#table(
+  columns: 3,
+  [Payload], [Fields], [Types],
+
+  table.cell(rowspan: 5)[CoeU8Data], [`grp_idx`], [Unsigned Integer],
+  [`coord_type`], [String],
+  [`bgn_pos`], [64-bit Floating Vector],
+  [`rslt`],[16-bit Unsigned Integer \ #emph[See Appendix C: ECAT result error code.]],
+  [`done`], [Boolean],
+)
+
+== Appendix B: Motion result error codes
+#table(
+  columns: 2,
+  [Value],[Description], 
+  [0x0000],[Success],
+  [0x1001],[Initialization axes network error],
+  [0x1002],[Motion commanded while not servoed on],
+  [0x1003],[Joint position limits reached],
+  [0x1004],[World position limits reached],
+  [0x1005],[Small or zero length trajectory append dropped],
+  [0x1006],[Servo off commanded while motion running],
+  [0x1007],[Axis and group command traj attempting to move the same axis],
+  [0x1008],[Conveyor part not found],
+  [0x1009],[Conveyor speed not initialized],
+  [0x100A],[Conveyor intercept, conveyor speed exceeds group speed, it is not possible for the robot to catch up with the conveyor],
+  [0x100B],[Conveyor intercept solution did not converge, often due to conveyor running too fast relative to the robot],
+  [0x100C],[Conveyor vert traj failed, max x vel/acc required during move exceeded],
+  [0x100D],[Move append while an alarm present],
+  [0x100E],[Move append while a vel move is running],
+  [0x100F],[Move append joint traj to a world trajectory on a group that has non unique inv kin solution, is not allowed],
+  [0x1010],[Quick stop append traj failed, quick stop already running],
+  [0x1011],[Motion command mismatch],
+  [0xFFFF],[Unspecified error],
+)
+
+== Appendix C: ECAT result error codes
+#table(
+  columns: 2,
+  [Value],[Description],
+  [0x0000],[Success],
+  [0x0001],[Invalid slave index],
+  [0x0002],[Uninitialized slave index],
+  [0x0003],[Uninitialized station address],
+  [0x0004],[Working counter not incremental],
+  [0x0005],[Frame receive time out],
+  [0x0006],[Frame command mismatch],
+  [0x0007],[ESI file not found],
+  [0x0008],[SM data cat section not found in SSI],
+  [0x0009],[Register responce mismatch],
+  [0x000A],[SSI maximum byte length reached],
+  [0x000B],[Max retries reached, while polling coe sm1 responce mbox ready status],
+  [0x000C],[CoE mbox emergency],
+  [0x000D],[CoE mbox abort code],
+  [0x000E],[Cia operational mode maximum retries reached],
+  [0x000F],[Ecat command mismatch],
+)
