@@ -10,9 +10,23 @@ class CoordType(Enum):
 
 server = "http://127.0.0.1:5000"
 
+def validate_http_response(response):
+    status_messages = {
+        404: "Resource not found.",
+        400: "Bad request, please check your input.",
+        401: "Unauthorized access.",
+        403: "Access forbidden.",
+    }
+    
+    if response.status_code in status_messages:
+        raise ValueError(status_messages[response.status_code])
+    elif response.status_code >= 500:
+        raise ValueError("Server error, please try again later.")
+    else:
+        return response.json()
+
 
 def req_and_poll_rsp(path, payload = {}):
-
     payload["done"] = False
 
     server_path = server + path
@@ -23,7 +37,8 @@ def req_and_poll_rsp(path, payload = {}):
 
     while 1:
         time.sleep(0.1)
-        response = json.loads(requests.get(server_path).content)
+        response = validate_http_response(requests.get(server_path))
+        print(response)
         if response["done"]:
             return response
 
