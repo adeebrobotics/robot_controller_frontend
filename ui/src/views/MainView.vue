@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Head from '@/components/Head.vue'
+// import Head from '@/components/Head.vue.bak'
 import MetaSettings from '@/components/MetaSettings.vue'
 import ObjectsPane from '@/components/ObjectsPane.vue'
 import RootPane from '@/components/RootPane.vue'
