@@ -1,0 +1,74 @@
+{
+  "AxisData": {
+    "axs_idx": 0
+  },
+  "AxisMovePosDefData": {
+    "axs_idx": 0,
+    "trgt_pos": 100.0,
+    "vel": 50.0,
+    "acc": 100.0,
+    "dec": 100.0
+  },
+  "AxisMoveVelDefData": {
+    "axs_idx": 0,
+    "trgt_vel": 50.0,
+    "acc": 100.0,
+    "dec": 100.0
+  },
+  "GroupData": {
+    "grp_idx": 0
+  },
+  "GroupMovePosDefData": {
+    "grp_idx": 0,
+    "trgt_pos": [100.0, 200.0, 300.0],
+    "vel": 50.0,
+    "acc": 100.0,
+    "dec": 100.0
+  },
+  "ConvSpdData": {
+    "conv_idx": 0,
+    "trgt_spd": 50.0
+  },
+  "GroupConvInterceptDefData": {
+    "grp_idx": 0,
+    "conv_idx": 0,
+    "trgt_dist": 500.0,
+    "vel": 100.0
+  },
+  "GroupConvDefData": {
+    "grp_idx": 0,
+    "conv_idx": 0
+  },
+  "CoeU8Data": {
+    "slv_idx": 0,
+    "idx": "0x1234",
+    "sub_idx": 0,
+    "data": 42
+  },
+  "CoeU16Data": {
+    "slv_idx": 0,
+    "idx": "0x1234",
+    "sub_idx": 0,
+    "data": 1000
+  },
+  "CoeU32Data": {
+    "slv_idx": 0,
+    "idx": "0x1234",
+    "sub_idx": 0,
+    "data": 100000
+  },
+  "Cia402OpModeData": {
+    "slv_idx": 0,
+    "mode": 8
+  },
+  "GroupBgnPosData": {
+    "grp_idx": 0
+  },
+  "CmdRspRslt": {
+    "completed": true
+  },
+  "NumSlvsCmdRsp": {
+    "completed": true,
+    "num_slvs": 4
+  }
+}

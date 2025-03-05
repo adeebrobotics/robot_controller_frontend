@@ -6,6 +6,11 @@
 # Node artifact files
 node_modules/
 dist/
+dist-ssr/
+
+# Cypress artifacts
+cypress/videos
+cypress/screenshots
 
 # Compiled Java class files
 *.class
@@ -21,7 +26,6 @@ dist/
 
 # Maven
 target/
-dist/
 
 # JetBrains IDE
 .idea/
@@ -48,8 +52,12 @@ Thumbs.db
 *.mov
 *.wmv
 
-# Backend virtual environment
-backend/.pyvenv/
-
-# Kate tmp files
+# Kate tmp files and editor files
 .kate-swp
+*.tsbuildinfo
+
+vite.config.ts.timestamp-*
+.env.local
+.env.*.local
+
+*.bak
