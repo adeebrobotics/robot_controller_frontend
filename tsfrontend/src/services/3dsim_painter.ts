@@ -17,6 +17,8 @@ import UpperPlateGltf from '@/assets/glb_files/upper_plate.glb?url';
 import UpperArmGltf from '@/assets/glb_files/upper_arm.glb?url';
 import LowerRodGltf from '@/assets/glb_files/lower_rod.glb?url';
 import LowerPlateGltf from '@/assets/glb_files/lower_plate.glb?url';
+import UpperRzGltf from '@/assets/glb_files/upper_rz.glb?url';
+import LowerRzGltf from '@/assets/glb_files/lower_rz.glb?url';
 
 export class Sim3DPainter {
     private scene: THREE.Scene;
@@ -336,6 +338,18 @@ export class Sim3DPainter {
                     url: LowerPlateGltf,
                     position: orientations.lowerPlate.o,
                     rotation: orientations.lowerPlate.R
+                },
+                {
+                    name: 'upperrz',
+                    url: UpperRzGltf,
+                    position: new THREE.Vector3(0, 0, 0),//orientations.upperRz.o,
+                    // rotation: orientations.upperRz.R
+                },
+                {
+                    name: 'lowerrz',
+                    url: LowerRzGltf,
+                    position: new THREE.Vector3(0, 0, 0),//orientations.lowerRz.o,
+                    // rotation: orientations.lowerRz.R
                 }
         ];
         let markers: any[] = [            // Add markers for key points
