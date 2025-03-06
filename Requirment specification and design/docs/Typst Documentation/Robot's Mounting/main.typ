@@ -15,21 +15,8 @@
   Delta Robot Manual
 ])
 
-#show table.cell.where(y: 0): set text(
-  fill: white,
-  weight: "bold"
-)
-
-#set table(
-
-  fill: (_, y) =>
-    if y == 0 {
-      rgb(21,76,140)
-    },
-  align: (x, y) => if x == 0 or y == 0 { left } else { left },
-)
 Version: 1.0.0 \          
-Last Updated: 2025-03-04
+Last Updated: 2025-03-06
 
 == Specification
 - Up to 200 ppm
