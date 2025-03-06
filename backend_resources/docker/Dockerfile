@@ -52,7 +52,7 @@ RUN cd build && ninja install
 RUN ldconfig
 
 COPY ./arc_controller /tmp/soft/arc_backend
-WORKDIR /tmp/soft/arc_backend/robot_controller/src/release/
+WORKDIR /tmp/soft/arc_backend/src/release/
 
 EXPOSE 5000
 # CMD ["bin/adeeb_robotics_controller", "eth0"]
