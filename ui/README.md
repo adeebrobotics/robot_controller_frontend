@@ -1,6 +1,6 @@
 # Adeeb Robotics Controller UI
 
-This repository contains the frontend UI and the dummy rust server code for testing.
+This repository contains the frontend UI and other settings related to the server
 
 TODO: Clean and update.
 

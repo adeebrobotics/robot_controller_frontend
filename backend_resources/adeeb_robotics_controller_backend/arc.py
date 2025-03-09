@@ -149,6 +149,11 @@ def axis_clear_alarms(axs_idx):
     cmd["axs_idx"] = axs_idx
     req_and_poll_rsp("/axis_clear_alarms", cmd)
 
+def axis_zero(axs_idx):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    req_and_poll_rsp("/axis_zero", cmd)
+
 ######################################################################################################
 
 def conv_set_spd(cnv_idx, cnv_spd):
@@ -272,3 +277,8 @@ def group_clear_alarms(grp_idx):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     req_and_poll_rsp("/group_clear_alarms", cmd)
+
+def group_zero(grp_idx):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    req_and_poll_rsp("/group_zero", cmd)
