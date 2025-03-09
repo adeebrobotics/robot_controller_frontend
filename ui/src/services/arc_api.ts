@@ -65,37 +65,37 @@ class ARCApi {
     });
   }
 
-    // Method to get the configuration from the server
-    async getConfig(): Promise<Controller> {
-      console.log('getConfig');
-      if (this.simulationMode) {
-        return sampleController as Controller; // Return a mock config in simulation mode
-      }
-      try {
-        const response = await this.ax.get('/get_config');
-        console.log('getConfig response', response.data);
-        return response.data;
-      } catch (error) {
-        console.error('Error fetching config:', error);
-        throw error;
-      }
+  // Method to get the configuration from the server
+  async getConfig(): Promise<Controller> {
+    console.log('getConfig');
+    if (this.simulationMode) {
+      return sampleController as Controller; // Return a mock config in simulation mode
     }
-  
-    // Method to set the configuration on the server
-    async setConfig(config: Controller): Promise<string> {
-      console.log('setConfig', config);
-      if (this.simulationMode) {
-        return 'set config'; // Return a mock response in simulation mode
-      }
-      try {
-        const response = await this.ax.post('/set_config', config);
-        console.log('setConfig response', response.data);
-        return response.data; // Assuming the response is a string
-      } catch (error) {
-        console.error('Error setting config:', error);
-        throw error;
-      }
+    try {
+      const response = await this.ax.get('/get_config');
+      console.log('getConfig response', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching config:', error);
+      throw error;
     }
+  }
+
+  // Method to set the configuration on the server
+  async setConfig(config: Controller): Promise<string> {
+    console.log('setConfig', config);
+    if (this.simulationMode) {
+      return 'set config'; // Return a mock response in simulation mode
+    }
+    try {
+      const response = await this.ax.post('/set_config', config);
+      console.log('setConfig response', response.data);
+      return response.data; // Assuming the response is a string
+    } catch (error) {
+      console.error('Error setting config:', error);
+      throw error;
+    }
+  }
 
   /***************** Network API calls *************************/
   async initNetwork(): Promise<boolean> {

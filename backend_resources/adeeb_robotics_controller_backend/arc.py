@@ -1,8 +1,36 @@
-import requests
 import json
 import time
 from math import pi
-from enum import Enum
+
+# Detect if we're running in PyScript environment
+is_pyscript = False
+try:
+    from pyscript import fetch
+    is_pyscript = True
+except ImportError:
+    import requests
+    # In regular Python environment, use standard enum
+    from enum import Enum
+
+# Simple enum implementation for MicroPython which doesn't have enum module
+class SimpleEnum:
+    @classmethod
+    def __init_subclass__(cls):
+        # Create reverse lookup
+        cls._value_to_name = {}
+        for key in dir(cls):
+            if not key.startswith('_'):
+                value = getattr(cls, key)
+                if not callable(value):
+                    cls._value_to_name[value] = key
+    
+    def __eq__(self, other):
+        if isinstance(other, int):
+            return self.value == other
+        return self is other
+
+# Use appropriate Enum class based on environment
+Enum = SimpleEnum if is_pyscript else Enum
 
 class CoordType(Enum):
     Joint = 0
@@ -13,30 +41,116 @@ server = "http://127.0.0.1:5000"
 def u16_to_str(val):
     return f"{val:#0{6}X}"
 
-def req_and_poll_rsp(path, payload = {}):
+def validate_http_response(response):
+    status_messages = {
+        404: "Resource not found.",
+        400: "Bad request, please check your input.",
+        401: "Unauthorized access.",
+        403: "Access forbidden.",
+    }
+    
+    if response.status_code in status_messages:
+        raise ValueError(status_messages[response.status_code])
+    elif response.status_code >= 500:
+        raise ValueError("Server error, please try again later.")
+    else:
+        return response.json()
 
+async def async_validate_http_response(response):
+    # For PyScript fetch API, response is different from requests
+    if not response.ok:
+        status_code = response.status
+        status_messages = {
+            404: "Resource not found.",
+            400: "Bad request, please check your input.",
+            401: "Unauthorized access.",
+            403: "Access forbidden.",
+        }
+        
+        if status_code in status_messages:
+            raise ValueError(status_messages[status_code])
+        elif status_code >= 500:
+            msg = f"Server error, please try again later. (Status code: {status_code})"
+            print(response.json().str())
+            raise ValueError(msg)
+    
+    return await response.json()
+
+async def async_post(url, json_data=None):
+    if json_data is None:
+        response = await fetch(url, method="POST")
+    else:
+        response = await fetch(url, method="POST", body=json.dumps(json_data), headers={"Content-Type": "application/json"})
+    return await async_validate_http_response(response)
+
+async def async_get(url):
+    response = await fetch(url)
+    return await async_validate_http_response(response)
+
+async def async_req_and_poll_rsp(path, payload = {}):
     payload["rslt"] = 0xFFFF
     payload["done"] = False
 
     server_path = server + path
-    requests.post(server_path, json=payload)
+    if not payload:
+        await async_post(server_path)
+    else:
+        await async_post(server_path, payload)
 
-    while 1:
-        time.sleep(0.1)
-        response = json.loads(requests.get(server_path).content)
+    while True:
+        await time.sleep(0.1)  # Note: In PyScript, time.sleep might need to be awaited
+        response = await async_get(server_path)
+        print(response)  # Debug output
         if response["done"]:
-            if response["rslt"] != 0:
-                print("server command: " + path + ", failed with error code: " + u16_to_str(response["rslt"]))
             return response
+
+def req_and_poll_rsp(path, payload = {}):
+    if is_pyscript:
+        # In PyScript, we need to use the async version
+        # This is a simplified approach - in practice, you'd need proper async handling
+        import asyncio
+        return asyncio.ensure_future(async_req_and_poll_rsp(path, payload))
+    else:
+        # Regular Python environment
+        payload["rslt"] = 0xFFFF
+        payload["done"] = False
+
+        server_path = server + path
+        if payload == {}:
+            requests.post(server_path)
+        else:
+            requests.post(server_path, json=payload)
+
+        while True:
+            time.sleep(0.1)
+            response = validate_http_response(requests.get(server_path))
+            print(path, response)  # Debug output
+            if response["done"]:
+                return response
 
 ######################################################################################################
 
+async def async_get_config():
+    response = await fetch(server + "/get_config")
+    return await response.json()
+
+async def async_set_config(config):
+    await fetch(server + "/set_config", method="POST", body=json.dumps(config), headers={"Content-Type": "application/json"})
+
 def get_config():
-    response = requests.get(server + "/get_config")
-    return json.loads(response.content)
+    if is_pyscript:
+        import asyncio
+        return asyncio.ensure_future(async_get_config())
+    else:
+        response = requests.get(server + "/get_config")
+        return json.loads(response.content)
 
 def set_config(config):
-    response = requests.post(server + "/set_config", json=config)
+    if is_pyscript:
+        import asyncio
+        return asyncio.ensure_future(async_set_config(config))
+    else:
+        requests.post(server + "/set_config", json=config)
 
 ######################################################################################################
 

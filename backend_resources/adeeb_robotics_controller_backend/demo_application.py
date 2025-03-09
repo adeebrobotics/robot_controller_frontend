@@ -66,7 +66,14 @@ prcn = 120
 cnv_spd = 60.0 # [mm/s]
 ###############################################################
 
+
 group_servo_on(grp_idx)
+
+
+# get the joint positions
+def_joint_pos = group_get_bgn_pos(grp_idx, CoordType.Joint)
+print("Default joint positions:", def_joint_pos)
+
 axis_servo_on(conv_axs_idx)
 time.sleep(0.25) # wait for servo on and brake release relays
 
@@ -78,10 +85,12 @@ cnv_spd_rad_per_sec = cnv_spd/cnv_mm_per_axis_rad # [rad/s]
 axis_move_vel_prcn(conv_axs_idx, cnv_spd_rad_per_sec, prcn) # [rad/s] bec axis configured as revolute axis and not as a linear axis
 #set_conv_spd(cnv_idx, cnv_spd) # [mm/s]
 
-
 # start from home pos
 group_move_pos_prcn(grp_idx, home_joint_pos, CoordType.Joint, prcn)
 group_wait_motion_done(grp_idx)
+
+joint_pos = group_get_curr_pos(grp_idx)
+print("Current joint positions:", joint_pos)
 #time.sleep(1)
 
 while 1:
