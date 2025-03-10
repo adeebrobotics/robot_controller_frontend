@@ -44,7 +44,11 @@ class ARCApi {
       return true;
     }
     try {
-      const response = await this.ax.post(`${this._baseUrl}/${endpoint}`, data);
+      const response = await this.ax.post(`${this._baseUrl}/${endpoint}`, data, {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
       console.log('postData response', response.data);
       return response.data;
     } catch (error) {
@@ -194,6 +198,40 @@ class ARCApi {
   }
   async removeLastPart(): Promise<boolean> {
     return this.postData('parts/remove_last', {});
+  }
+
+  /***************** Robot Control API calls *************************/
+  /**
+   * Get the current positions of a robot group
+   * @param grpIdx The index of the group to get positions for
+   * @returns A tuple containing [jointPositions, worldPositions] where each position is a 4-vector [x,y,z,rz]
+   * Note: These are simplified 4-vectors (x,y,z,rz) used by the controller, not the full joint positions used in the 3D simulator
+   */
+  async getRobotPos(grpIdx: number): Promise<[number[], number[]]> {
+    if (this.simulationMode) {
+      // Return mock data in simulation mode
+      return [
+        [0, 0, 0, 0], // Mock joint positions (x,y,z,rz)
+        [0, 0, 0, 0]  // Mock world positions (x,y,z,rz)
+      ];
+    }
+
+    const cmd = {
+      grp_idx: grpIdx,
+      joint_pos: [],
+      world_pos: [],
+      rslt: 0xFFFF,
+      done: false
+    };
+    
+    try {
+      const response = await this.postData('group_get_curr_pos', cmd);
+      console.log('getRobotPos response', response);
+      return [response.joint_pos, response.world_pos];
+    } catch (error) {
+      console.error('Error getting robot positions:', error);
+      throw error;
+    }
   }
   
 }

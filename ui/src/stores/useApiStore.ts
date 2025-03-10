@@ -23,11 +23,22 @@ export const useApiStore = defineStore('api', () => {
         else throw new Error('API not initialized. Call connect first.');
     };
 
+    /**
+     * Get the current robot positions for a specific group
+     * @param grpIdx The index of the group to get positions for
+     * @returns A tuple containing [jointPositions, worldPositions] where each position is a 4-vector [x,y,z,rz]
+     */
+    const getRobotPos = async (grpIdx: number): Promise<[number[], number[]]> => {
+        const apiInstance = getApiConnection();
+        return apiInstance.getRobotPos(grpIdx);
+    };
+
     return {
         connected,
         connecting,
         baseUrl,
         connect,
         getApiConnection,
+        getRobotPos,
     };
 });

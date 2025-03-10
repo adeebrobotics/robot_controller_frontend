@@ -3,16 +3,10 @@ import * as THREE from 'three';
 import { BoxGeometry, MeshBasicMaterial, Mesh } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ModelConfigARC1000, ModelARC1000 } from '@/services/kinematic_models/ARC1000';
+import { ModelConfigARC1000, ModelARC1000, ARC1000 } from '@/services/kinematic_models/ARC1000';
+import { useApiStore } from '@/stores/useApiStore';
 
 // Import the GLB parts
-// import AR1000Gltf from '@/assets/GLB_Parts/AR1000.2.glb?url';
-// import LowerPlateGltf from '@/assets/GLB_Parts/Lower_Plate.glb?url';
-// import LowerRodGltf from '@/assets/GLB_Parts/Lower_rod.glb?url';
-// import RzPart1Gltf from '@/assets/GLB_Parts/Rz_Part_1.glb?url';
-// import RzPart2Gltf from '@/assets/GLB_Parts/Rz_Part_2.glb?url';
-// import UpperArmGltf from '@/assets/GLB_Parts/Upper_Arm.glb?url';
-// import UpperPlateGltf from '@/assets/GLB_Parts/Upper_Plate.glb?url';
 import UpperPlateGltf from '@/assets/glb_files/upper_plate.glb?url';
 import UpperArmGltf from '@/assets/glb_files/upper_arm.glb?url';
 import LowerRodGltf from '@/assets/glb_files/lower_rod.glb?url';
@@ -43,7 +37,7 @@ export class Sim3DPainter {
     private BG_COLOR = 0xe5e5e5;
 
     private MODEL_ORIGIN = new THREE.Vector3(0, 0, 0);
-    private DEFAULT_BASE_ROT = [0, 0, 0];
+    private GROUP_IDX = 0; // we should initialize the part displayed with the group index.
     // TODO: This seem to be wrong, threejs is right-handed heer?
     // Quaternion for converting from left-handed Y-up to right-handed Z-down
     // This represents a 90-degree rotation around X followed by Y-axis flip
@@ -81,6 +75,8 @@ export class Sim3DPainter {
             position: [5, 10, 7.5] 
         }
     ]
+
+    private UPDATE_INTERVAL = 5000
 
     constructor(container: HTMLDivElement) {
         this.container = container;
@@ -238,11 +234,16 @@ export class Sim3DPainter {
         const loader = new GLTFLoader();
 
         const modelcfg = new ModelConfigARC1000();
-        let deltaModel = new ModelARC1000(modelcfg);
-        let defJP = deltaModel.defaultJointPositions();
-        let defEEP = deltaModel.defaultEndEffectorPosition();
-        let eeJP = deltaModel.calcPlatformJointPositions(defEEP);
-        let orientations = deltaModel.getOrientations(defJP, defEEP);
+        let arc1000 = new ARC1000(modelcfg, {
+            upperPlate: UpperPlateGltf,
+            upperArm: UpperArmGltf,
+            lowerArm: LowerRodGltf,
+            lowerPlate: LowerPlateGltf,
+            lowerRz: LowerRzGltf,
+            upperRz: UpperRzGltf
+        });
+        
+        arc1000.setDefaultOrientations();
 
             // Create a simple cube geometry for markers
         const markerGeometry = new BoxGeometry(0.04, 0.04, 0.04);
@@ -271,87 +272,6 @@ export class Sim3DPainter {
             return arrowHelper;
         };
 
-        const parts = [
-                {
-                    name: 'upperplate',
-                    url: UpperPlateGltf,
-                    position: this.MODEL_ORIGIN,
-                    // rotation: new THREE.Vector3(...this.DEFAULT_BASE_ROT.map(
-                    //     angle => THREE.MathUtils.degToRad(angle)))
-                },
-                {
-                    name: 'upperarm0',
-                    url: UpperArmGltf,
-                    position: orientations.upperArms[0].o,
-                    rotation: orientations.upperArms[0].R
-                },
-                {
-                    name: 'lowerrod0a',
-                    url: LowerRodGltf,
-                    position: orientations.lowerArms[0].o,
-                    rotation: orientations.lowerArms[0].R
-                },
-                {
-                    name: 'lowerrod0b',
-                    url: LowerRodGltf,
-                    position: orientations.lowerArms[1].o,
-                    rotation: orientations.lowerArms[1].R
-                },
-                {
-                    name: 'upperarm1',
-                    url: UpperArmGltf,
-                    position: orientations.upperArms[1].o,
-                    rotation: orientations.upperArms[1].R
-                },
-                {
-                    name: 'lowerrod1a',
-                    url: LowerRodGltf,
-                    position: orientations.lowerArms[2].o,
-                    rotation: orientations.lowerArms[2].R
-                },
-                {
-                    name: 'lowerrod1b',
-                    url: LowerRodGltf,
-                    position: orientations.lowerArms[3].o,
-                    rotation: orientations.lowerArms[3].R
-                },
-                {
-                    name: 'upperarm2',
-                    url: UpperArmGltf,
-                    position: orientations.upperArms[2].o,
-                    rotation: orientations.upperArms[2].R
-                },
-                {
-                    name: 'lowerrod2a',
-                    url: LowerRodGltf,
-                    position: orientations.lowerArms[4].o,
-                    rotation: orientations.lowerArms[4].R
-                },
-                {
-                    name: 'lowerrod2b',
-                    url: LowerRodGltf,
-                    position: orientations.lowerArms[5].o,
-                    rotation: orientations.lowerArms[5].R
-                },
-                {
-                    name: 'lowerplate',
-                    url: LowerPlateGltf,
-                    position: orientations.lowerPlate.o,
-                    rotation: orientations.lowerPlate.R
-                },
-                {
-                    name: 'upperrz',
-                    url: UpperRzGltf,
-                    position: new THREE.Vector3(0, 0, 0),//orientations.upperRz.o,
-                    // rotation: orientations.upperRz.R
-                },
-                {
-                    name: 'lowerrz',
-                    url: LowerRzGltf,
-                    position: new THREE.Vector3(0, 0, 0),//orientations.lowerRz.o,
-                    // rotation: orientations.lowerRz.R
-                }
-        ];
         let markers: any[] = [            // Add markers for key points
             // {
             //     name: 'marker_base0',
@@ -370,36 +290,19 @@ export class Sim3DPainter {
             // }
         ]
 
-        parts.forEach((part) => {
-            // Log each part
-            console.log({
-                part: part.name,
-                pos: [part.position.x, part.position.y, part.position.z],
-                rot: part.rotation instanceof THREE.Quaternion
-                    ? [
-                        part.rotation.x,
-                        part.rotation.y,
-                        part.rotation.z
-                    ]
-                    : [0, 0, 0]
-            })
+        arc1000.getParts().forEach((part) => {
             loader.load(
-                part.url,
+                part.path,
                 (gltf) => {
                     const model = gltf.scene;
-                    model.position.copy(part.position);
-
-                    if (part.rotation) {
-                        model.rotation.setFromQuaternion(part.rotation) //= part.rotation.;
-                        // model.rotation.y = part.rotation.y;
-                        // model.rotation.z = part.rotation.z;
-                    }
+                    model.position.copy(part.orientation.o);
+                    model.rotation.setFromQuaternion(part.orientation.R);
 
                     this.rootGroup.add(model);
                     this.loadedParts.push(model);
                 },
                 (progress) => {
-                    console.log(`Loading ${part.url}: ${(progress.loaded / progress.total * 100).toFixed(2)}%`);
+                    console.log(`Loading ${part.path}: ${(progress.loaded / progress.total * 100).toFixed(2)}%`);
                 },
                 (error) => {
                     console.error('An error occurred loading the model:', error);
@@ -458,6 +361,66 @@ export class Sim3DPainter {
     public playSim(): void {
         if (this.loadedParts.length === 0) return;
         // Add simulation playback logic here
+    }
+
+    private updateInterval: number | null = null;
+
+    public async connect(): Promise<void> {
+        console.log('Connecting to robot controller API...');
+        
+        const apiStore = useApiStore();
+        
+        try {
+            // Check if already connected, if not, connect to localhost:5000
+            if (!apiStore.connected) {
+                console.log('Connecting to API at localhost:5000...');
+                const connected = await apiStore.connect('localhost', 5000);
+                console.log('API connection status:', connected ? 'Connected' : 'Failed to connect');
+                
+                if (!connected) {
+                    console.error('Failed to connect to API');
+                    return;
+                }
+            }
+            
+            // Get API instance from store
+            const api = apiStore.getApiConnection();
+            
+            // Initialize the network
+            const initialized = await api.initNetwork();
+            console.log('Network initialization:', initialized ? 'Successful' : 'Failed');
+            
+            // Get initial position data
+            await this.updateRobotPosition();
+            
+            // Set up interval to update position regularly
+            if (this.updateInterval === null) {
+                this.updateInterval = window.setInterval(() => {
+                    this.updateRobotPosition();
+                }, this.UPDATE_INTERVAL);
+            }
+        } catch (error) {
+            console.error('Error connecting to robot controller:', error);
+        }
+    }
+    
+    private async updateRobotPosition(): Promise<void> {
+        try {
+            const apiStore = useApiStore();
+            
+            // Get current robot positions using the GROUP_IDX field
+            const [jointPos, worldPos] = await apiStore.getRobotPos(this.GROUP_IDX);
+            
+            console.log('Robot positions:');
+            console.log('Joint position (x,y,z,rz):', jointPos);
+            console.log('World position (x,y,z,rz):', worldPos);
+            
+            // TODO: Update 3D model position based on the retrieved data
+            // This will require converting the 4-vector (x,y,z,rz) to the full joint positions
+            // needed by the 3D model
+        } catch (error) {
+            console.error('Error updating robot position:', error);
+        }
     }
 
     public playAnimation(): void {

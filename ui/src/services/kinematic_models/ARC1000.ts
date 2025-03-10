@@ -87,10 +87,12 @@ export interface Orientation {
 }
 
 export interface PartOrientationsARC1000 {
-    base: Orientation;
+    upperPlate: Orientation;
     upperArms: Orientation[]; // 3x upper arms
     lowerArms: Orientation[]; // 6x lower arms
     lowerPlate: Orientation;
+    upperRz?: Orientation;
+    lowerRz?: Orientation;
 }
 
 /** This class implements the ARC1000 delta robot model.
@@ -275,7 +277,7 @@ export class ModelARC1000 {
 
     public getOrientations(jp: Vector3[], eep: Vector3): PartOrientationsARC1000 {
         return {
-            base: {
+            upperPlate: {
                 o: new Vector3(),
                 R: new Quaternion()
             },
@@ -285,6 +287,92 @@ export class ModelARC1000 {
         };
     }
 }
+
+export interface ARC1000PartsPaths {
+    upperPlate: string;
+    upperArm: string;
+    lowerArm: string;
+    lowerPlate: string;
+    upperRz?: string;
+    lowerRz?: string;
+}
+
+export interface Part {
+    name: string;
+    path: string;
+    orientation: Orientation;
+}
+/** Implement the 3D Model for the robot. Use the kinematic model, and implement
+ *      the parts in the glb files.
+ * 
+ * @param config The kinematic model configuration object.
+ * @param part_paths <ARC1000PartsPaths> The paths to the glb files for the parts.
+ */
+export class ARC1000 {
+    private config: ModelConfigARC1000;
+    private kinModel: ModelARC1000;
+    private parts: Record<string, Part> = {};
+
+    constructor(config: ModelConfigARC1000, partPaths: ARC1000PartsPaths) {
+        this.config = config;
+        this.kinModel = new ModelARC1000(config);
+        this.parts = {
+            upperPlate: { name: 'upperPlate', path: partPaths.upperPlate, orientation: { o: new Vector3(), R: new Quaternion() } },
+            upperArm0: { name: 'upperArm0', path: partPaths.upperArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            upperArm1: { name: 'upperArm1', path: partPaths.upperArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            upperArm2: { name: 'upperArm2', path: partPaths.upperArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerArm0a: { name: 'lowerArm0a', path: partPaths.lowerArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerArm0b: { name: 'lowerArm0b', path: partPaths.lowerArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerArm1a: { name: 'lowerArm1a', path: partPaths.lowerArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerArm1b: { name: 'lowerArm1b', path: partPaths.lowerArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerArm2a: { name: 'lowerArm2a', path: partPaths.lowerArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerArm2b: { name: 'lowerArm2b', path: partPaths.lowerArm, orientation: { o: new Vector3(), R: new Quaternion() } },
+            lowerPlate: { name: 'lowerPlate', path: partPaths.lowerPlate, orientation: { o: new Vector3(), R: new Quaternion() } },
+        };
+
+        if (partPaths.upperRz) {
+            this.parts['upperRz'] = { name: 'upperRz', path: partPaths.upperRz, orientation: { o: new Vector3(), R: new Quaternion() } };
+        }
+        if (partPaths.lowerRz) {
+            this.parts['lowerRz'] = { name: 'lowerRz', path: partPaths.lowerRz, orientation: { o: new Vector3(), R: new Quaternion() } };
+        }
+    }
+
+    public getParts(): Part[] {
+        return Object.values(this.parts);
+    }
+
+    public setDefaultOrientations(): void {
+        let defJP = this.kinModel.defaultJointPositions();
+        let defEEP = this.kinModel.defaultEndEffectorPosition();
+        let eeJP = this.kinModel.calcPlatformJointPositions(defEEP);
+        let orientations = this.kinModel.getOrientations(defJP, defEEP);
+
+        this.setOrientations(orientations);
+    }
+
+    public setOrientations(orientations: PartOrientationsARC1000): void {
+        this.parts.upperPlate.orientation = orientations.upperPlate;
+        // console.log(orientations.upperArms[0]);
+        this.parts.upperArm0.orientation = orientations.upperArms[0];
+        this.parts.upperArm1.orientation = orientations.upperArms[1];
+        this.parts.upperArm2.orientation = orientations.upperArms[2];
+        this.parts.lowerArm0a.orientation = orientations.lowerArms[0];
+        this.parts.lowerArm0b.orientation = orientations.lowerArms[1];
+        this.parts.lowerArm1a.orientation = orientations.lowerArms[2];
+        this.parts.lowerArm1b.orientation = orientations.lowerArms[3];
+        this.parts.lowerArm2a.orientation = orientations.lowerArms[4];
+        this.parts.lowerArm2b.orientation = orientations.lowerArms[5];
+        this.parts.lowerPlate.orientation = orientations.lowerPlate;
+        if (this.parts.upperRz && orientations.upperRz) {
+            this.parts.upperRz.orientation = orientations.upperRz;
+        }
+        if (this.parts.lowerRz && orientations.lowerRz) {
+            this.parts.lowerRz.orientation = orientations.lowerRz;
+        }
+    }
+}
+
 ///-----
 
 //     /**

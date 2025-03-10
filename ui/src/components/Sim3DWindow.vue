@@ -1,6 +1,7 @@
 <template>
     <div class="sim-buttons">
         <button @click="playSim()">Play</button> 
+        <button @click="connect()">Connect and Simulate</button>
     </div>
     <div ref="container" class="canvas-container">
         <div class="arrow-container"></div>
@@ -27,6 +28,10 @@ onUnmounted(() => {
 
 function playSim() {
     painter.value?.playSim();
+}
+
+function connect() {
+    painter.value?.connect();
 }
 </script>
 

@@ -61,3 +61,6 @@ vite.config.ts.timestamp-*
 .env.*.local
 
 *.bak
+
+# we should not check this in, it is automatically installed from another file.
+ui/public/pyscript/arc.py
