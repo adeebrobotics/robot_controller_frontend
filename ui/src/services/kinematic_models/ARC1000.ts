@@ -61,7 +61,7 @@ const DEFAULT_LOWARM_OFFSET = 0.0615;
 export class ModelConfigARC1000 {
     public rB: number; // base radius
     public rP: number; // lower plate radius
-    public thB: number[]; // base joint angles
+    public thB: number[]; // base joint angles (radians)
     public hB: number; // upper arm offset height
     public lB: number; // upper arm length
     public lP: number; // lower arm length
@@ -145,6 +145,12 @@ export class ModelARC1000 {
         this.jB = this.calcBaseJointPositions();
     }
 
+    /** Apply the given rotations to the point, and return a clone. */
+    private rotate_point(point: Vector3, rotations: Quaternion[]): Vector3 {
+        return rotations.reduce((p, r) => p.applyQuaternion(r), point);
+    }
+
+
     /** Returns the base joint positions.
      * 
      * calculated using the base joint angles, base radius, and base offset height
@@ -164,11 +170,59 @@ export class ModelARC1000 {
         return this.jB;
     }
 
-    private calcUpperArmOrientations(jointPositions: Vector3[]): Orientation[] {
+    private calcJoinPosFromAngles(jointAngles: number[]): Vector3[] {
+        const xpt = new Vector3(this.lB, 0, 0);
+        return this.jB.map((_jB, i) => {
+            const Ry = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), THREE.MathUtils.degToRad(jointAngles[i]));
+            const Rz = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), this.thB[i]);
+            const rotatedPt = this.rotate_point(xpt, [Ry, Rz]);
+            return rotatedPt.add(_jB);
+        });
+    }
+
+    /** Calculate the origin and rotations of the upper arms using the 
+     *  upper joint angles.
+     * 
+     * @param jointAngles Array of upper arm joint angles (degrees)
+     * @returns Array of upper arm orientations
+     */
+    private calcUpperArmOrientations(jointAngles: number[]): Orientation[] {
+        let RU: Quaternion[] = [];
+
+        // Calculate the rotations needed for the upper arm,
+        //      for this, first do a rotation/s to orient the z-axis
+        //      downwards (Rx), and then rotate it vertically (Ry)
+        //      to the angle given by the joint position, 
+        //      and then rotate horizontally (Rz) towards the correct
+        //      motor angle.
+        // Luckily, since the order we need is Rx, Ry, Rz
+
+        const Rx = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2); // Rx: -90° around X
+        console.log(Rx)
+        const Ry = jointAngles.map(thBy => {
+            console.log(thBy)
+            return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), THREE.MathUtils.degToRad(thBy)); // Ry: around Y
+        });
+        console.log(Ry[0])
+        const Rz = this.thB.map(_thB => {
+            return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), _thB); // Rz: around Z
+        });
+        
+
+        return this.jB.map((_, i) => {
+            console.log(Rz[i])
+            return {
+                o: this.jB[i],
+                R: Rz[i].multiply(Ry[i]).multiply(Rx)
+            };
+        })
+    }
+
+    private calcUpperArmOrientations3vec(jointPositions3vec: Vector3[]): Orientation[] {
         let RU: Quaternion[] = [];
 
         const eU  = this.jB.map((_jB, i) => {
-            const dU = jointPositions[i].clone().sub(_jB);
+            const dU = jointPositions3vec[i].clone().sub(_jB);
             return dU.normalize();
         });
 
@@ -247,9 +301,15 @@ export class ModelARC1000 {
     }
 
     /** Return the joint positions in the default orientation when the upper arms are
+     *      horizontal. Angles are in degrees.
+     */
+    public defaultJointAngles(): number[] {
+        return [0, 0, 0];
+    }
+    /** Return the joint positions in the default orientation when the upper arms are
      *      horizontal.
      */
-    public defaultJointPositions(): Vector3[] {
+    public defaultJointPositionsVec3(): Vector3[] {
         const defaultJointPositions: Vector3[] = [];
         const l = this.rB + this.lB
         this.thB.forEach((thB, i) => {
@@ -275,13 +335,14 @@ export class ModelARC1000 {
         return new Vector3(0, 0, z);
     }
 
-    public getOrientations(jp: Vector3[], eep: Vector3): PartOrientationsARC1000 {
+    public getOrientations(jpAngles: number[], eep: Vector3): PartOrientationsARC1000 {
+        const jp = this.calcJoinPosFromAngles(jpAngles);
         return {
             upperPlate: {
                 o: new Vector3(),
                 R: new Quaternion()
             },
-            upperArms: this.calcUpperArmOrientations(jp),
+            upperArms: this.calcUpperArmOrientations(jpAngles),
             lowerArms: this.calcLowerArmOrientations(jp, eep),
             lowerPlate: this.calcLowerPlatformOrientation(jp, eep)
         };
@@ -302,6 +363,7 @@ export interface Part {
     path: string;
     orientation: Orientation;
 }
+
 /** Implement the 3D Model for the robot. Use the kinematic model, and implement
  *      the parts in the glb files.
  * 
@@ -343,10 +405,10 @@ export class ARC1000 {
     }
 
     public setDefaultOrientations(): void {
-        let defJP = this.kinModel.defaultJointPositions();
+        let defJPAngles = this.kinModel.defaultJointAngles();
         let defEEP = this.kinModel.defaultEndEffectorPosition();
-        let eeJP = this.kinModel.calcPlatformJointPositions(defEEP);
-        let orientations = this.kinModel.getOrientations(defJP, defEEP);
+        // let eeJP = this.kinModel.calcPlatformJointPositions(defEEP);
+        let orientations = this.kinModel.getOrientations(defJPAngles, defEEP);
 
         this.setOrientations(orientations);
     }
@@ -558,10 +620,5 @@ export class ARC1000 {
 //      * @param angle The angle to rotate by.
 //      * @returns The rotated point.
 //      */
-//     private rotate_point(point: THREE.Vector3, axis: THREE.Vector3, angle: number): THREE.Vector3 {
-//         const quaternion = new THREE.Quaternion();
-//         quaternion.setFromAxisAngle(axis, angle);
-//         return point.clone().applyQuaternion(quaternion);
-//     }
 
 ///-------

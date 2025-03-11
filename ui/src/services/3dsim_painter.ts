@@ -294,6 +294,8 @@ export class Sim3DPainter {
             loader.load(
                 part.path,
                 (gltf) => {
+                    console.log(`Loaded ${part.path}`);
+                    console.log(part.orientation);
                     const model = gltf.scene;
                     model.position.copy(part.orientation.o);
                     model.rotation.setFromQuaternion(part.orientation.R);
@@ -302,7 +304,7 @@ export class Sim3DPainter {
                     this.loadedParts.push(model);
                 },
                 (progress) => {
-                    console.log(`Loading ${part.path}: ${(progress.loaded / progress.total * 100).toFixed(2)}%`);
+                    //console.log(`Loading ${part.path}: ${(progress.loaded / progress.total * 100).toFixed(2)}%`);
                 },
                 (error) => {
                     console.error('An error occurred loading the model:', error);
