@@ -44,6 +44,7 @@
  * 
  */
 
+import JogPanel from '@/components/JogPanel.vue';
 import { Vector3, Quaternion } from 'three';
 import * as THREE from 'three';
 
@@ -52,11 +53,13 @@ const DEFAULT_BASE_HEIGHT = 0.06;
 const DEFAULT_PLTF_RADIUS = 0.076;
 const DEFAULT_PLTF_OFFSET = 0.065;
 
-const DEFAULT_MOTOR_ANGLES = [0, 120, 240];
+const DEFAULT_MOTOR_ANGLES = [0, 120, -120];
 const DEFAULT_UPPARM_ANGLES_X = [90, 90, 90];
 const DEFAULT_UPPARM_LEN = 0.41692325433;
 const DEFAULT_LOWARM_LEN = 0.808;
 const DEFAULT_LOWARM_OFFSET = 0.0615;
+
+const DEFAULT_JOINT_ANGLES = [0, 0, 0];
 
 export class ModelConfigARC1000 {
     public rB: number; // base radius
@@ -110,16 +113,19 @@ export interface PartOrientationsARC1000 {
  * 
  */
 export class ModelARC1000 {
-    private readonly rB: number;
-    private readonly rP: number;
-    private readonly thB: number[];
-    private readonly hB: number;
-    private readonly lB: number;
-    private readonly lP: number;
-    private readonly hP: number;
-    private readonly dP: number;
+    private readonly rB: number; // base radius
+    private readonly rP: number; // lower plate radius
+    private readonly thB: number[]; // base joint angles (radians)
+    private readonly hB: number; // upper arm offset height
+    private readonly lB: number; // upper arm length (assumed equal)
+    private readonly lP: number; // lower arm length (assumed equal)
+    private readonly hP: number; // lower arm offset height
+    private readonly dP: number; // lower arm joint offset in x-y plane.
 
-    private jB: Vector3[]; // base joint positions
+    private readonly jB: Vector3[]; // base joint positions
+    private jth: number[]; // joint angles (radians)
+    private jA: Vector3[]; // arm joint positions
+    private jP: Vector3[]; // pkatform joint positions
     // private jp: Vector3[]; // joint positions
     // // TODO: Base orientation doesn't change unless the origin and rotation is applied
     // //          do we need that here? we can just add the orientations globally?
@@ -142,14 +148,19 @@ export class ModelARC1000 {
         this.hP = config.hP;
         this.dP = config.dP;
 
+        this.jth = DEFAULT_MOTOR_ANGLES.map((a) => THREE.MathUtils.degToRad(a));
         this.jB = this.calcBaseJointPositions();
+        this.jA = this.calcJoinPosFromAngles(this.jth);
+        
+        const defJP = this.defaultEndEffectorPosition();
+        this.jP = this.calcPlatformJointPositions(defJP);
     }
 
     /** Apply the given rotations to the point, and return a clone. */
     private rotate_point(point: Vector3, rotations: Quaternion[]): Vector3 {
-        return rotations.reduce((p, r) => p.applyQuaternion(r), point);
+        const pt = rotations.reduce((p, r) => p.applyQuaternion(r), point.clone());
+        return pt;
     }
-
 
     /** Returns the base joint positions.
      * 
@@ -166,14 +177,14 @@ export class ModelARC1000 {
         return baseJointPositions;
     }
 
-    public baseJointPositions(): Vector3[] {
+    public getBaseJointPositions(): Vector3[] {
         return this.jB;
     }
 
-    private calcJoinPosFromAngles(jointAngles: number[]): Vector3[] {
+    private calcJoinPosFromAngles(jth: number[]): Vector3[] {
         const xpt = new Vector3(this.lB, 0, 0);
         return this.jB.map((_jB, i) => {
-            const Ry = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), THREE.MathUtils.degToRad(jointAngles[i]));
+            const Ry = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), jth[i]);
             const Rz = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), this.thB[i]);
             const rotatedPt = this.rotate_point(xpt, [Ry, Rz]);
             return rotatedPt.add(_jB);
@@ -183,12 +194,12 @@ export class ModelARC1000 {
     /** Calculate the origin and rotations of the upper arms using the 
      *  upper joint angles.
      * 
-     * @param jointAngles Array of upper arm joint angles (degrees)
+     * @param jth Array of upper arm joint angles (radians)
      * @returns Array of upper arm orientations
      */
-    private calcUpperArmOrientations(jointAngles: number[]): Orientation[] {
+    private calcUpperArmOrientations(jth: number[] | null = null): Orientation[] {
         let RU: Quaternion[] = [];
-
+        if (jth === null){ jth = this.jth; }
         // Calculate the rotations needed for the upper arm,
         //      for this, first do a rotation/s to orient the z-axis
         //      downwards (Rx), and then rotate it vertically (Ry)
@@ -197,20 +208,18 @@ export class ModelARC1000 {
         //      motor angle.
         // Luckily, since the order we need is Rx, Ry, Rz
 
+        console.log(jth)
         const Rx = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2); // Rx: -90° around X
-        console.log(Rx)
-        const Ry = jointAngles.map(thBy => {
-            console.log(thBy)
-            return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), THREE.MathUtils.degToRad(thBy)); // Ry: around Y
+
+        const Ry = jth.map(thi => {
+            return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), thi); // Ry: around Y
         });
-        console.log(Ry[0])
-        const Rz = this.thB.map(_thB => {
-            return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), _thB); // Rz: around Z
+        const Rz = this.thB.map(thBi => {
+            return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), thBi); // Rz: around Z
         });
         
 
         return this.jB.map((_, i) => {
-            console.log(Rz[i])
             return {
                 o: this.jB[i],
                 R: Rz[i].multiply(Ry[i]).multiply(Rx)
@@ -238,7 +247,7 @@ export class ModelARC1000 {
         })
     }
     
-    private calcLowerPlatformOrientation(jp: Vector3[], eep: Vector3): Orientation {
+    private calcLowerPlatformOrientation(eep: Vector3): Orientation {
         // TODO: not implemented yet, 
         // Do we need to calculate this? probably not if the platform doesn't rotate
         return { o: eep, R: new Quaternion() }
@@ -262,54 +271,94 @@ export class ModelARC1000 {
         return jpP;
     }
 
-    private calcLowerArmOrientations(jp: Vector3[], eep: Vector3): Orientation[] {
-        // TODO: not implemented yet
+    private calcLowerArmOrientations(jA: Vector3[] | null = null,
+                                     eep: Vector3 | null = null): Orientation[] {
+        // NOTE: with both should be null or both supplied
+        if ((jA === null) !== (eep === null)) {
+            throw new Error("jA and eep must be both null or both supplied");
+        }
+
+        let jP: Vector3[];
+        if (jA === null && eep === null) {
+            jA = this.jA;
+            jP = this.jP;
+        }
+        else {
+            // At this point, TypeScript doesn't know that eep cannot be null
+            // We've already checked with the XOR condition that if jA is not null, eep is also not null
+            jP = this.calcPlatformJointPositions(eep!);
+        }
+        
         let orientations: Orientation[] = [];
 
-        const jpP = this.calcPlatformJointPositions(eep);
-
         // rotate upwards
-        const Rx0 = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0);
+        const Rx0a = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
+        const Rx0b = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 
-        jpP.forEach((_jpP, i) => {
-            const vecLRx = jp[i].clone().sub(_jpP).normalize();
-            const pta = [
-                _jpP.x  + this.dP * Math.sin(this.thB[i]),
-                _jpP.y  - this.dP * Math.cos(this.thB[i]),
-                _jpP.z 
-            ]
-            const ptb = [
-                _jpP.x  - this.dP * Math.sin(this.thB[i]),
-                _jpP.y  + this.dP * Math.cos(this.thB[i]),
-                _jpP.z 
-            ]
+        
+        jP.forEach((jPi, i) => {
+            const pta = new Vector3(
+                jPi.x  + this.dP * Math.sin(this.thB[i]),
+                jPi.y  - this.dP * Math.cos(this.thB[i]),
+                jPi.z 
+            )
+            const ptb = new Vector3(
+                jPi.x  - this.dP * Math.sin(this.thB[i]),
+                jPi.y  + this.dP * Math.cos(this.thB[i]),
+                jPi.z 
+            )
 
-            const Rx = new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), vecLRx);
+            // unit vector in the direction of lower arm (jA - jP)
+            // The direction is towards the upper joint since the origin is on the platform joint
+            const e_LRx = jA![i].clone().sub(jPi).normalize();
+
+            // calculate the lower arm rotation in horizontal plane
+            const jAth_horizontal = Math.atan2(e_LRx.y, e_LRx.x);
+            const Rz = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), jAth_horizontal);
+            
+            console.log(Rz)
+
+            // calculate the angle the lower arm makes with the horizontal plane
+            const jAth_vertical = Math.atan2(e_LRx.z, Math.sqrt(e_LRx.x * e_LRx.x + e_LRx.y * e_LRx.y));
+            console.log(jAth_vertical)
+            // Unit vector in the direction of two ball joints
+            const e_armJoints = ptb.clone().sub(pta).normalize(); 
+            // The rotation in the vertical plane happens around the direction of the two ball joints
+            // const Rl = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0);
+            const Rl = new Quaternion().setFromAxisAngle(e_armJoints, -jAth_vertical);
+
+            
+            // const Rl = new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), vecLRx);
             orientations.push({
-                o: new Vector3(pta[0], pta[1], pta[2]),
-                R: Rx.multiply(Rx0.conjugate())
+                o: pta,
+                R: Rl.clone().multiply(Rz.clone()).multiply(Rx0a), //Rl.multiply(Rx0.conjugate())
+                // R: Rx0.conjugate().clone().multiply(Rz).multiply(Rl), //Rl.multiply(Rx0.conjugate())
             })
             orientations.push({
-                o: new Vector3(ptb[0], ptb[1], ptb[2]),
-                R: Rx.multiply(Rx0)
+                o: ptb,
+                R: Rl.clone().multiply(Rz.clone()).multiply(Rx0b), //Rx0.clone().multiply(Rz).multiply(Rl), //Rl.multiply(Rx0)
             })
         })
-        console.log(orientations);
-
 
         return orientations
+    }
+
+    public setPosition(jpAngles: number[], eep: Vector3): void {
+        this.jth = jpAngles;
+        this.jA = this.calcJoinPosFromAngles(jpAngles);
+        this.jP = this.calcPlatformJointPositions(eep);
     }
 
     /** Return the joint positions in the default orientation when the upper arms are
      *      horizontal. Angles are in degrees.
      */
     public defaultJointAngles(): number[] {
-        return [0, 0, 0];
+        return DEFAULT_JOINT_ANGLES;
     }
     /** Return the joint positions in the default orientation when the upper arms are
      *      horizontal.
      */
-    public defaultJointPositionsVec3(): Vector3[] {
+    public defaultJointPositions(): Vector3[] {
         const defaultJointPositions: Vector3[] = [];
         const l = this.rB + this.lB
         this.thB.forEach((thB, i) => {
@@ -325,7 +374,7 @@ export class ModelARC1000 {
      *      horizontal.
      */
     public defaultEndEffectorPosition(): Vector3 {
-        
+        // assert(DEFAULT_JOINT_ANGLES[0] === 0 && DEFAULT_JOINT_ANGLES[1] === 0 && DEFAULT_JOINT_ANGLES[2] === 0);
         // Calculate the verticle displacement due to the lower arm, 
         //  assuming the upper arm is horizontal.
         let hq = Math.sqrt(this.lP**2 - (this.rB - this.rP + this.lB)**2);
@@ -335,18 +384,24 @@ export class ModelARC1000 {
         return new Vector3(0, 0, z);
     }
 
-    public getOrientations(jpAngles: number[], eep: Vector3): PartOrientationsARC1000 {
-        const jp = this.calcJoinPosFromAngles(jpAngles);
+    public getOrientations(jpAngles: number[], eep: Vector3, set_value=true): PartOrientationsARC1000 {
+        const jth = jpAngles.map(thD => THREE.MathUtils.degToRad(thD));
+        if (set_value) { this.setPosition(jth, eep); }
+
+        const jA = (set_value) ? this.jA : this.calcJoinPosFromAngles(jth);
+        console.log(jA)
+        const lowAorientations = this.calcLowerArmOrientations(jA, eep);
+
         return {
             upperPlate: {
                 o: new Vector3(),
                 R: new Quaternion()
             },
-            upperArms: this.calcUpperArmOrientations(jpAngles),
-            lowerArms: this.calcLowerArmOrientations(jp, eep),
-            lowerPlate: this.calcLowerPlatformOrientation(jp, eep)
+            upperArms: this.calcUpperArmOrientations(jth),
+            lowerArms: lowAorientations,
+            lowerPlate: this.calcLowerPlatformOrientation(eep)
         };
-    }
+    } 
 }
 
 export interface ARC1000PartsPaths {
@@ -374,6 +429,9 @@ export class ARC1000 {
     private config: ModelConfigARC1000;
     private kinModel: ModelARC1000;
     private parts: Record<string, Part> = {};
+
+    private oldWP = new Vector3();
+    private oldJP = [0, 0, 0];
 
     constructor(config: ModelConfigARC1000, partPaths: ARC1000PartsPaths) {
         this.config = config;
@@ -432,6 +490,21 @@ export class ARC1000 {
         if (this.parts.lowerRz && orientations.lowerRz) {
             this.parts.lowerRz.orientation = orientations.lowerRz;
         }
+    }
+
+    /** Update the positions of the parts based on the joint angles and
+     *  end effector position
+     * 
+     * @param jpA The joint angles
+     * @param eep The end effector position
+     */
+    public updatePositions(jpA: number[], wp: Vector3): void {
+        if(this.oldWP.equals(wp)) return;
+        this.oldWP.copy(wp);
+        this.oldJP = [...jpA]
+        
+        const orientations = this.kinModel.getOrientations(jpA, wp, true);
+        this.setOrientations(orientations);
     }
 }
 

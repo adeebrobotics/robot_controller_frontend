@@ -22,7 +22,6 @@ class ARCApi {
 
   // Method to get data from the server
   async getData(endpoint: string): Promise<any> {
-    console.log('getData', endpoint);
     // TODO: return more meaningful data here or at the caller level.
     if (this.simulationMode) {
       return true;
@@ -37,8 +36,7 @@ class ARCApi {
   }
 
   // Method to post data to the server
-  async postData(endpoint: string, data: any): Promise<any> {
-    console.log('postData', endpoint, data);
+  async postData(endpoint: string, data: any = {}): Promise<any> {
     // TODO: return more meaningful data here or at the caller level.
     if (this.simulationMode) {
       return true;
@@ -49,12 +47,23 @@ class ARCApi {
           'Content-Type': 'application/json'
         }
       });
-      console.log('postData response', response.data);
       return response.data;
     } catch (error) {
       console.error('Error posting data:', error);
       throw error;
     }
+  }
+
+  async reqAndWait(endpoint: string, data: any = {}): Promise<any> {
+    const postres = await this.postData(endpoint, data);
+    while (true) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const getres = await this.getData(endpoint);
+      if (getres.done) {
+        return getres;
+      }
+    }
+
   }
 
   async connect(): Promise<boolean>{
@@ -106,6 +115,7 @@ class ARCApi {
     const res = await this.postData('init_network', {});
     // NOTE: the "true" is already converted to bool?
     console.log('initNetwork response', res, typeof res);
+    console.log(res)
     return res;
   }
   async getNetworkState(): Promise<boolean> {
@@ -225,9 +235,9 @@ class ARCApi {
     };
     
     try {
-      const response = await this.postData('group_get_curr_pos', cmd);
-      console.log('getRobotPos response', response);
-      return [response.joint_pos, response.world_pos];
+      const response = await this.reqAndWait('group_get_curr_pos', cmd);
+      const world_pos = response.world_pos.map(pos => pos/1000); // Convert mm to m
+      return [response.joint_pos, world_pos];
     } catch (error) {
       console.error('Error getting robot positions:', error);
       throw error;

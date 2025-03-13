@@ -1,7 +1,7 @@
 <template>
     <div class="flex h-full">
         <!-- Left Pane -->
-        <div class=" min-w-[500px] w-1/2 border-r">
+        <div class=" min-w-[550px] w-1/2 border-r">
             <Accordion :multiple="true">
                 <AccordionPanel v-for="axis in axes" :key="axis.name" :value="axis.name">
                     <AccordionHeader>{{ axis.label }}</AccordionHeader>

@@ -24,11 +24,14 @@ export class Sim3DPainter {
     private arrowCamera: THREE.PerspectiveCamera;
     private mixer: THREE.AnimationMixer;
     private loadedParts: THREE.Group[] = [];
+    private loadedHelpers: THREE.Group[] = [];
     private controls: OrbitControls;
     private container: HTMLDivElement;
     private clock: THREE.Clock;
     private resizeObserver: ResizeObserver;
     private rootGroup: THREE.Group;
+
+    private roboModel: ARC1000 | null= null;
 
     private readonly DEFAULT_CANVAS_WIDTH = 700;
     private readonly DEFAULT_CANVAS_HEIGHT = 630;
@@ -234,7 +237,7 @@ export class Sim3DPainter {
         const loader = new GLTFLoader();
 
         const modelcfg = new ModelConfigARC1000();
-        let arc1000 = new ARC1000(modelcfg, {
+        this.roboModel = new ARC1000(modelcfg, {
             upperPlate: UpperPlateGltf,
             upperArm: UpperArmGltf,
             lowerArm: LowerRodGltf,
@@ -243,9 +246,9 @@ export class Sim3DPainter {
             upperRz: UpperRzGltf
         });
         
-        arc1000.setDefaultOrientations();
+        this.roboModel.setDefaultOrientations();
 
-            // Create a simple cube geometry for markers
+        // Create a simple cube geometry for markers
         const markerGeometry = new BoxGeometry(0.04, 0.04, 0.04);
         const markerMaterial = new MeshBasicMaterial({ color: 0xff0000 });
         const markerMaterial2 = new MeshBasicMaterial({ color: 0x00ff00 });
@@ -290,13 +293,12 @@ export class Sim3DPainter {
             // }
         ]
 
-        arc1000.getParts().forEach((part) => {
+        this.roboModel.getParts().forEach((part) => {
             loader.load(
                 part.path,
                 (gltf) => {
-                    console.log(`Loaded ${part.path}`);
-                    console.log(part.orientation);
                     const model = gltf.scene;
+                    model.name = part.name;
                     model.position.copy(part.orientation.o);
                     model.rotation.setFromQuaternion(part.orientation.R);
 
@@ -317,8 +319,27 @@ export class Sim3DPainter {
             marker.mesh.position.copy(marker.position);
             markerGroup.add(marker.mesh);
             this.rootGroup.add(markerGroup);
-            this.loadedParts.push(markerGroup);
+            this.loadedHelpers.push(markerGroup);
         });
+    }
+
+    private redrawRoboModel(): void {
+        if (this.roboModel && this.loadedParts.length > 0) {
+            this.loadedParts.forEach((part) => {
+                if (!part.name) return;
+                
+                const partName = part.name;
+                const partData = this.roboModel?.getParts().find(p => p.name === partName);
+                
+                if (partData) {
+                    // Update position and rotation
+                    part.position.copy(partData.orientation.o);
+                    part.rotation.setFromQuaternion(partData.orientation.R);
+                }
+            });
+            
+            console.log('Robot position updated successfully');
+        }
     }
 
     private animate(): void {
@@ -368,17 +389,12 @@ export class Sim3DPainter {
     private updateInterval: number | null = null;
 
     public async connect(): Promise<void> {
-        console.log('Connecting to robot controller API...');
-        
         const apiStore = useApiStore();
         
         try {
             // Check if already connected, if not, connect to localhost:5000
             if (!apiStore.connected) {
-                console.log('Connecting to API at localhost:5000...');
                 const connected = await apiStore.connect('localhost', 5000);
-                console.log('API connection status:', connected ? 'Connected' : 'Failed to connect');
-                
                 if (!connected) {
                     console.error('Failed to connect to API');
                     return;
@@ -390,8 +406,7 @@ export class Sim3DPainter {
             
             // Initialize the network
             const initialized = await api.initNetwork();
-            console.log('Network initialization:', initialized ? 'Successful' : 'Failed');
-            
+
             // Get initial position data
             await this.updateRobotPosition();
             
@@ -413,13 +428,23 @@ export class Sim3DPainter {
             // Get current robot positions using the GROUP_IDX field
             const [jointPos, worldPos] = await apiStore.getRobotPos(this.GROUP_IDX);
             
-            console.log('Robot positions:');
-            console.log('Joint position (x,y,z,rz):', jointPos);
-            console.log('World position (x,y,z,rz):', worldPos);
+            // Update 3D model position based on the retrieved data
+            // The worldPos is a 4-vector [x, y, z, rz] representing the end effector position
+            if (worldPos && worldPos.length >= 4) {
+                const [x, y, z, rz] = worldPos;
+                const endEffectorPosition = new THREE.Vector3(x, y, z);
+                
+                // Copy joint angles
+                const jointAngles = jointPos.slice(0, 3);
+                
+                if (this.roboModel) {
+                    this.roboModel.updatePositions(jointAngles, endEffectorPosition)
+                    this.redrawRoboModel();
+                }
+            } else {
+                console.warn('Invalid world position data received');
+            }
             
-            // TODO: Update 3D model position based on the retrieved data
-            // This will require converting the 4-vector (x,y,z,rz) to the full joint positions
-            // needed by the 3D model
         } catch (error) {
             console.error('Error updating robot position:', error);
         }

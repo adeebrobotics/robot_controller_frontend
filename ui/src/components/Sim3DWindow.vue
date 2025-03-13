@@ -1,7 +1,7 @@
 <template>
-    <div class="sim-buttons">
-        <button @click="playSim()">Play</button> 
-        <button @click="connect()">Connect and Simulate</button>
+    <div class="sim-buttons p-2">
+        <!-- <Button @click="playSim()" class="mr-2" label="Play" /> -->
+        <Button @click="connect()" class="mr-2" label="Connect to Server" />
     </div>
     <div ref="container" class="canvas-container">
         <div class="arrow-container"></div>
@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, shallowRef } from 'vue';
 import { Sim3DPainter } from '@/services/3dsim_painter';
+import Button from 'primevue/button';
 
 const container = shallowRef<HTMLDivElement>();
 const painter = shallowRef<Sim3DPainter>();
@@ -18,7 +19,8 @@ const painter = shallowRef<Sim3DPainter>();
 onMounted(() => {
     if (!container.value) return;
     
-    painter.value = new Sim3DPainter();
+    // TODO: maybe it's better to NOT pass the container here? make th
+    painter.value = new Sim3DPainter(container.value);
     painter.value.init(container.value);
 });
 
