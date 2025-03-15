@@ -212,7 +212,7 @@ export class ModelARC1000 {
         const Rx = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2); // Rx: -90° around X
 
         const Ry = jth.map(thi => {
-            return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), thi); // Ry: around Y
+            return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -thi); // Ry: around Y
         });
         const Rz = this.thB.map(thBi => {
             return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), thBi); // Rz: around Z
@@ -505,6 +505,25 @@ export class ARC1000 {
         
         const orientations = this.kinModel.getOrientations(jpA, wp, true);
         this.setOrientations(orientations);
+    }
+
+    public getSamplePosition(idx: number = 0): {jpA: number[], wp: Vector3, rz: number} {
+        const samples = [
+            [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 675.155, 0.0],
+            [3.311, 3.311, 3.311, 0.0], [0.0, 0.0, 700.0, 0.0],
+            [-11.228, 16.467, 35.745, 0.0], [200.0, 100.0, 750.0, 0.0],
+            [40.625, 18.632, -2.108, 90.0], [-200.0, -100.0, 800.0, 90.0]
+        ]   
+
+        if( idx < 0 || idx >= samples.length ) {
+            throw new Error("Invalid sample index");
+        }
+
+        return {
+            jpA: samples[idx].slice(0,4),
+            wp: new Vector3(...samples[idx].slice(0, 4)),
+            rz: samples[idx][4]
+        };
     }
 }
 
