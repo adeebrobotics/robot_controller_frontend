@@ -436,6 +436,8 @@ export class ARC1000 {
     private oldWP = new Vector3();
     private oldJP = [0, 0, 0];
 
+    private _sampleIdx = 0;
+
     constructor(config: ModelConfigARC1000, partPaths: ARC1000PartsPaths) {
         this.config = config;
         this.kinModel = new ModelARC1000(config);
@@ -530,6 +532,12 @@ export class ARC1000 {
             rzAngle: samples[idx][1][4]
         };
     }
+
+    public getNextSamplePosition(): {jpAngles: number[], wp: Vector3, rzAngle: number} {
+        this._sampleIdx = (this._sampleIdx + 1) % 5;
+        return this.getSamplePosition(this._sampleIdx);
+    }
+
 }
 
 ///-----

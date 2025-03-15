@@ -1,7 +1,9 @@
 <template>
     <div class="sim-buttons p-2">
         <!-- <Button @click="playSim()" class="mr-2" label="Play" /> -->
-        <Button @click="connect()" class="mr-2" label="Connect Model" />
+        <Button @click="connectToggle()" 
+                :class="'mr-2 ' + (running ? 'p-button-danger' : 'p-button-success')" 
+                :label="running ? 'Stop (Disconnect)' : 'Run (Connect)'" />
     </div>
     <div ref="container" class="canvas-container">
         <div class="arrow-container"></div>
@@ -9,12 +11,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, shallowRef } from 'vue';
+import { onMounted, onUnmounted, shallowRef, ref } from 'vue';
 import { Sim3DPainter } from '@/services/3dsim_painter';
 import Button from 'primevue/button';
 
 const container = shallowRef<HTMLDivElement>();
 const painter = shallowRef<Sim3DPainter>();
+const running = ref<boolean>(false);
 
 onMounted(() => {
     if (!container.value) return;
@@ -32,8 +35,13 @@ function playSim() {
     painter.value?.playSim();
 }
 
-function connect() {
-    painter.value?.connect();
+function connectToggle() {
+    running.value = !running.value;
+    if (running.value) {
+        painter.value?.connect();
+    } else {
+        painter.value?.disconnect();
+    }
 }
 </script>
 

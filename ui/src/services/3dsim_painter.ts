@@ -401,6 +401,7 @@ export class Sim3DPainter {
                 }
             }
             
+            // TODO: refactor this api connecting bs!
             // Get API instance from store
             const api = apiStore.getApiConnection();
             
@@ -408,6 +409,7 @@ export class Sim3DPainter {
             const initialized = await api.initNetwork();
 
             // Get initial position data
+            // TODO: why do we need this?
             await this.updateRobotPosition();
             
             // Set up interval to update position regularly
@@ -420,6 +422,13 @@ export class Sim3DPainter {
             console.error('Error connecting to robot controller:', error);
         }
     }
+
+    public disconnect() {
+        if (this.updateInterval !== null) {
+            window.clearInterval(this.updateInterval);
+            this.updateInterval = null;
+        }
+    }
     
     private async updateRobotPosition(): Promise<void> {
         if (!this.roboModel) {
@@ -430,7 +439,7 @@ export class Sim3DPainter {
             let samplePos: {jpAngles: number[], wp: Vector3, rzAngle: number};
             // If simulation mode, use sample positions 
             if (apiStore.simulationMode) {
-                samplePos = this.roboModel.getSamplePosition(1)
+                samplePos = this.roboModel.getNextSamplePosition()
             }
             else {
                 // Get current robot positions using the GROUP_IDX field
