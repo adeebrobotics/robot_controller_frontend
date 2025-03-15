@@ -233,6 +233,24 @@ export class Sim3DPainter {
         this.arrowCamera.position.set(200, 200, 200);
         this.arrowCamera.lookAt(arrowPos);
     }
+    
+    // Function to create an arrow marker
+    private createArrowMarker(start: Vector3, end: Vector3, color: number = 0x0000ff): THREE.ArrowHelper {
+        const direction = end.clone().sub(start);
+        const length = direction.length();
+        direction.normalize();
+        
+        // Create arrow helper with custom dimensions
+        const arrowHelper = new THREE.ArrowHelper(
+            direction,
+            start,
+            length,
+            color,
+            length * 0.2,  // headLength (20% of total length)
+            length * 0.1   // headWidth (10% of total length)
+        );
+        return arrowHelper;
+    };
 
     private loadModelMultiPart(): void {
         const loader = new GLTFLoader();
@@ -258,23 +276,7 @@ export class Sim3DPainter {
         const markerGltf = { scene: markerMesh };
         const markerGltf2 = { scene: markerMesh2 };
 
-        // Function to create an arrow marker
-        const createArrowMarker = (start: Vector3, end: Vector3, color: number = 0x0000ff) => {
-            const direction = end.clone().sub(start);
-            const length = direction.length();
-            direction.normalize();
-            
-            // Create arrow helper with custom dimensions
-            const arrowHelper = new THREE.ArrowHelper(
-                direction,
-                start,
-                length,
-                color,
-                length * 0.2,  // headLength (20% of total length)
-                length * 0.1   // headWidth (10% of total length)
-            );
-            return arrowHelper;
-        };
+
 
         this.markers = [            // Add markers for key points
             // {
@@ -292,11 +294,12 @@ export class Sim3DPainter {
             //     mesh: createArrowMarker(eeJP[1], defJP[1], 0x0000ff),
             //     position: eeJP[1]  // Position is handled by ArrowHelper
             // }
-            {
-                name: 'arm_joint',
-                mesh: createArrowMarker(new Vector3(0,0,0), new Vector3(0.1,0,0), 0x0000ff),
-                position: new Vector3(0,0,0)  // Position is handled by ArrowHelper
-            }
+            // {
+            //     name: 'arm_joint',
+            //     start: new Vector3(0,0,0),
+            //     end: new Vector3(0.1,0,0),
+            //     position: new Vector3(0,0,0)  // Position is handled by ArrowHelper
+            // }
         ]
 
         this.roboModel.getParts().forEach((part) => {
@@ -344,14 +347,16 @@ export class Sim3DPainter {
 
     private drawMarker(marker: any): void {
         const markerGroup = new THREE.Group();
-        marker.mesh.position.copy(marker.position);
-        markerGroup.add(marker.mesh);
+        const mesh = this.createArrowMarker(marker.start, marker.end, 0x0000ff)
+        mesh.position.copy(marker.position);
+        markerGroup.add(mesh);
         this.rootGroup.add(markerGroup);
         this.loadedHelpers.push(markerGroup);
     }
 
     private updateMarker(markerName: string, position: Vector3, props: any = {}): void {
         const marker = this.markers.find(h => h.name === markerName);
+        console.log(markerName, position, props, marker)
         if (marker) {
             marker.position.copy(position);
             Object.keys(props).forEach(key => {
@@ -443,7 +448,9 @@ export class Sim3DPainter {
                     if (!this.roboModel) return;
                     this.updateRobotPosition();
                     const jA = this.roboModel.getArmJointPositions();
-                    this.updateMarker('arm_joint', jA[0]);
+                    const jP = this.roboModel.getPlatformJointPositions();
+                    // this.updateMarker('arm_joint', jA[1], {start: jA[1], end: jA[2]});
+                    this.updateMarker('arm_joint', jP[1], {start: jP[1], end: jA[1]});
                 }, this.UPDATE_INTERVAL);
             }
         } catch (error) {
