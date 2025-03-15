@@ -32,6 +32,7 @@ export class Sim3DPainter {
     private rootGroup: THREE.Group;
 
     private roboModel: ARC1000 | null= null;
+    private markers: any[] = []; // marker objects
 
     private readonly DEFAULT_CANVAS_WIDTH = 700;
     private readonly DEFAULT_CANVAS_HEIGHT = 630;
@@ -275,7 +276,7 @@ export class Sim3DPainter {
             return arrowHelper;
         };
 
-        let markers: any[] = [            // Add markers for key points
+        this.markers = [            // Add markers for key points
             // {
             //     name: 'marker_base0',
             //     mesh: markerMesh.clone(),
@@ -291,6 +292,11 @@ export class Sim3DPainter {
             //     mesh: createArrowMarker(eeJP[1], defJP[1], 0x0000ff),
             //     position: eeJP[1]  // Position is handled by ArrowHelper
             // }
+            {
+                name: 'arm_joint',
+                mesh: createArrowMarker(new Vector3(0,0,0), new Vector3(0.1,0,0), 0x0000ff),
+                position: new Vector3(0,0,0)  // Position is handled by ArrowHelper
+            }
         ]
 
         this.roboModel.getParts().forEach((part) => {
@@ -314,13 +320,7 @@ export class Sim3DPainter {
             );
         });
 
-        markers.forEach((marker) => {
-            const markerGroup = new THREE.Group();
-            marker.mesh.position.copy(marker.position);
-            markerGroup.add(marker.mesh);
-            this.rootGroup.add(markerGroup);
-            this.loadedHelpers.push(markerGroup);
-        });
+        this.markers.forEach((marker) => this.drawMarker(marker));
     }
 
     private redrawRoboModel(): void {
@@ -339,6 +339,27 @@ export class Sim3DPainter {
             });
             
             console.log('Robot position updated successfully');
+        }
+    }
+
+    private drawMarker(marker: any): void {
+        const markerGroup = new THREE.Group();
+        marker.mesh.position.copy(marker.position);
+        markerGroup.add(marker.mesh);
+        this.rootGroup.add(markerGroup);
+        this.loadedHelpers.push(markerGroup);
+    }
+
+    private updateMarker(markerName: string, position: Vector3, props: any = {}): void {
+        const marker = this.markers.find(h => h.name === markerName);
+        if (marker) {
+            marker.position.copy(position);
+            Object.keys(props).forEach(key => {
+                if (marker[key]) {
+                    marker[key] = props[key];
+                }
+            });
+            this.drawMarker(marker);
         }
     }
 
@@ -389,6 +410,10 @@ export class Sim3DPainter {
     private updateInterval: number | null = null;
 
     public async connect(): Promise<void> {
+        if (!this.roboModel) {
+            throw new Error('Robot model not initialized');
+        }
+
         const apiStore = useApiStore();
         
         try {
@@ -415,7 +440,10 @@ export class Sim3DPainter {
             // Set up interval to update position regularly
             if (this.updateInterval === null) {
                 this.updateInterval = window.setInterval(() => {
+                    if (!this.roboModel) return;
                     this.updateRobotPosition();
+                    const jA = this.roboModel.getArmJointPositions();
+                    this.updateMarker('arm_joint', jA[0]);
                 }, this.UPDATE_INTERVAL);
             }
         } catch (error) {

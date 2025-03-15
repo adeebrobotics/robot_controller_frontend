@@ -57,10 +57,10 @@ groups:
       # AR1000 delta robot model
       # kinematics params
       base_radius: 255.0                      # [mm]
-      base_offset: 60.0                       # [mm]
-      upper_arm_length: 416.92325433          # [mm]
+      base_offset: 90.0                       # [mm]
+      upper_arm_length: 415.0          # [mm]
       lower_arm_length: 808.0                 # [mm]
-      platform_offset: 69.5                   # [mm]
+      platform_offset: 74.186                   # [mm]
       platform_radius: 76.0                   # [mm]
       motor_angles: [0.0, 120, 240]           # [deg]
 

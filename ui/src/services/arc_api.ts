@@ -228,11 +228,9 @@ class ARCApi {
    */
   async getRobotPos(grpIdx: number): Promise<[number[], number[]]> {
     if (this.simulationMode) {
+      // TODO: this shouldn't be called?
       // Return mock data in simulation mode
-      return [
-        [3.311, 3.311, 3.311, 0.0], // Mock joint positions (x,y,z,rz)
-        [0.0, 0.0, 700.0, 0.0] // Mock world positions (x,y,z,rz)
-      ];
+      throw new Error('Not implemented in simulation mode');
     }
 
     const cmd = {
@@ -245,6 +243,7 @@ class ARCApi {
     
     try {
       const response = await this.reqAndWait('group_get_curr_pos', cmd);
+      // TODO: check for correct response?
       const world_pos = response.world_pos.map(pos => pos/1000); // Convert mm to m
       return [response.joint_pos, world_pos];
     } catch (error) {

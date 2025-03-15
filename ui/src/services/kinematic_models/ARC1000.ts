@@ -49,13 +49,13 @@ import { Vector3, Quaternion } from 'three';
 import * as THREE from 'three';
 
 const DEFAULT_BASE_RADIUS = 0.255;
-const DEFAULT_BASE_HEIGHT = 0.06;
+const DEFAULT_BASE_HEIGHT = 0.09;
 const DEFAULT_PLTF_RADIUS = 0.076;
-const DEFAULT_PLTF_OFFSET = 0.065;
+const DEFAULT_PLTF_OFFSET = 0.074186;
 
-const DEFAULT_MOTOR_ANGLES = [0, 120, -120];
+const DEFAULT_MOTOR_ANGLES = [0, 120, 240];
 const DEFAULT_UPPARM_ANGLES_X = [90, 90, 90];
-const DEFAULT_UPPARM_LEN = 0.41692325433;
+const DEFAULT_UPPARM_LEN = 0.415;
 const DEFAULT_LOWARM_LEN = 0.808;
 const DEFAULT_LOWARM_OFFSET = 0.0615;
 
@@ -182,12 +182,18 @@ export class ModelARC1000 {
     }
 
     private calcJoinPosFromAngles(jth: number[]): Vector3[] {
-        const xpt = new Vector3(this.lB, 0, 0);
+        // We calculate the Upper Arm end joint positions as follows,
+        // Take the end position for an arm along x-axis,
+        // Rotate it along y-axis according to the axis angle,
+        // Rotate is along the z-axis according to the motor angle.
+        // Then add the z-offset from the base joint position.
+        const xpt = new Vector3(this.rB + this.lB, 0, 0);
         return this.jB.map((_jB, i) => {
-            const Ry = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), jth[i]);
+            // The rotations around y axis is positive upwards
+            const Ry = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -jth[i]);
             const Rz = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), this.thB[i]);
             const rotatedPt = this.rotate_point(xpt, [Ry, Rz]);
-            return rotatedPt.add(_jB);
+            return rotatedPt.add(new Vector3(0, 0, this.hB));
         });
     }
 
@@ -268,6 +274,8 @@ export class ModelARC1000 {
             ]
             jpP.push(new Vector3(...pt));
         })
+        console.log("eep", eep)
+        console.log("jpP", jpP)
         return jpP;
     }
 
@@ -315,8 +323,6 @@ export class ModelARC1000 {
             // calculate the lower arm rotation in horizontal plane
             const jAth_horizontal = Math.atan2(e_LRx.y, e_LRx.x);
             const Rz = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), jAth_horizontal);
-            
-            console.log(Rz)
 
             // calculate the angle the lower arm makes with the horizontal plane
             const jAth_vertical = Math.atan2(e_LRx.z, Math.sqrt(e_LRx.x * e_LRx.x + e_LRx.y * e_LRx.y));
@@ -381,20 +387,19 @@ export class ModelARC1000 {
 
         // The verticlly down axis is +y
         let z = (this.hB + this.hP + hq);
+        console.log("default z", z)
         return new Vector3(0, 0, z);
     }
 
     public getOrientations(jpAngles: number[], eep: Vector3, set_value=true): PartOrientationsARC1000 {
-        console.log(jpAngles)
-        console.log(eep)
+        console.log("getOrientations (jpAngles, eep, set_value): ", jpAngles, eep, set_value);
 
         const jth = jpAngles.map(thD => THREE.MathUtils.degToRad(thD));
         if (set_value) { this.setPosition(jth, eep); }
 
         const jA = (set_value) ? this.jA : this.calcJoinPosFromAngles(jth);
-        console.log(jA)
         const lowAorientations = this.calcLowerArmOrientations(jA, eep);
-
+        console.log("lowAorientations: ", lowAorientations);
         return {
             upperPlate: {
                 o: new Vector3(),
@@ -405,6 +410,10 @@ export class ModelARC1000 {
             lowerPlate: this.calcLowerPlatformOrientation(eep)
         };
     } 
+
+    public getArmJointPositions(): Vector3[] {
+        return this.jA;
+    }
 }
 
 export interface ARC1000PartsPaths {
@@ -517,8 +526,7 @@ export class ARC1000 {
         const samples = [
             [[0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 675.155, 0.0]],
             [[3.311, 3.311, 3.311, 0.0], [0.0, 0.0, 700.0, 0.0]],
-            [[0.0, 0.0, 0.0, 0.0], [-11.228, 16.467, 35.745, 0.0]],
-            [[200.0, 100.0, 750.0, 0.0], [0.0, 0.0, 700.0, 0.0]],
+            [[-11.228, 16.467, 35.745, 0.0], [200.0, 100.0, 750.0, 0.0]],
             [[40.625, 18.632, -2.108, 90.0], [-200.0, -100.0, 800.0, 90.0]]
         ]   
 
@@ -526,16 +534,21 @@ export class ARC1000 {
             throw new Error("Invalid sample index");
         }
 
+        const wp = new Vector3(...samples[idx][1].slice(0, 4));
         return {
             jpAngles: samples[idx][0].slice(0,4),
-            wp: new Vector3(...samples[idx][1].slice(0, 4)),
+            wp: wp.multiplyScalar(1./1000), // TODO: convert mm to m
             rzAngle: samples[idx][1][4]
         };
     }
 
     public getNextSamplePosition(): {jpAngles: number[], wp: Vector3, rzAngle: number} {
-        this._sampleIdx = (this._sampleIdx + 1) % 5;
+        this._sampleIdx = (this._sampleIdx + 1) % 4;
         return this.getSamplePosition(this._sampleIdx);
+    }
+
+    public getArmJointPositions(): Vector3[] {
+        return this.kinModel.getArmJointPositions();
     }
 
 }
