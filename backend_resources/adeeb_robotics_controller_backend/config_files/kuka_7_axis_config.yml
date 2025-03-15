@@ -3,6 +3,10 @@ server:
   port: 5000
 
 ethernet:
+  interface_name: enp86s0                    # linux nuc
+  #interface_name: en7                       # work macbook air
+  #interface_name: "ASIX USB to Gigabit Ethernet Family Adapter" # Gigabit Lan on windows
+  #interface_name: "Realtek Gaming USB 2.5GbE Family Controller" # Belkin on windows
   prioritize_usr_space_eth_drv: true
 
 ethercat:
@@ -13,63 +17,61 @@ ethercat:
   rx_frame_timeout: 750                       # [us], unix systems only (i.e Linux and MacOS), must be between 1/4 and 3 times the cycle_time
 
 axes:
-  - enco_offst: -3503043                        # axis pos [tics] = motor pos [tics] - enco_offst [tics]
+  - enco_offst: 350343                        # axis pos [tics] = motor pos [tics] - enco_offst [tics]
     #enco_resol: 1048576                      # optional, [encoder tics / rev], default 2^20
-    gear_ratio: 50.0                          # rot axis: axis pos [degs] = motor pos [degs] / gear_ratio [motor rev/gear rev]
+    gear_ratio: 100                           # rot axis: axis pos [degs] = motor pos [degs] / gear_ratio [motor rev/gear rev]
                                               # lin axis: axis pos [mm]   = motor pos [revs] / gear_ratio [motor rev/screw drive mm]
-    #slv_idx: 0                                # zero indexed position of axis within the network, if not set then axis is virtual
+    #slv_idx: 0                               # zero indexed position of axis within the network, if not set then axis is virtual
     #linear: true                             # linear axis uses motor pos in [revs] instead of [degs] when converting to axis pos in user unit
-    min_pos: -45.0                            # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
-    max_pos:  90.0                            # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
+    min_pos: -170.0                           # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
+    max_pos:  170.0                           # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
 
   - enco_offst: 1058865
-    gear_ratio: 50
+    gear_ratio: 100
     #slv_idx: 1
-    min_pos: -45.0
-    max_pos:  90.0
+    min_pos: -120.0
+    max_pos:  120.0
 
   - enco_offst: 176436
-    gear_ratio: 50
+    gear_ratio: 100
     #slv_idx: 2
-    min_pos: -45.0
-    max_pos:  90.0
+    min_pos: -170.0
+    max_pos:  170.0
 
   - enco_offst: -614912
-    gear_ratio: 10
+    gear_ratio: 100
     #slv_idx: 3
-    min_pos: -90.0
-    max_pos:  90.0
+    min_pos: -120.0
+    max_pos:  120.0
 
-  - enco_offst: 0
-    gear_ratio: -10.0  # axis setup as revolute axis, i.e axis commands are in [degs, sec, N.m], and gear ratio is [motor rev/ gear rev]
+  - enco_offst: -54892
+    gear_ratio: 100
     #slv_idx: 4
+    min_pos: -170.0
+    max_pos:  170.0
+
+  - enco_offst: 91494
+    gear_ratio: 100
+    #slv_idx: 5
+    min_pos: -120.0
+    max_pos:  120.0
+
+  - enco_offst: 71592
+    gear_ratio: 100
+    #slv_idx: 6
+    min_pos: -175.0
+    max_pos:  175.0
 
 groups:
-  - axs_idx_vec: [0, 1, 2, 3]               # [axes ind]
+  - axs_idx_vec: [0, 1, 2, 3, 4, 5, 6]      # [axes ind]
     pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]     # robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
-    blending: "quintic"                     # "quintic" is 5th order polynomial blending, continous in pos, vel, and acc, optional, if not set, no blending is used
-    world_limits_type: !CylindricalZ
-      z_min: 669.5                            # [mm]
-      z_max: 829.0                            # [mm]
-      r_xy_max: 420.0                         # [mm]
-    
-    group_type: !Delta
-      # AR1000 delta robot model
-      # kinematics params
-      base_radius: 255.0                      # [mm]
-      base_offset: 90.0                       # [mm]
-      upper_arm_length: 415.0          # [mm]
-      lower_arm_length: 808.0                 # [mm]
-      platform_offset: 74.186                   # [mm]
-      platform_radius: 76.0                   # [mm]
-      motor_angles: [0.0, 120, 240]           # [deg]
-
-      # dynamics params
-      upper_arm_mass: 3.09                    # [Kg]
-      lower_arm_mass: 0.815                   # [Kg]
-      lower_plate_mass: 0.828                 # [Kg]
-      upper_arm_cm_radius: 135.66             # [mm]
-      upper_arm_cm_inertia: 88819.45          # [Kg.mm^2]
+    group_type: !SerialDH
+      # Kuka LBR iiwa 7 R800 robot arm DH kinematic parameters
+      theta:      [    0   ,     0   ,     0   ,     0   ,     0   ,     0   ,     0   ]
+      a:          [    0   ,     0   ,     0   ,     0   ,     0   ,     0   ,     0   ]
+      d:          [  340   ,     0   ,   400   ,     0   ,   400   ,     0   ,   130   ]
+      alpha:      [  -90   ,    90   ,    90   ,   -90   ,   -90   ,    90   ,     0   ]
+      joint_type: [Revolute, Revolute, Revolute, Revolute, Revolute, Revolute, Revolute]
 
 cameras:
   - id: Basler-23095347
@@ -77,25 +79,13 @@ cameras:
     pixel_size: 3.45                          # [um],  camera pixel size
     focal_length: 3.5                         # [mm],  lens focal length
     pos: [56, 240.0, 100.0, 0.0, 0.0, 179.75] # camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
-    
-    #pos: [0.0, 580.0, -45.4, 35.0, 0.0, 0.0]  # warp image works for image_org.png, but image to text only works for B & A chars, bec resolution is too bad, from camera lense focus and warping
-    #pos: [0.0, -215.0, -5.4, 0.0, 0.0, 0.0]   # sample_images/printed_letters.png
     fixed_image_path: demo_stand_test_img.png # demo stand test image for simulation
-    #fixed_image_path: wrap_test/image_org.png # warp image test image for simulation
-    #fixed_image_path: printed_letters.png     # printed letters test image for simulation
-
-  # - id: Basler-23219720
-  #   exposure_time: 60000                         # [us],  camera exposure time
-  #   pixel_size: 3.45                             # [um],  camera pixel size
-  #   focal_length: 3.5                            # [mm],  lens focal length
-  #   pos: [-72.5, -235.0, 37.40, 0.0, 0.0, 180.0] #  camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
 
 conveyors:
   - width: 300.0                                # [mm]
     length: 1080.0                              # [mm]
     cam_idx_vec: [0]                            # [camera ind], cameras used for tracking objects on this conveyor
     pos: [281.0, -547.0, 823.5, 0.0, 0.0, 90.0] #  conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
-    #pos: [-530.0, -160.0, 820.0, 0.0, 0.0, 0.5] #  image_org.png (warp image) and printed_letters.png testing
     descend_dist: 30.0                          # [mm] descend/ascend distance in z direction in the conv frame during pickup
     end_eff_delay: 0.1                          # [s] end effector delay to fully engage
 

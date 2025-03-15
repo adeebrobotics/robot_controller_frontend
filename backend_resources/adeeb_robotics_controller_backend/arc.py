@@ -120,10 +120,7 @@ def req_and_poll_rsp(path, payload = {}):
         payload["done"] = False
 
         server_path = server + path
-        if payload == {}:
-            requests.post(server_path)
-        else:
-            requests.post(server_path, json=payload)
+        requests.post(server_path, json=payload)
 
         while True:
             time.sleep(0.1)
@@ -173,6 +170,10 @@ def req_op():
 def get_number_of_slaves():
     rsp = req_and_poll_rsp("/get_number_of_slaves")
     return rsp["num_slaves"]
+
+def get_interfaces():
+    rsp = req_and_poll_rsp("/get_interfaces")
+    return rsp["interfaces"]
 
 def set_cia402_op_mode(slv_idx, op_mode):
     cmd = {}
