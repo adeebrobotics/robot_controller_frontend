@@ -385,6 +385,9 @@ export class ModelARC1000 {
     }
 
     public getOrientations(jpAngles: number[], eep: Vector3, set_value=true): PartOrientationsARC1000 {
+        console.log(jpAngles)
+        console.log(eep)
+
         const jth = jpAngles.map(thD => THREE.MathUtils.degToRad(thD));
         if (set_value) { this.setPosition(jth, eep); }
 
@@ -498,21 +501,23 @@ export class ARC1000 {
      * @param jpA The joint angles
      * @param eep The end effector position
      */
-    public updatePositions(jpA: number[], wp: Vector3): void {
+    public updatePositions(jpA: number[], wp: Vector3, rzAngle: number = 0): void {
         if(this.oldWP.equals(wp)) return;
         this.oldWP.copy(wp);
         this.oldJP = [...jpA]
         
         const orientations = this.kinModel.getOrientations(jpA, wp, true);
         this.setOrientations(orientations);
+        // this.parts.upperRz.orientation = { o: new Vector3(), R: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), rzAngle) };
     }
 
-    public getSamplePosition(idx: number = 0): {jpA: number[], wp: Vector3, rz: number} {
+    public getSamplePosition(idx: number = 0): {jpAngles: number[], wp: Vector3, rzAngle: number} {
         const samples = [
-            [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 675.155, 0.0],
-            [3.311, 3.311, 3.311, 0.0], [0.0, 0.0, 700.0, 0.0],
-            [-11.228, 16.467, 35.745, 0.0], [200.0, 100.0, 750.0, 0.0],
-            [40.625, 18.632, -2.108, 90.0], [-200.0, -100.0, 800.0, 90.0]
+            [[0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 675.155, 0.0]],
+            [[3.311, 3.311, 3.311, 0.0], [0.0, 0.0, 700.0, 0.0]],
+            [[0.0, 0.0, 0.0, 0.0], [-11.228, 16.467, 35.745, 0.0]],
+            [[200.0, 100.0, 750.0, 0.0], [0.0, 0.0, 700.0, 0.0]],
+            [[40.625, 18.632, -2.108, 90.0], [-200.0, -100.0, 800.0, 90.0]]
         ]   
 
         if( idx < 0 || idx >= samples.length ) {
@@ -520,9 +525,9 @@ export class ARC1000 {
         }
 
         return {
-            jpA: samples[idx].slice(0,4),
-            wp: new Vector3(...samples[idx].slice(0, 4)),
-            rz: samples[idx][4]
+            jpAngles: samples[idx][0].slice(0,4),
+            wp: new Vector3(...samples[idx][1].slice(0, 4)),
+            rzAngle: samples[idx][1][4]
         };
     }
 }

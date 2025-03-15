@@ -17,8 +17,18 @@ export const useApiStore = defineStore('api', () => {
         return connected.value;
     };
 
+    const simulate = (val: boolean = true) => {
+        if (!api) {
+            api = new ARCApi('localhost', 5000);
+        }
+        api.simulationMode = val;
+    };
+
+    const simulationMode = computed(() => { return api?.simulationMode ?? false });
+
     // This way the api instance will always be ARCApi class, not null
-    const getApiConnection = (): ARCApi => { 
+    const getApiConnection = (): ARCApi => {
+        if (api && api.simulationMode) { return api; } 
         if (api && connected.value) { return api; } 
         else throw new Error('API not initialized. Call connect first.');
     };
@@ -29,8 +39,7 @@ export const useApiStore = defineStore('api', () => {
      * @returns A tuple containing [jointPositions, worldPositions] where each position is a 4-vector [x,y,z,rz]
      */
     const getRobotPos = async (grpIdx: number): Promise<[number[], number[]]> => {
-        const apiInstance = getApiConnection();
-        return apiInstance.getRobotPos(grpIdx);
+        return getApiConnection().getRobotPos(grpIdx);
     };
 
     return {
@@ -40,5 +49,7 @@ export const useApiStore = defineStore('api', () => {
         connect,
         getApiConnection,
         getRobotPos,
+        simulate,
+        simulationMode
     };
 });

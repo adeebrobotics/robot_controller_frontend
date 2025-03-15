@@ -1,7 +1,7 @@
 <template>
     <div class="sim-buttons p-2">
         <!-- <Button @click="playSim()" class="mr-2" label="Play" /> -->
-        <Button @click="connect()" class="mr-2" label="Connect to Server" />
+        <Button @click="connect()" class="mr-2" label="Connect Model" />
     </div>
     <div ref="container" class="canvas-container">
         <div class="arrow-container"></div>

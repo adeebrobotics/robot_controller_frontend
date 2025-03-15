@@ -8,12 +8,21 @@ class ARCApi {
   private ax: AxiosInstance;
 
   // Enable simulation mode by always retuning true on network calls
-  private simulationMode: boolean = false;
+  private _simulationMode: boolean = false;
 
   // TODO: increase the timeout to match the timeout at the rust server.
   constructor(ip: string, port: number, timeout: number = 1000) {
     this._baseUrl = `http://${ip}:${port}`;
     this.ax = axios.create({baseURL: this._baseUrl, timeout: timeout});
+  }
+
+  // TODO: this needs more logic checks, and change anything needed.
+  set simulationMode(val: boolean) {
+    this._simulationMode = val;
+  }
+
+  get simulationMode(): boolean {
+    return this._simulationMode;
   }
 
   get baseUrl(): string {
@@ -23,7 +32,7 @@ class ARCApi {
   // Method to get data from the server
   async getData(endpoint: string): Promise<any> {
     // TODO: return more meaningful data here or at the caller level.
-    if (this.simulationMode) {
+    if (this._simulationMode) {
       return true;
     }
     try {
@@ -38,7 +47,7 @@ class ARCApi {
   // Method to post data to the server
   async postData(endpoint: string, data: any = {}): Promise<any> {
     // TODO: return more meaningful data here or at the caller level.
-    if (this.simulationMode) {
+    if (this._simulationMode) {
       return true;
     }
     try {
@@ -67,7 +76,7 @@ class ARCApi {
   }
 
   async connect(): Promise<boolean>{
-    if (this.simulationMode) {
+    if (this._simulationMode) {
       return true;
     }
     return this.ax.get('/').then((response) => {
@@ -81,7 +90,7 @@ class ARCApi {
   // Method to get the configuration from the server
   async getConfig(): Promise<Controller> {
     console.log('getConfig');
-    if (this.simulationMode) {
+    if (this._simulationMode) {
       return sampleController as Controller; // Return a mock config in simulation mode
     }
     try {
@@ -97,7 +106,7 @@ class ARCApi {
   // Method to set the configuration on the server
   async setConfig(config: Controller): Promise<string> {
     console.log('setConfig', config);
-    if (this.simulationMode) {
+    if (this._simulationMode) {
       return 'set config'; // Return a mock response in simulation mode
     }
     try {
@@ -221,8 +230,8 @@ class ARCApi {
     if (this.simulationMode) {
       // Return mock data in simulation mode
       return [
-        [0, 0, 0, 0], // Mock joint positions (x,y,z,rz)
-        [0, 0, 0, 0]  // Mock world positions (x,y,z,rz)
+        [3.311, 3.311, 3.311, 0.0], // Mock joint positions (x,y,z,rz)
+        [0.0, 0.0, 700.0, 0.0] // Mock world positions (x,y,z,rz)
       ];
     }
 

@@ -1,69 +1,3 @@
-<script setup lang="ts">
-import { ref, defineProps, defineEmits, watch } from 'vue';
-import InputText from 'primevue/inputtext';
-import InputNumber from 'primevue/inputnumber';
-import SelectButton from 'primevue/selectbutton';
-import { useToast } from 'primevue/usetoast';
-import Button from 'primevue/button';
-import { useControllerStore } from '@/stores/useControllerStore';
-
-const toast = useToast();
-const controller = useControllerStore();
-const ethState = ref(controller.networkInitDone ? 'Initialized' : 'Not Initialized');
-const ethMode = ref(controller.networkModeOp ? 'pre_op' : 'op');
-
-const props = defineProps<{
-    config: {
-        ethernet: {
-            prioritize_usr_space_eth_drv: boolean;
-        },
-        ethercat: {
-            esi_file_path: string;
-            prioritize_esi_config: boolean;
-            cycle_time: number;
-            shift_time: number;
-        }
-    },
-    compIdx: number,
-    editEnabled: boolean,
-    newConfig: boolean,
-}>();
-
-const emit = defineEmits<{
-  (e: 'update'): void;
-}>();
-
-const ethernetConfig = ref({ ...props.config.ethernet });
-const ethercatConfig = ref({ ...props.config.ethercat });
-
-const setNetworkMode = (event: any) => {
-  console.log(event.value)
-  controller.setNetworkMode(event.value);
-}
-const initNetwork = async () => {
-  console.log('initNetwork');
-  let success = await controller.initNetwork();
-  if (success) toast.add({ severity: 'success', summary: 'Success', detail: 'Network Initialized', life: 3000 });
-  else toast.add({ severity: 'error', summary: 'Error', detail: 'Network Initialization Failed', life: 3000 });
-}
-
-watch(() => controller.networkInitDone, (newVal: boolean) => {
-  ethState.value = newVal ? 'Initialized' : 'Not Initialized';
-});
-watch(() => controller.networkModeOp, (newVal) => {
-  ethMode.value = newVal ? 'pre_op' : 'op';
-});
-watch(() => props.config.ethernet, (newVal) => {
-  ethernetConfig.value = { ...newVal };
-});
-watch(() => props.config.ethercat, (newVal) => {
-  ethercatConfig.value = { ...newVal };
-});
-
-// const updateConfig = () => {
-//   emit('update', { config: { ethernet: ethernetConfig.value, ethercat: ethercatConfig.value } });
-// };
-</script>
 
 <template>
   <div class="ethercat-config border m-2 p-4">
@@ -141,6 +75,73 @@ watch(() => props.config.ethercat, (newVal) => {
     <!-- <button @click="updateConfig">Update Configuration</button> -->
   </div>
 </template>
+
+<script setup lang="ts">
+import { ref, defineProps, defineEmits, watch } from 'vue';
+import InputText from 'primevue/inputtext';
+import InputNumber from 'primevue/inputnumber';
+import SelectButton from 'primevue/selectbutton';
+import { useToast } from 'primevue/usetoast';
+import Button from 'primevue/button';
+import { useControllerStore } from '@/stores/useControllerStore';
+
+const toast = useToast();
+const controller = useControllerStore();
+const ethState = ref(controller.networkInitDone ? 'Initialized' : 'Not Initialized');
+const ethMode = ref(controller.networkModeOp ? 'pre_op' : 'op');
+
+const props = defineProps<{
+    config: {
+        ethernet: {
+            prioritize_usr_space_eth_drv: boolean;
+        },
+        ethercat: {
+            esi_file_path: string;
+            prioritize_esi_config: boolean;
+            cycle_time: number;
+            shift_time: number;
+        }
+    },
+    compIdx: number,
+    editEnabled: boolean,
+    newConfig: boolean,
+}>();
+
+const emit = defineEmits<{
+  (e: 'update'): void;
+}>();
+
+const ethernetConfig = ref({ ...props.config.ethernet });
+const ethercatConfig = ref({ ...props.config.ethercat });
+
+const setNetworkMode = (event: any) => {
+  console.log(event.value)
+  controller.setNetworkMode(event.value);
+}
+const initNetwork = async () => {
+  console.log('initNetwork');
+  let success = await controller.initNetwork();
+  if (success) toast.add({ severity: 'success', summary: 'Success', detail: 'Network Initialized', life: 3000 });
+  else toast.add({ severity: 'error', summary: 'Error', detail: 'Network Initialization Failed', life: 3000 });
+}
+
+watch(() => controller.networkInitDone, (newVal: boolean) => {
+  ethState.value = newVal ? 'Initialized' : 'Not Initialized';
+});
+watch(() => controller.networkModeOp, (newVal) => {
+  ethMode.value = newVal ? 'pre_op' : 'op';
+});
+watch(() => props.config.ethernet, (newVal) => {
+  ethernetConfig.value = { ...newVal };
+});
+watch(() => props.config.ethercat, (newVal) => {
+  ethercatConfig.value = { ...newVal };
+});
+
+// const updateConfig = () => {
+//   emit('update', { config: { ethernet: ethernetConfig.value, ethercat: ethercatConfig.value } });
+// };
+</script>
 
 <style scoped>
 .form-grid {

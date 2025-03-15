@@ -422,28 +422,30 @@ export class Sim3DPainter {
     }
     
     private async updateRobotPosition(): Promise<void> {
+        if (!this.roboModel) {
+            throw new Error('Robot model not initialized');
+        }
         try {
             const apiStore = useApiStore();
-            
-            // Get current robot positions using the GROUP_IDX field
-            const [jointPos, worldPos] = await apiStore.getRobotPos(this.GROUP_IDX);
+            let samplePos: {jpAngles: number[], wp: Vector3, rzAngle: number};
+            // If simulation mode, use sample positions 
+            if (apiStore.simulationMode) {
+                samplePos = this.roboModel.getSamplePosition(1)
+            }
+            else {
+                // Get current robot positions using the GROUP_IDX field
+                const [jointPos, worldPos] = await apiStore.getRobotPos(this.GROUP_IDX);
+                // The worldPos is a 4-vector [x, y, z, rz] representing the end effector position
+                samplePos = {
+                    jpAngles: jointPos.slice(0, 3),
+                    wp: new THREE.Vector3(...worldPos.slice(0, 3)),
+                    rzAngle: worldPos[3]
+                }
+            }
             
             // Update 3D model position based on the retrieved data
-            // The worldPos is a 4-vector [x, y, z, rz] representing the end effector position
-            if (worldPos && worldPos.length >= 4) {
-                const [x, y, z, rz] = worldPos;
-                const endEffectorPosition = new THREE.Vector3(x, y, z);
-                
-                // Copy joint angles
-                const jointAngles = jointPos.slice(0, 3);
-                
-                if (this.roboModel) {
-                    this.roboModel.updatePositions(jointAngles, endEffectorPosition)
-                    this.redrawRoboModel();
-                }
-            } else {
-                console.warn('Invalid world position data received');
-            }
+            this.roboModel.updatePositions(samplePos.jpAngles, samplePos.wp, samplePos.rzAngle)
+            this.redrawRoboModel();
             
         } catch (error) {
             console.error('Error updating robot position:', error);
