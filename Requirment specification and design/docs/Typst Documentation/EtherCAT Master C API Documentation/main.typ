@@ -38,57 +38,59 @@
 
 #show table.cell.where(y: 0): set text(white, weight: "bold")
 
-Version: 1.3.0 \          
-Last Updated: 2025-03-01
+Version: 0.1.12 \          
+Last Updated: 2025-03-18
 
 #align(
   left,
   text(14pt, rgb(21,76,140), weight:"bold")[
-  Synchronous Commands
+  API's to be only called from within realtime cyclic thread, all of which are non blocking with the exception 
+  of `thrd_rt_pre_opt_c()`, `sleep_tx_frm_rd_cyc_fbk()` and `wr_cyc_cmd_prc_async_dc_sync_rx_frm()`
 ])
-//== Synchronous Commands
+
  #table(
   columns: 5,
 
   table.header[API][Description][Parameters][Parameters Data Type][Returns],
 
-  [`sleep_tx_frm_rd_cyc_` \ `fbk_c()`], [Sleep the required amount of time and transmit EtherCAT frame], [],[], [Boolean],
+  [`thrd_rt_pre_opt_c()`], [Thread real time optimization, to be called only once before the start of the real time thread], [], [],[],
+
+  [`sleep_tx_frm_rd_cyc_` \ `fbk()`], [Sleep the required amount of time and transmit EtherCAT frame], [],[], [Boolean],
   
-  [`wr_cyc_cmd_prc_async_` \ `dc_sync_rx_frm_c`], [Process asynchronous EtherCAT commands such as coe, performce DC sync and receive ethercat frame], [], [], [],
+  [`wr_cyc_cmd_prc_async_` \ `dc_sync_rx_frm()`], [Process asynchronous EtherCAT commands such as coe, performce DC sync and receive ethercat frame], [], [], [],
 
-  [`rd_slv_pos_act_c()`], [Read slave actual position], [`slv_idx`], [unsigned integer], [32-bit integer],
+  [`rd_slv_pos_act()`], [Read slave actual position], [`slv_idx`], [unsigned integer], [32-bit integer],
 
-  table.cell(rowspan:2)[`wr_slv_trg_pos_c()`],table.cell(rowspan:2)[Write slave target position], [`slv_idx`],[unsigned integer], table.cell(rowspan:2)[],
+  table.cell(rowspan:2)[`wr_slv_trg_pos()`],table.cell(rowspan:2)[Write slave target position], [`slv_idx`],[unsigned integer], table.cell(rowspan:2)[],
   [`pos`], [32-bit integer],
 
-  [`rd_slv_sta_wrd_c()`], [ Read slave status word for warning and alarm monitoring], [`slv_idx`], [unsigned integer], [16-bit unsigned integer],
+  [`rd_slv_sta_wrd()`], [ Read slave status word for warning and alarm monitoring], [`slv_idx`], [unsigned integer], [16-bit unsigned integer],
 
-  table.cell(rowspan:2)[`wr_slv_cnt_wrd_c()`],table.cell(rowspan:2)[Write slave control word for clearning faults and alarms], [`slv_idx`],[unsigned integer], table.cell(rowspan:2)[],
+  [`rd_slv_cnt_wrd()`], [ Read slave control word], [`slv_idx`], [unsigned integer], [16-bit unsigned integer],
+
+  table.cell(rowspan:2)[`wr_slv_cnt_wrd()`],table.cell(rowspan:2)[Write slave control word i.e for clearning faults and alarms], [`slv_idx`],[unsigned integer], table.cell(rowspan:2)[],
   [`cnt_wrd`], [16-bit integer],
+
+  [`rd_slv_servo_on_` \ `current()`], [Read current slave servo status (ON or OFF)], [`slv_idx`], [unsigned integer],[Boolean],
+  
+  table.cell(rowspan:2)[`wr_slv_servo_on_` \ `desired()`],table.cell(rowspan:2)[Write desired slave servo status (ON or OFF), note this causes changes to the control word], [`slv_idx`],[unsigned integer], table.cell(rowspan:2)[],
+  [`servo_on_desired`], [Boolean],
 )
 
 #align(
   left,
   text(14pt, rgb(21,76,140), weight:"bold")[
-  Asynchronous Commands
+  API's to be only called from within the main thread, note that they are all blocking with the exception of `get_number_of_slaves()`
 ])
-//== Asynchronous Commands
 
 #table(
   columns: 5,
   //rows: 2em,
   [API],[Description],[Parameters],[Parameters Data Type],[Returns],
 
-  [`sys_rt_pre_opt_c()`], [System real time pre-optimization], [], [],[],
+  [`sys_rt_pre_opt_c()`], [System real time optimization, to be called only once at the begining of main thread], [], [],[],
 
-  [`thrd_rt_pre_opt_c()`], [Thread real time pre-optimization], [], [],[],
-
-  [`rd_slv_servo_on_` \ `current()`], [Read current slave servo status (ON or OFF)], [`slv_idx`], [unsigned integer],[Boolean],
-  
-  table.cell(rowspan:2)[`wr_slv_servo_on_` \ `desired()`],table.cell(rowspan:2)[Write desired slave servo status (ON or OFF)], [`slv_idx`],[unsigned integer], table.cell(rowspan:2)[],
-  [`servo_on_desired`], [Boolean],
-
-  [`init_network()`], [This automatically places all slaves in preop ethercat state], [], [],[16-bit unsigned integer],
+  [`init_network()`], [Scanes the network for slaves, and places them in preop ethercat state], [], [],[16-bit unsigned integer],
 
   [`get_number_of_slaves()`], [Gets number of slaves. Must be called after `init_network` api], [], [],[16-bit unsigned integer],
 
