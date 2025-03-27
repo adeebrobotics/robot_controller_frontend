@@ -62,22 +62,24 @@ export class Sim3DPainter {
     }
 
     private WEBGL_SETTINGS = {
-        antialias: true,
-        alpha: true
+        antialias: false,
+        alpha: false,
+        powerPreference: "low-power",
+        precision: "lowp"
     }
 
     private LIGHTS_SETTINGS = [
-        {
-            type: 'ambient',
-            color: 0xffffff,
-            intensity: 0.8,
-        },
-        {
-            type: 'directional',
-            color: 0xffffff,
-            intensity: 1,
-            position: [5, 10, 7.5] 
-        }
+        // {
+        //     type: 'ambient',
+        //     color: 0xffffff,
+        //     intensity: 0.5,
+        // },
+        // {
+        //     type: 'directional',
+        //     color: 0xffffff,
+        //     intensity: 0.1,
+        //     position: [5, 10, 7.5] 
+        // }
     ]
 
     private UPDATE_INTERVAL = 5000
@@ -147,6 +149,8 @@ export class Sim3DPainter {
 
         this.renderer = new THREE.WebGLRenderer(this.WEBGL_SETTINGS);
         this.renderer.setSize(this.DEFAULT_CANVAS_WIDTH, this.DEFAULT_CANVAS_HEIGHT);
+        this.renderer.setPixelRatio(0.75); // Lower pixel ratio for better performance
+        this.renderer.shadowMap.enabled = false; // Disable shadows for better performance
         this.container.appendChild(this.renderer.domElement);
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
