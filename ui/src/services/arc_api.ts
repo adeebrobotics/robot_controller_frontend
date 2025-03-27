@@ -8,7 +8,7 @@ class ARCApi {
   private ax: AxiosInstance;
 
   // Enable simulation mode by always retuning true on network calls
-  private _simulationMode: boolean = false;
+  private _simulationMode: boolean = true;
 
   // TODO: increase the timeout to match the timeout at the rust server.
   constructor(ip: string, port: number, timeout: number = 1000) {

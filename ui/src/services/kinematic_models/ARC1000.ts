@@ -129,10 +129,10 @@ export class ModelARC1000 {
     // private jp: Vector3[]; // joint positions
     // // TODO: Base orientation doesn't change unless the origin and rotation is applied
     // //          do we need that here? we can just add the orientations globally?
-    // private baseOrientation: Orientation = {
-    //     o: new Vector3(),
-    //     R: new Quaternion()
-    // };
+    private baseOrientation: Orientation = {
+        o: new Vector3(),
+        R: new Quaternion()
+    };
 
     // private upperArmOrientations: Orientation[] = [];
     // private lowerArmOrientations: Orientation[] = [];
@@ -215,7 +215,6 @@ export class ModelARC1000 {
         //      motor angle.
         // Luckily, since the order we need is Rx, Ry, Rz
 
-        console.log(jth)
         const Rx = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2); // Rx: -90° around X
 
         const Ry = jth.map(thi => {
@@ -275,8 +274,6 @@ export class ModelARC1000 {
             ]
             jpP.push(new Vector3(...pt));
         })
-        console.log("eep", eep)
-        console.log("jpP", jpP)
         return jpP;
     }
 
@@ -379,6 +376,26 @@ export class ModelARC1000 {
         return orientations
     }
 
+    /** Return the orientations of the Rz Rods
+     */
+    private calcRzRodOrientations(eep: Vector3): {'upper': Orientation, 'lower': Orientation} {
+        const o_lrodRz = new Vector3(eep.x, eep.y, eep.z - this.hP); // lower Rz rod origin is on the platform
+
+        const vec_urodRz = o_lrodRz.clone().sub(new Vector3(0, 0, 0)).normalize(); // vector in the direction of the upper Rz rod
+        const uRz = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), vec_urodRz);
+        const lRz = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), vec_urodRz.negate());
+        return {
+            upper: {
+                o: new Vector3(), // same as the base origin
+                R: uRz
+            },
+            lower: {
+                o: o_lrodRz,
+                R: lRz
+            }
+        }
+    }
+
     public setPosition(jpAngles: number[], eep: Vector3): void {
         this.jth = jpAngles;
         this.jA = this.calcJoinPosFromAngles(jpAngles);
@@ -429,16 +446,20 @@ export class ModelARC1000 {
         // work with a clone, always?
         const jA = (set_value) ? this.jA.map(v => v.clone()) : this.calcJoinPosFromAngles(jth);
         const lowAorientations = this.calcLowerArmOrientations(jA, eep);
-        console.log("lowAorientations: ", lowAorientations);
-        return {
+        const rzOrientations = this.calcRzRodOrientations(eep);
+        const orientations: PartOrientationsARC1000 = {
             upperPlate: {
                 o: new Vector3(),
                 R: new Quaternion()
             },
             upperArms: this.calcUpperArmOrientations(jth),
             lowerArms: lowAorientations,
-            lowerPlate: this.calcLowerPlatformOrientation(eep)
+            lowerPlate: this.calcLowerPlatformOrientation(eep),
+            upperRz: rzOrientations.upper,
+            lowerRz: rzOrientations.lower
         };
+
+        return orientations;
     } 
 
     public getArmJointPositions(): Vector3[] {

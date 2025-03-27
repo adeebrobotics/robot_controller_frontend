@@ -10,6 +10,11 @@ export const useApiStore = defineStore('api', () => {
     const baseUrl = computed(() => { return api?.baseUrl ?? ''});
 
     const connect = async (ip: string, port: number) => {
+        if(api?.simulationMode){
+            api = new ARCApi('localhost', 5000);
+            connected.value = true;
+            return true;
+        }
         api = new ARCApi(ip, port);
         connecting.value = true;
         connected.value = await api.connect();
