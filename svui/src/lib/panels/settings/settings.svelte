@@ -1,117 +1,116 @@
 <script lang="ts">
-    import Rabbit from "lucide-svelte/icons/rabbit";
-    import Bird from "lucide-svelte/icons/bird";
-    import Turtle from "lucide-svelte/icons/turtle";
-    
-    import { Label } from "$lib/components/ui/label/index.js";
-    import { Input } from "$lib/components/ui/input/index.js";
-    import { Textarea } from "$lib/components/ui/textarea/index.js";
-    import * as Select from "$lib/components/ui/select/index.js";
+  import { Switch } from "$lib/components/ui/switch";
+  import { Label } from "$lib/components/ui/label";
+  import { Input } from "$lib/components/ui/input";
+  import { Button } from "$lib/components/ui/button";
+  import { Separator } from "$lib/components/ui/separator";
+  import { controller } from "$lib/stores/controller";
+  import ARCApi from "$lib/services/arc_api";
+
+  let simulationMode = true;
+  let serverAddress = "localhost";
+  let serverPort = "8000";
+  let isConnected = false;
+  let api: ARCApi;
+
+  const configSections = [
+    { name: "Ethercat", icon: "⚡" },
+    { name: "Axes", icon: "↔️" },
+    { name: "Groups", icon: "🤖" },
+    { name: "Cameras", icon: "📷" },
+    { name: "Conveyors", icon: "➡️" },
+    { name: "Parts", icon: "📦" }
+  ];
+
+  async function toggleConnection() {
+    if (!isConnected) {
+      api = new ARCApi(serverAddress, parseInt(serverPort));
+      api.simulationMode = simulationMode;
+      isConnected = await api.connect();
+      if (isConnected) {
+        const config = await api.getConfig();
+        controller.set(config);
+      }
+    } else {
+      isConnected = false;
+      api = undefined;
+    }
+  }
+
+  function handleConfigSection(section: string) {
+    // TODO: Implement section handling
+    console.log(`Selected section: ${section}`);
+  }
 </script>
 
 <div class="relative flex flex-col items-start gap-8">
   <form class="grid w-full items-start gap-6">
-    <fieldset class="grid gap-6 rounded-lg border p-4">
-      <legend class="-ml-1 px-1 text-sm font-medium"> Settings </legend>
-      <div class="grid gap-3">
-        <Label for="model">Model</Label>
-        <Select.Root>
-          <Select.Trigger
-            id="model"
-            class="items-start [&_[data-description]]:hidden"
-          >
-            <Select.Value placeholder="Select a model" />
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value="genesis">
-              <div class="text-muted-foreground flex items-start gap-3">
-                <Rabbit class="size-5" />
-                <div class="grid gap-0.5">
-                  <p>
-                    Neural
-                    <span class="text-foreground font-medium">
-                      Genesis
-                    </span>
-                  </p>
-                  <p class="text-xs" data-description>
-                    Our fastest model for general use cases.
-                  </p>
-                </div>
-              </div>
-            </Select.Item>
-            <Select.Item value="explorer">
-              <div class="text-muted-foreground flex items-start gap-3">
-                <Bird class="size-5" />
-                <div class="grid gap-0.5">
-                  <p>
-                    Neural
-                    <span class="text-foreground font-medium">
-                      Explorer
-                    </span>
-                  </p>
-                  <p class="text-xs" data-description>
-                    Performance and speed for efficiency.
-                  </p>
-                </div>
-              </div>
-            </Select.Item>
-            <Select.Item value="quantum">
-              <div class="text-muted-foreground flex items-start gap-3">
-                <Turtle class="size-5" />
-                <div class="grid gap-0.5">
-                  <p>
-                    Neural
-                    <span class="text-foreground font-medium">
-                      Quantum
-                    </span>
-                  </p>
-                  <p class="text-xs" data-description>
-                    The most powerful model for complex
-                    computations.
-                  </p>
-                </div>
-              </div>
-            </Select.Item>
-          </Select.Content>
-        </Select.Root>
-      </div>
-      <div class="grid gap-3">
-        <Label for="temperature">Temperature</Label>
-        <Input id="temperature" type="number" placeholder="0.4" />
-      </div>
-      <div class="grid grid-cols-2 gap-4">
-        <div class="grid gap-3">
-          <Label for="top-p">Top P</Label>
-          <Input id="top-p" type="number" placeholder="0.7" />
-        </div>
-        <div class="grid gap-3">
-          <Label for="top-k">Top K</Label>
-          <Input id="top-k" type="number" placeholder="0.0" />
-        </div>
-      </div>
-    </fieldset>
-    <fieldset class="grid gap-6 rounded-lg border p-4">
-      <legend class="-ml-1 px-1 text-sm font-medium"> Messages </legend>
-      <div class="grid gap-3">
-        <Label for="role">Role</Label>
-        <Select.Root selected={{ value: "system", label: "system" }}>
-          <Select.Trigger>
-            <Select.Value placeholder="Select a role" />
-          </Select.Trigger>
-          <Select.Content>
-            <Select.Item value="system">System</Select.Item>
-            <Select.Item value="user">User</Select.Item>
-            <Select.Item value="assistant">Assistant</Select.Item>
-          </Select.Content>
-        </Select.Root>
-      </div>
-      <div class="grid gap-3">
-        <Label for="content">Content</Label>
-        <Textarea
-          id="content"
-          placeholder="You are a..."
-          class="min-h-[9.5rem]"
+    <fieldset class="grid gap-6 rounded-lg border p-4 min-w-110">
+      <legend class="-ml-1 px-1 text-sm font-medium">Connection Settings</legend>
+      
+      <!-- Simulation Mode Toggle -->
+      <div class="flex items-center justify-between">
+        <Label for="simulation-mode" class="text-sm font-medium">
+          Simulation Mode
+        </Label>
+        <Switch
+          id="simulation-mode"
+          checked={simulationMode}
+          onCheckedChange={(checked) => simulationMode = checked}
         />
+      </div>
+
+      <Separator class="my-2" />
+
+      <!-- Server Connection -->
+      {#if !simulationMode}
+        <div class="grid gap-4">
+          <div class="flex items-end gap-4">
+            <div class="grid gap-2 flex-1">
+              <Label for="server-address">Server Address</Label>
+              <Input
+                id="server-address"
+                bind:value={serverAddress}
+                placeholder="localhost"
+                disabled={isConnected}
+              />
+            </div>
+            <div class="grid gap-2">
+              <Label for="server-port">Port</Label>
+              <Input
+                id="server-port"
+                bind:value={serverPort}
+                placeholder="8000"
+                disabled={isConnected}
+                class="w-24"
+              />
+            </div>
+          </div>
+          <Button
+            variant={isConnected ? "destructive" : "default"}
+            on:click={toggleConnection}
+          >
+            {isConnected ? "Disconnect" : "Connect"}
+          </Button>
+        </div>
+      {/if}
+    </fieldset>
+
+    <!-- Config Sections -->
+    <fieldset class="grid gap-6 rounded-lg border p-4">
+      <legend class="-ml-1 px-1 text-sm font-medium">Configuration</legend>
+      <div class="grid grid-cols-1 gap-4">
+        {#each configSections as section}
+          <Button
+            variant="outline"
+            class="justify-start gap-2"
+            on:click={() => handleConfigSection(section.name)}
+            disabled={!isConnected && !simulationMode}
+          >
+            <span>{section.icon}</span>
+            <span>{section.name}</span>
+          </Button>
+        {/each}
       </div>
     </fieldset>
   </form>

@@ -8,9 +8,9 @@
     import { activePanel } from "$lib/stores/navigation.js";
     import * as Resizable from "$lib/components/ui/resizable";
     
-    let leftPaneSize = 25; // Default size percentage for the left pane
+    let leftPaneSize = 33; // Default size percentage for the left pane
     let minLeftPaneSize = 15; // Minimum size percentage for the left pane
-    let maxLeftPaneSize = 40; // Maximum size percentage for the left pane
+    let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
 </script>
 
 <div class="flex h-full">
@@ -32,14 +32,12 @@
                     </div>
                 </div>
             </Resizable.Pane>
-            
             <Resizable.Handle withHandle />
-            
             <!-- Right content pane -->
-            <Resizable.Pane>
-                <div class="right-sp flex flex-col">
+            <Resizable.Pane class="flex-1">
+                <div class="right-sp flex flex-col h-full">
                     <!-- Output section - takes all available height except console -->
-                    <div class="p-2 pb-0  h-full">
+                    <div class="p-2 pb-0 flex-1 overflow-auto">
                         <Output />
                     </div>
                     <!-- Console section - fixed at bottom -->
@@ -50,10 +48,12 @@
             </Resizable.Pane>
         </Resizable.PaneGroup>
     {:else}
-        <div class="right-sp w-full flex flex-col h-full">
-            <div class="flex-1 p-2 pb-0 overflow-hidden">
+        <div class="right-sp flex flex-col w-full h-full">
+            <!-- Output section - takes all available height except console -->
+            <div class="p-2 pb-0 flex-1 overflow-auto">
                 <Output />
             </div>
+            <!-- Console section - fixed at bottom -->
             <div class="p-2 pt-2">
                 <Console />
             </div>

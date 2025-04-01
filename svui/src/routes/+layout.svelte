@@ -9,7 +9,7 @@
 
 <div class="h-screen w-full">
 	<Nav />
-	<div class="flex flex-col ml-[53px]">
+	<div class="flex flex-col ml-[53px] h-full">
 		<header>
 			<Header />
 		</header>
