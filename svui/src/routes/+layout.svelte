@@ -1,0 +1,23 @@
+<script lang="ts">
+	import '../app.css';
+	import Nav from "$lib/panels/nav/nav.svelte";
+	import Header from "$lib/panels/header/header.svelte";
+	import StatusBar from "$lib/panels/statusbar/statusbar.svelte";
+	
+	let { children } = $props();
+</script>
+
+<div class="h-screen w-full">
+	<Nav />
+	<div class="flex flex-col ml-[53px]">
+		<header>
+			<Header />
+		</header>
+		<main class="flex-1 overflow-auto pb-8">
+			{@render children()}
+		</main>
+		<footer>
+			<StatusBar />
+		</footer>
+	</div>
+</div>
