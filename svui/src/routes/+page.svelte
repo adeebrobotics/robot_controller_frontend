@@ -1,10 +1,10 @@
 <script lang="ts">
-    import Settings from "$lib/panels/settings/settings.svelte";
-    import Output from "$lib/panels/output/output.svelte";
-    import Console from "$lib/panels/console/console.svelte";
-    import Scripting from "$lib/panels/scripting/scripting.svelte";
-    import Jog from "$lib/panels/jog/jog.svelte";
-    import Documentation from "$lib/panels/documentation/documentation.svelte";
+    import Settings from "$lib/components/panels/settings/settings.svelte";
+    import Output from "$lib/components/panels/output/output.svelte";
+    import Console from "$lib/components/panels/console/console.svelte";
+    import Scripting from "$lib/components/panels/scripting/scripting.svelte";
+    import Jog from "$lib/components/panels/jog/jog.svelte";
+    import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import { activePanel } from "$lib/stores/navigation.js";
     import * as Resizable from "$lib/components/ui/resizable";
     

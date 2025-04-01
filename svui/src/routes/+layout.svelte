@@ -1,8 +1,8 @@
 <script lang="ts">
 	import '../app.css';
-	import Nav from "$lib/panels/nav/nav.svelte";
-	import Header from "$lib/panels/header/header.svelte";
-	import StatusBar from "$lib/panels/statusbar/statusbar.svelte";
+	import Nav from "$lib/components/panels/nav/nav.svelte";
+	import Header from "$lib/components/panels/header/header.svelte";
+	import StatusBar from "$lib/components/panels/statusbar/statusbar.svelte";
 	
 	let { children } = $props();
 </script>
