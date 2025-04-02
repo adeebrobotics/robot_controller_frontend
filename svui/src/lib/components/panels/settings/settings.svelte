@@ -6,11 +6,12 @@
   import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
   import ARCApi from "$lib/api/arc";
-  import ConfigManager from "$lib/components/config_dialogs/config-manager.svelte";
+  import * as Dialog from "$lib/components/ui/dialog";
+  import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
 
   let simulationMode = true;
   let serverAddress = "localhost";
-  let serverPort = "8000";
+  let serverPort = "5000";
   let isConnected = false;
   let api: ARCApi;
   let configDialogOpen = false;
@@ -121,11 +122,11 @@
       </div>
     </fieldset>
   
-    <!-- Config Dialog -->
-    <ConfigManager
-      bind:open={configDialogOpen}
-      componentType={selectedComponentType}
-      on:close={handleConfigClose}
-    />
   </form>
+  
+  <!-- Config Dialog Manager -->
+  <ConfigDialogManager 
+    bind:open={configDialogOpen} 
+    bind:selectedComponentType={selectedComponentType} 
+  />
 </div>
