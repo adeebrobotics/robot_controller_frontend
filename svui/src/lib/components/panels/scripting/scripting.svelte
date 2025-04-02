@@ -4,24 +4,43 @@
     import { Textarea } from "$lib/components/ui/textarea/index.js";
     import Play from "lucide-svelte/icons/play";
     import Save from "lucide-svelte/icons/save";
+    import { onMount, onDestroy } from 'svelte';
+    // import { useConsoleStore } from '$lib/stores/console';
+
+    // const consoleStore = useConsoleStore();
+    let scriptFrame;
+
+    // Handle messages from iframe
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data.type === 'pyscript-output') {
+        // consoleStore.append(event.data.content);
+      }
+    };
+
+    // Setup and cleanup message listener
+    onMount(() => {
+      window.addEventListener('message', handleMessage);
+    });
+
+    onDestroy(() => {
+      window.removeEventListener('message', handleMessage);
+    });
 </script>
 
-<div class="bg-muted/50 relative flex h-full flex-col rounded-xl p-4">
+<div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
     <Badge variant="outline" class="absolute right-3 top-3">Scripting</Badge>
     
     <div class="mb-4">
-        <h3 class="text-lg font-medium">Robot Script Editor</h3>
+        <h3 class="text-lg font-medium">ARC Script Editor</h3>
         <p class="text-sm text-muted-foreground">Write and execute robot control scripts</p>
     </div>
     
-    <div class="flex-1 overflow-auto">
-        <Textarea 
-            class="font-mono h-full min-h-[300px] resize-none" 
-            placeholder="// Write your robot control script here\n\nmove(x: 10, y: 20, z: 0);\nrotate(pitch: 45, yaw: 0, roll: 0);\ngripper.open();\nwait(2000);  // Wait 2 seconds\ngripper.close();\n"
-        />
+    <div class="iframe-container">
+      <iframe src="/pyscript/index.html" class="iframe" bind:this={scriptFrame}></iframe>
     </div>
-    
-    <div class="flex justify-end gap-2 mt-4">
+     
+    <!-- TODO: Should we use these buttons or the ones in the iframe? -->
+    <div class="flex justify-end gap-2 mt-4" style="display: none;" >
         <Button variant="outline">
             <Save class="size-4 mr-2" />
             Save
@@ -32,3 +51,19 @@
         </Button>
     </div>
 </div>
+
+<style>
+  .iframe-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 400px;
+    width: 100%;
+  }
+  
+  .iframe {
+    flex: 1;
+    width: 100%;
+    border: none;
+  }
+</style>

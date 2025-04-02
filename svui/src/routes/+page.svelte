@@ -1,9 +1,10 @@
 <script lang="ts">
     import Settings from "$lib/components/panels/settings/settings.svelte";
-    import Output from "$lib/components/panels/output/output.svelte";
+    import ARCApi from "$lib/api/arc";
     import Console from "$lib/components/panels/console/console.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
     import Jog from "$lib/components/panels/jog/jog.svelte";
+    import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
     import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import { activePanel } from "$lib/stores/navigation.js";
     import * as Resizable from "$lib/components/ui/resizable";
@@ -38,7 +39,7 @@
                 <div class="right-sp flex flex-col h-full">
                     <!-- Output section - takes all available height except console -->
                     <div class="p-2 pb-0 flex-1 overflow-auto">
-                        <Output />
+                        <Sim3D />
                     </div>
                     <!-- Console section - fixed at bottom -->
                     <div class="p-2 pt-2">
@@ -51,7 +52,7 @@
         <div class="right-sp flex flex-col w-full h-full">
             <!-- Output section - takes all available height except console -->
             <div class="p-2 pb-0 flex-1 overflow-auto">
-                <Output />
+                <Sim3D />
             </div>
             <!-- Console section - fixed at bottom -->
             <div class="p-2 pt-2">

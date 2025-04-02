@@ -5,21 +5,24 @@
   import { Button } from "$lib/components/ui/button";
   import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
-  import ARCApi from "$lib/services/arc_api";
+  import ARCApi from "$lib/api/arc";
+  import ConfigManager from "$lib/components/config_dialogs/config-manager.svelte";
 
   let simulationMode = true;
   let serverAddress = "localhost";
   let serverPort = "8000";
   let isConnected = false;
   let api: ARCApi;
+  let configDialogOpen = false;
+  let selectedComponentType = "";
 
   const configSections = [
-    { name: "Ethercat", icon: "⚡" },
-    { name: "Axes", icon: "↔️" },
-    { name: "Groups", icon: "🤖" },
-    { name: "Cameras", icon: "📷" },
-    { name: "Conveyors", icon: "➡️" },
-    { name: "Parts", icon: "📦" }
+    { id: "ethercat", name: "Ethercat", icon: "⚡" },
+    { id: "axis", name: "Axes", icon: "↔️" },
+    { id: "group", name: "Groups", icon: "🤖" },
+    { id: "camera", name: "Cameras", icon: "📷" },
+    { id: "conveyor", name: "Conveyors", icon: "➡️" },
+    { id: "part", name: "Parts", icon: "📦" }
   ];
 
   async function toggleConnection() {
@@ -37,9 +40,13 @@
     }
   }
 
-  function handleConfigSection(section: string) {
-    // TODO: Implement section handling
-    console.log(`Selected section: ${section}`);
+  function handleConfigSection(section) {
+    selectedComponentType = section.id;
+    configDialogOpen = true;
+  }
+
+  function handleConfigClose() {
+    configDialogOpen = false;
   }
 </script>
 
@@ -104,7 +111,7 @@
           <Button
             variant="outline"
             class="justify-start gap-2"
-            on:click={() => handleConfigSection(section.name)}
+            on:click={() => handleConfigSection(section)}
             disabled={!isConnected && !simulationMode}
           >
             <span>{section.icon}</span>
@@ -113,5 +120,12 @@
         {/each}
       </div>
     </fieldset>
+  
+    <!-- Config Dialog -->
+    <ConfigManager
+      bind:open={configDialogOpen}
+      componentType={selectedComponentType}
+      on:close={handleConfigClose}
+    />
   </form>
 </div>

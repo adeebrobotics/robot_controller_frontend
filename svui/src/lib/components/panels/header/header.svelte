@@ -10,7 +10,7 @@
 <header
   class="bg-background sticky top-0 z-10 flex h-[57px] items-center gap-1 border-b px-4"
 >
-  <h1 class="text-xl font-semibold">Playground</h1>
+  <h1 class="text-xl font-semibold">ADEEB Robotics</h1>
   <!-- <Drawer.Root>
     <Drawer.Trigger asChild let:builder>
       <Button builders={[builder]} variant="ghost" size="icon" class="md:hidden">

@@ -4,7 +4,7 @@
     import Search from "lucide-svelte/icons/search";
 </script>
 
-<div class="bg-muted/50 relative flex h-full flex-col rounded-xl p-4">
+<div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl p-4">
     <Badge variant="outline" class="absolute right-3 top-3">Documentation</Badge>
     
     <div class="mb-4">
