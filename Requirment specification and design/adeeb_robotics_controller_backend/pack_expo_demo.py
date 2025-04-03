@@ -5,11 +5,12 @@ import random
 
 from arc import *
 
+DEG_PER_RAD = 180/pi
 
-#config = get_config()
-#config = json.loads('''{"ethernet":{"prioritize_usr_space_eth_drv":true},"ethercat":{"esi_file_path":"ESI/","prioritize_esi_config":true,"cycle_time":4000,"shift_time":30},"axes":[{"enco_offst":0,"enco_resol":null,"gear_ratio":50.0,"network_idx":0,"linear":null,"min_pos":null,"max_pos":null},{"enco_offst":0,"enco_resol":null,"gear_ratio":50.0,"network_idx":null,"linear":null,"min_pos":null,"max_pos":null},{"enco_offst":0,"enco_resol":null,"gear_ratio":50.0,"network_idx":null,"linear":null,"min_pos":null,"max_pos":null},{"enco_offst":0,"enco_resol":null,"gear_ratio":10.0,"network_idx":null,"linear":null,"min_pos":null,"max_pos":null},{"enco_offst":0,"enco_resol":null,"gear_ratio":-10.0,"network_idx":null,"linear":null,"min_pos":null,"max_pos":null}],"groups":[{"axs_idx_vec":[0,1,2,3],"joint_pos_min_vec":[-45.0,-45.0,-45.0,-91.0],"joint_pos_max_vec":[90.0,90.0,90.0,91.0],"pos":[0.0,0.0,0.0,0.0,0.0,0.0],"blending":null,"group_type":{"Delta":{"base_radius":255.0,"base_offset":60.0,"upper_arm_length":416.92325433,"lower_arm_length":808.0,"platform_offset":69.5,"platform_radius":76.0,"motor_angles":[0.0,120.0,240.0],"upper_arm_mass":3.09,"lower_arm_mass":0.815,"lower_plate_mass":0.828,"upper_arm_cm_radius":135.66,"upper_arm_cm_inertia":88819.45}},"world_limits_type":{"CylindricalZ":{"z_min":669.5,"z_max":826.0,"r_xy_max":400.0}}},{"axs_idx_vec":[0,1,2,3],"joint_pos_min_vec":[-45.0,-45.0,-45.0,-91.0],"joint_pos_max_vec":[90.0,90.0,90.0,91.0],"pos":[0.0,0.0,0.0,0.0,0.0,0.0],"blending":null,"group_type":{"Gantry":{}},"world_limits_type":null}],"cameras":[{"id":"Basler-23095347","exposure_time":100000.0,"pixel_size":3.45,"focal_length":3.5,"pos":[72.5,267.0,78.0,-0.026179938779914945,0.026179938779914945,3.141592653589793],"fixed_image_path":"demo_stand_test_img.png"}],"conveyors":[{"width":300.0,"length":1080.0,"cam_idx_vec":[0],"pos":[297.0,-510.0,820.0,0.0,0.0,1.5707963267948966],"descend_dist":50.0,"end_eff_delay":0.3}],"parts":[{"width":50.0,"length":80.0,"height":1.5,"mass":0.1,"inertia_zz":1.0,"label":"alphabetic","max_linear_error":15.0}]}''')
-#print(get_config()["groups"][0]["group_type"]['Delta']['upper_arm_length'])
-#set_config(config)
+# config = get_config()
+# config = {"server": {"ip": [127, 0, 0, 1], "port": 5000}, "ethernet": {"prioritize_usr_space_eth_drv": True}, "ethercat": {"esi_file_path": "ESI/", "prioritize_esi_config": True, "cycle_time": 3000, "shift_time": 30, "rx_frame_timeout": 750}, "axes": [{"enco_offst": 350343, "enco_resol": None, "gear_ratio": 50.0, "network_idx": 0, "linear": None, "min_pos": -45.0, "max_pos": 90.0}, {"enco_offst": 1058865, "enco_resol": None, "gear_ratio": 50.0, "network_idx": None, "linear": None, "min_pos": -45.0, "max_pos": 90.0}, {"enco_offst": 176436, "enco_resol": None, "gear_ratio": 50.0, "network_idx": None, "linear": None, "min_pos": -45.0, "max_pos": 90.0}, {"enco_offst": -614912, "enco_resol": None, "gear_ratio": 10.0, "network_idx": None, "linear": None, "min_pos": -91.0, "max_pos": 91.0}, {"enco_offst": 0, "enco_resol": None, "gear_ratio": -10.0, "network_idx": None, "linear": None, "min_pos": None, "max_pos": None}], "groups": [{"axs_idx_vec": [0, 1, 2, 3], "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "blending": None, "group_type": {"Delta": {"base_radius": 255.0, "base_offset": 60.0, "upper_arm_length": 416.92325433, "lower_arm_length": 808.0, "platform_offset": 69.5, "platform_radius": 76.0, "motor_angles": [0.0, 120.0, 240.0], "upper_arm_mass": 3.09, "lower_arm_mass": 0.815, "lower_plate_mass": 0.828, "upper_arm_cm_radius": 135.66, "upper_arm_cm_inertia": 88819.45}}, "world_limits_type": {"CylindricalZ": {"z_min": 669.5, "z_max": 829.0, "r_xy_max": 420.0}}}, {"axs_idx_vec": [0, 1, 2, 3], "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "blending": None, "group_type": {"Gantry": {}}, "world_limits_type": None}], "cameras": [{"id": "Basler-23095347", "exposure_time": 50000.0, "pixel_size": 3.45, "focal_length": 3.5, "pos": [56.0, 240.0, 100.0, 0.0, 0.0, 179.75000000000003], "fixed_image_path": "demo_stand_test_img.png"}], "conveyors": [{"width": 300.0, "length": 1080.0, "cam_idx_vec": [0], "pos": [281.0, -547.0, 823.5, 0.0, 0.0, 90.0], "descend_dist": 30.0, "end_eff_delay": 0.1}], "parts": [{"width": 50.0, "length": 80.0, "height": 3.0, "mass": 0.1, "inertia_zz": 1.0, "label": "alphabetic", "max_linear_error": 15.0}]}
+# print(get_config()["groups"][0]["group_type"]['Delta']['upper_arm_length'])
+# set_config(config)
 
 
 def get_table_z_decend_accend(i):
@@ -19,7 +20,7 @@ def group_conv_intercept_prcn_retry(grp_idx, cnv_idx, prt_idx, label, drop_rz, p
 
     for i in range(30):
         rsp = group_conv_intercept_prcn(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn)
-        if rsp["found"]:
+        if rsp["rslt"] == 0:
             return True
     return False
 
@@ -27,14 +28,6 @@ def group_conv_intercept_prcn_retry(grp_idx, cnv_idx, prt_idx, label, drop_rz, p
 init_network()
 req_op()       # request op before initializing axes, because as soon as axes are marked initialized, the forward kinematics will run on them
 init_axes()    # and we don't want the forward kinematics to run on wrong axes values, because it may give false forward kinematics failed errors by the time axes values are valid
-
-
-CIA402_MODE_OF_OP_CSP = 8
-
-# place all slaves in CSP mode
-num_slaves = get_number_of_slaves()
-for slv_idx in range(num_slaves):
-    set_cia402_op_mode(slv_idx, CIA402_MODE_OF_OP_CSP)
 
 home_joint_pos = [0, 0, 0, 0]
 
@@ -44,7 +37,7 @@ dist_bet_labels = 65.0
 # lable drop off rz onto the table is 90 degrees since text direction is +90 degrees relative to robot positive x axis,
 # however lable pickup rz from the table is always zero, i.e we don't want the robot to be picking up the letters
 # at an angle since it drops them off onto the conveyor later on in a random rz
-label_disp_bgn_pos  = [-200.0, -110.0, 797.5, pi/2]
+label_disp_bgn_pos  = [-200.0, -110.0, 797.5, 90.0]
 conv_drop_off        = [100.0, -300.0, 785.0, 0.0]
 subsequent_move_table_drop_rz = label_disp_bgn_pos[3]
 
@@ -71,12 +64,13 @@ axis_servo_on(conv_axs_idx)
 time.sleep(0.25) # wait for servo on and brake release relays
 
 cnv_mm_per_axis_rad = 60.0 # [mm/rad], this is a constant and it is basically the conveyor roller radius in mm
-cnv_spd_rad_per_sec = cnv_spd/cnv_mm_per_axis_rad # [rad/s]
+cnv_spd_rad_per_sec = cnv_spd/cnv_mm_per_axis_rad     # [rad/s]
+cnv_spd_deg_per_sec = cnv_spd_rad_per_sec*DEG_PER_RAD # [deg/s]
 
 
 # start conveyor motion
-axis_move_vel_prcn(conv_axs_idx, cnv_spd_rad_per_sec, prcn) # [rad/s] bec axis configured as revolute axis and not as a linear axis
-#set_conv_spd(cnv_idx, cnv_spd) # [mm/s]
+axis_move_vel_prcn(conv_axs_idx, cnv_spd_deg_per_sec, prcn) # [deg/s] bec axis configured as revolute axis and not as a linear axis
+#conv_set_spd(cnv_idx, cnv_spd) # [mm/s]
 
 
 # start from home pos
@@ -92,7 +86,7 @@ while 1:
 
         curr_label_disp_pos = label_disp_bgn_pos.copy()
         curr_label_disp_pos[1] += dist_bet_labels*i # increment y according to label index
-        curr_label_disp_pos[3] = pi/2
+        curr_label_disp_pos[3] = 90
 
         # pickup from conveyor
         #####################################################################################################################################
@@ -114,7 +108,7 @@ while 1:
             ####################################################################################################################################/
 
             # after a pickup or intercept conveyor move, the next move shall flip the sign of the rz value, to finish the placement, so the end effector doesn't need to rotate more than +/- 90 degrees
-            end_angle = -get_group_bgn_pos(grp_idx, CoordType.World)[3]
+            end_angle = -group_get_bgn_pos(grp_idx, CoordType.World)[3]
             curr_label_disp_pos[3] = end_angle
 
             group_move_pos_prcn(grp_idx, curr_label_disp_pos, CoordType.World, prcn)
@@ -161,7 +155,7 @@ while 1:
         # drop off onto conveyor
         #############################################################################################################################
         
-        conv_drop_off[3] = random.uniform(-pi/2, pi/2) # use a random oreintation during drop of
+        conv_drop_off[3] = random.uniform(-90.0, 90.0) # use a random oreintation during drop of
         group_move_pos_prcn(grp_idx, conv_drop_off, CoordType.World, prcn)
         group_conv_descend_prcn(grp_idx, cnv_idx, prcn)
 
