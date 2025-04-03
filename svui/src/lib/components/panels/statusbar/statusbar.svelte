@@ -3,9 +3,9 @@
     import { Separator } from "$lib/components/ui/separator";
     
     // Status information
-    let modelStatus = "Neural Genesis";
+    let modelStatus = "ARC1000";
     let connectionStatus = "Connected";
-    let memoryUsage = "2.3 GB";
+    let cpuUsage = "23%";
     let responseTime = "42ms";
 </script>
 
@@ -28,8 +28,8 @@
     
     <div class="flex items-center gap-3">
         <div class="flex items-center gap-1">
-            <span class="font-medium">Memory:</span>
-            <span>{memoryUsage}</span>
+            <span class="font-medium">CPU:</span>
+            <span>{cpuUsage}</span>
         </div>
         
         <Separator orientation="vertical" />

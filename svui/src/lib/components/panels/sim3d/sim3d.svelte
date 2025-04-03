@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Badge } from "$lib/components/ui/badge/index.js";
     import { onMount, onDestroy } from "svelte";
-    import { Sim3DPainter } from "$lib/threejs/sim3d_painter";
+    import { Sim3DPainter } from "$lib/painters/sim3d_painter";
     import { sim3dStore, isConnected, isSimulationMode } from "$lib/stores/sim3d";
 
     let container: HTMLDivElement;
