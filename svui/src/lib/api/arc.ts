@@ -7,7 +7,8 @@ class ARCApi {
   private ax: AxiosInstance;
   private _simulationMode: boolean = true;
 
-  constructor(ip: string, port: number, timeout: number = 1000) {
+  constructor(ip: string, port: number, timeout: number = 1000, simulationMode: boolean = false) {
+    this._simulationMode = simulationMode;
     this._baseUrl = `http://${ip}:${port}`;
     this.ax = axios.create({baseURL: this._baseUrl, timeout: timeout});
   }

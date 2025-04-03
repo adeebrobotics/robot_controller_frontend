@@ -3,6 +3,8 @@
  * Parses Python API documentation and formats it for use in the server_state component
  */
 
+import ARCApi from '$lib/api/arc';
+
 export interface ApiCall {
   name: string;
   endpoint: string;
@@ -17,7 +19,7 @@ export interface ApiCall {
 /**
  * Returns a list of API calls from the Python API documentation
  */
-export function getApiCalls(): ApiCall[] {
+export function getApiCallsDefault(): ApiCall[] {
   return [
     // Network and Initialization - Network Control
     {
@@ -333,6 +335,34 @@ export function getApiCalls(): ApiCall[] {
     }
   ];
 }
+
+export function getApiCalls(): ApiCall[] {
+  const api = new ARCApi();
+  const apiCalls: ApiCall[] = [];
+
+  for (const method of Object.getOwnPropertyNames(api.constructor.prototype)) {
+    if (method.startsWith('__')) continue;
+
+    const descriptor = Object.getOwnPropertyDescriptor(api.constructor.prototype, method);
+    if (!descriptor || typeof descriptor.value !== 'function') continue;
+
+    const endpoint = method //.toLowerCase().replace('_', '/');
+    const payload = {};
+    const expectedResponse = {};
+
+    apiCalls.push({
+      name: method,
+      endpoint,
+      method: 'POST',
+      description: '',
+      category: '',
+      payload,
+      expectedResponse,
+    });
+  }
+
+  return apiCalls;
+  }
 
 /**
  * Returns a filtered list of API calls based on category
