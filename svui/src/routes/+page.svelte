@@ -6,6 +6,7 @@
     import Jog from "$lib/components/panels/jog/jog.svelte";
     import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
     import Documentation from "$lib/components/panels/documentation/documentation.svelte";
+    import ServerState from "$lib/components/panels/server_state/server_state.svelte";
     import { activePanel } from "$lib/stores/navigation.js";
     import * as Resizable from "$lib/components/ui/resizable";
     
@@ -27,8 +28,10 @@
                             <Scripting />
                         {:else if $activePanel === 'jog'}
                             <Jog />
-                        {:else if $activePanel === 'documentation'}
+                        {:else if $activePanel === 'documentation'} 
                             <Documentation />
+                        {:else if $activePanel === 'server_state'}
+                            <ServerState />
                         {/if}
                     </div>
                 </div>

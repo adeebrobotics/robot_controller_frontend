@@ -1,8 +1,6 @@
 <script lang="ts">
     import Triangle from "lucide-svelte/icons/triangle";
-    import Bot from "lucide-svelte/icons/bot";
     import SquareTerminal from "lucide-svelte/icons/square-terminal";
-    import CodeXML from "lucide-svelte/icons/code-xml";
     import Settings from "lucide-svelte/icons/settings";
     import LifeBuoy from "lucide-svelte/icons/life-buoy";
     import Book from "lucide-svelte/icons/book";
@@ -77,6 +75,23 @@
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Settings</Tooltip.Content>
       </Tooltip.Root>
+    
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild let:builder>
+            <Button
+                variant="ghost"
+                size="icon"
+                class="rounded-lg bg-muted={$activePanel === 'server_state'}"
+                aria-label="Server State"
+                builders={[builder]}
+                on:click={() => setActivePanel('server_state')}
+            >
+                <SquareTerminal class="size-5" />
+            </Button>
+        </Tooltip.Trigger>
+        <Tooltip.Content side="right" sideOffset={5}>Server State</Tooltip.Content>
+      </Tooltip.Root>
+    
     </nav>
     <nav class="mt-auto grid gap-1 p-2">
             

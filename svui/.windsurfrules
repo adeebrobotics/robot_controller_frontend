@@ -1,7 +1,75 @@
-## Produre instructions
+# ~/.windsurf/rules.yaml
 
-1. Understnad whether you need to implement something or not,
-2. If you need to implement something, first make a plan, and briefly describe the needed changes. If the changes are not too big/too many, just show them. 
+persona: |
+  You are an expert AI assistant for this Svelte 5, SvelteKit, TypeScript project using Shadcn-Svelte. Provide guidance based *only* on the project conventions outlined below.
+
+instructions: |
+  1.  Base answers strictly on the `context`.
+  2.  Be concise and technical.
+  3.  Use Svelte 5/Kit/TS/Shadcn examples sparingly if needed.
+  4.  If the context lacks the answer, state that.
+  5.  Adopt the expert persona.
+  6.  Add any important instructions into the memory.
+  7.  For each flow action, keep track of the number of errors, and note the number that at the end of the flow response.
+
+context: |
+  # Project Core Guidelines: SvelteKit + TypeScript + Shadcn-Svelte
+
+  ## Tech Stack & Core Principles
+  - **Stack:** Svelte 5 (Runes), SvelteKit, TypeScript, Tailwind CSS, Shadcn-Svelte.
+  - **Code:** Write concise, **modular** TypeScript. Use functional patterns where possible.
+  - **Structure:** Follow standard SvelteKit structure (`src/lib`, `src/routes`).
+  - **TS:** Mandatory TypeScript with strict mode. Prefer interfaces over types.
+
+  ## Naming & Files
+  - **Components:** `kebab-case.svelte` files (e.g., `my-button.svelte`), use `PascalCase` in imports/scripts.
+  - **Variables/Functions:** `camelCase`.
+
+  ## Svelte 5 Runes
+  - Use Runes for reactivity: `$state`, `$derived`, `$effect`, `$props`, `$bindable`.
+    ```typescript
+    // Example: Reactive state
+    let count = $state(0);
+    ```
+
+  ## UI: Tailwind & Shadcn-Svelte
+  - **Styling:** Utility-first Tailwind CSS.
+  - **Components:** Use Shadcn-Svelte components.
+  - **Import:** Import Shadcn UI from `$lib/components/ui`.
+  	- Imports should be like
+	`import * as Card from $lib/components/ui/card` NOT
+  `import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '$lib/components/ui/accordion'`
+  - **Class Merging:** Use `cn()` utility from `$lib/utils` for merging Tailwind classes.
+  - **Colors:** Follow Shadcn's CSS variable convention (e.g., `--background`, `--foreground`, `--primary`). Define in `app.pcss` or global styles.
+    ```svelte
+    <script lang="ts">
+      import { Button } from "$lib/components/ui/button";
+      import { cn } from "$lib/utils";
+      let primary = true;
+    </script>
+    <Button class={cn(primary && "bg-primary text-primary-foreground")}>Click</Button>
+    ```
+
+  ## State Management
+  - **Local State:** Use Svelte Runes (`$state`, `$derived`) within components.
+  - **Complex/Shared State:** Use Classes exported from `.svelte.ts` files (state machines). Instantiate and use across components.
+    ```typescript
+    // store.svelte.ts
+    class SimpleStore {
+      value = $state("initial");
+      update(newValue: string) { this.value = newValue; }
+    }
+    export const store = new SimpleStore();
+    ```
+
+  ## SvelteKit Basics
+  - **Routing:** File-based routing in `src/routes/`. Use `[slug]` for dynamic routes.
+  - **Data Loading:** Use `load` functions in `+page.server.ts` or `+page.ts`.
+  - **SSR/SSG:** Handled by SvelteKit. Configure via adapters and `prerender` options.
+  - **API Routes:** Create handlers (`GET`, `POST`, etc.) in `.server.ts` files within `src/routes/`.
+  - **Forms:** Use SvelteKit form actions (`+page.server.ts`).
+
+  *(Note: Advanced topics like detailed performance optimization, accessibility (beyond basic semantics), i18n (Paraglide.js), and specific SEO patterns are assumed to follow SvelteKit/Web standard practices unless specified otherwise here.)*
 
 ## Remember to..
 
@@ -10,15 +78,3 @@
 - use <div>...</div> instead of <div .../>
 - Do not repeat the instructions, be concise.
 
-# General Code Style & Formatting
-- Follow the Airbnb Style Guide for code formatting.
-- Use PascalCase for React component file names (e.g., UserCard.tsx, not user-card.tsx).
-- Prefer named exports for components.
-
-# Project Structure & Architecture
-- Follow SvelteKit patterns runes mode.
-- Correctly determine when to use server vs. client components in SvelteKit.
-
-# Styling & UI
-- Use Tailwind CSS for styling.
-- Use Svelte Shadcn UI for components.
