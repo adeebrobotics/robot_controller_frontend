@@ -34,27 +34,34 @@ The inner metal tubes forming the "H" structure have dimensions of 50 mm × 50 m
   align: (center),
   image("metal_stand.png", width: 80%),
 )
-#pagebreak()
+//#pagebreak()
 == End Effector Configuration
 The robot will be equipped with a standard vacuum suction cup apparatus, as shown in the image below.
 #grid(
   columns: (1fr),
   align: (center),
-  image("lower_plate.png", width: 70%),
+  image("lower_plate.png", width: 90%),
 )
 
-=== Vacuum Cup Connector/Adapter
+=== Vacuum Suction Apparatus
+#grid(
+  columns: (1fr),
+  align: (left),
+  image("vacuum_suction_apparatus.png", width: 80%),
+)
+#pagebreak()
+=== End Effector Mounting
 To mount a custom end effector, please ensure compatibility with the vacuum cup adapter and/or with the end effector specified below. 
 #grid(
   columns: (1fr),
   align: (center),
-  image("vacuum_cup_connector.png", width: 40%),
+  image("end_effector.png", width: 40%),
 )
-=== End Effector Mounting
+=== Vacuum Cup Connector/Adapter
 #grid(
   columns: (1fr),
   align: (center),
-  image("end_effector.png", width: 40%),
+  image("vacuum_cup_connector.png", width: 50%),
 )
 
 == Reachable Workspace

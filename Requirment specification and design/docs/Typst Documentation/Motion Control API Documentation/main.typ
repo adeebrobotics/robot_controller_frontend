@@ -12,7 +12,7 @@
 #align(
   center,
   text(20pt, rgb(21,76,140), weight:700)[
-  Motion Controller API Documentation
+  Adeeb Robotics Controller Documentation
 ])
 
 #show table.cell.where(y: 0): set text(
@@ -28,8 +28,9 @@
     },
   align: (x, y) => if x == 0 or y == 0 { left } else { left },
 )
+
 Version: 1.3.0 \          
-Last Updated: 2025-03-01
+Last Updated: 2025-04-08
 
 == System Information
 
@@ -475,3 +476,144 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [0x000E],[Cia operational mode maximum retries reached],
   [0x000F],[Ecat command mismatch],
 )
+== Configuration/ Sample Config File
+=== Server
+#table(
+  columns: 3,
+  [Field],[Sample Value],[Description],
+  [ip],[[127,0,0,1]], [Server's IP address],
+  [port],[5000],[Server's port number],
+)
+=== Ethernet
+#table(
+  columns: 3,
+  [Field],[Type/Sample Value],[Description],
+  [interface_name],[enp86s0],[Ethernet interface name],
+  [prioritize_usr_space_eth_drv],[Boolean],[Set to _"True"_],
+)
+=== EtherCAT
+#table(
+  columns: 4,
+  [Field],[Type],[Description],[Unit],
+  [esi_file_path],[ESI/],[],[],
+  [prioritize_esi_config],[Boolean],[Set to _"True"_],[N/A],
+  [cycle_time],[3000],[Only multiples of 250\u{03BC}#sub[s] is supported],[\u{03BC}#sub[s]],
+  [shift_time],[30],[Shift time],[% Cycle time],
+  [rx_frame_timeout],[750],[Unix systems only],[\u{03BC}#sub[s]],
+)
+=== Axes: Single axis example 
+#table(
+  columns: 4,
+  [Field],[Type/Sample Value],[Description],[Unit],
+  [enco_offst],[350343],[Encoder offset],[Encoder tics],
+  [gear_ratio],[50.0],[Gear Ratio],[N/A],
+  [slv_idx],[0],[Salve index: zero indexed position of axis within the network],[],
+  [min_pos],[-45.0],[Minimum angular position of the rotational motor],[Degrees],
+  [max_pos],[90.0],[Maximum angular position of the rotational motor],[Degrees],
+)
+
+=== Groups
+#table(
+  columns: 3,
+  [Field],[Type],[Description],
+  
+  [axs_idx_vec],[Vector of length 4],[Axes indices],
+  [pos],[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],[robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],
+  [world_limits_type],[WorldLimitType],[World Limit Enum],
+  [group_type],[GroupType],[Group Type Enum],
+)
+==== Enum Details
+#table(
+  columns: 4,
+  [Enum],[Fields],[Data Type],[Unit],
+  table.cell(rowspan: 3)[CylindricalZConfig],[z_min],[64-bit floating point],[[mm]],
+  [z_max],[64-bit floating point],[[mm]],
+  [r_xy_max],[64-bit floating point],[[mm]],
+
+  table.cell(rowspan: 7)[DeltaConfig],[base_radius],[64-bit floating point],[[mm]],
+  [base_offset],[64-bit floating point],[[mm]],
+  [upper_arm_length],[64-bit floating point],[[mm]],
+  [lower_arm_length],[64-bit floating point],[[mm]],
+  [platform_offset],[64-bit floating point],[[mm]],
+  [platform_radius],[64-bit floating point],[[mm]],
+  [motor_angles],[64-bit floating vector of length 3],[[degrees]],
+
+
+)
+#table(
+  columns: 3,
+  [Field],[Sample Value], [Unit],
+
+  [upper_arm_mass],[64-bit floating point],[[kg]],
+  [lower_arm_mass],[64-bit floating point],[[kg]],
+  [lower_plate_mass],[64-bit floating point],[[kg]],
+  [upper_arm_cm_radius],[64-bit floating point],[[mm]],
+  [upper_arm_cm_inertia],[64-bit floating point],[[Kg.mm^2]],
+)
+
+
+=== Cameras
+#table(
+  columns: 3,
+  [Field],[Sample Value],[Description],
+  [id],[Basler-23095347],[camera id number],
+  [exposure_time],[50000],[camera exposure time],
+  [pixel_size],[3.45],[camera pixel size],
+  [focal_length],[3.5],[lens focal length],
+  [pos],[56, 240.0, 100.0, 0.0, 0.0, 179.75],[camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],
+)
+=== Conveyors
+#table(
+  columns: 3,
+  [Field],[Sample Value],[Description],
+  [width],[300.0],[conveyor width in [mm]],
+  [length],[1080.0],[conveyor length in [mm]],
+  [cam_idx_vec],[0],[cameras used for tracking objects on this conveyor],
+  [pos],[281.0, -547.0, 823.5, 0.0, 0.0, 90.0],[conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],
+  [descend_dist],[30.0],[descend/ascend distance in z direction in the conv frame during pickup in [mm]],
+  [end_eff_delay],[0.1],[end effector delay to fully engage in [seconds]],
+)
+=== Parts
+#table(
+  columns: 3,
+  [Field],[Sample Value],[Description],
+  [width],[50.0],[width of the part in [mm]],
+  [length],[80.0],[length of the part in [mm]],
+  [height],[3.0],[height of the part in [mm]],
+  [mass],[0.100],[mass of the part in [kg]],
+  [inertia_zz],[1.0],[inertia about the center of mass in the z direction in [Kg.mm^2]],
+  [label],["alphabetic"],[string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not],
+  [max_linear_error],[15.0],[percentage of acceptable error in width or length when identifying parts],
+)
+
+== Diagram Quantities
+
+#grid(
+  columns: (auto,auto),
+  rows:(auto,auto),
+  align: (right),
+
+  table(
+  columns: (auto,auto),
+
+  [Symbol],[Description],
+  table.cell(inset: 10pt)[\u{03C6}#sub[i]],[Leg Angle],
+  table.cell(inset: 10pt)[\u{03B8}#sub[i]],[Joint Angle],
+  table.cell(inset: 10pt)[r#sub[b]],[Base Radius],
+  table.cell(inset: 10pt)[O#sub[b]],[Base Offset],
+  table.cell(inset: 10pt)[l#sub[b]],[Base Leg Length],
+  table.cell(inset: 10pt)[l#sub[p]],[Platform Leg Length],
+  table.cell(inset: 10pt)[O#sub[p]],[Platform Offset],
+  table.cell(inset: 10pt)[r#sub[p]],[Platform Radius],
+),
+image("delta_diagram.png", width: 70%),
+)
+
+
+== Workspace Coordinate System Defines
+#grid(
+  columns: (1fr),
+  align: (center),
+  image("ARC workspace coord system defines.png", width: 80%),
+)
+//== Adeeb Robotics User Interface
