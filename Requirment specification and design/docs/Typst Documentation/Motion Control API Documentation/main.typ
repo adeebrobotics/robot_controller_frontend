@@ -29,8 +29,8 @@
   align: (x, y) => if x == 0 or y == 0 { left } else { left },
 )
 
-Version: 1.3.0 \          
-Last Updated: 2025-04-08
+Version: 1.0.0 \          
+Last Updated: 2025-04-12
 
 == System Information
 
@@ -451,8 +451,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [0x101C],[Inverse kinematics non convergent],
   [0x101D],[Inverse kinematics unreachable],
   [0x101E],[Inverse kinematics singularity],
-
-  [0xFFFF],[Unspecified error],
+  [0x1FFF],[Unspecified motion error],
 )
 
 == Appendix C: ECAT result error codes
@@ -476,38 +475,38 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [0x000E],[Cia operational mode maximum retries reached],
   [0x000F],[Ecat command mismatch],
 )
-== Configuration/ Sample Config File
+== Configuration File
 === Server
 #table(
   columns: 3,
-  [Field],[Sample Value],[Description],
-  [ip],[[127,0,0,1]], [Server's IP address],
-  [port],[5000],[Server's port number],
+  [Field],[Type],[Description],
+  [ip],[8-bit unsigned integer array of size 4], [Server IP address],
+  [port],[16-bit unsigned integer],[Server port number],
 )
-=== Ethernet
+== Ethernet
 #table(
   columns: 3,
-  [Field],[Type/Sample Value],[Description],
-  [interface_name],[enp86s0],[Ethernet interface name],
-  [prioritize_usr_space_eth_drv],[Boolean],[Set to _"True"_],
+  [Field],[Type],[Description],
+  [interface_name],[String],[Ethernet interface name],
+  [prioritize_usr_space_eth_drv],[Boolean],[If true, prioritize obtaining slave configuration from ESI file; otherwise use slave EEPROM SSI data],
 )
-=== EtherCAT
+== EtherCAT
 #table(
   columns: 4,
   [Field],[Type],[Description],[Unit],
-  [esi_file_path],[ESI/],[],[],
-  [prioritize_esi_config],[Boolean],[Set to _"True"_],[N/A],
-  [cycle_time],[3000],[Only multiples of 250\u{03BC}#sub[s] is supported],[\u{03BC}#sub[s]],
-  [shift_time],[30],[Shift time],[% Cycle time],
-  [rx_frame_timeout],[750],[Unix systems only],[\u{03BC}#sub[s]],
+  [esi_file_path],[String],[ESI file path],[],
+  [prioritize_esi_config],[Boolean],[If true, prioritize obtaining slave configuration from ESI file; otherwise use slave EEPROM SSI data],[],
+  [cycle_time],[32-bit unsigned integer],[EtherCAT cycle time, only multiples of 250us is supported],[us],
+  [shift_time],[32-bit unsigned integer],[DC master frame send to sync0 offset],[% of cycle_time],
+  [rx_frame_timeout],[32-bit unsigned integer],[Receive frame timeout, only supported on Linux and MacOS],[us],
 )
-=== Axes: Single axis example 
+=== Axes: Single axis example; same applies to the remaining axes 
 #table(
   columns: 4,
   [Field],[Type/Sample Value],[Description],[Unit],
   [enco_offst],[350343],[Encoder offset],[Encoder tics],
   [gear_ratio],[50.0],[Gear Ratio],[N/A],
-  [slv_idx],[0],[Salve index: zero indexed position of axis within the network],[],
+  [slv_idx],[0],[Salve index: zero indexed position of axis within the network],[N/A],
   [min_pos],[-45.0],[Minimum angular position of the rotational motor],[Degrees],
   [max_pos],[90.0],[Maximum angular position of the rotational motor],[Degrees],
 )
@@ -518,18 +517,23 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [Field],[Type],[Description],
   
   [axs_idx_vec],[Vector of length 4],[Axes indices],
-  [pos],[[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]],[robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],
+  [pos],[Vector of length 6],[robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],
   [world_limits_type],[WorldLimitType],[World Limit Enum],
   [group_type],[GroupType],[Group Type Enum],
 )
-==== Enum Details
+==== World Limits Enum Details
 #table(
   columns: 4,
-  [Enum],[Fields],[Data Type],[Unit],
+  [Value],[Fields],[Data Type],[Unit],
   table.cell(rowspan: 3)[CylindricalZConfig],[z_min],[64-bit floating point],[[mm]],
   [z_max],[64-bit floating point],[[mm]],
   [r_xy_max],[64-bit floating point],[[mm]],
+)
 
+==== Group Type Enum Details  
+#table(
+  columns: 4,
+  [Value],[Fields],[Data Type],[Unit],
   table.cell(rowspan: 7)[DeltaConfig],[base_radius],[64-bit floating point],[[mm]],
   [base_offset],[64-bit floating point],[[mm]],
   [upper_arm_length],[64-bit floating point],[[mm]],
