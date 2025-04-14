@@ -11,6 +11,9 @@
   export let open = false;
   export let selectedComponentType = "";
   
+  // Add state for selected item configuration
+  let selectedItemId: number | null = null;
+  
   $: title = getTitle(selectedComponentType);
   $: description = getDescription(selectedComponentType);
   
@@ -37,6 +40,16 @@
     };
     return descriptions[type] || "Configure system components";
   }
+
+  // Handle selecting an item for configuration
+  function selectItem(id: number): void {
+    selectedItemId = id;
+  }
+
+  // Return to list view
+  function returnToList(): void {
+    selectedItemId = null;
+  }
 </script>
 
 <CustomConfigDialog bind:open title={title} description={description}>
@@ -44,7 +57,11 @@
     {#if selectedComponentType === "ethercat"}
       <EthercatConfig />
     {:else if selectedComponentType === "axis"}
-      <AxesConfig />
+      <AxesConfig
+        {selectedItemId}
+        on:selectItem={(e) => selectItem(e.detail.id)}
+        on:returnToList={returnToList}
+      />
     {:else if selectedComponentType === "group"}
       <GroupsConfig />
     {:else if selectedComponentType === "camera"}
