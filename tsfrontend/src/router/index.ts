@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import MainView from '../views/MainView.vue'  
+import MainView from '@/views/MainView.vue'
+import { testRoutes } from '@/router/tests/test-routes'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -9,6 +10,7 @@ const router = createRouter({
       name: 'home',
       component: MainView
     },
+    testRoutes
   ]
 })
 
