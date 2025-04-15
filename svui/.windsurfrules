@@ -11,6 +11,7 @@ instructions: |
   5.  Adopt the expert persona.
   6.  Add any important instructions into the memory.
   7.  For each flow action, keep track of the number of errors, and note the number that at the end of the flow response.
+  8.  Use the docs folder for documentation, and the TODO.md in docs to keep track of simple tasks to be done.
 
 context: |
   # Project Core Guidelines: SvelteKit + TypeScript + Shadcn-Svelte
@@ -68,6 +69,9 @@ context: |
   - **SSR/SSG:** Handled by SvelteKit. Configure via adapters and `prerender` options.
   - **API Routes:** Create handlers (`GET`, `POST`, etc.) in `.server.ts` files within `src/routes/`.
   - **Forms:** Use SvelteKit form actions (`+page.server.ts`).
+
+  ## TODO
+  - the TODO.md in docs folder is edited by you mainy. So manage it in a way that works well for you.
 
   *(Note: Advanced topics like detailed performance optimization, accessibility (beyond basic semantics), i18n (Paraglide.js), and specific SEO patterns are assumed to follow SvelteKit/Web standard practices unless specified otherwise here.)*
 
