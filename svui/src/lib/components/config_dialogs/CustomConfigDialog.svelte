@@ -20,8 +20,5 @@
       <Dialog.Description>{description}</Dialog.Description>
     </Dialog.Header>
     <slot name="content" />
-    <Dialog.Footer>
-      <Button on:click={() => (open = false)}>Close</Button>
-    </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
