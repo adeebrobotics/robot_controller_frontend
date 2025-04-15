@@ -1,4 +1,4 @@
-import { writable, derived } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
 import { Vector3 } from 'three';
 import type { ARC1000 } from '$lib/robo_models/ARC1000';
 import ARCApi from '$lib/api/arc';
@@ -13,8 +13,8 @@ interface Sim3DState {
   selectedGroupIndex: number;
 }
 
-// Initialize with default values
-//TODO: these seem bogus
+// Default initial values for the simulation
+// TODO: The default angles and eepos must be changed
 const initialState: Sim3DState = {
   isConnected: false,
   isSimulationMode: true,
@@ -28,14 +28,68 @@ const initialState: Sim3DState = {
 function createSim3DStore() {
   const { subscribe, set, update } = writable<Sim3DState>(initialState);
   
-  // Reference to the API client
+  // Private references
   let apiClient: ARCApi | null = null;
-  
-  // Reference to the robot model
   let robotModel: ARC1000 | null = null;
-  
-  // Update interval ID
   let updateIntervalId: number | null = null;
+  
+  // Helper function to update robot model positions
+  const updateRobotModelPositions = (
+    angles: number[] = get(sim3dStore).jointAngles,
+    position: Vector3 = get(sim3dStore).endEffectorPosition,
+    rzAngle: number = get(sim3dStore).rzAngle
+  ) => {
+    if (robotModel) {
+      robotModel.updatePositions(angles, position, rzAngle);
+    }
+  };
+
+  // Helper function to fetch and update position data
+  const fetchPositionData = async () => {
+    if (!apiClient || !robotModel) return;
+    
+    try {
+      const state = get(sim3dStore);
+      
+      if (apiClient.simulationMode) {
+        // Simulation mode - use sample positions
+        const samplePos = robotModel.getNextSamplePosition();
+        update(s => ({
+          ...s,
+          jointAngles: samplePos.jpAngles,
+          endEffectorPosition: samplePos.wp,
+          rzAngle: samplePos.rzAngle
+        }));
+      } else {
+        // Real mode - fetch from API
+        const [jointPos, worldPos] = await apiClient.getRobotPos(state.selectedGroupIndex);
+        
+        update(s => ({
+          ...s,
+          jointAngles: jointPos.slice(0, 3),
+          endEffectorPosition: new Vector3(...worldPos.slice(0, 3)),
+          rzAngle: worldPos[3]
+        }));
+      }
+    } catch (error) {
+      console.error('Error fetching position data:', error);
+    }
+  };
+
+  // Start the position update interval
+  const startUpdateInterval = () => {
+    if (updateIntervalId === null && robotModel) {
+      updateIntervalId = window.setInterval(fetchPositionData, 5000);
+    }
+  };
+
+  // Stop the position update interval
+  const stopUpdateInterval = () => {
+    if (updateIntervalId !== null) {
+      window.clearInterval(updateIntervalId);
+      updateIntervalId = null;
+    }
+  };
   
   return {
     subscribe,
@@ -46,7 +100,7 @@ function createSim3DStore() {
     },
     
     // Connect to the robot controller
-    connect: async (ip: string, port: number) => {
+    connect: async (ip: string, port: number): Promise<boolean> => {
       try {
         // Create new API client if not exists
         if (!apiClient) {
@@ -63,29 +117,11 @@ function createSim3DStore() {
           update(state => ({
             ...state,
             isConnected: true,
-            isSimulationMode: apiClient?.simulationMode || true
+            isSimulationMode: apiClient?.simulationMode ?? true
           }));
           
-          // Start position updates if not already running
-          if (!updateIntervalId && robotModel) {
-            updateIntervalId = window.setInterval(() => {
-              if (robotModel) {
-                // In simulation mode, get sample positions
-                if (apiClient?.simulationMode) {
-                  const samplePos = robotModel.getNextSamplePosition();
-                  update(state => ({
-                    ...state,
-                    jointAngles: samplePos.jpAngles,
-                    endEffectorPosition: samplePos.wp,
-                    rzAngle: samplePos.rzAngle
-                  }));
-                } else {
-                  // In real mode, fetch positions from API
-                  this.updateRobotPosition();
-                }
-              }
-            }, 5000); // Update every 5 seconds
-          }
+          // Start position updates
+          startUpdateInterval();
           
           return true;
         }
@@ -99,10 +135,7 @@ function createSim3DStore() {
     
     // Disconnect from the robot controller
     disconnect: () => {
-      if (updateIntervalId !== null) {
-        window.clearInterval(updateIntervalId);
-        updateIntervalId = null;
-      }
+      stopUpdateInterval();
       
       update(state => ({
         ...state,
@@ -112,40 +145,7 @@ function createSim3DStore() {
     
     // Update robot position from API
     updateRobotPosition: async () => {
-      if (!apiClient || !robotModel) return;
-      
-      try {
-        // Get current state
-        let state: Sim3DState;
-        update(s => {
-          state = s;
-          return s;
-        });
-        
-        if (apiClient.simulationMode) {
-          // In simulation mode, use sample positions
-          const samplePos = robotModel.getNextSamplePosition();
-          update(s => ({
-            ...s,
-            jointAngles: samplePos.jpAngles,
-            endEffectorPosition: samplePos.wp,
-            rzAngle: samplePos.rzAngle
-          }));
-        } else {
-          // In real mode, fetch from API
-          const [jointPos, worldPos] = await apiClient.getRobotPos(state.selectedGroupIndex);
-          
-          // Update store with new positions
-          update(s => ({
-            ...s,
-            jointAngles: jointPos.slice(0, 3),
-            endEffectorPosition: new Vector3(...worldPos.slice(0, 3)),
-            rzAngle: worldPos[3]
-          }));
-        }
-      } catch (error) {
-        console.error('Error updating robot position:', error);
-      }
+      await fetchPositionData();
     },
     
     // Toggle simulation mode
@@ -153,7 +153,7 @@ function createSim3DStore() {
       if (apiClient) {
         update(state => {
           const newSimMode = !state.isSimulationMode;
-          apiClient.simulationMode = newSimMode;
+          apiClient!.simulationMode = newSimMode;
           return {
             ...state,
             isSimulationMode: newSimMode
@@ -169,13 +169,7 @@ function createSim3DStore() {
         jointAngles: angles
       }));
       
-      // Update the robot model if available
-      if (robotModel) {
-        update(state => {
-          robotModel.updatePositions(angles, state.endEffectorPosition, state.rzAngle);
-          return state;
-        });
-      }
+      updateRobotModelPositions(angles);
     },
     
     // Set end effector position manually
@@ -185,13 +179,7 @@ function createSim3DStore() {
         endEffectorPosition: position
       }));
       
-      // Update the robot model if available
-      if (robotModel) {
-        update(state => {
-          robotModel.updatePositions(state.jointAngles, position, state.rzAngle);
-          return state;
-        });
-      }
+      updateRobotModelPositions(undefined, position);
     },
     
     // Set RZ angle manually
@@ -201,13 +189,7 @@ function createSim3DStore() {
         rzAngle: angle
       }));
       
-      // Update the robot model if available
-      if (robotModel) {
-        update(state => {
-          robotModel.updatePositions(state.jointAngles, state.endEffectorPosition, angle);
-          return state;
-        });
-      }
+      updateRobotModelPositions(undefined, undefined, angle);
     },
     
     // Set selected group index
@@ -222,6 +204,7 @@ function createSim3DStore() {
     resetToDefault: () => {
       if (robotModel) {
         const defaultPos = robotModel.getSamplePosition(0);
+        
         update(state => ({
           ...state,
           jointAngles: defaultPos.jpAngles,
@@ -229,7 +212,7 @@ function createSim3DStore() {
           rzAngle: defaultPos.rzAngle
         }));
         
-        robotModel.updatePositions(defaultPos.jpAngles, defaultPos.wp, defaultPos.rzAngle);
+        updateRobotModelPositions(defaultPos.jpAngles, defaultPos.wp, defaultPos.rzAngle);
       }
     }
   };

@@ -331,7 +331,7 @@
           
           <!-- Shift Time -->
           <div class="grid gap-2">
-            <Label for="shift-time">Shift Time (%):</Label>
+            <Label for="shift-time">Shift Time (ms)):</Label>
             <Input id="shift-time" type="number" bind:value={ethercatConfig.shiftTime} disabled={!editMode} />
             {#if validationErrors.shift_time}
               <p class="text-destructive text-sm">{validationErrors.shift_time}</p>
