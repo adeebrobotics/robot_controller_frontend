@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { ModeWatcher } from "mode-watcher";
 	import Nav from "$lib/components/panels/nav/nav.svelte";
 	import Header from "$lib/components/panels/header/header.svelte";
 	import StatusBar from "$lib/components/panels/statusbar/statusbar.svelte";
@@ -7,6 +8,7 @@
 	let { children } = $props();
 </script>
 
+<ModeWatcher />
 <div class="h-screen w-full">
 	<Nav />
 	<div class="flex flex-col ml-[53px] h-full">
