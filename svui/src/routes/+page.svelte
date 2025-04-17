@@ -3,7 +3,7 @@
     import ARCApi from "$lib/api/arc";
     import Console from "$lib/components/panels/console/console.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
-    import Jog from "$lib/components/panels/jog/jog_2.svelte";
+    import Jog from "$lib/components/panels/jog/jog.svelte";
     import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
     import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import ServerState from "$lib/components/panels/server_state/server_state.svelte";

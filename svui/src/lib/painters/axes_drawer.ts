@@ -240,6 +240,134 @@ export const DrawingUtils = {
     },
 
     /**
+     * Draw a tilted circle segment.
+     * @param ctx - Canvas context
+     * @param center - Center point of the circle
+     * @param radius - Radius of the circle
+     * @param tiltAngle - Angle to tilt the circle in degrees (0 = flat on XY plane, 90 = vertical)
+     * @param startAngle - Start angle in degrees
+     * @param endAngle - End angle in degrees
+     * @param color - Color of the segment
+     * @param strokeWidth - Width of the segment
+     */
+    drawTiltedCircleSegment: (
+        ctx: CanvasRenderingContext2D,
+        center: [number, number],
+        radius: number,
+        tiltAngle: number, // Tilt angle in degrees
+        startAngle: number, // Start angle in degrees
+        endAngle: number, // End angle in degrees
+        color: string,
+        strokeWidth: number
+    ): void => {
+        // Save the current context state
+        ctx.save();
+        
+        // Convert angles to radians
+        const tiltAngleRad = tiltAngle * Math.PI / 180;
+        const startAngleRad = startAngle * Math.PI / 180;
+        const endAngleRad = endAngle * Math.PI / 180;
+        
+        // Set drawing style
+        ctx.strokeStyle = color;
+        ctx.lineWidth = strokeWidth;
+        ctx.lineCap = 'round';
+        
+        ctx.beginPath();
+        
+        // Define the angle step for drawing smooth curves
+        const angleStep = 0.02; // Smaller step = smoother curve
+        let firstPoint = true;
+        
+        // Loop from start angle to end angle
+        for (let angle = startAngleRad; angle <= endAngleRad; angle += angleStep) {
+            // Calculate 3D coordinates of a point on a flat circle in the XY plane
+            const x3d_flat = radius * Math.cos(angle);
+            const y3d_flat = radius * Math.sin(angle);
+            const z3d_flat = 0;
+            
+            // Apply rotation around the X-axis to tilt the circle upwards
+            const x3d_tilted = x3d_flat;
+            const y3d_tilted = y3d_flat * Math.cos(tiltAngleRad) - z3d_flat * Math.sin(tiltAngleRad);
+            
+            // Project onto the 2D canvas (Orthographic projection)
+            const canvasX = center[0] + x3d_tilted;
+            const canvasY = center[1] - y3d_tilted; // Subtract because canvas Y increases downwards
+            
+            // Draw line segment
+            if (firstPoint) {
+                ctx.moveTo(canvasX, canvasY);
+                firstPoint = false;
+            } else {
+                ctx.lineTo(canvasX, canvasY);
+            }
+        }
+        
+        // Ensure the final exact end point is drawn
+        const finalAngle = endAngleRad;
+        const x3d_flat_final = radius * Math.cos(finalAngle);
+        const y3d_flat_final = radius * Math.sin(finalAngle);
+        const x3d_tilted_final = x3d_flat_final;
+        const y3d_tilted_final = y3d_flat_final * Math.cos(tiltAngleRad);
+        const canvasX_final = center[0] + x3d_tilted_final;
+        const canvasY_final = center[1] - y3d_tilted_final;
+        
+        // Only draw if the loop didn't already place a point very close to the end
+        if (!firstPoint) {
+            ctx.lineTo(canvasX_final, canvasY_final);
+        } else {
+            // If start=end or segment is tiny, draw a single point
+            ctx.moveTo(canvasX_final, canvasY_final);
+            // Draw a small circle for zero-length segments
+            ctx.arc(canvasX_final, canvasY_final, strokeWidth / 2, 0, 2 * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.restore();
+            return;
+        }
+        
+        // Complete the drawing
+        ctx.stroke();
+        
+        // Restore the context
+        ctx.restore();
+    },
+
+    /**
+     * Get point on a tilted circle at a specific angle
+     * @param center - Center point of the circle
+     * @param radius - Radius of the circle
+     * @param tiltAngle - Angle to tilt the circle in degrees
+     * @param angle - Angle in degrees
+     * @returns Point coordinates [x, y]
+     */
+    getPointOnTiltedCircle: (
+        center: [number, number],
+        radius: number,
+        tiltAngle: number,
+        angle: number
+    ): [number, number] => {
+        // Convert angles to radians
+        const tiltAngleRad = tiltAngle * Math.PI / 180;
+        const angleRad = angle * Math.PI / 180;
+        
+        // Calculate 3D coordinates of a point on a flat circle
+        const x3d_flat = radius * Math.cos(angleRad);
+        const y3d_flat = radius * Math.sin(angleRad);
+        const z3d_flat = 0;
+        
+        // Apply rotation to tilt the circle
+        const x3d_tilted = x3d_flat;
+        const y3d_tilted = y3d_flat * Math.cos(tiltAngleRad) - z3d_flat * Math.sin(tiltAngleRad);
+        
+        // Project onto the 2D canvas
+        const canvasX = center[0] + x3d_tilted;
+        const canvasY = center[1] - y3d_tilted;
+        
+        return [canvasX, canvasY];
+    },
+
+    /**
      * Draw a handle at the specified position
      */
     drawHandle: (ctx: CanvasRenderingContext2D, position: [number, number], radius: number, color: string, isDragging: boolean): void => {
@@ -294,7 +422,19 @@ export interface ArcAxisParams {
     rotation: number;
 }
 
-export type AxisParams = LinearAxisParams | ArcAxisParams;
+/**
+ * Parameters for a tilted circle axis
+ */
+export interface TiltedCircleAxisParams {
+    type: 'tiltedCircle';
+    center: [number, number];
+    radius: number;
+    tiltAngle: number;
+    startAngle: number;
+    endAngle: number;
+}
+
+export type AxisParams = LinearAxisParams | ArcAxisParams | TiltedCircleAxisParams;
 
 export class AxisDrawer {
     name: string;
@@ -303,7 +443,7 @@ export class AxisDrawer {
     axisParams: AxisParams;
     handleConfig: HandleConfig;
     handleState: HandleState;
-    length: number;
+    length: number = 0; // Initialize with default value to fix TypeScript error
     onChange?: (event: AxisChangeEvent) => void;
     
     constructor(
@@ -324,10 +464,15 @@ export class AxisDrawer {
         // Calculate length based on axis type
         if (axisParams.type === 'linear') {
             this.length = VectorUtils.distance(axisParams.start, axisParams.end);
-        } else {
+        } else if (axisParams.type === 'arc') {
             // For arc axes, length is the arc length
             const arcLength = Math.abs(axisParams.endAngle - axisParams.startAngle) / 360 * 
                              2 * Math.PI * Math.max(axisParams.radiusH, axisParams.radiusV);
+            this.length = arcLength;
+        } else if (axisParams.type === 'tiltedCircle') {
+            // For tilted circle axes, length is the arc length
+            const arcLength = Math.abs(axisParams.endAngle - axisParams.startAngle) / 360 * 
+                             2 * Math.PI * axisParams.radius;
             this.length = arcLength;
         }
         
@@ -352,16 +497,30 @@ export class AxisDrawer {
                 this.axisParams.end, 
                 (this.handleState.currentPosition + 1) / 2 // Convert from -1...1 to 0...1
             );
-        } else {
+        } else if (this.axisParams.type === 'arc') {
             // For arc axes, calculate point on the elliptical arc
-            const { center, radiusH, radiusV, startAngle, endAngle, rotation } = this.axisParams;
+            const arcParams = this.axisParams as ArcAxisParams;
+            const { center, radiusH, radiusV, startAngle, endAngle, rotation } = arcParams;
             
             // Map the current position (-1 to 1) to an angle between startAngle and endAngle
             const t = (this.handleState.currentPosition + 1) / 2; // Convert from -1...1 to 0...1
             const angle = startAngle + t * (endAngle - startAngle);
             
             return DrawingUtils.getPointOnEllipticalArc(center, radiusH, radiusV, angle, rotation);
+        } else if (this.axisParams.type === 'tiltedCircle') {
+            // For tilted circle axes, calculate point on tilted circle
+            const tiltedParams = this.axisParams as TiltedCircleAxisParams;
+            const { center, radius, tiltAngle, startAngle, endAngle } = tiltedParams;
+            
+            // Map position (-1 to 1) to angle range
+            const t = (this.handleState.currentPosition + 1) / 2; // Convert from -1...1 to 0...1
+            const angle = startAngle + t * (endAngle - startAngle);
+            
+            return DrawingUtils.getPointOnTiltedCircle(center, radius, tiltAngle, angle);
         }
+        
+        // Fallback (should never reach here)
+        return [0, 0];
     }
     
     /**
@@ -387,9 +546,10 @@ export class AxisDrawer {
                 this.axisParams.end, 
                 point
             );
-        } else {
+        } else if (this.axisParams.type === 'arc') {
             // For arc axes, find the closest point on the arc
-            const { center, radiusH, radiusV, startAngle, endAngle, rotation } = this.axisParams;
+            const arcParams = this.axisParams as ArcAxisParams;
+            const { center, radiusH, radiusV, startAngle, endAngle, rotation } = arcParams;
             
             // Calculate angle from center to point
             const dx = point[0] - center[0];
@@ -425,7 +585,55 @@ export class AxisDrawer {
             // Map angle to position (-1 to 1)
             const t = (angle - normalizedStartAngle) / (normalizedEndAngle - normalizedStartAngle);
             newPosition = t * 2 - 1; // Convert from 0...1 to -1...1
+        } else if (this.axisParams.type === 'tiltedCircle') {
+            // For tilted circle axes, find the closest point on the tilted circle
+            const tiltedParams = this.axisParams as TiltedCircleAxisParams;
+            const { center, radius, tiltAngle, startAngle, endAngle } = tiltedParams;
+            
+            // Calculate angle from center to point in 3D space
+            const dx = point[0] - center[0];
+            const dy = point[1] - center[1];
+            
+            // Convert tilt angle to radians
+            const tiltAngleRad = tiltAngle * Math.PI / 180;
+            
+            // Calculate the angle in the tilted plane
+            // We need to reverse the projection from 3D to 2D
+            // For points on the tilted circle, y = y3d_tilted = y3d_flat * cos(tiltAngleRad)
+            // So y3d_flat = y / cos(tiltAngleRad)
+            const y3d_flat = dy / Math.cos(tiltAngleRad);
+            const x3d_flat = dx; // x is not affected by tilt
+            
+            // Calculate angle in the original flat circle
+            let angle = Math.atan2(y3d_flat, x3d_flat) * 180 / Math.PI;
+            
+            // Normalize angle to 0-360 range
+            angle = (angle + 360) % 360;
+            
+            // Ensure the angle is within the segment range
+            let normalizedStartAngle = startAngle % 360;
+            let normalizedEndAngle = endAngle % 360;
+            
+            if (normalizedStartAngle < 0) normalizedStartAngle += 360;
+            if (normalizedEndAngle < 0) normalizedEndAngle += 360;
+            
+            // Handle cases where the segment crosses the 0/360 boundary
+            if (normalizedEndAngle < normalizedStartAngle) {
+                normalizedEndAngle += 360;
+                if (angle < normalizedStartAngle) angle += 360;
+            }
+            
+            // Clamp angle to segment range
+            angle = Math.max(normalizedStartAngle, Math.min(normalizedEndAngle, angle));
+            
+            // Map angle to position (-1 to 1)
+            const t = (angle - normalizedStartAngle) / (normalizedEndAngle - normalizedStartAngle);
+            newPosition = t * 2 - 1; // Convert from 0...1 to -1...1
+        } else {
+            // Fallback (should never reach here)
+            newPosition = 0;
         }
+        
         const oldPosition = this.handleState.currentPosition;
         this.handleState.currentPosition = newPosition;
         
@@ -531,9 +739,10 @@ export class AxisDrawer {
                 // If handle is to the left/negative side of the middle
                 DrawingUtils.drawAxisLine(ctx, handlePos, midPoint, this.color, this.handleConfig.strokeWidth);
             }
-        } else {
+        } else if (this.axisParams.type === 'arc') {
             // Draw arc axis
-            const { center, radiusH, radiusV, startAngle, endAngle, rotation } = this.axisParams;
+            const arcParams = this.axisParams as ArcAxisParams;
+            const { center, radiusH, radiusV, startAngle, endAngle, rotation } = arcParams;
             
             // Draw base arc
             DrawingUtils.drawAxisArc(
@@ -568,6 +777,47 @@ export class AxisDrawer {
                 DrawingUtils.drawAxisArc(
                     ctx, center, radiusH, radiusV,
                     handleAngle, midAngle, rotation,
+                    this.color, this.handleConfig.strokeWidth
+                );
+            }
+        } else if (this.axisParams.type === 'tiltedCircle') {
+            // Draw tilted circle axis
+            const tiltedParams = this.axisParams as TiltedCircleAxisParams;
+            const { center, radius, tiltAngle, startAngle, endAngle } = tiltedParams;
+            
+            // Draw base tilted circle segment
+            DrawingUtils.drawTiltedCircleSegment(
+                ctx, center, radius, tiltAngle,
+                startAngle, endAngle,
+                '#d1d5db', this.handleConfig.strokeWidth
+            );
+            
+            // Draw center marker
+            ctx.beginPath();
+            ctx.arc(center[0], center[1], 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#d1d5db';
+            ctx.fill();
+            
+            // Calculate middle angle
+            const midAngle = (startAngle + endAngle) / 2;
+            
+            // Draw colored part of tilted circle segment
+            const handlePos = this.getHandlePosition();
+            const t = (this.handleState.currentPosition + 1) / 2; // Convert from -1...1 to 0...1
+            const handleAngle = startAngle + t * (endAngle - startAngle);
+            
+            // If handle is to the right/positive side of the middle
+            if (this.handleState.currentPosition >= 0) {
+                DrawingUtils.drawTiltedCircleSegment(
+                    ctx, center, radius, tiltAngle,
+                    midAngle, handleAngle,
+                    this.color, this.handleConfig.strokeWidth
+                );
+            } else {
+                // If handle is to the left/negative side of the middle
+                DrawingUtils.drawTiltedCircleSegment(
+                    ctx, center, radius, tiltAngle,
+                    handleAngle, midAngle,
                     this.color, this.handleConfig.strokeWidth
                 );
             }
