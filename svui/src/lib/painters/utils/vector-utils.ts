@@ -23,14 +23,12 @@ export const VectorUtils = {
      * Get point at relative position along a line
      * @param start - Start point of the line
      * @param end - End point of the line
-     * @param position - Position from -1 to 1, where 0 is the middle of the line
+     * @param position - Position from 0 to 1, where 0 is the start and 1 is the end
      */
     pointAtPosition: (start: [number, number], end: [number, number], position: number): [number, number] => {
-        // Convert position from -1...1 to 0...1 for interpolation
-        const t = (position + 1) / 2;
         return [
-            start[0] + (end[0] - start[0]) * t,
-            start[1] + (end[1] - start[1]) * t
+            start[0] + (end[0] - start[0]) * position,
+            start[1] + (end[1] - start[1]) * position
         ];
     },
     
@@ -51,10 +49,10 @@ export const VectorUtils = {
         // Calculate squared length of line
         const lineLength = lineVector[0] * lineVector[0] + lineVector[1] * lineVector[1];
         
-        // Calculate projection ratio (clamped between 0 and 1)
-        const ratio = Math.max(0, Math.min(1, dotProduct / lineLength));
+        // Calculate projection ratio (no clamping to allow negative values)
+        const ratio = dotProduct / lineLength;
         
-        // Convert from 0...1 to -1...1
-        return ratio * 2 - 1;
+        // Convert from 0...1 to -1...1 (assuming midpoint is at 0.5)
+        return (ratio - 0.5) * 2;
     }
 };

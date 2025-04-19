@@ -58,6 +58,11 @@ export abstract class BaseAxis {
     }
     
     /**
+     * Check if a point is on the axis
+     */
+    abstract isPointOnAxis(point: [number, number]): boolean;
+    
+    /**
      * Update handle position based on mouse/touch position
      */
     abstract updateHandleFromPoint(point: [number, number]): void;

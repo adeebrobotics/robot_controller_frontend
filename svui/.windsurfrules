@@ -81,4 +81,5 @@ context: |
 - Use svelte shadcn-ui components only, and use shadcn-ui next (for svelte 5) components
 - use <div>...</div> instead of <div .../>
 - Do not repeat the instructions, be concise.
+- You probably don't need to start running the code. I am always running the code.
 

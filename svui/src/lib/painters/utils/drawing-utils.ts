@@ -5,14 +5,22 @@ export const DrawingUtils = {
     /**
      * Draw an axis line
      */
-    drawAxisLine: (ctx: CanvasRenderingContext2D, start: [number, number], end: [number, number], color: string, strokeWidth: number): void => {
+    drawAxisLine: (ctx: CanvasRenderingContext2D, start: [number, number], end: [number, number], color: string, strokeWidth: number, isDashed: boolean = false): void => {
         ctx.beginPath();
         ctx.moveTo(start[0], start[1]);
         ctx.lineTo(end[0], end[1]);
         ctx.strokeStyle = color;
         ctx.lineWidth = strokeWidth;
         ctx.lineCap = 'round';
+        
+        if (isDashed) {
+            ctx.setLineDash([5, 3]); // Set dashed line pattern [dash length, gap length]
+        } else {
+            ctx.setLineDash([]); // Reset to solid line
+        }
+        
         ctx.stroke();
+        ctx.setLineDash([]); // Reset dash pattern after drawing
     },
 
     /**
@@ -26,6 +34,7 @@ export const DrawingUtils = {
      * @param rotation - Rotation of the arc, in degrees
      * @param color - Color of the axis
      * @param strokeWidth - Width of the axis
+     * @param isDashed - Whether to draw a dashed line
      */
     drawAxisArc: (ctx: CanvasRenderingContext2D,
                   center: [number, number],
@@ -35,7 +44,8 @@ export const DrawingUtils = {
                   endAngle: number, // End angle in degrees
                   rotation: number, // Rotation of the arc, in degrees
                   color: string,
-                  strokeWidth: number): void => {
+                  strokeWidth: number,
+                  isDashed: boolean = false): void => {
         // Save the current context state
         ctx.save();
         
@@ -69,8 +79,15 @@ export const DrawingUtils = {
         ctx.lineWidth = strokeWidth;
         ctx.lineCap = 'round';
         
+        if (isDashed) {
+            ctx.setLineDash([5, 3]); // Set dashed line pattern [dash length, gap length]
+        } else {
+            ctx.setLineDash([]); // Reset to solid line
+        }
+        
         // Draw the path
         ctx.stroke();
+        ctx.setLineDash([]); // Reset dash pattern after drawing
         
         // Restore the context
         ctx.restore();
@@ -121,6 +138,7 @@ export const DrawingUtils = {
      * @param endAngle - End angle in degrees
      * @param color - Color of the segment
      * @param strokeWidth - Width of the segment
+     * @param isDashed - Whether to draw a dashed line
      */
     drawTiltedCircleSegment: (
         ctx: CanvasRenderingContext2D,
@@ -130,7 +148,8 @@ export const DrawingUtils = {
         startAngle: number, // Start angle in degrees
         endAngle: number, // End angle in degrees
         color: string,
-        strokeWidth: number
+        strokeWidth: number,
+        isDashed: boolean = false
     ): void => {
         // Save the current context state
         ctx.save();
@@ -144,6 +163,12 @@ export const DrawingUtils = {
         ctx.strokeStyle = color;
         ctx.lineWidth = strokeWidth;
         ctx.lineCap = 'round';
+        
+        if (isDashed) {
+            ctx.setLineDash([5, 3]); // Set dashed line pattern [dash length, gap length]
+        } else {
+            ctx.setLineDash([]); // Reset to solid line
+        }
         
         ctx.beginPath();
         
@@ -200,6 +225,7 @@ export const DrawingUtils = {
         
         // Complete the drawing
         ctx.stroke();
+        ctx.setLineDash([]); // Reset dash pattern after drawing
         
         // Restore the context
         ctx.restore();
@@ -265,5 +291,40 @@ export const DrawingUtils = {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(text, position[0], position[1]);
-    }
+    },
+
+    /**
+     * Draw an arrow head at the end of an axis
+     */
+    drawArrowHead: (ctx: CanvasRenderingContext2D, point: [number, number], direction: [number, number], color: string, size: number = 10): void => {
+        // Normalize the direction vector
+        const length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]);
+        if (length === 0) return;
+        
+        const normalized: [number, number] = [direction[0] / length, direction[1] / length];
+        
+        // Calculate perpendicular vector
+        const perpendicular: [number, number] = [-normalized[1], normalized[0]];
+        
+        // Calculate arrow points
+        const arrowPoint1: [number, number] = [
+            point[0] - normalized[0] * size + perpendicular[0] * size * 0.5,
+            point[1] - normalized[1] * size + perpendicular[1] * size * 0.5
+        ];
+        
+        const arrowPoint2: [number, number] = [
+            point[0] - normalized[0] * size - perpendicular[0] * size * 0.5,
+            point[1] - normalized[1] * size - perpendicular[1] * size * 0.5
+        ];
+        
+        // Draw the arrow head
+        ctx.beginPath();
+        ctx.moveTo(point[0], point[1]);
+        ctx.lineTo(arrowPoint1[0], arrowPoint1[1]);
+        ctx.lineTo(arrowPoint2[0], arrowPoint2[1]);
+        ctx.closePath();
+        
+        ctx.fillStyle = color;
+        ctx.fill();
+    },
 };

@@ -23,7 +23,7 @@ export class AxesManager {
         this.onChange = onChange;
         
         // Set initial cursor style
-        this.canvas.style.cursor = 'grab';
+        this.canvas.style.cursor = 'default';
     }
     
     /**
@@ -76,12 +76,13 @@ export class AxesManager {
     handleMouseDown(event: MouseEvent | TouchEvent): void {
         const coords = this.getCanvasCoordinates(event);
         
-        // Check if any handle is being clicked
+        // Check if any axis is being clicked
         for (let i = 0; i < this.axes.length; i++) {
-            if (this.axes[i].isPointNearHandle(coords)) {
+            if (this.axes[i].isPointOnAxis(coords)) {
                 this.activeAxisIndex = i;
                 this.axes[i].startDragging();
-                this.canvas.style.cursor = 'grabbing';
+                this.axes[i].updateHandleFromPoint(coords);
+                this.draw();
                 return;
             }
         }
@@ -91,14 +92,15 @@ export class AxesManager {
      * Handle mouse move event
      */
     handleMouseMove(event: MouseEvent | TouchEvent): void {
+        const coords = this.getCanvasCoordinates(event);
+        
         if (this.activeAxisIndex === -1) {
-            // No active axis, check for hover effects
-            const coords = this.getCanvasCoordinates(event);
+            // No active axis, check for hover effects on axes
             let hovering = false;
             
             for (const axis of this.axes) {
-                if (axis.isPointNearHandle(coords)) {
-                    this.canvas.style.cursor = 'grab';
+                if (axis.isPointOnAxis(coords)) {
+                    this.canvas.style.cursor = 'pointer';
                     hovering = true;
                     break;
                 }
@@ -112,7 +114,6 @@ export class AxesManager {
         }
         
         // Update active axis handle position
-        const coords = this.getCanvasCoordinates(event);
         this.axes[this.activeAxisIndex].updateHandleFromPoint(coords);
         
         // Redraw
@@ -125,7 +126,6 @@ export class AxesManager {
     handleMouseUp(): void {
         if (this.activeAxisIndex !== -1) {
             this.axes[this.activeAxisIndex].stopDragging();
-            this.canvas.style.cursor = 'grab';
             this.activeAxisIndex = -1;
             
             // Start animation loop if not already running
@@ -201,9 +201,12 @@ export class AxesManager {
     }
     
     /**
-     * Clean up event listeners and animation
+     * Clean up resources
      */
-    destroy(): void {
+    dispose(): void {
+        this.stopAnimationLoop();
+        
+        // Remove event listeners
         this.canvas.removeEventListener('mousedown', this.handleMouseDown.bind(this));
         this.canvas.removeEventListener('touchstart', this.handleMouseDown.bind(this));
         
@@ -212,7 +215,5 @@ export class AxesManager {
         
         document.removeEventListener('mouseup', this.handleMouseUp.bind(this));
         document.removeEventListener('touchend', this.handleMouseUp.bind(this));
-        
-        this.stopAnimationLoop();
     }
 }

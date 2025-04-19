@@ -8,6 +8,7 @@ import { DrawingUtils } from '../utils/drawing-utils';
  */
 export class TiltedCircleAxis extends BaseAxis {
     params: TiltedCircleAxisParams;
+    offsetPercentage: number = 0.05; // 5% offset from the origin
     
     /**
      * Constructor for TiltedCircleAxis
@@ -35,11 +36,92 @@ export class TiltedCircleAxis extends BaseAxis {
     getHandlePosition(): [number, number] {
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
         
-        // Map position (-1 to 1) to angle range
-        const t = (this.handleState.currentPosition + 1) / 2; // Convert from -1...1 to 0...1
-        const angle = startAngle + t * (endAngle - startAngle);
+        // Calculate middle angle
+        const midAngle = (startAngle + endAngle) / 2;
+        
+        // If the handle is at rest (position = 0), place it at the middle of the arc
+        if (this.handleState.currentPosition === 0) {
+            return DrawingUtils.getPointOnTiltedCircle(center, radius, tiltAngle, midAngle);
+        }
+        
+        // Otherwise, calculate angle based on current position
+        let angle;
+        if (this.handleState.currentPosition > 0) {
+            // Positive side (from midpoint to end)
+            const t = this.handleState.currentPosition; // 0...1 range
+            angle = midAngle + t * (endAngle - midAngle);
+        } else {
+            // Negative side (from start to midpoint)
+            const t = -this.handleState.currentPosition; // 0...1 range
+            angle = midAngle - t * (midAngle - startAngle);
+        }
         
         return DrawingUtils.getPointOnTiltedCircle(center, radius, tiltAngle, angle);
+    }
+    
+    /**
+     * Check if a point is on the axis
+     */
+    isPointOnAxis(point: [number, number]): boolean {
+        const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
+        
+        // Calculate angle from center to point in 3D space
+        const dx = point[0] - center[0];
+        const dy = point[1] - center[1];
+        
+        // Convert tilt angle to radians
+        const tiltAngleRad = tiltAngle * Math.PI / 180;
+        
+        // Calculate the distance from point to center
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        // For a tilted circle, the projection onto the 2D plane creates an ellipse
+        // Calculate the expected radius at this angle
+        const angle = Math.atan2(dy, dx);
+        
+        // Calculate the expected radius of the tilted circle at this angle
+        // The vertical radius is affected by the tilt
+        const effectiveRadius = radius * Math.sqrt(
+            Math.pow(Math.cos(angle), 2) + 
+            Math.pow(Math.sin(angle) / Math.cos(tiltAngleRad), 2)
+        );
+        
+        // Check if the point is close to the circle
+        const hitThreshold = 15; // pixels - increased from 10 to make it easier to click
+        if (Math.abs(distance - effectiveRadius) > hitThreshold) {
+            return false;
+        }
+        
+        // Calculate angle in the tilted plane
+        // We need to reverse the projection from 3D to 2D
+        const y3d_flat = dy / Math.cos(tiltAngleRad);
+        const x3d_flat = dx; // x is not affected by tilt
+        
+        // Calculate angle in the original flat circle
+        let angleDeg = Math.atan2(y3d_flat, x3d_flat) * 180 / Math.PI;
+        
+        // Normalize angle to 0-360 range
+        angleDeg = (angleDeg + 360) % 360;
+        
+        // Ensure the angle is within the segment range
+        let normalizedStartAngle = startAngle % 360;
+        let normalizedEndAngle = endAngle % 360;
+        
+        if (normalizedStartAngle < 0) normalizedStartAngle += 360;
+        if (normalizedEndAngle < 0) normalizedEndAngle += 360;
+        
+        // Handle cases where the segment crosses the 0/360 boundary
+        if (normalizedEndAngle < normalizedStartAngle) {
+            normalizedEndAngle += 360;
+            if (angleDeg < normalizedStartAngle) angleDeg += 360;
+        }
+        
+        // Add a small angle threshold to make it easier to click
+        const angleThreshold = 5; // degrees
+        
+        // Check if the angle is within the segment range (with threshold)
+        return angleDeg >= (normalizedStartAngle - angleThreshold) && 
+               angleDeg <= (normalizedEndAngle + angleThreshold);
     }
     
     /**
@@ -84,9 +166,20 @@ export class TiltedCircleAxis extends BaseAxis {
         // Clamp angle to segment range
         angle = Math.max(normalizedStartAngle, Math.min(normalizedEndAngle, angle));
         
+        // Calculate middle angle
+        const midAngle = (normalizedStartAngle + normalizedEndAngle) / 2;
+        
         // Map angle to position (-1 to 1)
-        const t = (angle - normalizedStartAngle) / (normalizedEndAngle - normalizedStartAngle);
-        const newPosition = t * 2 - 1; // Convert from 0...1 to -1...1
+        let newPosition;
+        if (angle >= midAngle) {
+            // Positive side (midAngle to endAngle)
+            const t = (angle - midAngle) / (normalizedEndAngle - midAngle);
+            newPosition = t; // 0...1 range
+        } else {
+            // Negative side (startAngle to midAngle)
+            const t = (midAngle - angle) / (midAngle - normalizedStartAngle);
+            newPosition = -t; // -1...0 range
+        }
         
         const oldPosition = this.handleState.currentPosition;
         this.handleState.currentPosition = newPosition;
@@ -107,43 +200,41 @@ export class TiltedCircleAxis extends BaseAxis {
         
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
         
-        // Draw base tilted circle segment
+        // Calculate middle angle
+        const midAngle = (startAngle + endAngle) / 2;
+        
+        // Calculate offset (5% of the angle range)
+        const offsetAngle = Math.abs(endAngle - startAngle) * this.offsetPercentage;
+        
+        // Calculate positive and negative sides with offset
+        const positiveStartAngle = midAngle;
+        const positiveEndAngle = endAngle - offsetAngle;
+        
+        const negativeStartAngle = startAngle + offsetAngle;
+        const negativeEndAngle = midAngle;
+        
+        // Draw positive side of tilted circle segment (solid line)
         DrawingUtils.drawTiltedCircleSegment(
             ctx, center, radius, tiltAngle,
-            startAngle, endAngle,
-            '#d1d5db', this.handleConfig.strokeWidth
+            positiveStartAngle, positiveEndAngle,
+            this.color, this.handleConfig.strokeWidth / 2
+        );
+        
+        // Draw negative side of tilted circle segment (dashed line)
+        DrawingUtils.drawTiltedCircleSegment(
+            ctx, center, radius, tiltAngle,
+            negativeStartAngle, negativeEndAngle,
+            this.color, this.handleConfig.strokeWidth / 2,
+            true // dashed
         );
         
         // Draw center marker
         ctx.beginPath();
         ctx.arc(center[0], center[1], 2, 0, Math.PI * 2);
-        ctx.fillStyle = '#d1d5db';
+        ctx.fillStyle = this.color;
         ctx.fill();
         
-        // Calculate middle angle
-        const midAngle = (startAngle + endAngle) / 2;
-        
-        // Draw colored part of tilted circle segment
-        const t = (this.handleState.currentPosition + 1) / 2; // Convert from -1...1 to 0...1
-        const handleAngle = startAngle + t * (endAngle - startAngle);
-        
-        // If handle is to the right/positive side of the middle
-        if (this.handleState.currentPosition >= 0) {
-            DrawingUtils.drawTiltedCircleSegment(
-                ctx, center, radius, tiltAngle,
-                midAngle, handleAngle,
-                this.color, this.handleConfig.strokeWidth
-            );
-        } else {
-            // If handle is to the left/negative side of the middle
-            DrawingUtils.drawTiltedCircleSegment(
-                ctx, center, radius, tiltAngle,
-                handleAngle, midAngle,
-                this.color, this.handleConfig.strokeWidth
-            );
-        }
-        
-        // Draw handle
+        // Draw handle at the current position
         this.drawHandle(ctx);
         
         // Draw label
