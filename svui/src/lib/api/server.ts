@@ -29,7 +29,7 @@ import { BaseApi } from './base';
  * Server API implementation
  * Direct mappings to server endpoints
  */
-export class ServerApi extends BaseApi {
+class ServerApi extends BaseApi {
   constructor(config: {
     baseUrl: string;
     timeout: number;
@@ -242,9 +242,22 @@ export class ServerApi extends BaseApi {
   }
 }
 
-// Export a singleton instance with default configuration
-export const server = new ServerApi({
-  baseUrl: 'http://localhost:5000',
-  timeout: 5000,
-  simulationMode: false
-});
+// Create a function to initialize the server with custom configuration
+let serverInstance: ServerApi | null = null;
+
+export function initializeServer(config: {
+  baseUrl: string;
+  timeout: number;
+  simulationMode: boolean;
+}) {
+  serverInstance = new ServerApi(config);
+  return serverInstance;
+}
+
+// Getter function to access the server instance
+export function getServer(): ServerApi {
+  if (!serverInstance) {
+    throw new Error('Server not initialized. Call initializeServer first.');
+  }
+  return serverInstance;
+}

@@ -1,5 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import { server } from '../api/server';
+import { getServerInstance } from '../api/server-init';
 import { controller } from '../stores/controller';
 import { get } from 'svelte/store';
 
@@ -23,12 +23,13 @@ export class ConveyorService extends BaseService {
 
         return this.handleResponse(
             this.retry(async () => {
+                const server = getServerInstance();
                 const response = await server.convSetSpd({
                     cnv_idx: conveyorIndex,
                     cnv_spd: speed
                 });
 
-                if (response.rslt !== 0) {
+                if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to set speed for conveyor ${conveyorIndex}`);
                 }
             })
@@ -41,12 +42,13 @@ export class ConveyorService extends BaseService {
 
         return this.handleResponse(
             this.retry(async () => {
+                const server = getServerInstance();
                 const response = await server.groupConvInterceptPrcn({
                     grp_idx: groupIndex,
                     prcn: precision
                 });
 
-                if (response.rslt !== 0) {
+                if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to intercept target for group ${groupIndex}`);
                 }
             })
@@ -59,12 +61,13 @@ export class ConveyorService extends BaseService {
 
         return this.handleResponse(
             this.retry(async () => {
+                const server = getServerInstance();
                 const response = await server.groupConvDescendPrcn({
                     grp_idx: groupIndex,
                     prcn: precision
                 });
 
-                if (response.rslt !== 0) {
+                if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to descend to target for group ${groupIndex}`);
                 }
             })
@@ -77,12 +80,13 @@ export class ConveyorService extends BaseService {
 
         return this.handleResponse(
             this.retry(async () => {
+                const server = getServerInstance();
                 const response = await server.groupConvTrackPrcn({
                     grp_idx: groupIndex,
                     prcn: precision
                 });
 
-                if (response.rslt !== 0) {
+                if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to track target for group ${groupIndex}`);
                 }
             })
@@ -95,12 +99,13 @@ export class ConveyorService extends BaseService {
 
         return this.handleResponse(
             this.retry(async () => {
+                const server = getServerInstance();
                 const response = await server.groupConvAscendPrcn({
                     grp_idx: groupIndex,
                     prcn: precision
                 });
 
-                if (response.rslt !== 0) {
+                if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to ascend from target for group ${groupIndex}`);
                 }
             })

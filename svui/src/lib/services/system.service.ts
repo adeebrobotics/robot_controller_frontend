@@ -1,7 +1,7 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import type { Controller } from '../types/controller.types';
 import { controller } from '../stores/controller';
-import { server } from '../api/server';
+import { getServerInstance } from '../api/server-init';
 
 export class SystemService extends BaseService {
     private static instance: SystemService;
@@ -20,6 +20,7 @@ export class SystemService extends BaseService {
     public async getSoftwareVersion(): Promise<ServiceResponse<string>> {
         return this.handleResponse(
             this.retry(async () => {
+                const server = getServerInstance();
                 const response = await server.getSoftwareVersion();
                 if (!response.success || !response.data) {
                     throw new Error('Failed to get software version');
@@ -32,7 +33,14 @@ export class SystemService extends BaseService {
     public async getConfiguration(): Promise<ServiceResponse<Controller>> {
         return this.handleResponse(
             this.retry(async () => {
-                const config = await server.getConfig();
+                const server = getServerInstance();
+                const response = await server.getConfig();
+                if (!response.success) {
+                    throw new Error('Failed to get configuration');
+                }
+                // We need to cast the response data to Controller type
+                // In a real application, you would validate the data structure
+                const config = response.data as unknown as Controller;
                 // Update the store with the new configuration
                 controller.set(config);
                 return config;
@@ -43,7 +51,11 @@ export class SystemService extends BaseService {
     public async setConfiguration(config: Controller): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
-                await server.setConfig(config);
+                const server = getServerInstance();
+                const response = await server.setConfig(config);
+                if (!response.success) {
+                    throw new Error('Failed to set configuration');
+                }
                 // Update the store with the new configuration
                 controller.set(config);
             })

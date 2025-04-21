@@ -96,10 +96,6 @@ export class BaseApi {
     data?: unknown,
     options: RequestOptions = {}
   ): Promise<ApiResponse<T>> {
-    logger.debug(
-      'API Request',
-      { method, endpoint, data: data === undefined ? 'undefined' : data, options }
-    );
 
     if (this._config.simulationMode) {
       return this.handleSimulationMode<T>(method, endpoint, data);
@@ -115,6 +111,10 @@ export class BaseApi {
       if (data && (method === 'POST')) {
         config.data = data;
       }
+      const logdata = data || {data: 'No Data'}
+      logger.debug('API Request', {
+        endpoint, logdata
+      })
 
       const response = await this.axiosInstance.request<T>(config);
       
@@ -253,3 +253,6 @@ export class BaseApi {
     return this._config.simulationMode;
   }
 }
+
+// Test logger - remove after testing
+logger.debug('API Request', { test: "test", nested: { value: 123 } });
