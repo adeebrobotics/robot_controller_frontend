@@ -7,7 +7,7 @@ Last Updated: 2025-02-24
 
 ![Sample full robot](./images/arc_full.png)
 
-## Model Parts
+## Parts
 
 1. [Upper Plate](#upper-plate)
 2. [Upper Arm](#upper-arm)
@@ -66,6 +66,13 @@ The lower_rz subassembly includes the telescope guide top, inner rod, top yoke o
 ![Lower Rz assembly - view 1](./images/Lower_rz_1.png)
 ![Lower Rz assembly - view 2](./images/Lower_rz_2.png)
 
+## U-Joints Coordinates
+
+Distance from Robot origin to upper U-joint = 7.730000 mm <br />
+Distance from End effector origin to lower U-joint = 95.441500 mm
+
+![U Joints Coordinate](./images/u_joints_coordinate.png)
+
 ---
 
 ## Kinematic Parameters
@@ -85,18 +92,8 @@ The following parameters are defined in the config file:
 | motor_angles | [0, 120, 240] | deg | Angular positions of the motors |
 
 
-## Model Construction
 
-| Part Name | Part Type | Default Position/Rotation | Dimensions |
-|-----------|-----------|---------------------------|------------|
-| upper plate | upper_plate | 0, 0, 0 |  |
-| upper arm 1 |  upper_arm | 0, 0, 0 |  |
-| upper arm 2 |  upper_arm | 0, 0, 0 |  |
-| upper arm 3 |  upper_arm | 0, 0, 0 |  |
-| lower arm 1 |  lower_arm | 0, 0, 0 |  |
-| lower arm 2 |  lower_arm | 0, 0, 0 |  |
-| lower arm 3 |  lower_arm | 0, 0, 0 |  |
-| lower_plate | lower_plate | 0, 0, 0 |  |
+
 
 
 
