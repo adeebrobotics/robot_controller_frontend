@@ -9,14 +9,33 @@
     import { motionService } from '$lib/services/motion.service';
     import { conveyorService } from '$lib/services/conveyor.service';
     import { controller } from '$lib/stores/controller';
+    import { serverStore } from '$lib/stores/server';
+    import { onMount } from 'svelte';
 
     // Store for API responses
     const apiResponse = writable<any>(null);
     const isLoading = writable(false);
     const activeEndpoint = writable<string | null>(null);
 
+    // Check connection on mount
+    onMount(() => {
+        serverStore.checkConnection();
+    });
+
     // Define API endpoints to test
     const apiEndpoints = [
+        {
+            name: 'Connect to Server',
+            group: 'System',
+            handler: async () => {
+                await serverStore.checkConnection();
+                return {
+                    success: $serverStore.isConnected,
+                    data: $serverStore.softwareVersion,
+                    error: $serverStore.error
+                };
+            }
+        },
         {
             name: 'Get Software Version',
             group: 'System',
@@ -113,7 +132,15 @@
 <div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
     <div class="mb-4">
         <h3 class="text-lg font-medium">Server State</h3>
-        <p class="text-sm text-muted-foreground">Test and monitor robot server API endpoints</p>
+        <p class="text-sm text-muted-foreground">
+            {#if $serverStore.isConnected && serverStore.isConnectionFresh()}
+                Connected to server v{$serverStore.softwareVersion}
+            {:else if $serverStore.hasNetworkError}
+                Connection error: {$serverStore.error}
+            {:else}
+                Not connected
+            {/if}
+        </p>
     </div>
 
     <Accordion.Root class="space-y-4">

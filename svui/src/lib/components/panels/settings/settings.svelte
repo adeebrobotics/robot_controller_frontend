@@ -9,10 +9,11 @@
   import * as Dialog from "$lib/components/ui/dialog";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
   import type { Controller } from "$lib/types/controller.types";
+  import { logger } from "$lib/logger";
 
   let simulationMode = true;
   let serverAddress = "localhost";
-  let serverPort = "8000";
+  let serverPort = "5000";
   let isConnected = false;
   let configDialogOpen = false;
   let selectedComponentType = "";
@@ -29,11 +30,18 @@
   async function toggleConnection() {
     if (!isConnected) {
       try {
-        const config = await systemService.getConfiguration();
-        if (config.success && config.data) {
-          controller.set(config.data as Controller);
+        const version = await systemService.getSoftwareVersion();
+        logger.debug(`Checking server connection...${version.data}`);
+        if (version.success && version.data) {
+          logger.debug('Connected to server', { version: version.data });
           isConnected = true;
         }
+        // TODO: Implement connection with config loading later
+        // const config = await systemService.getConfiguration();
+        // if (config.success && config.data) {
+        //   controller.set(config.data as Controller);
+        //   isConnected = true;
+        // }
       } catch (error) {
         console.error('Failed to connect:', error);
       }
@@ -54,7 +62,7 @@
 
 <div class="relative flex flex-col items-start gap-8">
   <form class="grid w-full items-start gap-6">
-    <fieldset class="grid gap-6 rounded-lg border p-4 min-w-110">
+    <fieldset class="grid gap-6 rounded-lg border p-4 min-w-80">
       <legend class="-ml-1 px-1 text-sm font-medium">Connection Settings</legend>
       
       <!-- Simulation Mode Toggle -->
@@ -89,7 +97,7 @@
               <Input
                 id="server-port"
                 bind:value={serverPort}
-                placeholder="8000"
+                placeholder="5000"
                 disabled={isConnected}
                 class="w-24"
               />

@@ -20,6 +20,7 @@ import type {
   CoeU16Data,
   CoeU32Data,
   Cia402OpModeData,
+  SwVersionResponse,
 } from './types';
 
 import { BaseApi } from './base';
@@ -38,8 +39,8 @@ export class ServerApi extends BaseApi {
   }
 
   // System Information
-  async getSoftwareVersion(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.get<CmdRspRslt>('get_sw_release_version');
+  async getSoftwareVersion(): Promise<ApiResponse<SwVersionResponse>> {
+    return this.get<SwVersionResponse>('get_sw_release_version');
   }
 
   // Configuration
@@ -243,7 +244,7 @@ export class ServerApi extends BaseApi {
 
 // Export a singleton instance with default configuration
 export const server = new ServerApi({
-  baseUrl: 'http://localhost:8000',
+  baseUrl: 'http://localhost:5000',
   timeout: 5000,
   simulationMode: false
 });

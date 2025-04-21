@@ -21,7 +21,10 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const response = await server.getSoftwareVersion();
-                return response.version;
+                if (!response.success || !response.data) {
+                    throw new Error('Failed to get software version');
+                }
+                return response.data.version;
             })
         );
     }

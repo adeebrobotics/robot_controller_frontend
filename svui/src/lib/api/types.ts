@@ -187,3 +187,10 @@ export interface Cia402OpModeData extends BaseResponse {
   slv_idx: number;
   mode: number;        // uint8
 }
+
+/**
+ * Software version response type
+ */
+export interface SwVersionResponse extends BaseResponse {
+  version: string;
+}

@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance, AxiosError, type AxiosRequestConfig } from 'axios';
+import { logger } from '$lib/logger';
 import type {
   ApiConfig,
   ApiResponse,
@@ -95,6 +96,11 @@ export class BaseApi {
     data?: unknown,
     options: RequestOptions = {}
   ): Promise<ApiResponse<T>> {
+    logger.debug(
+      'API Request',
+      { method, endpoint, data: data === undefined ? 'undefined' : data, options }
+    );
+
     if (this._config.simulationMode) {
       return this.handleSimulationMode<T>(method, endpoint, data);
     }
@@ -112,12 +118,22 @@ export class BaseApi {
 
       const response = await this.axiosInstance.request<T>(config);
       
+      logger.debug('API Response', { 
+        endpoint, 
+        status: response.status,
+        data: response.data 
+      });
+
       return {
         success: true,
         data: response.data,
       };
     } catch (error) {
       const apiError = this.handleError(error as AxiosError);
+      logger.error('API Error', { 
+        endpoint, 
+        error: apiError 
+      });
       return {
         success: false,
         data: undefined,
@@ -134,14 +150,22 @@ export class BaseApi {
     endpoint: string,
     data?: unknown
   ): Promise<ApiResponse<T>> {
-    // Log simulation mode request
-    console.log(`[Simulation] ${method} ${endpoint}`, data);
+    logger.debug('[Simulation] API Request', { 
+      method, 
+      endpoint, 
+      data 
+    });
     
     // Return mock success response
     const mockResponse: T = {
       done: true,
       rslt: 0
     } as T;
+
+    logger.debug('[Simulation] API Response', { 
+      endpoint,
+      data: mockResponse 
+    });
 
     return Promise.resolve({
       success: true,
