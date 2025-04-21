@@ -41,6 +41,7 @@
 		"@tailwindcss/vite": "^4.0.17",
 		"axios": "^1.8.4",
 		"mode-watcher": "^1.0.1",
+		"pino": "^9.6.0",
 		"tailwindcss": "^4.0.17",
 		"tailwindcss-animate": "^1.0.7",
 		"three": "^0.175.0"
