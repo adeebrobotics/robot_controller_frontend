@@ -28,11 +28,15 @@ export class Sim3DPainter {
     private controls: OrbitControls;
     private container: HTMLDivElement;
     private clock: THREE.Clock;
-    private resizeObserver: ResizeObserver;
+    private resizeObserver!: ResizeObserver;
     private rootGroup: THREE.Group;
 
-    private roboModel: ARC1000 | null= null;
+    private _roboModel: ARC1000 | null= null;
     private markers: any[] = []; // marker objects
+
+    public get roboModel(): ARC1000 | null {
+        return this._roboModel;
+    }
 
     private readonly DEFAULT_CANVAS_WIDTH = 700;
     private readonly DEFAULT_CANVAS_HEIGHT = 630;
@@ -252,11 +256,11 @@ export class Sim3DPainter {
         return arrowHelper;
     };
 
-    private loadModelMultiPart(): void {
+    private async loadModelMultiPart(): Promise<void> {
         const loader = new GLTFLoader();
 
         const modelcfg = new ModelConfigARC1000();
-        this.roboModel = new ARC1000(modelcfg, {
+        this._roboModel = new ARC1000(modelcfg, {
             upperPlate: UpperPlateGltf,
             upperArm: UpperArmGltf,
             lowerArm: LowerRodGltf,
@@ -265,7 +269,7 @@ export class Sim3DPainter {
             upperRz: UpperRzGltf
         });
         
-        this.roboModel.setDefaultOrientations();
+        this._roboModel.setDefaultOrientations();
 
         // Create a simple cube geometry for markers
         const markerGeometry = new BoxGeometry(0.04, 0.04, 0.04);
@@ -278,10 +282,10 @@ export class Sim3DPainter {
 
         this.markers = []; // Initialize empty markers array
 
-        this.roboModel.getParts().forEach((part) => {
+        this._roboModel.getParts().forEach((part) => {
             loader.load(
                 part.path,
-                (gltf) => {
+                (gltf: { scene: THREE.Group }) => {
                     const model = gltf.scene;
                     model.name = part.name;
                     model.position.copy(part.orientation.o);
@@ -290,11 +294,11 @@ export class Sim3DPainter {
                     this.rootGroup.add(model);
                     this.loadedParts.push(model);
                 },
-                (progress) => {
-                    //console.log(`Loading ${part.path}: ${(progress.loaded / progress.total * 100).toFixed(2)}%`);
+                (progress: ProgressEvent) => {
+                    // console.log(`Loading model: ${(progress.loaded / progress.total) * 100}%`);
                 },
-                (error) => {
-                    console.error('An error occurred loading the model:', error);
+                (error: Error) => {
+                    console.error('Error loading model:', error);
                 }
             );
         });
@@ -303,12 +307,12 @@ export class Sim3DPainter {
     }
 
     private redrawRoboModel(): void {
-        if (this.roboModel && this.loadedParts.length > 0) {
+        if (this._roboModel && this.loadedParts.length > 0) {
             this.loadedParts.forEach((part) => {
                 if (!part.name) return;
                 
                 const partName = part.name;
-                const partData = this.roboModel?.getParts().find(p => p.name === partName);
+                const partData = this._roboModel?.getParts().find(p => p.name === partName);
                 
                 if (partData) {
                     // Update position and rotation
@@ -390,7 +394,7 @@ export class Sim3DPainter {
     private updateInterval: number | null = null;
 
     public async connect(): Promise<void> {
-        if (!this.roboModel) {
+        if (!this._roboModel) {
             throw new Error('Robot model not initialized');
         }
 
@@ -401,10 +405,10 @@ export class Sim3DPainter {
             // Set up interval to update position regularly
             if (this.updateInterval === null) {
                 this.updateInterval = window.setInterval(() => {
-                    if (!this.roboModel) return;
+                    if (!this._roboModel) return;
                     this.updateRobotPosition();
-                    const jA = this.roboModel.getArmJointPositions();
-                    const jP = this.roboModel.getPlatformJointPositions();
+                    const jA = this._roboModel.getArmJointPositions();
+                    const jP = this._roboModel.getPlatformJointPositions();
                     // Update markers if needed
                     if (this.markers.find(m => m.name === 'arm_joint')) {
                         this.updateMarker('arm_joint', jP[1], {start: jP[1], end: jA[1]});
@@ -424,16 +428,16 @@ export class Sim3DPainter {
     }
     
     private async updateRobotPosition(): Promise<void> {
-        if (!this.roboModel) {
+        if (!this._roboModel) {
             throw new Error('Robot model not initialized');
         }
         try {
             // In the Svelte implementation, we'll use simulation mode by default
             // until we integrate with the API store
-            const samplePos = this.roboModel.getNextSamplePosition();
+            const samplePos = this._roboModel.getNextSamplePosition();
             
             // Update 3D model position based on the retrieved data
-            this.roboModel.updatePositions(samplePos.jpAngles, samplePos.wp, samplePos.rzAngle);
+            this._roboModel.updatePositions(samplePos.jpAngles, samplePos.wp, samplePos.rzAngle);
             this.redrawRoboModel();
             
         } catch (error) {

@@ -5,15 +5,15 @@
   import { Button } from "$lib/components/ui/button";
   import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
-  import ARCApi from "$lib/api/arc";
+  import { systemService } from "$lib/services/system.service";
   import * as Dialog from "$lib/components/ui/dialog";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
+  import type { Controller } from "$lib/types/controller.types";
 
   let simulationMode = true;
   let serverAddress = "localhost";
-  let serverPort = "5000";
+  let serverPort = "8000";
   let isConnected = false;
-  let api: ARCApi;
   let configDialogOpen = false;
   let selectedComponentType = "";
 
@@ -28,16 +28,17 @@
 
   async function toggleConnection() {
     if (!isConnected) {
-      api = new ARCApi(serverAddress, parseInt(serverPort));
-      api.simulationMode = simulationMode;
-      isConnected = await api.connect();
-      if (isConnected) {
-        const config = await api.getConfig();
-        controller.set(config);
+      try {
+        const config = await systemService.getConfiguration();
+        if (config.success && config.data) {
+          controller.set(config.data as Controller);
+          isConnected = true;
+        }
+      } catch (error) {
+        console.error('Failed to connect:', error);
       }
     } else {
       isConnected = false;
-      api = undefined;
     }
   }
 

@@ -1,0 +1,193 @@
+import type { 
+    Controller, Axis, Group, Camera, Conveyor, Part,
+    Ethernet, Ethercat, DeltaType, GantryType, ConfigType
+} from '../types/controller.types';
+import { CfgType, isAxis, isGroup, isCamera, isConveyor, isPart, isController } from '../types/controller.types';
+
+export class ValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'ValidationError';
+    }
+}
+
+const validateArray = (arr: unknown[], type: string): void => {
+    if (!Array.isArray(arr)) {
+        throw new ValidationError(`Expected ${type} to be an array`);
+    }
+};
+
+const validateNumber = (value: unknown, field: string): void => {
+    if (typeof value !== 'number' || isNaN(value)) {
+        throw new ValidationError(`${field} must be a valid number`);
+    }
+};
+
+const validateString = (value: unknown, field: string): void => {
+    if (typeof value !== 'string') {
+        throw new ValidationError(`${field} must be a string`);
+    }
+};
+
+const validateBoolean = (value: unknown, field: string): void => {
+    if (typeof value !== 'boolean') {
+        throw new ValidationError(`${field} must be a boolean`);
+    }
+};
+
+export const validateEthernet = (ethernet: Ethernet): void => {
+    validateBoolean(ethernet.prioritize_usr_space_eth_drv, 'prioritize_usr_space_eth_drv');
+};
+
+export const validateEthercat = (ethercat: Ethercat): void => {
+    validateString(ethercat.esi_file_path, 'esi_file_path');
+    validateBoolean(ethercat.prioritize_esi_config, 'prioritize_esi_config');
+    validateNumber(ethercat.cycle_time, 'cycle_time');
+    validateNumber(ethercat.shift_time, 'shift_time');
+};
+
+export const validateAxis = (axis: Axis): void => {
+    validateNumber(axis.enco_offst, 'enco_offst');
+    validateNumber(axis.gear_ratio, 'gear_ratio');
+    
+    if (axis.network_idx !== undefined) {
+        validateNumber(axis.network_idx, 'network_idx');
+    }
+    
+    if (axis.direction && !['straight', 'curved'].includes(axis.direction)) {
+        throw new ValidationError('direction must be either "straight" or "curved"');
+    }
+};
+
+export const validateCamera = (camera: Camera): void => {
+    validateString(camera.id, 'id');
+    validateNumber(camera.exposure_time, 'exposure_time');
+    validateNumber(camera.pixel_size, 'pixel_size');
+    validateNumber(camera.focal_length, 'focal_length');
+    
+    if (!Array.isArray(camera.pos) || camera.pos.length !== 6) {
+        throw new ValidationError('camera position must be an array of 6 numbers');
+    }
+    camera.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
+};
+
+export const validateConveyor = (conveyor: Conveyor): void => {
+    validateNumber(conveyor.width, 'width');
+    validateNumber(conveyor.length, 'length');
+    validateArray(conveyor.cam_idx_vec, 'cam_idx_vec');
+    conveyor.cam_idx_vec.forEach((idx, i) => validateNumber(idx, `cam_idx_vec[${i}]`));
+    
+    if (!Array.isArray(conveyor.pos) || conveyor.pos.length !== 6) {
+        throw new ValidationError('conveyor position must be an array of 6 numbers');
+    }
+    conveyor.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
+};
+
+export const validatePart = (part: Part): void => {
+    validateNumber(part.width, 'width');
+    validateNumber(part.length, 'length');
+    validateNumber(part.height, 'height');
+    validateNumber(part.mass, 'mass');
+    validateNumber(part.inertia_zz, 'inertia_zz');
+    validateString(part.label, 'label');
+    validateNumber(part.max_linear_error, 'max_linear_error');
+};
+
+const validateDeltaType = (delta: DeltaType): void => {
+    validateNumber(delta.base_radius, 'base_radius');
+    validateNumber(delta.base_offset, 'base_offset');
+    validateNumber(delta.upper_arm_length, 'upper_arm_length');
+    validateNumber(delta.lower_arm_length, 'lower_arm_length');
+    validateNumber(delta.platform_offset, 'platform_offset');
+    validateNumber(delta.platform_radius, 'platform_radius');
+    
+    if (!Array.isArray(delta.motor_angles) || delta.motor_angles.length !== 3) {
+        throw new ValidationError('motor_angles must be an array of 3 numbers');
+    }
+    delta.motor_angles.forEach((angle, idx) => validateNumber(angle, `motor_angles[${idx}]`));
+    
+    validateNumber(delta.upper_arm_mass, 'upper_arm_mass');
+    validateNumber(delta.lower_arm_mass, 'lower_arm_mass');
+    validateNumber(delta.lower_plate_mass, 'lower_plate_mass');
+    validateNumber(delta.upper_arm_cm_radius, 'upper_arm_cm_radius');
+    validateNumber(delta.upper_arm_cm_inertia, 'upper_arm_cm_inertia');
+};
+
+const validateGantryType = (_gantry: GantryType): void => {
+    // Currently empty in spec
+};
+
+export const validateGroup = (group: Group): void => {
+    validateArray(group.axs_idx_vec, 'axs_idx_vec');
+    group.axs_idx_vec.forEach((idx, i) => validateNumber(idx, `axs_idx_vec[${i}]`));
+    
+    validateArray(group.joint_pos_min_vec, 'joint_pos_min_vec');
+    group.joint_pos_min_vec.forEach((pos, i) => validateNumber(pos, `joint_pos_min_vec[${i}]`));
+    
+    validateArray(group.joint_pos_max_vec, 'joint_pos_max_vec');
+    group.joint_pos_max_vec.forEach((pos, i) => validateNumber(pos, `joint_pos_max_vec[${i}]`));
+    
+    if (!Array.isArray(group.pos) || group.pos.length !== 6) {
+        throw new ValidationError('group position must be an array of 6 numbers');
+    }
+    group.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
+    
+    if ('Delta' in group.group_type) {
+        validateDeltaType(group.group_type.Delta);
+    } else if ('Gantry' in group.group_type) {
+        validateGantryType(group.group_type.Gantry);
+    } else {
+        throw new ValidationError('Invalid group type');
+    }
+};
+
+export const validateController = (controller: Controller): void => {
+    validateEthernet(controller.ethernet);
+    validateEthercat(controller.ethercat);
+    
+    validateArray(controller.axes, 'axes');
+    controller.axes.forEach((axis, i) => validateAxis(axis));
+    
+    validateArray(controller.groups, 'groups');
+    controller.groups.forEach((group, i) => validateGroup(group));
+    
+    validateArray(controller.cameras, 'cameras');
+    controller.cameras.forEach((camera, i) => validateCamera(camera));
+    
+    validateArray(controller.conveyors, 'conveyors');
+    controller.conveyors.forEach((conveyor, i) => validateConveyor(conveyor));
+    
+    validateArray(controller.parts, 'parts');
+    controller.parts.forEach((part, i) => validatePart(part));
+};
+
+export const validateConfig = (config: ConfigType, type: CfgType): void => {
+    switch (type) {
+        case CfgType.AXIS:
+            if (!isAxis(config)) throw new ValidationError('Invalid Axis configuration');
+            validateAxis(config);
+            break;
+        case CfgType.GROUP:
+            if (!isGroup(config)) throw new ValidationError('Invalid Group configuration');
+            validateGroup(config);
+            break;
+        case CfgType.CAMERA:
+            if (!isCamera(config)) throw new ValidationError('Invalid Camera configuration');
+            validateCamera(config);
+            break;
+        case CfgType.CONVEYOR:
+            if (!isConveyor(config)) throw new ValidationError('Invalid Conveyor configuration');
+            validateConveyor(config);
+            break;
+        case CfgType.PART:
+            if (!isPart(config)) throw new ValidationError('Invalid Part configuration');
+            validatePart(config);
+            break;
+        case CfgType.CONTROLLER:
+            if (!isController(config)) throw new ValidationError('Invalid Controller configuration');
+            validateController(config);
+            break;
+        default:
+            throw new ValidationError(`Unknown configuration type: ${type}`);
+    }
+};

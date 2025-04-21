@@ -14,11 +14,12 @@
             sim3dPainter.init(container);
 
             // Connect to the robot controller (simulation mode by default)
-            sim3dStore.connect('localhost', 5000);
+            sim3dStore.connect();
 
             // Set the robot model in the store
-            if (sim3dPainter.roboModel) {
-                sim3dStore.setRobotModel(sim3dPainter.roboModel);
+            const model = sim3dPainter.roboModel;
+            if (model) {
+                sim3dStore.setRobotModel(model);
             }
         }
     });

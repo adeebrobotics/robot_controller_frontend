@@ -1,7 +1,8 @@
 import { writable, derived } from 'svelte/store';
 import { Vector3 } from 'three';
 import type { ARC1000 } from '$lib/robo_models/ARC1000';
-import ARCApi from '$lib/api/arc';
+import { networkService } from '$lib/services/network.service';
+import { motionService } from '$lib/services/motion.service';
 
 interface Sim3DState {
   isConnected: boolean;
@@ -28,9 +29,6 @@ const initialState: Sim3DState = {
 function createSim3DStore() {
   const { subscribe, set, update } = writable<Sim3DState>(initialState);
   
-  // Reference to the API client
-  let apiClient: ARCApi | null = null;
-  
   // Reference to the robot model
   let robotModel: ARC1000 | null = null;
   
@@ -46,51 +44,50 @@ function createSim3DStore() {
     },
     
     // Connect to the robot controller
-    connect: async (ip: string, port: number) => {
+    connect: async () => {
       try {
-        // Create new API client if not exists
-        if (!apiClient) {
-          apiClient = new ARCApi(ip, port);
+        // Initialize network
+        const initResult = await networkService.initNetwork();
+        if (!initResult.success) {
+          console.error('Failed to initialize network:', initResult.error);
+          return false;
         }
         
-        const connected = await apiClient.connect();
+        // Initialize axes
+        const axesResult = await networkService.initAxes();
+        if (!axesResult.success) {
+          console.error('Failed to initialize axes:', axesResult.error);
+          return false;
+        }
+
+        // Update store state
+        update(state => ({
+          ...state,
+          isConnected: true
+        }));
         
-        if (connected) {
-          // Initialize network
-          await apiClient.initNetwork();
-          
-          // Update store state
-          update(state => ({
-            ...state,
-            isConnected: true,
-            isSimulationMode: apiClient?.simulationMode || true
-          }));
-          
-          // Start position updates if not already running
-          if (!updateIntervalId && robotModel) {
-            updateIntervalId = window.setInterval(() => {
-              if (robotModel) {
+        // Start position updates if not already running
+        if (!updateIntervalId && robotModel) {
+          updateIntervalId = window.setInterval(async () => {
+            if (robotModel) {
+              if (initialState.isSimulationMode) {
                 // In simulation mode, get sample positions
-                if (apiClient?.simulationMode) {
-                  const samplePos = robotModel.getNextSamplePosition();
-                  update(state => ({
-                    ...state,
-                    jointAngles: samplePos.jpAngles,
-                    endEffectorPosition: samplePos.wp,
-                    rzAngle: samplePos.rzAngle
-                  }));
-                } else {
-                  // In real mode, fetch positions from API
-                  this.updateRobotPosition();
-                }
+                const samplePos = robotModel.getNextSamplePosition();
+                update(state => ({
+                  ...state,
+                  jointAngles: samplePos.jpAngles,
+                  endEffectorPosition: samplePos.wp,
+                  rzAngle: samplePos.rzAngle
+                }));
+              } else {
+                // In real mode, fetch positions from API
+                await this.updateRobotPosition();
               }
-            }, 5000); // Update every 5 seconds
-          }
-          
-          return true;
+            }
+          }, 5000); // Update every 5 seconds
         }
         
-        return false;
+        return true;
       } catch (error) {
         console.error('Error connecting to robot controller:', error);
         return false;
@@ -112,7 +109,7 @@ function createSim3DStore() {
     
     // Update robot position from API
     updateRobotPosition: async () => {
-      if (!apiClient || !robotModel) return;
+      if (!robotModel) return;
       
       try {
         // Get current state
@@ -122,7 +119,7 @@ function createSim3DStore() {
           return s;
         });
         
-        if (apiClient.simulationMode) {
+        if (state.isSimulationMode) {
           // In simulation mode, use sample positions
           const samplePos = robotModel.getNextSamplePosition();
           update(s => ({
@@ -133,14 +130,20 @@ function createSim3DStore() {
           }));
         } else {
           // In real mode, fetch from API
-          const [jointPos, worldPos] = await apiClient.getRobotPos(state.selectedGroupIndex);
+          const posResult = await motionService.groupGetPosition(state.selectedGroupIndex);
+          if (!posResult.success || !posResult.data) {
+            console.error('Failed to get group position:', posResult.error);
+            return;
+          }
+
+          const { joint_pos, world_pos } = posResult.data;
           
           // Update store with new positions
           update(s => ({
             ...s,
-            jointAngles: jointPos.slice(0, 3),
-            endEffectorPosition: new Vector3(...worldPos.slice(0, 3)),
-            rzAngle: worldPos[3]
+            jointAngles: joint_pos.slice(0, 3),
+            endEffectorPosition: new Vector3(...world_pos.slice(0, 3)),
+            rzAngle: world_pos[3]
           }));
         }
       } catch (error) {
@@ -150,16 +153,10 @@ function createSim3DStore() {
     
     // Toggle simulation mode
     toggleSimulationMode: () => {
-      if (apiClient) {
-        update(state => {
-          const newSimMode = !state.isSimulationMode;
-          apiClient.simulationMode = newSimMode;
-          return {
-            ...state,
-            isSimulationMode: newSimMode
-          };
-        });
-      }
+      update(state => ({
+        ...state,
+        isSimulationMode: !state.isSimulationMode
+      }));
     },
     
     // Set joint angles manually
@@ -241,6 +238,7 @@ export const sim3dStore = createSim3DStore();
 // Derived stores for specific state properties
 export const isConnected = derived(sim3dStore, $state => $state.isConnected);
 export const isSimulationMode = derived(sim3dStore, $state => $state.isSimulationMode);
+export const isAnimating = derived(sim3dStore, $state => $state.isAnimating);
 export const jointAngles = derived(sim3dStore, $state => $state.jointAngles);
 export const endEffectorPosition = derived(sim3dStore, $state => $state.endEffectorPosition);
 export const rzAngle = derived(sim3dStore, $state => $state.rzAngle);

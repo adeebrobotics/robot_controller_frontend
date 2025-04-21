@@ -1,6 +1,5 @@
 <script lang="ts">
     import Settings from "$lib/components/panels/settings/settings.svelte";
-    import ARCApi from "$lib/api/arc";
     import Console from "$lib/components/panels/console/console.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
     import Jog from "$lib/components/panels/jog/jog.svelte";
