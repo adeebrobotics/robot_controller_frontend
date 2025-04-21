@@ -2,6 +2,8 @@ import { BaseService, type ServiceResponse } from './base.service';
 import type { Controller } from '../types/controller.types';
 import { controller } from '../stores/controller';
 import { getServerInstance } from '../api/server-init';
+import { logger } from '$lib/logger';
+import type { SwVersionResponse } from '../api/types';
 
 export class SystemService extends BaseService {
     private static instance: SystemService;
@@ -17,15 +19,16 @@ export class SystemService extends BaseService {
         return SystemService.instance;
     }
 
-    public async getSoftwareVersion(): Promise<ServiceResponse<string>> {
+    public async getSoftwareVersion(): Promise<ServiceResponse<SwVersionResponse>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.getSoftwareVersion();
+                logger.debug('Get software version response:', response);
                 if (!response.success || !response.data) {
                     throw new Error('Failed to get software version');
                 }
-                return response.data.version;
+                return response.data;
             })
         );
     }

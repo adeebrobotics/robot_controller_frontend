@@ -10,6 +10,7 @@
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
   import type { Controller } from "$lib/types/controller.types";
   import { logger } from "$lib/logger";
+  import { initServer, getServerInstance } from "$lib/api/server-init";
 
   let simulationMode = true;
   let serverAddress = "localhost";
@@ -17,6 +18,7 @@
   let isConnected = false;
   let configDialogOpen = false;
   let selectedComponentType = "";
+  let connectionError = "";
 
   const configSections = [
     { id: "ethercat", name: "Ethercat", icon: "⚡" },
@@ -29,24 +31,45 @@
 
   async function toggleConnection() {
     if (!isConnected) {
+      connectionError = "";
       try {
+        // Initialize server with the provided configuration
+        const serverUrl = `http://${serverAddress}:${serverPort}`;
+        initServer({
+          baseUrl: serverUrl,
+          timeout: 5000,
+          simulationMode
+        });
+        
+        // Initialize the network connection
+        const server = getServerInstance();
+        const networkInit = await server.initNetwork();
+        
+        if (!networkInit.success) {
+          throw new Error(`Network initialization failed: ${networkInit.error || 'Unknown error'}`);
+        }
+        
+        logger.debug('Network initialized successfully');
+        
+        // Test API call to get the version
         const version = await systemService.getSoftwareVersion();
         logger.debug(`Checking server connection...${version.data}`);
+        
         if (version.success && version.data) {
           logger.debug('Connected to server', { version: version.data });
           isConnected = true;
+        } else {
+          throw new Error(`Version check failed: ${version.error || 'Unknown error'}`);
         }
-        // TODO: Implement connection with config loading later
-        // const config = await systemService.getConfiguration();
-        // if (config.success && config.data) {
-        //   controller.set(config.data as Controller);
-        //   isConnected = true;
-        // }
+
       } catch (error) {
+        connectionError = error instanceof Error ? error.message : 'Failed to connect';
+        logger.error('Connection failed:', error);
         console.error('Failed to connect:', error);
       }
     } else {
       isConnected = false;
+      logger.debug('Disconnected from server');
     }
   }
 
@@ -103,6 +126,9 @@
               />
             </div>
           </div>
+          {#if connectionError}
+            <div class="text-sm text-red-500">{connectionError}</div>
+          {/if}
           <Button
             variant={isConnected ? "destructive" : "default"}
             on:click={toggleConnection}

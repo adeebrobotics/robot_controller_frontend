@@ -253,6 +253,3 @@ export class BaseApi {
     return this._config.simulationMode;
   }
 }
-
-// Test logger - remove after testing
-logger.debug('API Request', { test: "test", nested: { value: 123 } });
