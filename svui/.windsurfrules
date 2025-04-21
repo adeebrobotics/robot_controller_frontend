@@ -77,8 +77,10 @@ context: |
 
 ## Remember to..
 
-- use pnpm package manager instead of npm within svui directory
+- use pnpm package manager instead of npm within svui directory. **DO NOT** run npm commands.
+- **NEVER INSTALL** anything without my confirmation.
 - Use svelte shadcn-ui components only, and use shadcn-ui next (for svelte 5) components
 - use <div>...</div> instead of <div .../>
 - Do not repeat the instructions, be concise.
+- Never run/ask to run the dev server. I am always running it, just let me know if you need access.
 

@@ -41,6 +41,7 @@
 		"@tailwindcss/typography": "^0.5.16",
 		"@tailwindcss/vite": "^4.0.17",
 		"axios": "^1.8.4",
+		"class-variance-authority": "^0.7.1",
 		"mode-watcher": "^1.0.1",
 		"pino": "^9.6.0",
 		"tailwindcss": "^4.0.17",
