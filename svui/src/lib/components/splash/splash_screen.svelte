@@ -9,12 +9,15 @@
     import { networkService } from '$lib/services/network.service';
     import { systemService } from '$lib/services/system.service';
     import { AlertCircle, CheckCircle, XCircle } from 'lucide-svelte';
+    import AdeebLogo from '$lib/assets/Adeeb.png';
+    import { initServer, getServerInstance } from '$lib/api/server-init';
+    import { logger } from '$lib/logger';
 
     // State for the splash screen
     const isConnecting = writable(false);
     const connectionError = writable<string | null>(null);
     const serverAddress = writable('localhost');
-    const serverPort = writable('8000');
+    const serverPort = writable('5000');
     const simulationMode = writable(false);
 
     // State for initialization actions
@@ -32,8 +35,24 @@
         $connectionError = null;
         
         try {
-            // In a real implementation, we would update the server URL here
-            // For now, just use the checkConnection method
+            // Initialize server with the provided configuration
+            const serverUrl = `http://${$serverAddress}:${$serverPort}`;
+            initServer({
+                baseUrl: serverUrl,
+                timeout: 5000,
+                simulationMode: $simulationMode
+            });
+            
+            logger.debug('Attempting to connect to server at:', serverUrl);
+            
+            // Check connection by getting software version
+            const versionResponse = await systemService.getSoftwareVersion();
+            
+            if (!versionResponse.success) {
+                throw new Error(versionResponse.error ? versionResponse.error.message || String(versionResponse.error) : 'Failed to connect to server');
+            }
+            
+            // Update server store to reflect connection
             await serverStore.checkConnection();
             
             if (!get(serverStore).isConnected) {
@@ -42,8 +61,10 @@
             
             // Connection successful
             $connectionError = null;
+            logger.info('Connected to server successfully');
         } catch (error: any) {
             $connectionError = error.message || 'Failed to connect to server';
+            logger.error('Connection error:', error);
         } finally {
             $isConnecting = false;
         }
@@ -58,13 +79,15 @@
             const response = await networkService.initNetwork();
             
             if (!response.success) {
-                throw new Error(response.error || 'Failed to initialize network');
+                throw new Error(response.error ? response.error.message || String(response.error) : 'Failed to initialize network');
             }
             
             $initNetworkStatus = 'success';
+            logger.info('Network initialized successfully');
         } catch (error: any) {
             $initNetworkStatus = 'error';
             $initNetworkError = error.message || 'Failed to initialize network';
+            logger.error('Network initialization error:', error);
         }
     }
 
@@ -77,13 +100,15 @@
             const response = await networkService.initAxes();
             
             if (!response.success) {
-                throw new Error(response.error || 'Failed to initialize axes');
+                throw new Error(response.error ? response.error.message || String(response.error) : 'Failed to initialize axes');
             }
             
             $initAxesStatus = 'success';
+            logger.info('Axes initialized successfully');
         } catch (error: any) {
             $initAxesStatus = 'error';
             $initAxesError = error.message || 'Failed to initialize axes';
+            logger.error('Axes initialization error:', error);
         }
     }
 
@@ -119,14 +144,16 @@
 {#if visible}
 <div class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <Card.Root class="w-full max-w-2xl">
-        <Card.Header class="text-center">
-            <div class="mx-auto mb-4">
-                <img src="/assets/Adeeb.svg" alt="Adeeb Logo" class="h-20 mx-auto" />
+        <Card.Header>
+            <div class="flex items-center">
+                <img src={AdeebLogo} alt="Adeeb Logo" class="h-12 mr-4" />
+                <div>
+                    <Card.Title class="text-2xl">Welcome to Adeeb Robot Controller</Card.Title>
+                    <Card.Description class="text-muted-foreground">
+                        Configure your connection and initialize the robot system
+                    </Card.Description>
+                </div>
             </div>
-            <Card.Title class="text-2xl">Welcome to Adeeb Robot Controller</Card.Title>
-            <Card.Description class="text-muted-foreground">
-                Configure your connection and initialize the robot system
-            </Card.Description>
         </Card.Header>
         
         <Card.Content>
@@ -151,7 +178,7 @@
                             <Input 
                                 id="server-port" 
                                 bind:value={$serverPort} 
-                                placeholder="8000" 
+                                placeholder="5000" 
                                 disabled={$isConnecting}
                             />
                         </div>
