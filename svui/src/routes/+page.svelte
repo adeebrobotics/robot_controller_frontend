@@ -6,12 +6,17 @@
     import ServerState from "$lib/components/panels/server_state/server_state.svelte";
     import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
     import Jog from "$lib/components/panels/jog/jog.svelte";
+    import SplashScreen from "$lib/components/splash/splash_screen.svelte";
     import * as Resizable from "$lib/components/ui/resizable";
     import { activePanel } from "$lib/stores/navigation.js";
+    import { onMount } from "svelte";
 
     let leftPaneSize = 30; // Default size percentage for the left pane
     let minLeftPaneSize = 20; // Minimum size percentage for the left pane
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
+    
+    // State for splash screen visibility
+    let showSplashScreen = true;
 </script>
 
 <div class="flex h-full">
@@ -63,6 +68,9 @@
         </div>
     {/if}
 </div>
+
+<!-- Splash Screen -->
+<SplashScreen bind:visible={showSplashScreen} />
 
 <style lang="postcss">
     @reference "tailwindcss";
