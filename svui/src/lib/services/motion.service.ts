@@ -1,0 +1,350 @@
+import { BaseService, type ServiceResponse } from './base.service';
+import { getServerInstance } from '../api/server-init';
+import { controller } from '../stores/controller';
+import { get } from 'svelte/store';
+
+export class MotionService extends BaseService {
+    private static instance: MotionService;
+
+    private constructor() {
+        super();
+    }
+
+    public static getInstance(): MotionService {
+        if (!MotionService.instance) {
+            MotionService.instance = new MotionService();
+        }
+        return MotionService.instance;
+    }
+
+    // Axis Control Methods
+    public async axisServo(axisIndex: number, on: boolean): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = on
+                    ? await server.axisServoOn(axisIndex)
+                    : await server.axisServoOff(axisIndex);
+                
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to ${on ? 'enable' : 'disable'} servo for axis ${axisIndex}`);
+                }
+            })
+        );
+    }
+
+    public async axisMoveToPosition(
+        axisIndex: number,
+        position: number,
+        precision: number
+    ): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisMovePosPrcn(axisIndex, position, precision);
+
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to move axis ${axisIndex} to position ${position}`);
+                }
+            })
+        );
+    }
+
+    public async axisMoveWithVelocity(
+        axisIndex: number,
+        velocity: number,
+        precision: number
+    ): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisMoveVelPrcn(axisIndex, velocity, precision);
+
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to move axis ${axisIndex} with velocity ${velocity}`);
+                }
+            })
+        );
+    }
+
+    public async axisMoveRelative(
+        axisIndex: number,
+        distance: number,
+        precision: number
+    ): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisMoveRelPrcn(axisIndex, distance, precision);
+
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to move axis ${axisIndex} by ${distance}`);
+                }
+            })
+        );
+    }
+
+    public async axisWaitForMotion(axisIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisWaitMotionDone(axisIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to wait for axis ${axisIndex} motion completion`);
+                }
+            })
+        );
+    }
+
+    public async axisQuickStop(axisIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisQuickStop(axisIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to quick stop axis ${axisIndex}`);
+                }
+            })
+        );
+    }
+
+    public async axisClearAlarms(axisIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisClearAlarms(axisIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to clear alarms for axis ${axisIndex}`);
+                }
+            })
+        );
+    }
+
+    public async axisGetAlarms(axisIndex: number): Promise<ServiceResponse<number[]>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisGetAlarms(axisIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to get alarms for axis ${axisIndex}`);
+                }
+                return response.data.alarms;
+            })
+        );
+    }
+
+    public async axisZero(axisIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisZero(axisIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to zero axis ${axisIndex}`);
+                }
+            })
+        );
+    }
+
+    public async axisGetPosition(axisIndex: number): Promise<ServiceResponse<number>> {
+        const store = get(controller);
+        this.validateIndex(axisIndex, store.axes.length, 'axis');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.axisGetCurrPos(axisIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to get position for axis ${axisIndex}`);
+                }
+                return response.data.curr_pos;
+            })
+        );
+    }
+
+    // Group Control Methods
+    public async groupServo(groupIndex: number, on: boolean): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = on
+                    ? await server.groupServoOn(groupIndex)
+                    : await server.groupServoOff(groupIndex);
+                
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to ${on ? 'enable' : 'disable'} servo for group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async groupMoveToPosition(
+        groupIndex: number,
+        position: number[],
+        coordType: string,
+        precision: number
+    ): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupMovePosPrcn(groupIndex, position, coordType, precision);
+
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to move group ${groupIndex} to position ${position}`);
+                }
+            })
+        );
+    }
+
+    public async groupMoveRelative(
+        groupIndex: number,
+        distance: number[],
+        coordType: string,
+        precision: number
+    ): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupMoveRelPrcn(groupIndex, distance, coordType, precision);
+
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to move group ${groupIndex} by ${distance}`);
+                }
+            })
+        );
+    }
+
+    public async groupWaitForMotion(groupIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupWaitMotionDone(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to wait for group ${groupIndex} motion completion`);
+                }
+            })
+        );
+    }
+
+    public async groupQuickStop(groupIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupQuickStop(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to quick stop group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async groupClearAlarms(groupIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupClearAlarms(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to clear alarms for group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async groupGetAlarms(groupIndex: number): Promise<ServiceResponse<number[]>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupGetAlarms(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to get alarms for group ${groupIndex}`);
+                }
+                return response.data.alarms;
+            })
+        );
+    }
+
+    public async groupZero(groupIndex: number): Promise<ServiceResponse<void>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupZero(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to zero group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<{ jointPos: number[]; worldPos: number[] }>> {
+        const store = get(controller);
+        this.validateIndex(groupIndex, store.groups.length, 'group');
+
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupGetCurrPos(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error(`Failed to get position for group ${groupIndex}`);
+                }
+
+                return {
+                    jointPos: response.data.joint_pos,
+                    worldPos: response.data.world_pos
+                };
+            })
+        );
+    }
+}
+
+// Export a singleton instance
+export const motionService = MotionService.getInstance();

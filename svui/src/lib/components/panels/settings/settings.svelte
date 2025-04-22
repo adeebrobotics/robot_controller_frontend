@@ -5,17 +5,21 @@
   import { Button } from "$lib/components/ui/button";
   import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
-  import ARCApi from "$lib/api/arc";
+  import { systemService } from "$lib/services/system.service";
   import * as Dialog from "$lib/components/ui/dialog";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
+  import type { Controller } from "$lib/types/controller.types";
+  import { logger } from "$lib/logger";
+  import { initServer, getServerInstance } from "$lib/api/server-init";
+  import { serverStore } from "$lib/stores/server";
+  import { onMount } from "svelte";
 
-  let simulationMode = true;
   let serverAddress = "localhost";
   let serverPort = "5000";
   let isConnected = false;
-  let api: ARCApi;
   let configDialogOpen = false;
   let selectedComponentType = "";
+  let connectionError = "";
 
   const configSections = [
     { id: "ethercat", name: "Ethercat", icon: "⚡" },
@@ -26,18 +30,85 @@
     { id: "part", name: "Parts", icon: "📦" }
   ];
 
+  // Initialize from server store on mount
+  onMount(() => {
+    isConnected = $serverStore.isConnected;
+    
+    // Initialize server address and port from current settings if connected
+    if (isConnected) {
+      try {
+        const server = getServerInstance();
+        const baseUrl = new URL(server.baseUrl);
+        serverAddress = baseUrl.hostname;
+        serverPort = baseUrl.port;
+      } catch (error) {
+        logger.warn('Could not parse server URL', error);
+      }
+    }
+  });
+
   async function toggleConnection() {
     if (!isConnected) {
-      api = new ARCApi(serverAddress, parseInt(serverPort));
-      api.simulationMode = simulationMode;
-      isConnected = await api.connect();
-      if (isConnected) {
-        const config = await api.getConfig();
-        controller.set(config);
+      connectionError = "";
+      try {
+        // Initialize server with the provided configuration
+        const serverUrl = `http://${serverAddress}:${serverPort}`;
+        initServer({
+          baseUrl: serverUrl,
+          timeout: 5000,
+          simulationMode: $serverStore.simulationMode
+        });
+        
+        // Initialize the network connection
+        const server = getServerInstance();
+        const networkInit = await server.initNetwork();
+        
+        if (!networkInit.success) {
+          throw new Error(`Network initialization failed: ${networkInit.error || 'Unknown error'}`);
+        }
+        
+        logger.debug('Network initialized successfully');
+        
+        // Test API call to get the version
+        const version = await systemService.getSoftwareVersion();
+        logger.debug(`Checking server connection...${version.data}`);
+        
+        if (version.success && version.data) {
+          logger.debug('Connected to server', { version: version.data });
+          isConnected = true;
+          
+          // Update server store
+          serverStore.checkConnection();
+        } else {
+          throw new Error(`Version check failed: ${version.error || 'Unknown error'}`);
+        }
+
+      } catch (error) {
+        connectionError = error instanceof Error ? error.message : 'Failed to connect';
+        logger.error('Connection failed:', error);
+        console.error('Failed to connect:', error);
       }
     } else {
       isConnected = false;
-      api = undefined;
+      logger.debug('Disconnected from server');
+      
+      // Reset server store
+      serverStore.reset();
+    }
+  }
+
+  function toggleSimulationMode(checked: boolean) {
+    // Update the server store
+    serverStore.update(state => ({
+      ...state,
+      simulationMode: checked
+    }));
+    
+    // If we're connected, we need to reinitialize the server
+    if (isConnected) {
+      // Disconnect first
+      isConnected = false;
+      serverStore.reset();
     }
   }
 
@@ -53,7 +124,7 @@
 
 <div class="relative flex flex-col items-start gap-8">
   <form class="grid w-full items-start gap-6">
-    <fieldset class="grid gap-6 rounded-lg border p-4 min-w-110">
+    <fieldset class="grid gap-6 rounded-lg border p-4 min-w-80">
       <legend class="-ml-1 px-1 text-sm font-medium">Connection Settings</legend>
       
       <!-- Simulation Mode Toggle -->
@@ -63,15 +134,15 @@
         </Label>
         <Switch
           id="simulation-mode"
-          checked={simulationMode}
-          onCheckedChange={(checked) => simulationMode = checked}
+          checked={$serverStore.simulationMode}
+          onCheckedChange={toggleSimulationMode}
         />
       </div>
 
       <Separator class="my-2" />
 
       <!-- Server Connection -->
-      {#if !simulationMode}
+      {#if !$serverStore.simulationMode}
         <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
@@ -88,12 +159,15 @@
               <Input
                 id="server-port"
                 bind:value={serverPort}
-                placeholder="8000"
+                placeholder="5000"
                 disabled={isConnected}
                 class="w-24"
               />
             </div>
           </div>
+          {#if connectionError}
+            <div class="text-sm text-red-500">{connectionError}</div>
+          {/if}
           <Button
             variant={isConnected ? "destructive" : "default"}
             on:click={toggleConnection}
@@ -113,7 +187,7 @@
             variant="outline"
             class="justify-start gap-2"
             on:click={() => handleConfigSection(section)}
-            disabled={!isConnected && !simulationMode}
+            disabled={!isConnected && !$serverStore.simulationMode}
           >
             <span>{section.icon}</span>
             <span>{section.name}</span>

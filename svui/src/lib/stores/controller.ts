@@ -1,108 +1,7 @@
 import { writable, derived } from 'svelte/store';
-import type { Writable } from 'svelte/store';
-
-// Define interfaces for the nested structures
-export interface Ethernet {
-    prioritize_usr_space_eth_drv: boolean;
-}
-
-export interface Ethercat {
-    esi_file_path: string;
-    prioritize_esi_config: boolean;
-    cycle_time: number;
-    shift_time: number;
-}
-
-export interface Axis {
-    enco_offst: number;
-    gear_ratio: number;
-    network_idx?: number;
-    direction?: 'straight' | 'curved';
-}
-
-export interface Camera {
-    id: string;
-    exposure_time: number;
-    pixel_size: number;
-    focal_length: number;
-    pos: number[];
-}
-
-export interface Conveyor {
-    width: number;
-    length: number;
-    cam_idx_vec: number[];
-    pos: number[];
-}
-
-export interface Part {
-    width: number;
-    length: number;
-    height: number;
-    mass: number;
-    inertia_zz: number;
-    label: string;
-    max_linear_error: number;
-}
-
-export interface CylindricalZ {
-    z_min: number;
-    z_max: number;
-    r_xy_max: number;
-}
-
-export type WorldLimitsType = { 'CylindricalZ': CylindricalZ };
-
-export type DeltaType = {
-    base_radius: number;
-    base_offset: number;
-    upper_arm_length: number;
-    lower_arm_length: number;
-    platform_offset: number;
-    platform_radius: number;
-    motor_angles: number[];
-    upper_arm_mass: number;
-    lower_arm_mass: number;
-    lower_plate_mass: number;
-    upper_arm_cm_radius: number;
-    upper_arm_cm_inertia: number;
-}
-
-export type GantryType = {}
-
-export type GroupType = { 'Delta': DeltaType } | { 'Gantry': GantryType };
-
-export interface Group {
-    axs_idx_vec: number[];
-    joint_pos_min_vec: number[];
-    joint_pos_max_vec: number[];
-    pos: number[];
-    group_type: GroupType;
-    world_limits_type?: WorldLimitsType;
-}
-
-export interface Controller {
-    ethernet: Ethernet;
-    ethercat: Ethercat;
-    axes: Axis[];
-    groups: Group[];
-    cameras: Camera[];
-    conveyors: Conveyor[];
-    parts: Part[];
-}
-
-export type ConfigType = Axis | Group | Camera | Conveyor | Part | {ethernet: Ethernet, ethercat: Ethercat} | Controller;
-
-export enum CfgType {
-    AXIS,
-    GROUP,
-    CAMERA,
-    CONVEYOR,
-    PART,
-    ETHERCAT,
-    ETHERNET,
-    CONTROLLER,
-}
+import type { Controller, ConfigType, Ethernet, Ethercat, Axis, Camera, Conveyor, Part, Group, DeltaType, GantryType, CylindricalZ, WorldLimitsType } from '../types/controller.types';
+import { CfgType } from '../types/controller.types';
+import { validateConfig, ValidationError } from '../utils/validation';
 
 export const sampleController: Controller = {
     "ethernet": {
@@ -199,88 +98,83 @@ export const sampleController: Controller = {
             "width": 54.0,
             "length": 85.6,
             "height": 0.8,
-            "mass": 0.0037,
-            "inertia_zz": 0.0037,
-            "label": "part1",
+            "mass": 0.5,
+            "inertia_zz": 0.1,
+            "label": "sample_part",
             "max_linear_error": 1.0
         }
     ]
 };
 
-// Create Svelte stores
-function createControllerStore() {
-    const { subscribe, set, update }: Writable<Controller> = writable(sampleController);
+export const createControllerStore = () => {
+    const { subscribe, set, update } = writable<Controller>(sampleController);
 
     return {
         subscribe,
-        set,
-        update,
-        updateAxis: (axis: Axis, index: number) => {
-            update(state => {
-                const newAxes = [...state.axes];
-                newAxes[index] = axis;
-                return { ...state, axes: newAxes };
+        set: (value: Controller) => {
+            try {
+                validateConfig(value, CfgType.CONTROLLER);
+                set(value);
+            } catch (error) {
+                if (error instanceof ValidationError) {
+                    console.error('Controller validation failed:', error.message);
+                    throw error;
+                }
+                throw new Error('Unexpected error while setting controller');
+            }
+        },
+        update: (updater: (value: Controller) => Controller) => {
+            update((current) => {
+                const updated = updater(current);
+                try {
+                    validateConfig(updated, CfgType.CONTROLLER);
+                    return updated;
+                } catch (error) {
+                    if (error instanceof ValidationError) {
+                        console.error('Controller validation failed:', error.message);
+                        throw error;
+                    }
+                    throw new Error('Unexpected error while updating controller');
+                }
             });
         },
-        updateGroup: (group: Group, index: number) => {
-            update(state => {
-                const newGroups = [...state.groups];
-                newGroups[index] = group;
-                return { ...state, groups: newGroups };
+        updateConfig: <T extends ConfigType>(type: CfgType, index: number, value: T) => {
+            update((current) => {
+                try {
+                    validateConfig(value, type);
+                    const updated = { ...current };
+                    
+                    switch (type) {
+                        case CfgType.AXIS:
+                            updated.axes[index] = value as Axis;
+                            break;
+                        case CfgType.GROUP:
+                            updated.groups[index] = value as Group;
+                            break;
+                        case CfgType.CAMERA:
+                            updated.cameras[index] = value as Camera;
+                            break;
+                        case CfgType.CONVEYOR:
+                            updated.conveyors[index] = value as Conveyor;
+                            break;
+                        case CfgType.PART:
+                            updated.parts[index] = value as Part;
+                            break;
+                        default:
+                            throw new Error(`Cannot update config of type ${type}`);
+                    }
+                    
+                    return updated;
+                } catch (error) {
+                    if (error instanceof ValidationError) {
+                        console.error('Configuration validation failed:', error.message);
+                        throw error;
+                    }
+                    throw new Error('Unexpected error while updating configuration');
+                }
             });
-        },
-        updateCamera: (camera: Camera, index: number) => {
-            update(state => {
-                const newCameras = [...state.cameras];
-                newCameras[index] = camera;
-                return { ...state, cameras: newCameras };
-            });
-        },
-        updateConveyor: (conveyor: Conveyor, index: number) => {
-            update(state => {
-                const newConveyors = [...state.conveyors];
-                newConveyors[index] = conveyor;
-                return { ...state, conveyors: newConveyors };
-            });
-        },
-        updatePart: (part: Part, index: number) => {
-            update(state => {
-                const newParts = [...state.parts];
-                newParts[index] = part;
-                return { ...state, parts: newParts };
-            });
-        },
-        appendAxis: (axis: Axis) => {
-            update(state => ({ ...state, axes: [...state.axes, axis] }));
-        },
-        appendGroup: (group: Group) => {
-            update(state => ({ ...state, groups: [...state.groups, group] }));
-        },
-        appendCamera: (camera: Camera) => {
-            update(state => ({ ...state, cameras: [...state.cameras, camera] }));
-        },
-        appendConveyor: (conveyor: Conveyor) => {
-            update(state => ({ ...state, conveyors: [...state.conveyors, conveyor] }));
-        },
-        appendPart: (part: Part) => {
-            update(state => ({ ...state, parts: [...state.parts, part] }));
-        },
-        removeLastAxis: () => {
-            update(state => ({ ...state, axes: state.axes.slice(0, -1) }));
-        },
-        removeLastGroup: () => {
-            update(state => ({ ...state, groups: state.groups.slice(0, -1) }));
-        },
-        removeLastCamera: () => {
-            update(state => ({ ...state, cameras: state.cameras.slice(0, -1) }));
-        },
-        removeLastConveyor: () => {
-            update(state => ({ ...state, conveyors: state.conveyors.slice(0, -1) }));
-        },
-        removeLastPart: () => {
-            update(state => ({ ...state, parts: state.parts.slice(0, -1) }));
         }
     };
-}
+};
 
 export const controller = createControllerStore();

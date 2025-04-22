@@ -1,74 +1,61 @@
-import { browser } from '$app/environment';
 import pino, { type Logger, type LoggerOptions } from 'pino';
-import { get, readable, type Readable } from 'svelte/store';
-
 export enum LogEnvironment {
     DEV,
     PROD
 }
 
-export type PinoLogger = Logger & {
-    setLogLevel?: (env: LogEnvironment) => LoggerOptions['level'];
+// Define our own logger interface that matches what we need
+export interface CustomLogger {
+    level: string;
+    debug: (msg: string, ...args: any[]) => CustomLogger;
+    info: (msg: string, ...args: any[]) => CustomLogger;
+    warn: (msg: string, ...args: any[]) => CustomLogger;
+    error: (msg: string, ...args: any[]) => CustomLogger;
+    fatal: (msg: string, ...args: any[]) => CustomLogger;
+    trace: (msg: string, ...args: any[]) => CustomLogger;
+    silent: (msg: string, ...args: any[]) => CustomLogger;
+    setLogLevel?: (env: LogEnvironment) => string;
+}
+
+const defaultLogLevel = 'debug'; // Set default to debug
+
+// Helper function to handle the common logging logic
+function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) => void, prefix: string) {
+    return (msg: string, ...args: any[]) => {
+        if (args.length === 1 && typeof args[0] === 'object') {
+            logFn(prefix, msg, args[0]);
+        } else {
+            logFn(prefix, msg, ...args);
+        }
+        return customLogger;
+    };
+}
+
+// Create a custom logger implementation
+const customLogger: CustomLogger = {
+    level: defaultLogLevel,
+    
+    // Use the helper function to create each log method
+    debug: createLogMethod((prefix, msg, ...args) => console.log(prefix, msg, ...args), '[DEBUG]'),
+    info: createLogMethod((prefix, msg, ...args) => console.info(prefix, msg, ...args), '[INFO]'),
+    warn: createLogMethod((prefix, msg, ...args) => console.warn(prefix, msg, ...args), '[WARN]'),
+    error: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[ERROR]'),
+    fatal: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[FATAL]'),
+    trace: createLogMethod((prefix, msg, ...args) => console.trace(prefix, msg, ...args), '[TRACE]'),
+    
+    // Silent method doesn't log anything
+    silent: (msg: string, ...args: any[]) => {
+        // Does nothing in silent mode
+        return customLogger;
+    },
+    
+    // Set log level method
+    setLogLevel: (env: LogEnvironment) => {
+        return env === LogEnvironment.DEV ? 'debug' : 'info';
+    }
 };
 
-const defaultLogLevel = 'info';
-
-// Initialize Pino logger with appropriate options
-const pinoLoggerInstance: PinoLogger = (() => {
-    let pinoOptions: LoggerOptions;
-    
-    if (browser) {
-        pinoOptions = {
-            browser: { asObject: false },
-            level: defaultLogLevel,
-            formatters: {
-                level: label => {
-                    return { level: label.toUpperCase() };
-                },
-            },
-            transport: {
-                target: 'pino-pretty',
-                options: {
-                    colorize: true,
-                    levelFirst: true,
-                    translateTime: true,
-                },
-            },
-        };
-    } else {
-        pinoOptions = {
-            level: defaultLogLevel,
-            formatters: {
-                level: label => {
-                    return { level: label.toUpperCase() };
-                },
-            },
-        };
-    }
-    
-    return pino(pinoOptions);
-})();
-
-// Add method to change log level based on environment
-pinoLoggerInstance.setLogLevel = (env: LogEnvironment) => {
-    let logLevel: LoggerOptions['level'] = defaultLogLevel;
-    
-    switch (env) {
-        case LogEnvironment.DEV:
-            logLevel = 'debug';
-            break;
-        case LogEnvironment.PROD:
-            logLevel = browser ? 'error' : 'info';
-            break;
-    }
-    
-    logger.info(`Setting log level to "${logLevel}"`);
-    pinoLoggerInstance.level = logLevel;
-    return logLevel;
-};
-
-// Create a readable store for the logger
-const pinoLogger: Readable<PinoLogger> = readable<PinoLogger>(pinoLoggerInstance);
+console.log('Logger initialized with level:', customLogger.level);
 
 // Export the logger instance
-export const logger = get(pinoLogger);
+export const logger = customLogger;

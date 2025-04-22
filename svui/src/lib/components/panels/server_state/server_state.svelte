@@ -1,160 +1,115 @@
 <script lang="ts">
     import * as Accordion from '$lib/components/ui/accordion';
-    import * as Card from '$lib/components/ui/card';
-    import { Button } from '$lib/components/ui/button/index.js';
-    import { writable } from 'svelte/store';
-    import { Badge } from '$lib/components/ui/badge/index.js';
-    import { getApiCalls, type ApiCall } from '$lib/services/doc_api';
-
-    // Get API calls from the documentation service
-    const apiCalls = getApiCalls();
+    import { Alert, AlertDescription } from '$lib/components/ui/alert';
+    import { writable, get } from 'svelte/store';
+    import { serverStore } from '$lib/stores/server';
+    import { onMount } from 'svelte';
+    import { AlertCircle } from 'lucide-svelte';
+    import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
+    import ApiTestCard from './api-test-card.svelte';
 
     // Store for API responses
-    const apiResponse = writable(null);
+    const apiResponse = writable<any>(null);
     const isLoading = writable(false);
-    const activeApiCall = writable<ApiCall | null>(null);
+    const activeEndpoint = writable<string | null>(null);
+    
+    // Get grouped endpoints from config
+    const groupedEndpoints = getGroupedEndpoints();
 
-    // Function to simulate API call
-    function runApiCall(apiCall: ApiCall) {
+    // Check connection on mount
+    onMount(() => {
+        serverStore.checkConnection();
+        serverStore.initSimulationMode();
+    });
+
+    // Function to call API endpoint
+    async function callEndpoint(endpoint: ApiEndpoint) {
         $isLoading = true;
-        $activeApiCall = apiCall;
+        $activeEndpoint = endpoint.name;
         $apiResponse = null;
         
-        // Simulate network delay
-        setTimeout(() => {
-            $apiResponse = apiCall.expectedResponse;
+        try {
+            const response = await endpoint.handler();
+            $apiResponse = response;
+        } catch (error: unknown) {
+            $apiResponse = { error: error instanceof Error ? error.message : String(error) };
+        } finally {
             $isLoading = false;
-        }, 1000);
+        }
+    }
+
+    // Function to check if server functionality should be disabled
+    function isServerDisabled(): boolean {
+        return $serverStore.simulationMode || !$serverStore.isConnected || $serverStore.hasNetworkError;
+    }
+
+    // Get appropriate message for disabled state
+    function getDisabledMessage(): string {
+        if ($serverStore.simulationMode) {
+            return "Server functionality is disabled in simulation mode.";
+        } else if ($serverStore.hasNetworkError) {
+            return `Connection error: ${$serverStore.error || 'Unknown error'}`;
+        } else if (!$serverStore.isConnected) {
+            return "Server is not connected. Please connect to the server first.";
+        }
+        return "";
     }
 </script>
 
 <div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
     <div class="mb-4">
         <h3 class="text-lg font-medium">Server State</h3>
-        <p class="text-sm text-muted-foreground">Monitor and interact with the robot server</p>
+        <p class="text-sm text-muted-foreground">
+            {#if $serverStore.isConnected && !$serverStore.hasNetworkError}
+                Connected to server v{$serverStore.softwareVersion}
+            {:else if $serverStore.hasNetworkError}
+                Connection error: {$serverStore.error || 'Unknown error'}
+            {:else}
+                Not connected
+            {/if}
+        </p>
     </div>
 
-    <Accordion.Root>
-        <Accordion.Item value="state">
-            <Accordion.Trigger>State</Accordion.Trigger>
-            <Accordion.Content>
-                <div class="grid grid-cols-2 gap-4 mt-2">
-                    <Card.Root class="p-4">
-                        <Card.Header class="pb-2">
-                            <Card.Title class="text-sm">Server Status</Card.Title>
-                        </Card.Header>
-                        <Card.Content>
-                            <div class="flex items-center">
-                                <div class="w-3 h-3 rounded-full bg-green-500 mr-2"></div>
-                                <span>Online</span>
-                            </div>
-                        </Card.Content>
-                    </Card.Root>
-                    
-                    <Card.Root class="p-4">
-                        <Card.Header class="pb-2">
-                            <Card.Title class="text-sm">Active Connections</Card.Title>
-                        </Card.Header>
-                        <Card.Content>
-                            <span class="text-2xl font-bold">3</span>
-                        </Card.Content>
-                    </Card.Root>
-                    
-                    <Card.Root class="p-4">
-                        <Card.Header class="pb-2">
-                            <Card.Title class="text-sm">Uptime</Card.Title>
-                        </Card.Header>
-                        <Card.Content>
-                            <span>3d 7h 22m</span>
-                        </Card.Content>
-                    </Card.Root>
-                    
-                    <Card.Root class="p-4">
-                        <Card.Header class="pb-2">
-                            <Card.Title class="text-sm">Last Error</Card.Title>
-                        </Card.Header>
-                        <Card.Content>
-                            <span class="text-xs text-muted-foreground">None</span>
-                        </Card.Content>
-                    </Card.Root>
-                </div>
-            </Accordion.Content>
-        </Accordion.Item>
-        
-        <Accordion.Item value="api">
-            <Accordion.Trigger>API</Accordion.Trigger>
-            <Accordion.Content>
-                <div class="space-y-6 mt-2">
-                    {#each apiCalls as apiCall}
-                        {@const isExpanded = $activeApiCall === apiCall}
-                        <div class="border rounded-md">
-                            <div class="flex items-center justify-between p-3 bg-white">
-                                <div class="flex items-center space-x-3">
-                                    <span class="font-mono text-sm font-medium">{apiCall.endpoint}</span>
-                                    {#if apiCall.method === 'GET'}
-                                        <Badge variant="outline" class="bg-green-50 text-green-700 border-green-200">
-                                            <span>GET</span>
-                                        </Badge>
-                                    {:else}
-                                        <Badge variant="outline" class="bg-yellow-50 text-yellow-700 border-yellow-200">
-                                            <span>POST</span>
-                                        </Badge>
-                                    {/if}
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                    <Button 
-                                        variant="outline" 
-                                        size="sm"
-                                        class="border border-gray-200 bg-gray-50 hover:bg-gray-100"
-                                        on:click={() => runApiCall(apiCall)}
-                                    >
-                                        RUN
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        class="p-1"
-                                        on:click={() => $activeApiCall = isExpanded ? null : apiCall}
-                                    >
-                                        {#if isExpanded}
-                                            <span>▲</span>
-                                        {:else}
-                                            <span>▼</span>
-                                        {/if}
-                                    </Button>
-                                </div>
-                            </div>
-                            
-                            {#if isExpanded}
-                                <div class="p-3 border-t bg-gray-50">
-                                    <div>
-                                        <p class="text-sm text-gray-500 mb-2">{apiCall.name}</p>
-                                        <div class="mb-2">
-                                            <p class="text-sm font-medium mb-1">Payload:</p>
-                                            <pre class="bg-gray-100 p-2 rounded text-sm overflow-auto">
-{JSON.stringify(apiCall.payload, null, 2)}
-                                            </pre>
-                                        </div>
-                                        
-                                        {#if $apiResponse && $activeApiCall === apiCall && !$isLoading}
-                                            <div class="mt-4">
-                                                <p class="text-sm font-medium mb-1">Response:</p>
-                                                <pre class="bg-gray-100 p-2 rounded text-sm overflow-auto">
-{JSON.stringify($apiResponse, null, 2)}
-                                                </pre>
-                                            </div>
-                                        {:else if $isLoading && $activeApiCall === apiCall}
-                                            <div class="flex justify-center items-center py-4">
-                                                <div class="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                                            </div>
-                                        {/if}
-                                    </div>
-                                </div>
-                            {/if}
+    {#if isServerDisabled()}
+        <Alert variant="destructive" class="mb-4">
+            <AlertCircle class="h-4 w-4" />
+            <AlertDescription>
+                {getDisabledMessage()}
+                {#if $serverStore.simulationMode}
+                    <div class="mt-2">
+                        <p class="text-sm">Disable simulation mode in the Settings panel to use server functionality.</p>
+                    </div>
+                {:else}
+                    <div class="mt-2">
+                        <p class="text-sm">Go to the Settings panel to connect to the server.</p>
+                    </div>
+                {/if}
+            </AlertDescription>
+        </Alert>
+    {/if}
+
+    <div class={isServerDisabled() ? "opacity-50" : ""}>
+        <Accordion.Root class="space-y-4">
+            {#each Object.entries(groupedEndpoints) as [group, endpoints]}
+                <Accordion.Item value={group}>
+                    <Accordion.Trigger class="text-base font-medium">{group}</Accordion.Trigger>
+                    <Accordion.Content>
+                        <div class="space-y-4 mt-4">
+                            {#each endpoints as endpoint}
+                                {@const isActive = $activeEndpoint === endpoint.name}
+                                <ApiTestCard 
+                                    {endpoint}
+                                    {isActive}
+                                    isLoading={$isLoading}
+                                    isDisabled={isServerDisabled()}
+                                    apiResponse={isActive ? $apiResponse : null}
+                                    onRunClick={callEndpoint}
+                                />
+                            {/each}
                         </div>
-                    {/each}
-                </div>
-            </Accordion.Content>
-        </Accordion.Item>
-    </Accordion.Root>
+                    </Accordion.Content>
+                </Accordion.Item>
+            {/each}
+        </Accordion.Root>
+    </div>
 </div>

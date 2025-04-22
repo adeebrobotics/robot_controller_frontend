@@ -1,17 +1,16 @@
 <script lang="ts">
     import Settings from "$lib/components/panels/settings/settings.svelte";
-    import ARCApi from "$lib/api/arc";
     import Console from "$lib/components/panels/console/console.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
-    import Jog from "$lib/components/panels/jog/jog.svelte";
-    import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
     import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import ServerState from "$lib/components/panels/server_state/server_state.svelte";
-    import { activePanel } from "$lib/stores/navigation.js";
+    import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
+    import Jog from "$lib/components/panels/jog/jog.svelte";
     import * as Resizable from "$lib/components/ui/resizable";
-    
-    let leftPaneSize = 33; // Default size percentage for the left pane
-    let minLeftPaneSize = 15; // Minimum size percentage for the left pane
+    import { activePanel } from "$lib/stores/navigation.js";
+
+    let leftPaneSize = 30; // Default size percentage for the left pane
+    let minLeftPaneSize = 20; // Minimum size percentage for the left pane
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
 </script>
 
