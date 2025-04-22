@@ -17,7 +17,6 @@
 
     // Function to toggle card expansion
     function toggleExpansion() {
-        console.log('Toggling expansion', isExpanded);
         isExpanded = !isExpanded;
     }
 
@@ -58,6 +57,23 @@
         
         return summary;
     }
+
+    // Function to check if response contains an error
+    function hasError(response: any): boolean {
+        if (!response) return false;
+        
+        // Check for common error indicators
+        if (response.error) return true;
+        if (response.success === false) return true;
+        if (response.rslt !== undefined && response.rslt !== 0) return true;
+        
+        return false;
+    }
+    
+    // Auto-expand when we get a response
+    $: if (apiResponse && isActive) {
+        isExpanded = true;
+    }
 </script>
 
 <Card.Root>
@@ -74,18 +90,20 @@
                         {/if}
                     </div>
                     <div class="flex items-center space-x-2">
-                        <Button 
-                            variant="ghost" 
-                            size="icon"
-                            class="h-8 w-8"
-                            on:click={toggleExpansion}
-                        >
-                            {#if isExpanded}
-                                <ChevronUp class="h-4 w-4" />
-                            {:else}
-                                <ChevronDown class="h-4 w-4" />
-                            {/if}
-                        </Button>
+                        {#if (endpoint.payload && Object.keys(endpoint.payload).length > 0) || (apiResponse && isActive)}
+                            <Button 
+                                variant="ghost" 
+                                size="icon"
+                                class="h-8 w-8"
+                                on:click={toggleExpansion}
+                            >
+                                {#if isExpanded}
+                                    <ChevronUp class="h-4 w-4" />
+                                {:else}
+                                    <ChevronDown class="h-4 w-4" />
+                                {/if}
+                            </Button>
+                        {/if}
                         <Button 
                             variant="outline" 
                             size="sm"
@@ -121,7 +139,7 @@
             <Card.Content class="px-4 pb-4 {endpoint.payload ? 'pt-0' : 'pt-0'}">
                 <div class="mt-2">
                     <p class="text-xs font-medium mb-1 text-muted-foreground">Response:</p>
-                    <pre class="bg-muted p-2 rounded text-xs overflow-auto">
+                    <pre class="bg-muted p-2 rounded text-xs overflow-auto {hasError(apiResponse) ? 'border-destructive border text-destructive' : ''}">
 {JSON.stringify(apiResponse, null, 2)}
                     </pre>
                 </div>

@@ -13,6 +13,9 @@
     const isLoading = writable(false);
     const activeEndpoint = writable<string | null>(null);
     
+    // Track the currently open accordion item
+    const openAccordionItem = writable<string | null>(null);
+    
     // Get grouped endpoints from config
     const groupedEndpoints = getGroupedEndpoints();
 
@@ -28,6 +31,15 @@
         $activeEndpoint = endpoint.name;
         $apiResponse = null;
         
+        // Store the current group for this endpoint
+        let currentGroup = null;
+        for (const [group, endpoints] of Object.entries(groupedEndpoints)) {
+            if (endpoints.includes(endpoint)) {
+                currentGroup = group;
+                break;
+            }
+        }
+        
         try {
             const response = await endpoint.handler();
             $apiResponse = response;
@@ -35,6 +47,17 @@
             $apiResponse = { error: error instanceof Error ? error.message : String(error) };
         } finally {
             $isLoading = false;
+            
+            // Collapse the accordion item after the API call completes
+            if (currentGroup) {
+                // Wait a short delay to ensure the response is displayed
+                setTimeout(() => {
+                    // If the current group is open, close it
+                    if ($openAccordionItem === currentGroup) {
+                        $openAccordionItem = null;
+                    }
+                }, 500); // Half-second delay
+            }
         }
     }
 
@@ -53,6 +76,12 @@
             return "Server is not connected. Please connect to the server first.";
         }
         return "";
+    }
+    
+    // Handle accordion value change
+    function handleAccordionValueChange(event: CustomEvent<string[]>) {
+        const values = event.detail;
+        $openAccordionItem = values.length > 0 ? values[0] : null;
     }
 </script>
 
@@ -89,7 +118,11 @@
     {/if}
 
     <div class={isServerDisabled() ? "opacity-50" : ""}>
-        <Accordion.Root class="space-y-4">
+        <Accordion.Root 
+            class="space-y-4" 
+            value={$openAccordionItem ? [$openAccordionItem] : []}
+            on:valueChange={handleAccordionValueChange}
+        >
             {#each Object.entries(groupedEndpoints) as [group, endpoints]}
                 <Accordion.Item value={group}>
                     <Accordion.Trigger class="text-base font-medium">{group}</Accordion.Trigger>

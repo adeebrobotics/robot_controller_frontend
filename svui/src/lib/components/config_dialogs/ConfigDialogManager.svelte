@@ -1,6 +1,6 @@
 <script lang="ts">
   import CustomConfigDialog from "./CustomConfigDialog.svelte";
-  import EthercatConfig from "./EthercatConfig.svelte";
+  // import EthercatConfig from "./EthercatConfig.svelte";
   import AxesConfig from "./AxesConfig.svelte";
   import GroupsConfig from "./GroupsConfig.svelte";
   import CamerasConfig from "./CamerasConfig.svelte";
@@ -55,7 +55,7 @@
 <CustomConfigDialog bind:open title={title} description={description}>
   <svelte:fragment slot="content">
     {#if selectedComponentType === "ethercat"}
-      <EthercatConfig />
+      <!-- <EthercatConfig /> -->
     {:else if selectedComponentType === "axis"}
       <AxesConfig
         {selectedItemId}

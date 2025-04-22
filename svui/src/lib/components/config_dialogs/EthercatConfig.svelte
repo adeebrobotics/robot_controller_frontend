@@ -3,11 +3,11 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { Separator } from "$lib/components/ui/separator";
-  import { controllerStore } from "$lib/stores/controllerStore";
+  import { controllerStore } from "$lib/stores/controllerStore.ts.bak";
   import { createEventDispatcher, onDestroy } from 'svelte';
   import EditModeToggle from "./shared/EditModeToggle.svelte";
   import { validateEthercatConfig } from "./shared/validation";
-  import useApiStore from "$lib/stores/useApiStore";
+  import useApiStore from "$lib/stores/useApiStore.bak";
   
   // Get controller data from the store
   let controllerData: any = null;
