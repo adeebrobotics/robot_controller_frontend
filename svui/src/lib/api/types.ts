@@ -1,7 +1,17 @@
-// Common API types and interfaces
+/**
+ * Re-export all types from the modular types directory
+ * This file is maintained for backward compatibility
+ * New code should import directly from the types/ directory
+ */
+
+export * from './types/common';
+export * from './types/axis';
+export * from './types/group';
+export * from './types/conveyor';
+export * from './types/coe';
 
 /**
- * Common API types used across all endpoints
+ * Common API types and interfaces
  */
 
 /**
@@ -73,124 +83,11 @@ export interface ApiResult<T> {
 }
 
 /**
- * Axis Types
- */
-
-export interface AxisData extends BaseResponse {
-  axs_idx: number;
-}
-
-export interface AxisCurrPosData extends AxisData {
-  curr_pos: number;  // float64
-}
-
-export interface AxisMovePosPrcnData extends AxisData {
-  end_pos: number;  // float64
-  prcn: number;    // uint8
-}
-
-export interface AxisMoveVelPrcnData extends AxisData {
-  end_vel: number;  // float64
-  prcn: number;    // uint8
-}
-
-export interface AxisMoveRelPrcnData extends AxisData {
-  rel_pos: number;  // float64
-  prcn: number;    // uint8
-}
-
-export interface AxisAlarmsData extends AxisData {
-  alarms: number[];  // uint64[]
-}
-
-/**
- * Group Types
- */
-
-export interface GroupData extends BaseResponse {
-  grp_idx: number;
-}
-
-export interface GroupMovePosPrcnData extends GroupData {
-  end_pos: number[];    // float64[]
-  coord_type: string;
-  prcn: number;        // uint8
-}
-
-export interface GroupMoveRelPrcnData extends GroupData {
-  rel_pos: number[];    // float64[]
-  coord_type: string;
-  prcn: number;        // uint8
-}
-
-export interface GroupBgnPosData extends GroupData {
-  coord_type: string;
-  bgn_pos: number[];   // float64[]
-}
-
-export interface GroupCurrPosData extends GroupData {
-  joint_pos: number[]; // float64[]
-  world_pos: number[]; // float64[]
-}
-
-export interface GroupAlarmsData extends GroupData {
-  alarms: number[];    // uint64[]
-}
-
-/**
- * Conveyor Types
- */
-
-export interface ConvSpdData extends BaseResponse {
-  cnv_idx: number;
-  cnv_spd: number;     // float64
-}
-
-export interface GroupConvInterceptPrcnData extends GroupData {
-  cnv_idx: number;
-  prt_idx: number;
-  label: string;
-  drop_rz: number;     // float64
-  prcn: number;        // uint8
-  found: boolean;
-}
-
-export interface GroupConvPrcnData extends GroupData {
-  cnv_idx: number;
-  coord_type: string;
-  prcn: number;        // uint8
-}
-
-/**
- * Low-level Control Types
- */
-
-interface BaseCoeData extends BaseResponse {
-  slv_idx: number;
-  index: number;       // uint16
-  sub_index: number;   // uint8
-}
-
-export interface CoeU8Data extends BaseCoeData {
-  val: number;         // uint8
-}
-
-export interface CoeU16Data extends BaseCoeData {
-  val: number;         // uint16
-}
-
-export interface CoeU32Data extends BaseCoeData {
-  val: number;         // uint32
-}
-
-export interface Cia402OpModeData extends BaseResponse {
-  slv_idx: number;
-  mode: number;        // uint8
-}
-
-/**
  * Software version response type
+ * This type is not yet moved to the modular structure
  */
+import type { BaseResponse } from './types/common';
+
 export interface SwVersionResponse extends BaseResponse {
   version: string;
 }
