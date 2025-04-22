@@ -205,7 +205,7 @@
     
     onDestroy(() => {
       if (axesManager) {
-        axesManager.destroy();
+        axesManager.dispose();
       }
     });
   </script>
@@ -250,4 +250,3 @@
       </div>
     </div>
   </div>
-  
