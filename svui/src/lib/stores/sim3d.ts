@@ -215,3 +215,8 @@ export const sim3dStore = createSim3DStore();
 export const jointAngles = derived(sim3dStore, $store => $store.jointAngles);
 export const endEffectorPosition = derived(sim3dStore, $store => $store.endEffectorPosition);
 export const rzAngle = derived(sim3dStore, $store => $store.rzAngle);
+
+// Add back the missing exports that were removed during the merge
+export const isConnected = derived(sim3dStore, $store => $store.isConnected);
+export const isSimulationMode = derived(sim3dStore, $store => $store.isSimulationMode);
+export const isAnimating = derived(sim3dStore, $store => $store.isAnimating);
