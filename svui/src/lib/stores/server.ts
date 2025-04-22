@@ -2,6 +2,8 @@ import type { Writable } from 'svelte/store';
 import { writable } from 'svelte/store';
 import { systemService } from '$lib/services/system.service';
 import { logger } from '$lib/logger';
+import { getServerInstance } from '$lib/api/server-init';
+import type { SwVersionResponse } from '$lib/api/types';
 
 interface ServerState {
     isConnected: boolean;
@@ -9,12 +11,14 @@ interface ServerState {
     softwareVersion: string | null;
     hasNetworkError: boolean;
     error: string | null;
+    simulationMode: boolean;
 }
 
 export interface ServerStore extends Writable<ServerState> {
     checkConnection: () => Promise<void>;
     isConnectionFresh: () => boolean;
     reset: () => void;
+    initSimulationMode: () => void;
 }
 
 const STALE_THRESHOLD = 5000; // 5 seconds in milliseconds
@@ -25,7 +29,8 @@ function createServerStore(): ServerStore {
         lastChecked: null,
         softwareVersion: null,
         hasNetworkError: false,
-        error: null
+        error: null,
+        simulationMode: false
     });
 
     return {
@@ -48,34 +53,25 @@ function createServerStore(): ServerStore {
                         ...state,
                         isConnected: true,
                         lastChecked: Date.now(),
-                        softwareVersion: response.data,
+                        softwareVersion: String(response.data),
                         hasNetworkError: false,
                         error: null
                     }));
-                } else {
-                    throw new Error('Failed to get software version');
                 }
-            } catch (error) {
-                logger.error('Server connection failed', { error });
+            } catch (error: any) {
+                logger.error('Server connection error', { error });
                 update((state: ServerState) => ({
                     ...state,
                     isConnected: false,
-                    lastChecked: Date.now(),
                     hasNetworkError: true,
-                    error: error instanceof Error ? error.message : String(error)
+                    error: error.message
                 }));
             }
         },
         isConnectionFresh: () => {
-            let currentState: ServerState | undefined;
-            subscribe((s: ServerState) => { currentState = s; })();
-            
-            if (!currentState || !currentState.lastChecked || currentState.hasNetworkError) {
-                return false;
-            }
-            
-            const age = Date.now() - currentState.lastChecked;
-            return age <= STALE_THRESHOLD;
+            const state = get();
+            if (!state.lastChecked) return false;
+            return Date.now() - state.lastChecked < STALE_THRESHOLD;
         },
         reset: () => {
             set({
@@ -83,10 +79,29 @@ function createServerStore(): ServerStore {
                 lastChecked: null,
                 softwareVersion: null,
                 hasNetworkError: false,
-                error: null
+                error: null,
+                simulationMode: false
             });
+        },
+        initSimulationMode: () => {
+            try {
+                const server = getServerInstance();
+                update(state => ({
+                    ...state,
+                    simulationMode: server.simulationMode
+                }));
+                logger.info('Simulation mode initialized:', server.simulationMode);
+            } catch (error) {
+                logger.warn('Failed to initialize simulation mode:', error);
+            }
         }
     };
+
+    function get() {
+        let state: ServerState;
+        subscribe(s => (state = s))();
+        return state!;
+    }
 }
 
 export const serverStore = createServerStore();

@@ -11,8 +11,9 @@
   import type { Controller } from "$lib/types/controller.types";
   import { logger } from "$lib/logger";
   import { initServer, getServerInstance } from "$lib/api/server-init";
+  import { serverStore } from "$lib/stores/server";
+  import { onMount } from "svelte";
 
-  let simulationMode = true;
   let serverAddress = "localhost";
   let serverPort = "5000";
   let isConnected = false;
@@ -29,6 +30,23 @@
     { id: "part", name: "Parts", icon: "📦" }
   ];
 
+  // Initialize from server store on mount
+  onMount(() => {
+    isConnected = $serverStore.isConnected;
+    
+    // Initialize server address and port from current settings if connected
+    if (isConnected) {
+      try {
+        const server = getServerInstance();
+        const baseUrl = new URL(server.baseUrl);
+        serverAddress = baseUrl.hostname;
+        serverPort = baseUrl.port;
+      } catch (error) {
+        logger.warn('Could not parse server URL', error);
+      }
+    }
+  });
+
   async function toggleConnection() {
     if (!isConnected) {
       connectionError = "";
@@ -38,7 +56,7 @@
         initServer({
           baseUrl: serverUrl,
           timeout: 5000,
-          simulationMode
+          simulationMode: $serverStore.simulationMode
         });
         
         // Initialize the network connection
@@ -58,6 +76,9 @@
         if (version.success && version.data) {
           logger.debug('Connected to server', { version: version.data });
           isConnected = true;
+          
+          // Update server store
+          serverStore.checkConnection();
         } else {
           throw new Error(`Version check failed: ${version.error || 'Unknown error'}`);
         }
@@ -70,6 +91,24 @@
     } else {
       isConnected = false;
       logger.debug('Disconnected from server');
+      
+      // Reset server store
+      serverStore.reset();
+    }
+  }
+
+  function toggleSimulationMode(checked: boolean) {
+    // Update the server store
+    serverStore.update(state => ({
+      ...state,
+      simulationMode: checked
+    }));
+    
+    // If we're connected, we need to reinitialize the server
+    if (isConnected) {
+      // Disconnect first
+      isConnected = false;
+      serverStore.reset();
     }
   }
 
@@ -95,15 +134,15 @@
         </Label>
         <Switch
           id="simulation-mode"
-          checked={simulationMode}
-          onCheckedChange={(checked) => simulationMode = checked}
+          checked={$serverStore.simulationMode}
+          onCheckedChange={toggleSimulationMode}
         />
       </div>
 
       <Separator class="my-2" />
 
       <!-- Server Connection -->
-      {#if !simulationMode}
+      {#if !$serverStore.simulationMode}
         <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
@@ -148,7 +187,7 @@
             variant="outline"
             class="justify-start gap-2"
             on:click={() => handleConfigSection(section)}
-            disabled={!isConnected && !simulationMode}
+            disabled={!isConnected && !$serverStore.simulationMode}
           >
             <span>{section.icon}</span>
             <span>{section.name}</span>
