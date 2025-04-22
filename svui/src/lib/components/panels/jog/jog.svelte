@@ -1,176 +1,253 @@
 <script lang="ts">
     import { Badge } from "$lib/components/ui/badge/index.js";
-    import { onMount } from "svelte";
-    import { drawArrow, drawAxis, isPointInCircle, calculatePositionFromMouse, type AxisHandleState } from '$lib/painters/joystick';
-    
+    import { Button } from "$lib/components/ui/button";
+    import { onMount, onDestroy } from "svelte";
+    import { AxisFactory, AxesManager, type HandleConfig, type AxisChangeEvent, type LinearAxisParams, type TiltedCircleAxisParams } from "$lib/painters/axes";
+  
     // Canvas dimensions
     let canvasWidth = 500;
     let canvasHeight = 500;
+    let tiltAngle = 15; // perspective tilt angle in degrees
     
     // Canvas element reference
     let canvas: HTMLCanvasElement;
-    let ctx: CanvasRenderingContext2D;
+    let axesManager: AxesManager;
     
-    // Axis properties
-    const axisLength = 200;
-    const handleRadius = 7;
-    
-    // Center point
-    let centerX = canvasWidth / 2;
-    let centerY = canvasHeight / 2;
-    
-    // Track handle states
-    let handleStates: AxisHandleState[] = [
-        { axis: 'x', position: 0.2, isDragging: false },
-        { axis: 'y', position: 0.2, isDragging: false },
-        { axis: 'z', position: 0.2, isDragging: false }
-    ];
-    
-    // Store handle positions for hit testing
-    let handlePositions: Record<string, [number, number]> = {};
-    
-    // Draw the joystick with all axes and handles
-    function drawJoystick() {
-        if (!ctx) return;
-        
-        // Clear the canvas
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-        
-        // Draw each axis with its handle
-        handleStates.forEach(state => {
-            const result = drawAxis(
-                ctx, 
-                [centerX, centerY], 
-                axisLength, 
-                state.axis, 
-                state.position
-            );
-            
-            // Store handle position for hit testing
-            handlePositions[state.axis] = result.handlePosition;
-        });
+    // Current axis values (using -1 to 1 range with 0 as center)
+    let axisValues = {
+      x: 0,
+      y: 0,
+      z: 0
+    };
+  
+    // Handle axis change events
+    function handleAxisChange(event: AxisChangeEvent) {
+      axisValues[event.axisName] = event.value;
     }
-    
-    // Handle mouse down event
-    function handleMouseDown(event: MouseEvent) {
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = event.clientX - rect.left;
-        const mouseY = event.clientY - rect.top;
-        
-        // Check if any handle was clicked
-        handleStates.forEach(state => {
-            const [handleX, handleY] = handlePositions[state.axis];
-            console.log(`Handle position for ${state.axis}: (${handleX}, ${handleY})`);
-            console.log(`Mouse position: (${mouseX}, ${mouseY})`);
-            if (isPointInCircle(mouseX, mouseY, handleX, handleY, handleRadius)) {
-                state.isDragging = true;
-            }
-        });
+  
+    // Reset all axes to center position
+    function resetAxes() {
+      if (!axesManager) return;
+      
+      axesManager.axes.forEach(axis => {
+        axis.setValue(0);
+      });
+      
+      axisValues = { x: 0, y: 0, z: 0 };
     }
-    
-    // Handle mouse move event
-    function handleMouseMove(event: MouseEvent) {
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = event.clientX - rect.left;
-        const mouseY = event.clientY - rect.top;
-        
-        // Update position of any dragging handle
-        let needsRedraw = false;
-        
-        handleStates.forEach(state => {
-            if (state.isDragging) {
-                // Get the angle for this axis
-                const angle = state.axis === 'x' ? 155 : state.axis === 'y' ? 25 : -90;
-                
-                // Calculate new position based on mouse position
-                state.position = calculatePositionFromMouse(
-                    [centerX, centerY], 
-                    angle, 
-                    axisLength, 
-                    mouseX, 
-                    mouseY
-                );
-                
-                needsRedraw = true;
-                
-                // Emit position change event or update a store
-                console.log(`Axis ${state.axis} position: ${state.position}`);
-            }
-        });
-        
-        if (needsRedraw) {
-            drawJoystick();
-        }
-    }
-    
-    // Handle mouse up event
-    function handleMouseUp() {
-        // Stop dragging all handles
-        handleStates.forEach(state => {
-            state.isDragging = false;
-        });
-    }
-    
-    // Initialize the canvas and draw the initial state
-    function initCanvas() {
-        if (!canvas) return;
-        
-        ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        
-        // Update center point
-        centerX = canvasWidth / 2;
-        centerY = canvasHeight / 2;
-        
-        // Draw the joystick
-        drawJoystick();
-    }
-    
-    onMount(() => {
-        // Initialize canvas
-        initCanvas();
-        
-        // Add event listeners for mouse interactions
-        canvas.addEventListener('mousedown', handleMouseDown);
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-        
-        // Handle window resize
-        const resizeObserver = new ResizeObserver(() => {
-            // Update canvas size based on container
-            const container = canvas.parentElement;
-            if (container) {
-                canvasWidth = container.clientWidth - 40; // Adjust for padding
-                canvasHeight = container.clientHeight - 40;
-                canvas.width = canvasWidth;
-                canvas.height = canvasHeight;
-                initCanvas();
-            }
-        });
-        
-        if (canvas.parentElement) {
-            // resizeObserver.observe(canvas.parentElement);
-        }
-        
-        return () => {
-            // Clean up event listeners
-            canvas.removeEventListener('mousedown', handleMouseDown);
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('mouseup', handleMouseUp);
-            resizeObserver.disconnect();
-        };
-    });
-</script>
 
-<div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl p-4">
-    <Badge variant="outline" class="absolute right-3 top-3">Jog Control</Badge>
+    interface AxesCoords {
+      x: [[number, number], [number, number]];
+      y: [[number, number], [number, number]];
+      z: [[number, number], [number, number]];
+    }
+
+
+    function getAxesCoords(hAngle: number, center: [number, number], axisLength: number):
+     AxesCoords {
+      /**
+       * Returns the coordinates of the axes
+       * @param hAngle - The angle of the horizontal axis
+       * @param center - The center point of the canvas
+       * @param axisLength - The length of the axes
+       * @returns An object containing the coordinates of the x, y, and z axes
+       *    x: [ [x1, y1], [x2, y2] ] // start and end points
+       *    y: [ [x1, y1], [x2, y2] ]
+       *    z: [ [x1, y1], [x2, y2] ]
+       */
+      const l = axisLength;
+      const ct = Math.cos(hAngle);
+      const st = Math.sin(hAngle);
+      const xAx = [ [ center[0] - l * ct, center[1] - l * st ],
+                    [ center[0] + l * ct, center[1] + l * st ] ];
+      const yAx = [ [ center[0] + l * ct, center[1] - l * st ],
+                    [ center[0] - l * ct, center[1] + l * st ] ];
+      const zAx = [ [ center[0], center[1] - l ],
+                    [ center[0], center[1] + l ] ];
+      return {x: xAx, y: yAx, z: zAx};
+    }
+ 
+    onMount(() => {
+      if (!canvas) return;
+      
+      // Create axes manager
+      axesManager = new AxesManager(canvas, handleAxisChange);
+      
+      // Center point of the canvas
+      const centerX = canvasWidth / 2;
+      const centerY = canvasHeight / 2;
+      
+      // Axis length
+      const axisLength = 150;
+      
+      // Default handle configuration
+      const defaultHandleConfig: HandleConfig = {
+        radius: 8,
+        strokeWidth: 4,
+        color: '#dc2626',
+        relPosition: 0,  // Center position (0) as default
+        animationDuration: 400  // Animation duration in milliseconds
+      };
+      
+      const hAngle = tiltAngle*Math.PI/180;
+      const axCoords = getAxesCoords(hAngle, [centerX, centerY], axisLength);
+      
+      // Create X axis (horizontal)
+      const xAxisParams: LinearAxisParams = {
+        type: 'linear',
+        start: axCoords.x[0],
+        end: axCoords.x[1]
+      };
+      const xAxis = AxisFactory.createAxis(
+        'x',
+        'X',
+        '#dc2626', // Red
+        xAxisParams,
+        { ...defaultHandleConfig, color: '#dc2626' },
+        handleAxisChange
+      );
+      // Create Y axis (vertical)
+      const yAxisParams: LinearAxisParams = {
+        type: 'linear',
+        start: axCoords.y[0],
+        end: axCoords.y[1]
+      };
+      const yAxis = AxisFactory.createAxis(
+        'y',
+        'Y',
+        '#16a34a', // Green
+        yAxisParams,
+        { ...defaultHandleConfig, color: '#16a34a' },
+        handleAxisChange
+      );
+      
+      // Create Z axis (diagonal)
+      const zAxisParams: LinearAxisParams = {
+        type: 'linear',
+        start: axCoords.z[0],
+        end: axCoords.z[1]
+      };
+      const zAxis = AxisFactory.createAxis(
+        'z',
+        'Z',
+        '#2563eb', // Blue
+        zAxisParams,
+        { ...defaultHandleConfig, color: '#2563eb' },
+        handleAxisChange
+      );
+      
+      // Create tilted circle axis for RX
+      // const tiltedAxisRxParams: TiltedCircleAxisParams = {
+      //   type: 'tiltedCircle',
+      //   center: [centerX, centerY + 80],
+      //   radius: 120,
+      //   tiltAngle: 60,
+      //   startAngle: 30,
+      //   endAngle: 150
+      // };
+      // const tiltedAxisRx = AxisFactory.createAxis(
+      //   'rx',
+      //   'RX',
+      //   '#9333ea', // Purple
+      //   tiltedAxisRxParams,
+      //   { ...defaultHandleConfig, color: '#9333ea' },
+      //   handleAxisChange
+      // );
+
+      // // Create tilted circle axis for RY
+      // const tiltedAxisRyParams: TiltedCircleAxisParams = {
+      //   type: 'tiltedCircle',
+      //   center: [centerX + 60, centerY - 80],
+      //   radius: 120,
+      //   tiltAngle: 45,
+      //   startAngle: 30,
+      //   endAngle: 150
+      // };
+      // const tiltedAxisRy = AxisFactory.createAxis(
+      //   'ry',
+      //   'RY',
+      //   '#9333ea', // Purple
+      //   tiltedAxisRyParams,
+      //   { ...defaultHandleConfig, color: '#9333ea' },
+      //   handleAxisChange
+      // );
+
+      // Create tilted circle axis for RZ
+      const tiltedAxisRzParams: TiltedCircleAxisParams = {
+        type: 'tiltedCircle',
+        center: [centerX, centerY],
+        radius: 150,
+        tiltAngle: tiltAngle + 30 - 90,
+        startAngle: 235,
+        endAngle: 305
+      };
+      const tiltedAxisRz = AxisFactory.createAxis(
+        'rz',
+        'RZ',
+        '#9333ea', // Purple
+        tiltedAxisRzParams,
+        { ...defaultHandleConfig, color: '#9333ea' },
+        handleAxisChange
+      );
+      
+      // Add axes to manager
+      axesManager.addAxis(xAxis);
+      axesManager.addAxis(yAxis);
+      axesManager.addAxis(zAxis);
+      // axesManager.addAxis(tiltedAxisRx);
+      // axesManager.addAxis(tiltedAxisRy);
+      axesManager.addAxis(tiltedAxisRz);
+      
+      
+      // Initialize manager
+      axesManager.initialize();
+    });
     
-    <div class="flex-1 flex items-center justify-center">
+    onDestroy(() => {
+      if (axesManager) {
+        axesManager.destroy();
+      }
+    });
+  </script>
+  
+  <div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl p-4 gap-4">
+    <Badge variant="outline" class="absolute right-3 top-3">Arbitrary Axes Control</Badge>
+    
+    <div class="flex-1 flex flex-col items-center justify-center gap-4">
+      <div class="w-full flex justify-center">
         <canvas
-            bind:this={canvas}
-            width={canvasWidth}
-            height={canvasHeight}
-            class="border border-muted-foreground/20 rounded-lg"
+          bind:this={canvas}
+          width={canvasWidth}
+          height={canvasHeight}
+          class="border border-muted-foreground/20 rounded-lg bg-white"
         ></canvas>
+      </div>
+      
+      <div class="w-full max-w-md">
+        <h3 class="text-lg font-medium mb-2">Current Values</h3>
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-background rounded-md p-3 shadow-sm">
+            <div class="text-sm font-medium text-red-600">Axis X</div>
+            <div class="text-2xl font-bold">{axisValues.x.toFixed(2)}</div>
+          </div>
+          <div class="bg-background rounded-md p-3 shadow-sm">
+            <div class="text-sm font-medium text-green-600">Axis Y</div>
+            <div class="text-2xl font-bold">{axisValues.y.toFixed(2)}</div>
+          </div>
+          <div class="bg-background rounded-md p-3 shadow-sm">
+            <div class="text-sm font-medium text-blue-600">Axis Z</div>
+            <div class="text-2xl font-bold">{axisValues.z.toFixed(2)}</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex gap-4 mt-4">
+        <Button variant="outline" on:click={resetAxes}>Reset to Center</Button>
+      </div>
+      
+      <div class="text-sm text-muted-foreground mt-2">
+        <p>Drag the handles to control axis values. Handles will return to their default positions when released.</p>
+      </div>
     </div>
-</div>
+  </div>
+  

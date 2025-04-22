@@ -27,7 +27,23 @@
         <Triangle class="size-5" />
       </Button>
     </div>
-    <nav class="grid gap-1 p-2">
+    <nav class="grid gap-1 p-2">      
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild let:builder>
+          <Button
+            variant="ghost"
+            size="icon"
+            class="rounded-lg bg-muted={$activePanel === 'settings'}"
+            aria-label="Settings"
+            builders={[builder]}
+            on:click={() => setActivePanel('settings')}
+          >
+            <Settings class="size-5" />
+          </Button>
+        </Tooltip.Trigger>
+        <Tooltip.Content side="right" sideOffset={5}>Settings</Tooltip.Content>
+      </Tooltip.Root>
+      
       <Tooltip.Root>
         <Tooltip.Trigger asChild let:builder>
           <Button
@@ -58,22 +74,6 @@
           </Button>
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Jog Control</Tooltip.Content>
-      </Tooltip.Root>
-      
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="rounded-lg bg-muted={$activePanel === 'settings'}"
-            aria-label="Settings"
-            builders={[builder]}
-            on:click={() => setActivePanel('settings')}
-          >
-            <Settings class="size-5" />
-          </Button>
-        </Tooltip.Trigger>
-        <Tooltip.Content side="right" sideOffset={5}>Settings</Tooltip.Content>
       </Tooltip.Root>
     
       <Tooltip.Root>
