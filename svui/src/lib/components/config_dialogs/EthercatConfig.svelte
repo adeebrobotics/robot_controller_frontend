@@ -3,7 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { Separator } from "$lib/components/ui/separator";
-  import { controllerStore } from "$lib/stores/controllerStore.ts.bak";
+  import { controller } from "$lib/stores/controller";
   import { createEventDispatcher, onDestroy } from 'svelte';
   import EditModeToggle from "./shared/EditModeToggle.svelte";
   import { validateEthercatConfig } from "./shared/validation";
@@ -11,26 +11,13 @@
   
   // Get controller data from the store
   let controllerData: any = null;
-  const unsubscribeController = controllerStore.subscribe(value => {
+  const unsubscribe = controller.subscribe(value => {
     controllerData = value;
-  });
-  
-  // Get loading and error state from the store
-  let loading = false;
-  const unsubscribeLoading = controllerStore.loading.subscribe(value => {
-    loading = value;
-  });
-  
-  let error = null;
-  const unsubscribeError = controllerStore.error.subscribe(value => {
-    error = value;
   });
   
   // Cleanup subscriptions when component is destroyed
   onDestroy(() => {
-    unsubscribeController();
-    unsubscribeLoading();
-    unsubscribeError();
+    unsubscribe();
   });
   
   // State management for accordion
@@ -125,18 +112,20 @@
     
     // Update the controller store
     try {
-      // Update Ethernet config
-      await controllerStore.updateEthernetConfig({
-        prioritize_usr_space_eth_drv: ethernetConfig.prioritizeUserSpace
-      });
-      
-      // Update EtherCAT config
-      await controllerStore.updateEthercatConfig({
-        esi_file_path: ethercatConfig.esiFilePath,
-        prioritize_esi_config: ethercatConfig.prioritizeEsiConfig,
-        cycle_time: ethercatConfig.cycleTime,
-        shift_time: ethercatConfig.shiftTime
-      });
+      controller.update(current => ({
+        ...current,
+        ethernet: {
+          ...current.ethernet,
+          prioritize_usr_space_eth_drv: ethernetConfig.prioritizeUserSpace
+        },
+        ethercat: {
+          ...current.ethercat,
+          esi_file_path: ethercatConfig.esiFilePath,
+          prioritize_esi_config: ethercatConfig.prioritizeEsiConfig,
+          cycle_time: ethercatConfig.cycleTime,
+          shift_time: ethercatConfig.shiftTime
+        }
+      }));
       
       // Update original values after saving
       originalEthernetConfig = { ...ethernetConfig };
@@ -165,28 +154,9 @@
       hasChanges={formChanged}
       onSave={saveConfiguration}
       onReset={resetConfiguration}
-      saving={loading}
     />
   </div>
 
-  {#if error}
-    <div class="bg-destructive/20 text-destructive p-3 rounded-md mb-4">
-      <p class="font-medium">Error</p>
-      <p class="text-sm">{error.message}</p>
-    </div>
-  {/if}
-  
-  {#if Object.keys(validationErrors).length > 0}
-    <div class="bg-amber-100 text-amber-800 p-3 rounded-md mb-4">
-      <p class="font-medium">Validation Errors</p>
-      <ul class="list-disc list-inside text-sm">
-        {#each Object.entries(validationErrors) as [field, message]}
-          <li>{field}: {message}</li>
-        {/each}
-      </ul>
-    </div>
-  {/if}
-  
   <!-- Ethernet Configuration Section -->
   <div class="rounded-md border overflow-hidden">
     <div 

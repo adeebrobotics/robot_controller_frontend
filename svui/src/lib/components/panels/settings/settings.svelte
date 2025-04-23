@@ -13,6 +13,8 @@
   import { initServer, getServerInstance } from "$lib/api/server-init";
   import { serverStore } from "$lib/stores/server";
   import { onMount } from "svelte";
+  import ServerStatusIndicator from "$lib/components/config_dialogs/shared/ServerStatusIndicator.svelte";
+  import { getConfigSource } from "$lib/api/config";
 
   let serverAddress = "localhost";
   let serverPort = "5000";
@@ -20,6 +22,10 @@
   let configDialogOpen = false;
   let selectedComponentType = "";
   let connectionError = "";
+  let loading = false;
+  let saving = false;
+  let serverStatus = { connected: false, error: undefined } as { connected: boolean; error: string | undefined };
+  let hasChanges = false;
 
   const configSections = [
     { id: "ethercat", name: "Ethercat", icon: "⚡" },
@@ -31,7 +37,7 @@
   ];
 
   // Initialize from server store on mount
-  onMount(() => {
+  onMount(async () => {
     isConnected = $serverStore.isConnected;
     
     // Initialize server address and port from current settings if connected
@@ -41,6 +47,7 @@
         const baseUrl = new URL(server.baseUrl);
         serverAddress = baseUrl.hostname;
         serverPort = baseUrl.port;
+        await updateStatus();
       } catch (error) {
         logger.warn('Could not parse server URL', error);
       }
@@ -79,6 +86,7 @@
           
           // Update server store
           serverStore.checkConnection();
+          await updateStatus();
         } else {
           throw new Error(`Version check failed: ${version.error || 'Unknown error'}`);
         }
@@ -119,6 +127,40 @@
 
   function handleConfigClose() {
     configDialogOpen = false;
+  }
+
+  // Server operations
+  async function loadFromServer() {
+    loading = true;
+    try {
+      await controller.loadFromServer();
+      logger.info("Configuration loaded from server");
+    } catch (error) {
+      logger.error("Failed to load configuration:", error);
+      connectionError = error instanceof Error ? error.message : String(error);
+    } finally {
+      loading = false;
+      await updateStatus();
+    }
+  }
+
+  async function writeToServer() {
+    saving = true;
+    try {
+      await controller.writeToServer();
+      logger.info("Configuration saved to server");
+    } catch (error) {
+      logger.error("Failed to save configuration:", error);
+      connectionError = error instanceof Error ? error.message : String(error);
+    } finally {
+      saving = false;
+      await updateStatus();
+    }
+  }
+
+  async function updateStatus() {
+    serverStatus = await controller.checkConnection();
+    hasChanges = controller.hasChanges();
   }
 </script>
 
@@ -181,6 +223,34 @@
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">
       <legend class="-ml-1 px-1 text-sm font-medium">Configuration</legend>
+
+      <!-- Server Operations -->
+      <div class="flex items-center gap-4 mb-4">
+        <ServerStatusIndicator
+          connected={serverStatus.connected}
+          source={getConfigSource()}
+          error={serverStatus.error}
+        />
+        <div class="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            on:click={loadFromServer}
+            disabled={loading || saving || !isConnected}
+          >
+            {loading ? "Loading..." : "Load Config"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            on:click={writeToServer}
+            disabled={loading || saving || !hasChanges || !isConnected}
+          >
+            {saving ? "Saving..." : "Save Config"}
+          </Button>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 gap-4">
         {#each configSections as section}
           <Button
@@ -195,12 +265,12 @@
         {/each}
       </div>
     </fieldset>
-  
   </form>
   
   <!-- Config Dialog Manager -->
-  <ConfigDialogManager 
-    bind:open={configDialogOpen} 
-    bind:selectedComponentType={selectedComponentType} 
+  <ConfigDialogManager
+    bind:open={configDialogOpen}
+    bind:selectedComponentType
+    on:close={handleConfigClose}
   />
 </div>
