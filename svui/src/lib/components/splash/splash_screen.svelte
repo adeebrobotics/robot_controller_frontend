@@ -12,6 +12,7 @@
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { initServer, getServerInstance } from '$lib/api/server-init';
     import { logger } from '$lib/logger';
+    import { controller, sampleController } from '$lib/stores/controller';
 
     // State for the splash screen
     const isConnecting = writable(false);
@@ -20,7 +21,9 @@
     const serverPort = writable('5000');
     const simulationMode = writable(false);
 
-    // State for initialization actions
+    // State for configuration and initialization actions
+    const configStatus = writable<'idle' | 'loading' | 'success' | 'error'>('idle');
+    const configError = writable<string | null>(null);
     const initNetworkStatus = writable<'idle' | 'loading' | 'success' | 'error'>('idle');
     const initAxesStatus = writable<'idle' | 'loading' | 'success' | 'error'>('idle');
     const initNetworkError = writable<string | null>(null);
@@ -67,6 +70,36 @@
             logger.error('Connection error:', error);
         } finally {
             $isConnecting = false;
+        }
+    }
+
+    // Function to read configuration
+    async function readConfiguration() {
+        $configStatus = 'loading';
+        $configError = null;
+        
+        try {
+            if ($simulationMode) {
+                // In simulation mode, use the sample controller configuration
+                logger.info('Using sample configuration in simulation mode');
+                controller.set(sampleController);
+                $configStatus = 'success';
+            } else {
+                // In online mode, fetch configuration from the server
+                logger.info('Fetching configuration from server');
+                const response = await systemService.getConfiguration();
+                
+                if (!response.success) {
+                    throw new Error(response.error ? response.error.message || String(response.error) : 'Failed to read configuration');
+                }
+                
+                logger.info('Configuration loaded successfully');
+                $configStatus = 'success';
+            }
+        } catch (error: any) {
+            $configStatus = 'error';
+            $configError = error.message || 'Failed to read configuration';
+            logger.error('Configuration error:', error);
         }
     }
 
@@ -123,9 +156,14 @@
         // In a real implementation, we would update the server store
     }
 
+    // Function to check if configuration is disabled
+    function isConfigDisabled() {
+        return !get(serverStore).isConnected && !$simulationMode;
+    }
+
     // Function to check if initialization actions are disabled
     function isInitDisabled() {
-        return !get(serverStore).isConnected || get(serverStore).simulationMode;
+        return (!get(serverStore).isConnected && !$simulationMode) || $configStatus !== 'success';
     }
 
     // Function to check if axes initialization is disabled
@@ -135,8 +173,8 @@
 
     // Function to check if close button should be enabled
     function isCloseEnabled() {
-        // Enable close if in simulation mode or if all initialization steps are complete
-        return $simulationMode || 
+        // Enable close if in simulation mode with config loaded or if all initialization steps are complete
+        return ($simulationMode && $configStatus === 'success') || 
                ($initNetworkStatus === 'success' && $initAxesStatus === 'success');
     }
 </script>
@@ -216,6 +254,36 @@
                             Connect
                         {/if}
                     </Button>
+                </div>
+                
+                <!-- Configuration Section -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-medium">Configuration</h3>
+                    
+                    <div>
+                        <Button 
+                            variant="outline" 
+                            class="w-full justify-between" 
+                            disabled={isConfigDisabled() || $configStatus === 'loading'}
+                            on:click={readConfiguration}
+                        >
+                            <span>{$simulationMode ? 'Use Default Configuration' : 'Read Configuration'}</span>
+                            {#if $configStatus === 'loading'}
+                                <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                            {:else if $configStatus === 'success'}
+                                <CheckCircle class="h-4 w-4 text-success" />
+                            {:else if $configStatus === 'error'}
+                                <XCircle class="h-4 w-4 text-destructive" />
+                            {/if}
+                        </Button>
+                        
+                        {#if $configError}
+                            <div class="flex items-center text-destructive text-sm mt-1">
+                                <AlertCircle class="h-4 w-4 mr-2" />
+                                {$configError}
+                            </div>
+                        {/if}
+                    </div>
                 </div>
                 
                 <!-- Initialization Section -->
