@@ -1,6 +1,5 @@
 <script lang="ts">
   import CustomConfigDialog from "./CustomConfigDialog.svelte";
-  // import EthercatConfig from "./EthercatConfig.svelte";
   import AxesConfig from "./AxesConfig.svelte";
   import GroupsConfig from "./GroupsConfig.svelte";
   import CamerasConfig from "./CamerasConfig.svelte";
@@ -8,20 +7,12 @@
   import PartsConfig from "./PartsConfig.svelte";
   import * as Dialog from "$lib/components/ui/dialog";
   import { Button } from "$lib/components/ui/button";
-  import ServerStatusIndicator from "./shared/ServerStatusIndicator.svelte";
-  import { controller } from "$lib/stores/controller";
-  import { onMount } from "svelte";
-  import { getConfigSource, type ConfigError } from "$lib/api/config";
   
   export let open = false;
   export let selectedComponentType = "";
   
   // Add state for selected item configuration
   let selectedItemId: number | null = null;
-  let loading = false;
-  let saving = false;
-  let serverStatus = { connected: false, error: undefined as string | undefined };
-  let hasChanges = false;
   
   $: title = getTitle(selectedComponentType);
   $: description = getDescription(selectedComponentType);
@@ -61,91 +52,9 @@
   function returnToList(): void {
     selectedItemId = null;
   }
-
-  // Server operations
-  async function loadFromServer() {
-    loading = true;
-    try {
-      await controller.loadFromServer();
-      showToast({ type: "success", message: "Configuration loaded from server" });
-    } catch (error) {
-      showToast({
-        type: "error",
-        message: "Failed to load configuration",
-        description: error instanceof Error ? error.message : String(error)
-      });
-    } finally {
-      loading = false;
-      updateStatus();
-    }
-  }
-
-  async function writeToServer() {
-    saving = true;
-    try {
-      await controller.writeToServer();
-      showToast({ type: "success", message: "Configuration saved to server" });
-    } catch (error) {
-      showToast({
-        type: "error",
-        message: "Failed to save configuration",
-        description: error instanceof Error ? error.message : String(error)
-      });
-    } finally {
-      saving = false;
-      updateStatus();
-    }
-  }
-
-  async function updateStatus() {
-    const status = await controller.checkConnection();
-    serverStatus = {
-      connected: status.connected,
-      error: status.error
-    };
-    hasChanges = controller.hasChanges();
-  }
-
-  // Simple toast implementation since we don't have svelte-sonner
-  function showToast(options: { type: "success" | "error"; message: string; description?: string }) {
-    const { type, message, description } = options;
-    console.log(`[${type}] ${message}${description ? `: ${description}` : ""}`);
-  }
-
-  onMount(async () => {
-    await updateStatus();
-  });
 </script>
 
 <CustomConfigDialog bind:open title={title} description={description}>
-  <svelte:fragment slot="header-content">
-    <div class="flex items-center gap-4">
-      <ServerStatusIndicator
-        connected={serverStatus.connected}
-        source={getConfigSource()}
-        error={serverStatus.error}
-      />
-      <div class="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          on:click={loadFromServer}
-          disabled={loading || saving}
-        >
-          {loading ? "Loading..." : "Load"}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          on:click={writeToServer}
-          disabled={loading || saving || !hasChanges}
-        >
-          {saving ? "Saving..." : "Save"}
-        </Button>
-      </div>
-    </div>
-  </svelte:fragment>
-
   <svelte:fragment slot="content">
     {#if selectedComponentType === "ethercat"}
       <!-- <EthercatConfig /> -->
@@ -170,7 +79,3 @@
     {/if}
   </svelte:fragment>
 </CustomConfigDialog>
-
-<style>
-  /* Add any custom styles here */
-</style>

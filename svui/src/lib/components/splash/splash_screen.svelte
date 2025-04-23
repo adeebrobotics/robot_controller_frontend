@@ -12,7 +12,8 @@
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { initServer, getServerInstance } from '$lib/api/server-init';
     import { logger } from '$lib/logger';
-    import { controller, sampleController } from '$lib/stores/controller';
+    import { controller } from '$lib/stores/controller';
+    import defaultConfig from '$lib/data/default_config.json';
 
     // State for the splash screen
     const isConnecting = writable(false);
@@ -80,9 +81,9 @@
         
         try {
             if ($simulationMode) {
-                // In simulation mode, use the sample controller configuration
-                logger.info('Using sample configuration in simulation mode');
-                controller.set(sampleController);
+                // In simulation mode, use the default controller configuration
+                logger.info('Using default configuration in simulation mode');
+                controller.set(defaultConfig);
                 $configStatus = 'success';
             } else {
                 // In online mode, fetch configuration from the server

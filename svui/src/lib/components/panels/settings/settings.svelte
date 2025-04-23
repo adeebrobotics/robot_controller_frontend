@@ -228,7 +228,6 @@
       <div class="flex items-center gap-4 mb-4">
         <ServerStatusIndicator
           connected={serverStatus.connected}
-          source={getConfigSource()}
           error={serverStatus.error}
         />
         <div class="flex items-center gap-2">
