@@ -16,9 +16,18 @@
 
   <Dialog.Content>
     <Dialog.Header>
-      <Dialog.Title>{title}</Dialog.Title>
-      <Dialog.Description>{description}</Dialog.Description>
+      <div class="flex flex-col gap-4">
+        <div>
+          <Dialog.Title>{title}</Dialog.Title>
+          <Dialog.Description>{description}</Dialog.Description>
+        </div>
+        <slot name="header-content" />
+      </div>
     </Dialog.Header>
     <slot name="content" />
   </Dialog.Content>
 </Dialog.Root>
+
+<style>
+  /* Add any custom styles here */
+</style>

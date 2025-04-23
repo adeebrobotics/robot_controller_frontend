@@ -2,6 +2,7 @@ import { writable, derived } from 'svelte/store';
 import type { Controller, ConfigType, Ethernet, Ethercat, Axis, Camera, Conveyor, Part, Group, DeltaType, GantryType, CylindricalZ, WorldLimitsType } from '../types/controller.types';
 import { CfgType } from '../types/controller.types';
 import { validateConfig, ValidationError } from '../utils/validation';
+import { loadConfiguration, writeConfiguration, getConnectionStatus, type ConfigError } from '../api/config';
 
 export const sampleController: Controller = {
     "ethernet": {
@@ -108,6 +109,7 @@ export const sampleController: Controller = {
 
 export const createControllerStore = () => {
     const { subscribe, set, update } = writable<Controller>(sampleController);
+    let originalConfig: Controller | null = null;
 
     return {
         subscribe,
@@ -173,6 +175,46 @@ export const createControllerStore = () => {
                     throw new Error('Unexpected error while updating configuration');
                 }
             });
+        },
+        // Server-related methods
+        loadFromServer: async () => {
+            try {
+                const config = await loadConfiguration();
+                validateConfig(config, CfgType.CONTROLLER);
+                set(config);
+                originalConfig = config;
+            } catch (error) {
+                console.error('Failed to load configuration from server:', error instanceof Error ? error.message : String(error));
+                throw error;
+            }
+        },
+        writeToServer: async () => {
+            let currentValue: Controller | undefined;
+            subscribe(value => { currentValue = value; })();
+
+            if (!currentValue) {
+                throw new Error('Failed to get current configuration');
+            }
+
+            try {
+                await writeConfiguration(currentValue);
+                originalConfig = currentValue;
+            } catch (error) {
+                console.error('Failed to write configuration to server:', error instanceof Error ? error.message : String(error));
+                throw error;
+            }
+        },
+        hasChanges: () => {
+            if (!originalConfig) return false;
+            
+            let currentValue: Controller | undefined;
+            subscribe(value => { currentValue = value; })();
+
+            if (!currentValue) return false;
+            return JSON.stringify(currentValue) !== JSON.stringify(originalConfig);
+        },
+        checkConnection: async () => {
+            return await getConnectionStatus();
         }
     };
 };
