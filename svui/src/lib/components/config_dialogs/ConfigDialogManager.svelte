@@ -15,8 +15,17 @@
   // Add state for selected item configuration
   let selectedItemId: string | number | null = null;
   
-  $: title = getTitle(selectedComponentType);
-  $: description = getDescription(selectedComponentType);
+  // Keep track of selected component name
+  let selectedComponentName: string = "";
+  
+  // Calculate title based on selection state
+  $: title = selectedItemId !== null && selectedComponentName
+    ? `${selectedComponentName} Configuration`
+    : getTitle(selectedComponentType);
+    
+  $: description = selectedItemId !== null 
+    ? "" 
+    : getDescription(selectedComponentType);
   
   const titles = {
     ethercat: "EtherCAT Configuration",
@@ -45,18 +54,21 @@
   }
 
   // Handle selecting an item for configuration
-  function selectItem(id: string | number): void {
+  function selectItem(id: string | number, name: string): void {
     selectedItemId = id;
+    selectedComponentName = name;
   }
 
   // Return to list view
   function returnToList(): void {
     selectedItemId = null;
+    selectedComponentName = "";
   }
 
   // Reset selectedItemId when dialog is closed
   $: if (!open) {
     selectedItemId = null;
+    selectedComponentName = "";
   }
 </script>
 
@@ -67,27 +79,31 @@
     {:else if selectedComponentType === "axis"}
       <AxesConfig
         selectedItemId={selectedItemId as number | null}
-        on:selectItem={(e) => selectItem(e.detail.id)}
+        on:selectItem={(e) => selectItem(e.detail.id, e.detail.name)}
         on:returnToList={returnToList}
       />
     {:else if selectedComponentType === "group"}
-      <GroupsConfig />
+      <GroupsConfig
+        selectedItemId={selectedItemId as number | null}
+        on:selectItem={(e) => selectItem(e.detail.id, e.detail.name)}
+        on:returnToList={returnToList}
+      />
     {:else if selectedComponentType === "camera"}
       <CamerasConfig
         selectedItemId={selectedItemId as string | null}
-        on:selectItem={(e) => selectItem(e.detail.id)}
+        on:selectItem={(e) => selectItem(e.detail.id, e.detail.name)}
         on:returnToList={returnToList}
       />
     {:else if selectedComponentType === "conveyor"}
       <ConveyorsConfig
-        selectedItemId={selectedItemId as string | null}
-        on:selectItem={(e) => selectItem(e.detail.id)}
+        selectedItemId={selectedItemId as number | null}
+        on:selectItem={(e) => selectItem(e.detail.id, e.detail.name)}
         on:returnToList={returnToList}
       />
     {:else if selectedComponentType === "part"}
       <PartsConfig
-        selectedItemId={selectedItemId as string | null}
-        on:selectItem={(e) => selectItem(e.detail.id)}
+        selectedItemId={selectedItemId as number | null}
+        on:selectItem={(e) => selectItem(e.detail.id, e.detail.name)}
         on:returnToList={returnToList}
       />
     {:else}

@@ -9,7 +9,7 @@
   
   // Setup event dispatcher for communicating with parent component
   const dispatch = createEventDispatcher<{
-    selectItem: { id: number };
+    selectItem: { id: number; name: string };
     returnToList: void;
   }>();
   
@@ -94,7 +94,7 @@
   }
 
   function showAxisConfig(axis: AxisConfig): void {
-    dispatch('selectItem', { id: axis.id });
+    dispatch('selectItem', { id: axis.id, name: axis.name });
     // Store original config for comparison
     originalAxisConfig = { ...axis };
     // Start in view mode
@@ -108,7 +108,7 @@
       event.preventDefault();
     }
     
-    dispatch('selectItem', { id: axis.id });
+    dispatch('selectItem', { id: axis.id, name: axis.name });
     // Store original config for comparison
     originalAxisConfig = { ...axis };
     // Start directly in edit mode

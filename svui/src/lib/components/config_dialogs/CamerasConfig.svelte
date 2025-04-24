@@ -9,7 +9,7 @@
   
   // Setup event dispatcher for communicating with parent component
   const dispatch = createEventDispatcher<{
-    selectItem: { id: string };
+    selectItem: { id: string; name: string };
     returnToList: void;
   }>();
   
@@ -85,7 +85,7 @@
   }
 
   function showCameraConfig(camera: CameraConfig): void {
-    dispatch('selectItem', { id: camera.id });
+    dispatch('selectItem', { id: camera.id, name: camera.name });
     // Store original config for comparison
     originalCameraConfig = { ...camera };
     // Start in view mode

@@ -9,7 +9,7 @@
   
   // Setup event dispatcher for communicating with parent component
   const dispatch = createEventDispatcher<{
-    selectItem: { id: number };
+    selectItem: { id: number; name: string };
     returnToList: void;
   }>();
   
@@ -94,7 +94,7 @@
   }
 
   function showPartConfig(part: PartConfig): void {
-    dispatch('selectItem', { id: part.id });
+    dispatch('selectItem', { id: part.id, name: part.name });
     // Store original config for comparison
     originalPartConfig = { ...part };
     // Start in view mode
@@ -108,7 +108,7 @@
       event.preventDefault();
     }
     
-    dispatch('selectItem', { id: part.id });
+    dispatch('selectItem', { id: part.id, name: part.name });
     // Store original config for comparison
     originalPartConfig = { ...part };
     // Start directly in edit mode
@@ -159,7 +159,7 @@
   function savePartConfig(): void {
     if (!editingPart) return;
     
-    const index = parts.findIndex(p => p.id === editingPart!.id);
+    const index = parts.findIndex(p => p.id === editingPart.id);
     
     if (index >= 0) {
       // Update existing part
@@ -169,13 +169,14 @@
       controller.update(current => {
         const newParts = [...current.parts];
         newParts[index] = {
-          width: editingPart!.width,
-          length: editingPart!.length,
-          height: editingPart!.height,
-          mass: editingPart!.mass,
-          inertia_zz: editingPart!.inertia_zz,
-          label: editingPart!.label,
-          max_linear_error: editingPart!.max_linear_error
+          id: editingPart.id,
+          width: editingPart.width,
+          length: editingPart.length,
+          height: editingPart.height,
+          mass: editingPart.mass,
+          inertia_zz: editingPart.inertia_zz,
+          label: editingPart.label,
+          max_linear_error: editingPart.max_linear_error
         };
         return { ...current, parts: newParts };
       });

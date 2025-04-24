@@ -9,7 +9,7 @@
   
   // Setup event dispatcher for communicating with parent component
   const dispatch = createEventDispatcher<{
-    selectItem: { id: number };
+    selectItem: { id: number; name: string };
     returnToList: void;
   }>();
   
@@ -92,7 +92,7 @@
   }
 
   function showConveyorConfig(conveyor: ConveyorConfig): void {
-    dispatch('selectItem', { id: conveyor.id });
+    dispatch('selectItem', { id: conveyor.id, name: conveyor.name });
     // Store original config for comparison
     originalConveyorConfig = { ...conveyor };
     // Start in view mode
@@ -106,7 +106,7 @@
       event.preventDefault();
     }
     
-    dispatch('selectItem', { id: conveyor.id });
+    dispatch('selectItem', { id: conveyor.id, name: conveyor.name });
     // Store original config for comparison
     originalConveyorConfig = { ...conveyor };
     // Start directly in edit mode
@@ -156,7 +156,7 @@
   function saveConveyorConfig(): void {
     if (!editingConveyor) return;
     
-    const index = conveyors.findIndex(c => c.id === editingConveyor!.id);
+    const index = conveyors.findIndex(c => c.id === editingConveyor.id);
     
     if (index >= 0) {
       // Update existing conveyor
@@ -166,12 +166,13 @@
       controller.update(current => {
         const newConveyors = [...current.conveyors];
         newConveyors[index] = {
-          width: editingConveyor!.width,
-          length: editingConveyor!.length,
-          cam_idx_vec: editingConveyor!.cam_idx_vec,
-          pos: editingConveyor!.pos,
-          descend_dist: editingConveyor!.descend_dist,
-          end_eff_delay: editingConveyor!.end_eff_delay
+          id: editingConveyor.id,
+          width: editingConveyor.width,
+          length: editingConveyor.length,
+          cam_idx_vec: editingConveyor.cam_idx_vec,
+          pos: editingConveyor.pos,
+          descend_dist: editingConveyor.descend_dist,
+          end_eff_delay: editingConveyor.end_eff_delay
         };
         return { ...current, conveyors: newConveyors };
       });
@@ -328,6 +329,7 @@
             type="text" 
             value={editingConveyor.cam_idx_vec.join(', ')}
             on:input={(e) => {
+              if (!editingConveyor) return;
               // Parse comma-separated values
               const value = e.currentTarget.value;
               const indices = value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
