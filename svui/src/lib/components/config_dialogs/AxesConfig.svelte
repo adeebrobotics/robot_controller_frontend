@@ -3,6 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { Separator } from "$lib/components/ui/separator";
+  import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { controller } from "$lib/stores/controller";
   import { createEventDispatcher } from 'svelte';
   
@@ -29,8 +30,8 @@
   let editMode = false;
   
   // Confirmation dialog state
-  let showRemoveConfirmation = false;
   let axisToRemove: number | null = null;
+  let alertDialogOpen = false;
   
   // Define interface for axis data
   interface AxisConfig {
@@ -74,6 +75,11 @@
   $: formChanged = editingAxis && originalAxisConfig ? 
                    JSON.stringify(editingAxis) !== JSON.stringify(originalAxisConfig) : 
                    false;
+  
+  // Reset axisToRemove when alertDialogOpen becomes false
+  $: if (alertDialogOpen === false && axisToRemove !== null) {
+    axisToRemove = null;
+  }
 
   function showAxisConfig(axis: AxisConfig): void {
     dispatch('selectItem', { id: axis.id });
@@ -81,6 +87,20 @@
     originalAxisConfig = { ...axis };
     // Start in view mode
     editMode = false;
+  }
+  
+  function editAxisConfig(axis: AxisConfig, event: Event): void {
+    // Prevent the event from bubbling up to parent elements
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    
+    dispatch('selectItem', { id: axis.id });
+    // Store original config for comparison
+    originalAxisConfig = { ...axis };
+    // Start directly in edit mode
+    editMode = true;
   }
 
   function returnToList(): void {
@@ -156,16 +176,23 @@
     editMode = false;
   }
 
-  function confirmRemoveAxis(id: number): void {
+  function confirmRemoveAxis(id: number, event: Event): void {
+    // Prevent the event from bubbling up to parent elements
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    
     // Only allow removing the last axis
     if (id === axes[axes.length - 1].id) {
       axisToRemove = id;
-      showRemoveConfirmation = true;
+      alertDialogOpen = true;
     }
   }
   
   function removeAxis(): void {
     if (axisToRemove !== null) {
+      // Filter out the axis to remove
       axes = axes.filter(axis => axis.id !== axisToRemove);
       
       // Update controller store
@@ -174,15 +201,23 @@
         axes: current.axes.filter((_, index) => index !== axisToRemove)
       }));
       
-      showRemoveConfirmation = false;
+      // Close the dialog and reset state
+      alertDialogOpen = false;
       axisToRemove = null;
-      dispatch('returnToList');
+      
+      // Return to list view - delay this slightly to ensure dialog is closed first
+      setTimeout(() => {
+        dispatch('returnToList');
+      }, 50);
     }
   }
   
-  function cancelRemove(): void {
-    showRemoveConfirmation = false;
-    axisToRemove = null;
+  function handleAlertDialogChange(open: boolean): void {
+    alertDialogOpen = open;
+    // If dialog is closed without removing, reset the axisToRemove
+    if (!open && axisToRemove !== null) {
+      axisToRemove = null;
+    }
   }
   
   function resetAxisConfig(): void {
@@ -214,9 +249,50 @@
           <div class="flex justify-between items-center">
             <h4 class="font-medium">{axis.name}</h4>
             <div class="flex gap-2">
-              <Button size="sm" variant="outline" on:click={(e) => { e.stopPropagation(); showAxisConfig(axis); }}>Edit</Button>
+              <Button size="sm" variant="outline" on:click={(e) => { 
+                e.stopPropagation(); 
+                e.preventDefault();
+                editAxisConfig(axis, e); 
+                return false;
+              }}>Edit</Button>
               {#if index === axes.length - 1}
-                <Button size="sm" variant="destructive" on:click={(e) => { e.stopPropagation(); confirmRemoveAxis(axis.id); }}>Remove</Button>
+                <AlertDialog.Root bind:open={alertDialogOpen}>
+                  <AlertDialog.Trigger asChild>
+                    <Button 
+                      size="sm" 
+                      variant="destructive" 
+                      on:click={(e) => { 
+                        e.stopPropagation(); 
+                        e.preventDefault();
+                        confirmRemoveAxis(axis.id, e);
+                        return false;
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </AlertDialog.Trigger>
+                  <AlertDialog.Portal>
+                    <AlertDialog.Overlay class="fixed inset-0 bg-black/50" />
+                    <AlertDialog.Content class="fixed left-[50%] top-[50%] max-h-[85vh] w-[90vw] max-w-[500px] translate-x-[-50%] translate-y-[-50%] rounded-[6px] bg-white p-[25px] shadow-[hsl(206_22%_7%_/_35%)_0px_10px_38px_-10px,_hsl(206_22%_7%_/_20%)_0px_10px_20px_-15px] focus:outline-none">
+                      <AlertDialog.Header>
+                        <AlertDialog.Title class="text-lg font-semibold">
+                          Remove Axis
+                        </AlertDialog.Title>
+                        <AlertDialog.Description class="text-muted-foreground mt-2">
+                          Are you sure you want to remove this axis? This action cannot be undone.
+                        </AlertDialog.Description>
+                      </AlertDialog.Header>
+                      <AlertDialog.Footer class="mt-4 flex justify-end gap-3">
+                        <AlertDialog.Cancel asChild>
+                          <Button size="sm" variant="outline">Keep Axis</Button>
+                        </AlertDialog.Cancel>
+                        <AlertDialog.Action asChild>
+                          <Button size="sm" variant="destructive" on:click={removeAxis}>Remove Axis</Button>
+                        </AlertDialog.Action>
+                      </AlertDialog.Footer>
+                    </AlertDialog.Content>
+                  </AlertDialog.Portal>
+                </AlertDialog.Root>
               {/if}
             </div>
           </div>
@@ -330,19 +406,5 @@
         </div>
       </div>
     {/if}
-  </div>
-{/if}
-
-<!-- Remove Confirmation Dialog -->
-{#if showRemoveConfirmation}
-  <div class="fixed inset-0 bg-black/50 flex items-center justify-center">
-    <div class="bg-card p-6 rounded-lg max-w-md w-full mx-4">
-      <h3 class="text-lg font-medium mb-4">Remove Axis</h3>
-      <p class="text-muted-foreground mb-6">Are you sure you want to remove this axis? This action cannot be undone.</p>
-      <div class="flex justify-end gap-2">
-        <Button size="sm" variant="outline" on:click={cancelRemove}>Cancel</Button>
-        <Button size="sm" variant="destructive" on:click={removeAxis}>Remove</Button>
-      </div>
-    </div>
   </div>
 {/if}
