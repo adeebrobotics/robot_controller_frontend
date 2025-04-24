@@ -17,7 +17,7 @@
   export let selectedItemId: number | null = null;
   
   // Get controller data from the store
-  let controllerData;
+  let controllerData: any;
   const unsubscribe = controller.subscribe(value => {
     controllerData = value;
   });
@@ -169,13 +169,13 @@
       controller.update(current => {
         const newAxes = [...current.axes];
         newAxes[index] = {
-          enco_offst: editingAxis.enco_offst,
-          enco_resol: editingAxis.enco_resol,
-          gear_ratio: editingAxis.gear_ratio,
-          slv_idx: editingAxis.slv_idx,
-          linear: editingAxis.linear,
-          min_pos: editingAxis.min_pos,
-          max_pos: editingAxis.max_pos
+          enco_offst: editingAxis!.enco_offst,
+          enco_resol: editingAxis!.enco_resol,
+          gear_ratio: editingAxis!.gear_ratio,
+          slv_idx: editingAxis!.slv_idx,
+          linear: editingAxis!.linear,
+          min_pos: editingAxis!.min_pos,
+          max_pos: editingAxis!.max_pos
         };
         return { ...current, axes: newAxes };
       });
@@ -308,15 +308,13 @@
               {/if}
             </div>
           </div>
-          <div class="text-sm text-muted-foreground">
-            <p>Slave Index: {axis.slv_idx}</p>
-            <p>Encoder Offset: {axis.enco_offst}</p>
-            <p>Encoder Resolution: {axis.enco_resol}</p>
-            <p>Gear Ratio: {axis.gear_ratio}</p>
-            <p>Type: {axis.linear ? 'Linear' : 'Rotary'}</p>
-            {#if axis.min_pos !== undefined && axis.max_pos !== undefined}
-              <p>Position Limits: {axis.min_pos}° to {axis.max_pos}°</p>
-            {/if}
+          <div class="text-sm text-muted-foreground line-clamp-2">
+            <span>
+              {axis.linear ? 'Linear' : 'Rotary'} axis • Slave: {axis.slv_idx} • 
+              {axis.min_pos !== undefined && axis.max_pos !== undefined 
+                ? `Limits: ${axis.min_pos}° to ${axis.max_pos}°` 
+                : 'No position limits'}
+            </span>
           </div>
         </div>
       {/each}

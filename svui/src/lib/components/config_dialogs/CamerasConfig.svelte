@@ -17,7 +17,7 @@
   export let selectedItemId: string | null = null;
   
   // Get controller data from the store
-  let controllerData;
+  let controllerData: any;
   const unsubscribe = controller.subscribe(value => {
     controllerData = value;
   });
@@ -71,6 +71,18 @@
   $: formChanged = editingCamera && originalCameraConfig ? 
                    JSON.stringify(editingCamera) !== JSON.stringify(originalCameraConfig) : 
                    false;
+
+  // Reset component state when selectedItemId becomes null (dialog closed)
+  $: if (selectedItemId === null) {
+    resetComponentState();
+  }
+
+  // Function to reset component state
+  function resetComponentState(): void {
+    editMode = false;
+    originalCameraConfig = null;
+    editingCamera = null;
+  }
 
   function showCameraConfig(camera: CameraConfig): void {
     dispatch('selectItem', { id: camera.id });
@@ -133,12 +145,12 @@
       controller.update(current => {
         const newCameras = [...current.cameras];
         newCameras[index] = {
-          id: editingCamera.id,
-          exposure_time: editingCamera.exposure_time,
-          pixel_size: editingCamera.pixel_size,
-          focal_length: editingCamera.focal_length,
-          pos: editingCamera.pos,
-          fixed_image_path: editingCamera.fixed_image_path
+          id: editingCamera!.id,
+          exposure_time: editingCamera!.exposure_time,
+          pixel_size: editingCamera!.pixel_size,
+          focal_length: editingCamera!.focal_length,
+          pos: editingCamera!.pos,
+          fixed_image_path: editingCamera!.fixed_image_path
         };
         return { ...current, cameras: newCameras };
       });
@@ -211,13 +223,12 @@
               <Button size="sm" variant="destructive" on:click={(e) => { e.stopPropagation(); confirmRemoveCamera(camera.id); }}>Remove</Button>
             </div>
           </div>
-          <div class="text-sm text-muted-foreground">
-            <p>ID: {camera.id}</p>
-            <p>Exposure Time: {camera.exposure_time} μs</p>
-            <p>Pixel Size: {camera.pixel_size} μm</p>
-            <p>Focal Length: {camera.focal_length} mm</p>
-            <p>Position: [{camera.pos.map(v => v.toFixed(2)).join(', ')}]</p>
-            <p>Test Image: {camera.fixed_image_path}</p>
+          <div class="text-sm text-muted-foreground line-clamp-2">
+            <span>
+              ID: {camera.id} • Exposure: {camera.exposure_time} μs • 
+              Focal Length: {camera.focal_length} mm • 
+              Position: [{camera.pos.slice(0, 3).map(v => v.toFixed(1)).join(', ')}]
+            </span>
           </div>
         </div>
       {/each}
