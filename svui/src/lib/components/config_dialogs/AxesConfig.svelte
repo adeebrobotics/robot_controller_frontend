@@ -32,34 +32,33 @@
   let showRemoveConfirmation = false;
   let axisToRemove: number | null = null;
   
-  // Sample axes data (would come from controller in real implementation)
-  let axes = [
-    { 
-      id: 1, 
-      name: 'Axis 1', 
-      encoderOffset: 4,
-      gearRatio: 10,
-      direction: 'Straight',
-      networkIndex: 0
-    },
-    { 
-      id: 2, 
-      name: 'Axis 2', 
-      encoderOffset: 0,
-      gearRatio: 5,
-      direction: 'Inverted',
-      networkIndex: 1
-    }
-  ];
-
   // Define interface for axis data
   interface AxisConfig {
     id: number;
     name: string;
-    encoderOffset: number;
-    gearRatio: number;
-    direction: string;
-    networkIndex: number;
+    enco_offst: number;
+    enco_resol: number;
+    gear_ratio: number;
+    slv_idx: number;
+    linear: boolean;
+    min_pos?: number;
+    max_pos?: number;
+  }
+
+  // Initialize axes from controller data
+  let axes: AxisConfig[] = [];
+  $: if (controllerData?.axes) {
+    axes = controllerData.axes.map((axis: any, index: number) => ({
+      id: index,
+      name: `Axis ${index + 1}`,
+      enco_offst: axis.enco_offst,
+      enco_resol: axis.enco_resol,
+      gear_ratio: axis.gear_ratio,
+      slv_idx: axis.slv_idx,
+      linear: axis.linear,
+      min_pos: axis.min_pos,
+      max_pos: axis.max_pos
+    }));
   }
 
   // Get selected axis based on ID from parent
@@ -97,12 +96,15 @@
 
   function addNewAxis(): void {
     const newAxis: AxisConfig = { 
-      id: axes.length + 1, 
-      name: '',  
-      encoderOffset: 0,
-      gearRatio: 1,
-      direction: 'Straight',
-      networkIndex: axes.length
+      id: axes.length,
+      name: `Axis ${axes.length + 1}`,
+      enco_offst: 0,
+      enco_resol: 1048576,
+      gear_ratio: 50.0,
+      slv_idx: axes.length,
+      linear: false,
+      min_pos: -45.0,
+      max_pos: 90.0
     };
     
     // Add temporarily and select it
@@ -130,9 +132,21 @@
     if (index >= 0) {
       // Update existing axis
       axes[index] = { ...editingAxis };
-    } else {
-      // Add new axis
-      axes = [...axes, { ...editingAxis }];
+      
+      // Update controller store
+      controller.update(current => {
+        const newAxes = [...current.axes];
+        newAxes[index] = {
+          enco_offst: editingAxis.enco_offst,
+          enco_resol: editingAxis.enco_resol,
+          gear_ratio: editingAxis.gear_ratio,
+          slv_idx: editingAxis.slv_idx,
+          linear: editingAxis.linear,
+          min_pos: editingAxis.min_pos,
+          max_pos: editingAxis.max_pos
+        };
+        return { ...current, axes: newAxes };
+      });
     }
     
     // Update original values after saving
@@ -153,8 +167,16 @@
   function removeAxis(): void {
     if (axisToRemove !== null) {
       axes = axes.filter(axis => axis.id !== axisToRemove);
+      
+      // Update controller store
+      controller.update(current => ({
+        ...current,
+        axes: current.axes.filter((_, index) => index !== axisToRemove)
+      }));
+      
       showRemoveConfirmation = false;
       axisToRemove = null;
+      dispatch('returnToList');
     }
   }
   
@@ -199,92 +221,127 @@
             </div>
           </div>
           <div class="text-sm text-muted-foreground">
-            Type: {axis.type}, Units: {axis.units}
+            <p>Encoder Offset: {axis.enco_offst}</p>
+            <p>Encoder Resolution: {axis.enco_resol}</p>
+            <p>Gear Ratio: {axis.gear_ratio}</p>
+            <p>Slave Index: {axis.slv_idx}</p>
+            <p>Type: {axis.linear ? 'Linear' : 'Rotary'}</p>
+            {#if axis.min_pos !== undefined && axis.max_pos !== undefined}
+              <p>Position Limits: {axis.min_pos}° to {axis.max_pos}°</p>
+            {/if}
           </div>
         </div>
       {/each}
     </div>
-    
-    <Separator class="my-2" />
-    
-    <div class="flex justify-end gap-2">
-      <Button>Save All</Button>
-    </div>
   </div>
-{:else if editingAxis}
-  <!-- Config View -->
+{:else}
+  <!-- Edit View -->
   <div class="grid gap-4 py-4">
-    <div class="flex items-center mb-2">
-      <Button variant="ghost" size="sm" class="mr-2" on:click={returnToList}>←</Button>
-      <h3 class="text-lg font-medium">{editingAxis?.name ? `${editingAxis.name}` : 'New Axis'}</h3>
+    <!-- Back Button -->
+    <div class="flex justify-between items-center">
+      <Button size="sm" variant="outline" on:click={returnToList}>← Back to List</Button>
+      <div class="flex gap-2">
+        <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+          {editMode ? 'Save' : 'Edit'}
+        </Button>
+        {#if editMode}
+          <Button size="sm" variant="outline" on:click={resetAxisConfig}>Reset</Button>
+        {/if}
+      </div>
     </div>
-    
-    <div class="grid gap-6">
-      <!-- Basic Information -->
-      <div class="grid grid-cols-2 gap-4">
+
+    {#if editingAxis}
+      <div class="grid gap-6">
+        <!-- Encoder Offset -->
         <div class="grid gap-2">
-          <Label for="axis-name">Name</Label>
-          <Input id="axis-name" bind:value={editingAxis.name} placeholder="Enter axis name" disabled={!editMode} />
-        </div>
-      </div>
-        
-      <!-- Encoder Settings -->
-      <div class="grid grid-cols-2 gap-4">
-        <div class="grid gap-2">
-          <Label for="encoder-offset">Encoder Offset</Label>
-          <Input id="encoder-offset" type="number" bind:value={editingAxis.encoderOffset} disabled={!editMode} />
-        </div>
-        
-        <div class="grid gap-2">
-          <Label for="gear-ratio">Gear Ratio</Label>
-          <Input id="gear-ratio" type="number" bind:value={editingAxis.gearRatio} disabled={!editMode} />
-        </div>
-      </div>
-      
-      <!-- Direction and Network -->
-      <div class="grid grid-cols-2 gap-4">
-        <div class="grid gap-2">
-          <Label for="direction">Direction</Label>
-          <select 
-            id="direction" 
-            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background" 
-            bind:value={editingAxis.direction}
+          <Label>Encoder Offset:</Label>
+          <Input 
+            type="number" 
+            bind:value={editingAxis.enco_offst}
             disabled={!editMode}
-          >
-            <option value="Normal">Straight</option>
-            <option value="Inverted">Reverse</option>
-          </select>
+          />
         </div>
-        
+
+        <!-- Encoder Resolution -->
         <div class="grid gap-2">
-          <Label for="network-index">Network Index</Label>
-          <Input id="network-index" type="number" bind:value={editingAxis.networkIndex} disabled={!editMode} />
+          <Label>Encoder Resolution:</Label>
+          <Input 
+            type="number" 
+            bind:value={editingAxis.enco_resol}
+            disabled={!editMode}
+          />
+        </div>
+
+        <!-- Gear Ratio -->
+        <div class="grid gap-2">
+          <Label>Gear Ratio:</Label>
+          <Input 
+            type="number" 
+            bind:value={editingAxis.gear_ratio}
+            disabled={!editMode}
+          />
+        </div>
+
+        <!-- Slave Index -->
+        <div class="grid gap-2">
+          <Label>Slave Index:</Label>
+          <Input 
+            type="number" 
+            bind:value={editingAxis.slv_idx}
+            disabled={!editMode}
+          />
+        </div>
+
+        <!-- Linear/Rotary Type -->
+        <div class="grid gap-2">
+          <Label>Axis Type:</Label>
+          <div class="flex items-center">
+            <input
+              type="checkbox"
+              bind:checked={editingAxis.linear}
+              disabled={!editMode}
+              class="mr-2"
+            />
+            <span class="text-sm text-muted-foreground">Linear Axis</span>
+          </div>
+        </div>
+
+        <!-- Position Limits -->
+        <div class="grid gap-2">
+          <Label>Position Limits:</Label>
+          <div class="flex gap-4">
+            <div class="flex-1">
+              <Label>Min (degrees):</Label>
+              <Input 
+                type="number" 
+                bind:value={editingAxis.min_pos}
+                disabled={!editMode}
+              />
+            </div>
+            <div class="flex-1">
+              <Label>Max (degrees):</Label>
+              <Input 
+                type="number" 
+                bind:value={editingAxis.max_pos}
+                disabled={!editMode}
+              />
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-    
-    <Separator class="my-2" />
-    
-    <div class="flex justify-end gap-2">
-      {#if editMode && formChanged}
-        <Button variant="outline" on:click={resetAxisConfig}>Reset</Button>
-      {/if}
-      <Button on:click={toggleEditMode}>
-        {editMode ? 'Save Configuration' : 'Edit'}
-      </Button>
-    </div>
+    {/if}
   </div>
 {/if}
 
 <!-- Remove Confirmation Dialog -->
 {#if showRemoveConfirmation}
-  <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div class="bg-card p-6 rounded-lg shadow-lg max-w-md w-full">
-      <h3 class="text-lg font-medium mb-4">Confirm Removal</h3>
-      <p class="mb-6">Are you sure you want to remove this axis? This action cannot be undone.</p>
+  <div class="fixed inset-0 bg-black/50 flex items-center justify-center">
+    <div class="bg-card p-6 rounded-lg max-w-md w-full mx-4">
+      <h3 class="text-lg font-medium mb-4">Remove Axis</h3>
+      <p class="text-muted-foreground mb-6">Are you sure you want to remove this axis? This action cannot be undone.</p>
       <div class="flex justify-end gap-2">
-        <Button variant="outline" on:click={cancelRemove}>Cancel</Button>
-        <Button variant="destructive" on:click={removeAxis}>Remove</Button>
+        <Button size="sm" variant="outline" on:click={cancelRemove}>Cancel</Button>
+        <Button size="sm" variant="destructive" on:click={removeAxis}>Remove</Button>
       </div>
     </div>
   </div>

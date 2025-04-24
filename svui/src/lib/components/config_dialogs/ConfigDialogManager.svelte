@@ -1,5 +1,6 @@
 <script lang="ts">
   import CustomConfigDialog from "./CustomConfigDialog.svelte";
+  import EthercatConfig from "./EthercatConfig.svelte";
   import AxesConfig from "./AxesConfig.svelte";
   import GroupsConfig from "./GroupsConfig.svelte";
   import CamerasConfig from "./CamerasConfig.svelte";
@@ -12,7 +13,7 @@
   export let selectedComponentType = "";
   
   // Add state for selected item configuration
-  let selectedItemId: number | null = null;
+  let selectedItemId: string | number | null = null;
   
   $: title = getTitle(selectedComponentType);
   $: description = getDescription(selectedComponentType);
@@ -44,7 +45,7 @@
   }
 
   // Handle selecting an item for configuration
-  function selectItem(id: number): void {
+  function selectItem(id: string | number): void {
     selectedItemId = id;
   }
 
@@ -57,21 +58,33 @@
 <CustomConfigDialog bind:open title={title} description={description}>
   <svelte:fragment slot="content">
     {#if selectedComponentType === "ethercat"}
-      <!-- <EthercatConfig /> -->
+      <EthercatConfig />
     {:else if selectedComponentType === "axis"}
       <AxesConfig
-        {selectedItemId}
+        selectedItemId={selectedItemId as number | null}
         on:selectItem={(e) => selectItem(e.detail.id)}
         on:returnToList={returnToList}
       />
     {:else if selectedComponentType === "group"}
       <GroupsConfig />
     {:else if selectedComponentType === "camera"}
-      <CamerasConfig />
+      <CamerasConfig
+        selectedItemId={selectedItemId as string | null}
+        on:selectItem={(e) => selectItem(e.detail.id)}
+        on:returnToList={returnToList}
+      />
     {:else if selectedComponentType === "conveyor"}
-      <ConveyorsConfig />
+      <ConveyorsConfig
+        selectedItemId={selectedItemId as string | null}
+        on:selectItem={(e) => selectItem(e.detail.id)}
+        on:returnToList={returnToList}
+      />
     {:else if selectedComponentType === "part"}
-      <PartsConfig />
+      <PartsConfig
+        selectedItemId={selectedItemId as string | null}
+        on:selectItem={(e) => selectItem(e.detail.id)}
+        on:returnToList={returnToList}
+      />
     {:else}
       <div class="py-4 text-center text-muted-foreground">
         Select a configuration section to begin

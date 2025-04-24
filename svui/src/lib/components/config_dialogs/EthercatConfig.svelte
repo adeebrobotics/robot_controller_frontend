@@ -7,7 +7,6 @@
   import { createEventDispatcher, onDestroy } from 'svelte';
   import EditModeToggle from "./shared/EditModeToggle.svelte";
   import { validateEthercatConfig } from "./shared/validation";
-  import useApiStore from "$lib/stores/useApiStore.bak";
   
   // Get controller data from the store
   let controllerData: any = null;
@@ -28,31 +27,39 @@
   
   // Form data - initialize with default values
   let ethernetConfig = {
-    networkState: 'Initialized',
-    ethernetMode: 'Op Mode',
-    prioritizeUserSpace: false
+    interface_name: 'enp86s0',
+    interface_name_mac: 'en7',
+    interface_name_win: 'ASIX USB to Gigabit Ethernet Family Adapter',
+    interface_name_win_belkin: 'Realtek Gaming USB 2.5GbE Family Controller',
+    prioritize_usr_space_eth_drv: false
   };
   
   let ethercatConfig = {
-    esiFilePath: 'ESI/',
-    prioritizeEsiConfig: false,
-    cycleTime: 4000,
-    shiftTime: 30
+    esi_file_path: 'ESI/',
+    prioritize_esi_config: false,
+    cycle_time: 4000,
+    shift_time: 30,
+    rx_frame_timeout: 750
   };
   
   // Update form data when controller data changes
   $: if (controllerData) {
     ethernetConfig = {
       ...ethernetConfig,
-      prioritizeUserSpace: controllerData.ethernet?.prioritize_usr_space_eth_drv || false
+      interface_name: controllerData.ethernet?.interface_name || 'enp86s0',
+      interface_name_mac: controllerData.ethernet?.interface_name_mac || 'en7',
+      interface_name_win: controllerData.ethernet?.interface_name_win || 'ASIX USB to Gigabit Ethernet Family Adapter',
+      interface_name_win_belkin: controllerData.ethernet?.interface_name_win_belkin || 'Realtek Gaming USB 2.5GbE Family Controller',
+      prioritize_usr_space_eth_drv: controllerData.ethernet?.prioritize_usr_space_eth_drv || false
     };
     
     ethercatConfig = {
       ...ethercatConfig,
-      esiFilePath: controllerData.ethercat?.esi_file_path || 'ESI/',
-      prioritizeEsiConfig: controllerData.ethercat?.prioritize_esi_config || false,
-      cycleTime: controllerData.ethercat?.cycle_time || 4000,
-      shiftTime: controllerData.ethercat?.shift_time || 30
+      esi_file_path: controllerData.ethercat?.esi_file_path || 'ESI/',
+      prioritize_esi_config: controllerData.ethercat?.prioritize_esi_config || false,
+      cycle_time: controllerData.ethercat?.cycle_time || 4000,
+      shift_time: controllerData.ethercat?.shift_time || 30,
+      rx_frame_timeout: controllerData.ethercat?.rx_frame_timeout || 750
     };
   }
   
@@ -75,19 +82,6 @@
     }
   }
   
-  async function initNetwork(): Promise<void> {
-    try {
-      const response = await useApiStore.initNetwork();
-      if (response.success) {
-        ethernetConfig.networkState = 'Initialized';
-      } else {
-        console.error('Failed to initialize network:', response.message);
-      }
-    } catch (err) {
-      console.error('Error initializing network:', err);
-    }
-  }
-  
   function toggleEditMode(): void {
     editMode = !editMode;
     validationErrors = {};
@@ -95,12 +89,7 @@
   
   async function saveConfiguration(): Promise<void> {
     // Validate the configuration
-    const ethercatValidation = validateEthercatConfig({
-      esi_file_path: ethercatConfig.esiFilePath,
-      prioritize_esi_config: ethercatConfig.prioritizeEsiConfig,
-      cycle_time: ethercatConfig.cycleTime,
-      shift_time: ethercatConfig.shiftTime
-    });
+    const ethercatValidation = validateEthercatConfig(ethercatConfig);
     
     if (!ethercatValidation.valid) {
       validationErrors = ethercatValidation.errors;
@@ -116,14 +105,11 @@
         ...current,
         ethernet: {
           ...current.ethernet,
-          prioritize_usr_space_eth_drv: ethernetConfig.prioritizeUserSpace
+          ...ethernetConfig
         },
         ethercat: {
           ...current.ethercat,
-          esi_file_path: ethercatConfig.esiFilePath,
-          prioritize_esi_config: ethercatConfig.prioritizeEsiConfig,
-          cycle_time: ethercatConfig.cycleTime,
-          shift_time: ethercatConfig.shiftTime
+          ...ethercatConfig
         }
       }));
       
@@ -177,67 +163,60 @@
     {#if activeSection === 'ethernet'}
       <div id="ethernet-content" class="p-4 bg-card">
         <div class="grid gap-6">
-          <!-- Network State -->
+          <!-- Interface Names -->
           <div class="grid gap-2">
-            <Label>Network State:</Label>
-            <div class="flex gap-2 items-center">
-              <div class="bg-muted p-2 rounded-md flex-1">
-                {ethernetConfig.networkState}
-              </div>
-              <Button size="sm" on:click={initNetwork} disabled={!editMode}>Init Network</Button>
-            </div>
+            <Label>Linux Interface Name:</Label>
+            <Input 
+              type="text" 
+              bind:value={ethernetConfig.interface_name}
+              disabled={!editMode}
+            />
           </div>
-          
-          <!-- Ethernet Mode -->
+
           <div class="grid gap-2">
-            <Label>Ethernet Mode:</Label>
-            <div class="flex gap-2">
-              <Button 
-                size="sm" 
-                variant={ethernetConfig.ethernetMode === 'Op Mode' ? 'default' : 'outline'}
-                on:click={() => ethernetConfig.ethernetMode = 'Op Mode'}
-                disabled={!editMode}
-              >
-                Op Mode
-              </Button>
-              <Button 
-                size="sm" 
-                variant={ethernetConfig.ethernetMode === 'Pre-Op Mode' ? 'default' : 'outline'}
-                on:click={() => ethernetConfig.ethernetMode = 'Pre-Op Mode'}
-                disabled={!editMode}
-              >
-                Pre-Op Mode
-              </Button>
-            </div>
+            <Label>macOS Interface Name:</Label>
+            <Input 
+              type="text" 
+              bind:value={ethernetConfig.interface_name_mac}
+              disabled={!editMode}
+            />
           </div>
-          
-          <!-- Prioritize User Space -->
+
           <div class="grid gap-2">
-            <Label>Prioritize User Space Ethernet Driver:</Label>
-            <div class="flex gap-2">
-              <Button 
-                size="sm" 
-                variant={ethernetConfig.prioritizeUserSpace ? 'default' : 'outline'}
-                on:click={() => ethernetConfig.prioritizeUserSpace = true}
+            <Label>Windows Interface Name:</Label>
+            <Input 
+              type="text" 
+              bind:value={ethernetConfig.interface_name_win}
+              disabled={!editMode}
+            />
+          </div>
+
+          <div class="grid gap-2">
+            <Label>Windows Belkin Interface Name:</Label>
+            <Input 
+              type="text" 
+              bind:value={ethernetConfig.interface_name_win_belkin}
+              disabled={!editMode}
+            />
+          </div>
+
+          <div class="grid gap-2">
+            <Label>Prioritize User Space Driver:</Label>
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                bind:checked={ethernetConfig.prioritize_usr_space_eth_drv}
                 disabled={!editMode}
-              >
-                Yes
-              </Button>
-              <Button 
-                size="sm" 
-                variant={!ethernetConfig.prioritizeUserSpace ? 'default' : 'outline'}
-                on:click={() => ethernetConfig.prioritizeUserSpace = false}
-                disabled={!editMode}
-              >
-                No
-              </Button>
+                class="mr-2"
+              />
+              <span class="text-sm text-muted-foreground">Enable user space ethernet driver</span>
             </div>
           </div>
         </div>
       </div>
     {/if}
   </div>
-  
+
   <!-- EtherCAT Configuration Section -->
   <div class="rounded-md border overflow-hidden">
     <div 
@@ -260,57 +239,71 @@
         <div class="grid gap-6">
           <!-- ESI File Path -->
           <div class="grid gap-2">
-            <Label for="esi-path">ESI File Path:</Label>
-            <Input id="esi-path" bind:value={ethercatConfig.esiFilePath} disabled={!editMode} />
+            <Label>ESI File Path:</Label>
+            <Input 
+              type="text" 
+              bind:value={ethercatConfig.esi_file_path}
+              disabled={!editMode}
+            />
             {#if validationErrors.esi_file_path}
               <p class="text-destructive text-sm">{validationErrors.esi_file_path}</p>
             {/if}
           </div>
-          
+
           <!-- Prioritize ESI Config -->
           <div class="grid gap-2">
             <Label>Prioritize ESI Config:</Label>
-            <div class="flex gap-2">
-              <Button 
-                size="sm" 
-                variant={ethercatConfig.prioritizeEsiConfig ? 'default' : 'outline'}
-                on:click={() => ethercatConfig.prioritizeEsiConfig = true}
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                bind:checked={ethercatConfig.prioritize_esi_config}
                 disabled={!editMode}
-              >
-                Yes
-              </Button>
-              <Button 
-                size="sm" 
-                variant={!ethercatConfig.prioritizeEsiConfig ? 'default' : 'outline'}
-                on:click={() => ethercatConfig.prioritizeEsiConfig = false}
-                disabled={!editMode}
-              >
-                No
-              </Button>
+                class="mr-2"
+              />
+              <span class="text-sm text-muted-foreground">Enable ESI configuration priority</span>
             </div>
           </div>
-          
+
           <!-- Cycle Time -->
           <div class="grid gap-2">
-            <Label for="cycle-time">Cycle Time (ns):</Label>
-            <Input id="cycle-time" type="number" bind:value={ethercatConfig.cycleTime} disabled={!editMode} />
+            <Label>Cycle Time (ns):</Label>
+            <Input 
+              type="number" 
+              bind:value={ethercatConfig.cycle_time}
+              disabled={!editMode}
+            />
             {#if validationErrors.cycle_time}
               <p class="text-destructive text-sm">{validationErrors.cycle_time}</p>
             {/if}
           </div>
-          
+
           <!-- Shift Time -->
           <div class="grid gap-2">
-            <Label for="shift-time">Shift Time (ms)):</Label>
-            <Input id="shift-time" type="number" bind:value={ethercatConfig.shiftTime} disabled={!editMode} />
+            <Label>Shift Time (ns):</Label>
+            <Input 
+              type="number" 
+              bind:value={ethercatConfig.shift_time}
+              disabled={!editMode}
+            />
             {#if validationErrors.shift_time}
               <p class="text-destructive text-sm">{validationErrors.shift_time}</p>
+            {/if}
+          </div>
+
+          <!-- RX Frame Timeout -->
+          <div class="grid gap-2">
+            <Label>RX Frame Timeout (ns):</Label>
+            <Input 
+              type="number" 
+              bind:value={ethercatConfig.rx_frame_timeout}
+              disabled={!editMode}
+            />
+            {#if validationErrors.rx_frame_timeout}
+              <p class="text-destructive text-sm">{validationErrors.rx_frame_timeout}</p>
             {/if}
           </div>
         </div>
       </div>
     {/if}
   </div>
-  
-
 </div>

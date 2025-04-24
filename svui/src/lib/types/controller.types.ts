@@ -5,6 +5,14 @@
 
 // Network Configuration Types
 export interface Ethernet {
+    /** Network interface name for Linux */
+    interface_name: string;
+    /** Network interface name for macOS */
+    interface_name_mac: string;
+    /** Network interface name for Windows */
+    interface_name_win: string;
+    /** Network interface name for Windows with Belkin adapter */
+    interface_name_win_belkin: string;
     /** Prioritize user space ethernet driver */
     prioritize_usr_space_eth_drv: boolean;
 }
@@ -18,14 +26,26 @@ export interface Ethercat {
     cycle_time: number;
     /** EtherCAT shift time in nanoseconds */
     shift_time: number;
+    /** RX frame timeout in nanoseconds */
+    rx_frame_timeout: number;
 }
 
 // Hardware Component Types
 export interface Axis {
     /** Encoder offset value */
     enco_offst: number;
+    /** Encoder resolution */
+    enco_resol: number;
     /** Gear ratio for the axis */
     gear_ratio: number;
+    /** Slave index */
+    slv_idx: number;
+    /** Whether the axis is linear */
+    linear: boolean;
+    /** Minimum position limit */
+    min_pos?: number;
+    /** Maximum position limit */
+    max_pos?: number;
     /** Optional network index */
     network_idx?: number;
     /** Optional axis direction */
@@ -43,9 +63,13 @@ export interface Camera {
     focal_length: number;
     /** Camera position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
+    /** Path to fixed test image */
+    fixed_image_path: string;
 }
 
 export interface Conveyor {
+    /** Unique conveyor identifier */
+    id: string;
     /** Conveyor width in millimeters */
     width: number;
     /** Conveyor length in millimeters */
@@ -54,9 +78,15 @@ export interface Conveyor {
     cam_idx_vec: number[];
     /** Conveyor position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
+    /** Descend distance in millimeters */
+    descend_dist: number;
+    /** End effector delay in seconds */
+    end_eff_delay: number;
 }
 
 export interface Part {
+    /** Unique part identifier */
+    id: string;
     /** Part width in millimeters */
     width: number;
     /** Part length in millimeters */
@@ -127,12 +157,10 @@ export type GroupType = {
 export interface Group {
     /** Array of axis indices used in this group */
     axs_idx_vec: number[];
-    /** Minimum joint positions in degrees */
-    joint_pos_min_vec: number[];
-    /** Maximum joint positions in degrees */
-    joint_pos_max_vec: number[];
     /** Group position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
+    /** Blending type */
+    blending: string;
     /** Group type configuration */
     group_type: GroupType;
     /** Optional world limits configuration */
