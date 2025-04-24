@@ -141,11 +141,34 @@ export interface DeltaType {
 }
 
 export interface GantryType {
-    // Gantry specific configuration (currently empty in spec)
+    // Gantry specific configuration
+    /** X-axis length in millimeters */
+    x_len: number;
+    /** Y-axis length in millimeters */
+    y_len: number;
+    /** Z-axis length in millimeters */
+    z_len: number;
+}
+
+export interface Cuboid {
+    /** Minimum X coordinate in millimeters */
+    x_min: number;
+    /** Maximum X coordinate in millimeters */
+    x_max: number;
+    /** Minimum Y coordinate in millimeters */
+    y_min: number;
+    /** Maximum Y coordinate in millimeters */
+    y_max: number;
+    /** Minimum Z coordinate in millimeters */
+    z_min: number;
+    /** Maximum Z coordinate in millimeters */
+    z_max: number;
 }
 
 export type WorldLimitsType = {
     'CylindricalZ': CylindricalZ;
+} | {
+    'Cuboid': Cuboid;
 };
 
 export type GroupType = {

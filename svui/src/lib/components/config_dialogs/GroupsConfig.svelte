@@ -6,6 +6,7 @@
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { controller } from "$lib/stores/controller";
   import { createEventDispatcher } from 'svelte';
+  import type { Group, GroupType, WorldLimitsType, DeltaType, GantryType, CylindricalZ, Cuboid } from "$lib/types/controller.types";
   
   // Setup event dispatcher for communicating with parent component
   const dispatch = createEventDispatcher<{
@@ -33,36 +34,10 @@
   let alertDialogOpen = false;
   let groupToRemove: number | null = null;
   
-  // Define interface for group data
-  interface GroupConfig {
+  // Use interface from controller.types.ts
+  interface GroupConfig extends Group {
     id: number;
     name: string;
-    axs_idx_vec: number[];
-    pos: [number, number, number, number, number, number];
-    blending: string;
-    world_limits_type: {
-      CylindricalZ?: {
-        z_min: number;
-        z_max: number;
-        r_xy_max: number;
-      }
-    };
-    group_type: {
-      Delta?: {
-        base_radius: number;
-        base_offset: number;
-        upper_arm_length: number;
-        lower_arm_length: number;
-        platform_offset: number;
-        platform_radius: number;
-        motor_angles: number[];
-        upper_arm_mass: number;
-        lower_arm_mass: number;
-        lower_plate_mass: number;
-        upper_arm_cm_radius: number;
-        upper_arm_cm_inertia: number;
-      }
-    };
   }
 
   // Initialize groups from controller data
@@ -144,11 +119,12 @@
   }
 
   function addNewGroup(): void {
+    // Create with Delta type by default
     const newGroup: GroupConfig = { 
       id: groups.length,
       name: `Group ${groups.length + 1}`,
       axs_idx_vec: [0, 1, 2, 3],
-      pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] as [number, number, number, number, number, number],
       blending: "quintic",
       world_limits_type: {
         CylindricalZ: {
@@ -165,7 +141,7 @@
           lower_arm_length: 800.0,
           platform_offset: 75.0,
           platform_radius: 75.0,
-          motor_angles: [0.0, 120.0, 240.0],
+          motor_angles: [0.0, 120.0, 240.0] as [number, number, number],
           upper_arm_mass: 1.5,
           lower_arm_mass: 0.75,
           lower_plate_mass: 1.25,
@@ -269,13 +245,81 @@
   }
 
   // Helper function to determine if a group is Delta type
-  function isDeltaGroup(group: any): boolean {
-    return group?.group_type?.Delta !== undefined;
+  function isDeltaGroup(group: any | null): boolean {
+    return !!group?.group_type && 'Delta' in group.group_type;
+  }
+
+  // Helper function to determine if a group is Gantry type
+  function isGantryGroup(group: any | null): boolean {
+    return !!group?.group_type && 'Gantry' in group.group_type;
   }
 
   // Helper function to determine if a group has cylindrical limits
-  function hasCylindricalLimits(group: any): boolean {
-    return group?.world_limits_type?.CylindricalZ !== undefined;
+  function hasCylindricalLimits(group: any | null): boolean {
+    return !!group?.world_limits_type && 'CylindricalZ' in group.world_limits_type;
+  }
+
+  // Helper function to determine if a group has cuboid limits
+  function hasCuboidLimits(group: any | null): boolean {
+    return !!group?.world_limits_type && 'Cuboid' in group.world_limits_type;
+  }
+
+  // Function to switch the group type
+  function switchGroupType(type: 'Delta' | 'Gantry'): void {
+    if (!editingGroup) return;
+    
+    if (type === 'Delta') {
+      editingGroup.group_type = {
+        Delta: {
+          base_radius: 250.0,
+          base_offset: 90.0,
+          upper_arm_length: 415.0,
+          lower_arm_length: 800.0,
+          platform_offset: 75.0,
+          platform_radius: 75.0,
+          motor_angles: [0.0, 120.0, 240.0] as [number, number, number],
+          upper_arm_mass: 1.5,
+          lower_arm_mass: 0.75,
+          lower_plate_mass: 1.25,
+          upper_arm_cm_radius: 175.0,
+          upper_arm_cm_inertia: 35000.0
+        }
+      };
+    } else {
+      editingGroup.group_type = {
+        Gantry: {
+          x_len: 500.0,
+          y_len: 500.0,
+          z_len: 300.0
+        }
+      };
+    }
+  }
+
+  // Function to switch the world limits type
+  function switchWorldLimitsType(type: 'CylindricalZ' | 'Cuboid'): void {
+    if (!editingGroup) return;
+    
+    if (type === 'CylindricalZ') {
+      editingGroup.world_limits_type = {
+        CylindricalZ: {
+          z_min: 650.0,
+          z_max: 850.0,
+          r_xy_max: 400.0
+        }
+      };
+    } else {
+      editingGroup.world_limits_type = {
+        Cuboid: {
+          x_min: -500.0,
+          x_max: 500.0,
+          y_min: -500.0,
+          y_max: 500.0,
+          z_min: 0.0,
+          z_max: 500.0
+        }
+      };
+    }
   }
 </script>
 
@@ -322,11 +366,18 @@
           </div>
           <div class="text-sm text-muted-foreground line-clamp-2">
             <span>
-              Type: {isDeltaGroup(group) ? 'Delta Robot' : 'Unknown'} • 
+              Type: {isDeltaGroup(group) ? 'Delta Robot' : isGantryGroup(group) ? 'Gantry' : 'Unknown'} • 
               Axes: [{group.axs_idx_vec.join(', ')}] • 
-              Blending: {group.blending}
-              {#if hasCylindricalLimits(group) && group.world_limits_type.CylindricalZ}
-                • Z: {group.world_limits_type.CylindricalZ.z_min} to {group.world_limits_type.CylindricalZ.z_max} mm
+              Blending: {group.blending} •
+              Limits: {hasCylindricalLimits(group) ? 'Cylindrical' : hasCuboidLimits(group) ? 'Cuboid' : 'Unknown'}
+              {#if hasCylindricalLimits(group) && group.world_limits_type && 'CylindricalZ' in group.world_limits_type}
+                 (Z: {group.world_limits_type.CylindricalZ.z_min} to {group.world_limits_type.CylindricalZ.z_max} mm)
+              {/if}
+              {#if isDeltaGroup(group) && group.group_type && 'Delta' in group.group_type} 
+                • Arm: {group.group_type.Delta.upper_arm_length}/{group.group_type.Delta.lower_arm_length} mm
+              {/if}
+              {#if isGantryGroup(group) && group.group_type && 'Gantry' in group.group_type}
+                • Size: {group.group_type.Gantry.x_len}×{group.group_type.Gantry.y_len}×{group.group_type.Gantry.z_len} mm
               {/if}
             </span>
           </div>
@@ -359,7 +410,7 @@
           <!-- Axis Indices and Blending on same row -->
           <div class="grid grid-cols-2 gap-4">
             <div class="grid gap-2">
-              <Label>Axis Indices (comma-separated):</Label>
+              <Label>Axis Indices:</Label>
               <Input 
                 type="text" 
                 value={editingGroup.axs_idx_vec.join(', ')}
@@ -383,12 +434,12 @@
             </div>
           </div>
 
-          <!-- Position - 2 columns for X/Y/Z and RX/RY/RZ -->
+          <!-- Position - now without extra borders -->
           <div class="grid gap-2">
             <Label>Position:</Label>
             <div class="grid grid-cols-2 gap-4">
               <!-- XYZ group -->
-              <div class="grid gap-2 border rounded-md p-3">
+              <div class="grid gap-2">
                 <Label class="font-medium">Translation (mm)</Label>
                 <div class="grid grid-cols-3 gap-2">
                   {#each editingGroup.pos.slice(0, 3) as value, i}
@@ -405,7 +456,7 @@
               </div>
               
               <!-- Rotation group -->
-              <div class="grid gap-2 border rounded-md p-3">
+              <div class="grid gap-2">
                 <Label class="font-medium">Rotation (degrees)</Label>
                 <div class="grid grid-cols-3 gap-2">
                   {#each editingGroup.pos.slice(3, 6) as value, i}
@@ -424,11 +475,37 @@
           </div>
         </div>
 
+        <!-- World Limits Section with Type Selector -->
+        <Separator />
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-medium">Workspace Limits</h3>
+          {#if editMode}
+            <div class="flex gap-2">
+              <Button 
+                size="sm" 
+                variant={hasCylindricalLimits(editingGroup) ? 'default' : 'outline'} 
+                on:click={() => switchWorldLimitsType('CylindricalZ')}
+              >
+                Cylindrical
+              </Button>
+              <Button 
+                size="sm" 
+                variant={hasCuboidLimits(editingGroup) ? 'default' : 'outline'} 
+                on:click={() => switchWorldLimitsType('Cuboid')}
+              >
+                Cuboid
+              </Button>
+            </div>
+          {:else}
+            <div class="text-sm text-muted-foreground">
+              {hasCylindricalLimits(editingGroup) ? 'Cylindrical' : hasCuboidLimits(editingGroup) ? 'Cuboid' : 'None'}
+            </div>
+          {/if}
+        </div>
+
         <!-- World Limits -->
-        {#if hasCylindricalLimits(editingGroup) && editingGroup.world_limits_type.CylindricalZ}
-          <Separator />
+        {#if hasCylindricalLimits(editingGroup) && editingGroup.world_limits_type && 'CylindricalZ' in editingGroup.world_limits_type}
           <div class="grid gap-4">
-            <h3 class="text-lg font-medium">Cylindrical Workspace Limits</h3>
             <div class="grid grid-cols-3 gap-4">
               <div class="grid gap-2">
                 <Label>Z Minimum (mm):</Label>
@@ -457,14 +534,98 @@
             </div>
           </div>
         {/if}
+        
+        <!-- Cuboid World Limits -->
+        {#if hasCuboidLimits(editingGroup) && editingGroup.world_limits_type && 'Cuboid' in editingGroup.world_limits_type}
+          <div class="grid gap-4">
+            <div class="grid grid-cols-3 gap-4">
+              <div class="grid gap-2">
+                <Label>X Minimum (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.world_limits_type.Cuboid.x_min}
+                  disabled={!editMode}
+                />
+              </div>
+              <div class="grid gap-2">
+                <Label>X Maximum (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.world_limits_type.Cuboid.x_max}
+                  disabled={!editMode}
+                />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-4">
+              <div class="grid gap-2">
+                <Label>Y Minimum (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.world_limits_type.Cuboid.y_min}
+                  disabled={!editMode}
+                />
+              </div>
+              <div class="grid gap-2">
+                <Label>Y Maximum (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.world_limits_type.Cuboid.y_max}
+                  disabled={!editMode}
+                />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-4">
+              <div class="grid gap-2">
+                <Label>Z Minimum (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.world_limits_type.Cuboid.z_min}
+                  disabled={!editMode}
+                />
+              </div>
+              <div class="grid gap-2">
+                <Label>Z Maximum (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.world_limits_type.Cuboid.z_max}
+                  disabled={!editMode}
+                />
+              </div>
+            </div>
+          </div>
+        {/if}
+
+        <!-- Robot Type Section with Toggle -->
+        <Separator />
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-medium">Robot Type</h3>
+          {#if editMode}
+            <div class="flex gap-2">
+              <Button 
+                size="sm" 
+                variant={isDeltaGroup(editingGroup) ? 'default' : 'outline'} 
+                on:click={() => switchGroupType('Delta')}
+              >
+                Delta Robot
+              </Button>
+              <Button 
+                size="sm" 
+                variant={isGantryGroup(editingGroup) ? 'default' : 'outline'} 
+                on:click={() => switchGroupType('Gantry')}
+              >
+                Gantry
+              </Button>
+            </div>
+          {:else}
+            <div class="text-sm text-muted-foreground">
+              {isDeltaGroup(editingGroup) ? 'Delta Robot' : isGantryGroup(editingGroup) ? 'Gantry' : 'None'}
+            </div>
+          {/if}
+        </div>
 
         <!-- Delta Parameters -->
-        {#if isDeltaGroup(editingGroup) && editingGroup.group_type.Delta}
-          <Separator />
+        {#if isDeltaGroup(editingGroup) && editingGroup.group_type && 'Delta' in editingGroup.group_type}
           <div class="grid gap-4">
-            <h3 class="text-lg font-medium">Delta Robot Parameters</h3>
-            
-            <!-- Base parameters - Group into two rows of three -->
             <div class="grid grid-cols-3 gap-4">
               <div class="grid gap-2">
                 <Label>Base Radius (mm):</Label>
@@ -483,7 +644,7 @@
                 />
               </div>
               <div class="grid gap-2">
-                <Label>Motor Angles (degrees):</Label>
+                <Label>Motor Angles:</Label>
                 <Input 
                   type="text" 
                   value={editingGroup.group_type.Delta.motor_angles.join(', ')}
@@ -585,6 +746,38 @@
                 <Input 
                   type="number" 
                   bind:value={editingGroup.group_type.Delta.upper_arm_cm_inertia}
+                  disabled={!editMode}
+                />
+              </div>
+            </div>
+          </div>
+        {/if}
+
+        <!-- Gantry Parameters -->
+        {#if isGantryGroup(editingGroup) && editingGroup.group_type && 'Gantry' in editingGroup.group_type}
+          <div class="grid gap-4">
+            <div class="grid grid-cols-3 gap-4">
+              <div class="grid gap-2">
+                <Label>X Length (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.group_type.Gantry.x_len}
+                  disabled={!editMode}
+                />
+              </div>
+              <div class="grid gap-2">
+                <Label>Y Length (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.group_type.Gantry.y_len}
+                  disabled={!editMode}
+                />
+              </div>
+              <div class="grid gap-2">
+                <Label>Z Length (mm):</Label>
+                <Input 
+                  type="number" 
+                  bind:value={editingGroup.group_type.Gantry.z_len}
                   disabled={!editMode}
                 />
               </div>
