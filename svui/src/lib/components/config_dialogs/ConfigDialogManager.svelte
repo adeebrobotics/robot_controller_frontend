@@ -53,6 +53,11 @@
   function returnToList(): void {
     selectedItemId = null;
   }
+
+  // Reset selectedItemId when dialog is closed
+  $: if (!open) {
+    selectedItemId = null;
+  }
 </script>
 
 <CustomConfigDialog bind:open title={title} description={description}>

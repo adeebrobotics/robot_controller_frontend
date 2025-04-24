@@ -63,7 +63,7 @@
   }
 
   // Get selected axis based on ID from parent
-  $: selectedAxis = selectedItemId ? axes.find(a => a.id === selectedItemId) || null : null;
+  $: selectedAxis = selectedItemId !== null ? axes.find(a => a.id === selectedItemId) || null : null;
   
   // Create a working copy for editing
   $: editingAxis = selectedAxis ? { ...selectedAxis } : null;
@@ -79,6 +79,18 @@
   // Reset axisToRemove when alertDialogOpen becomes false
   $: if (alertDialogOpen === false && axisToRemove !== null) {
     axisToRemove = null;
+  }
+
+  // Reset component state when selectedItemId becomes null (dialog closed)
+  $: if (selectedItemId === null) {
+    resetComponentState();
+  }
+
+  // Function to reset component state
+  function resetComponentState(): void {
+    editMode = false;
+    originalAxisConfig = null;
+    editingAxis = null;
   }
 
   function showAxisConfig(axis: AxisConfig): void {
@@ -228,7 +240,7 @@
   }
 </script>
 
-{#if !selectedItemId}
+{#if selectedItemId === null}
   <!-- List View -->
   <div class="grid gap-4 py-4">
     <div class="grid gap-2">
@@ -297,10 +309,10 @@
             </div>
           </div>
           <div class="text-sm text-muted-foreground">
+            <p>Slave Index: {axis.slv_idx}</p>
             <p>Encoder Offset: {axis.enco_offst}</p>
             <p>Encoder Resolution: {axis.enco_resol}</p>
             <p>Gear Ratio: {axis.gear_ratio}</p>
-            <p>Slave Index: {axis.slv_idx}</p>
             <p>Type: {axis.linear ? 'Linear' : 'Rotary'}</p>
             {#if axis.min_pos !== undefined && axis.max_pos !== undefined}
               <p>Position Limits: {axis.min_pos}° to {axis.max_pos}°</p>
