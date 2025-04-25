@@ -252,3 +252,50 @@ export const isPart = (config: ConfigType): config is Part => {
 export const isController = (config: ConfigType): config is Controller => {
     return 'ethernet' in config && 'ethercat' in config && 'axes' in config;
 };
+
+export const isEthernet = (config: ConfigType): config is Ethernet => {
+    return (
+        typeof config === 'object' &&
+        config !== null &&
+        'interface_name' in config &&
+        'interface_name_mac' in config &&
+        'interface_name_win' in config &&
+        'interface_name_win_belkin' in config &&
+        'prioritize_usr_space_eth_drv' in config
+    );
+};
+
+export const isEthercat = (config: ConfigType): config is Ethercat => {
+    return (
+        typeof config === 'object' &&
+        config !== null &&
+        'esi_file_path' in config &&
+        'prioritize_esi_config' in config &&
+        'cycle_time' in config &&
+        'shift_time' in config &&
+        'rx_frame_timeout' in config
+    );
+};
+
+export const validateConfig = (config: ConfigType, section: CfgType): boolean => {
+    switch (section) {
+        case CfgType.ETHERNET:
+            return isEthernet(config);
+        case CfgType.ETHERCAT:
+            return isEthercat(config);
+        case CfgType.AXIS:
+            return isAxis(config);
+        case CfgType.GROUP:
+            return isGroup(config);
+        case CfgType.CAMERA:
+            return isCamera(config);
+        case CfgType.CONVEYOR:
+            return isConveyor(config);
+        case CfgType.PART:
+            return isPart(config);
+        case CfgType.CONTROLLER:
+            return isController(config);
+        default:
+            return false;
+    }
+};
