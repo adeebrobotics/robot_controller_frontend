@@ -5,7 +5,6 @@
   import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
   import { createEventDispatcher } from 'svelte';
-  import EditModeToggle from "./shared/EditModeToggle.svelte";
   
   // Setup event dispatcher for communicating with parent component
   const dispatch = createEventDispatcher<{

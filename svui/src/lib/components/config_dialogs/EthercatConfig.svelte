@@ -2,145 +2,143 @@
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
-  import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
-  import { createEventDispatcher, onDestroy } from 'svelte';
-  import EditModeToggle from "./shared/EditModeToggle.svelte";
-  import { validateEthercatConfig } from "./shared/validation";
   
   // Get controller data from the store
-  let controllerData: any = null;
+  let controllerData: any;
   const unsubscribe = controller.subscribe(value => {
     controllerData = value;
   });
   
-  // Cleanup subscriptions when component is destroyed
-  onDestroy(() => {
-    unsubscribe();
-  });
+  // Cleanup subscription when component is destroyed
+  import { onDestroy } from 'svelte';
+  onDestroy(unsubscribe);
   
-  // State management for accordion
-  let activeSection: 'ethernet' | 'ethercat' | null = null;
-  
-  // Edit mode state
+  // Edit mode state and active section management
   let editMode = false;
+  let activeSection = 'ethernet'; // Default open section
   
-  // Form data - initialize with default values
-  let ethernetConfig = {
-    interface_name: 'enp86s0',
-    interface_name_mac: 'en7',
-    interface_name_win: 'ASIX USB to Gigabit Ethernet Family Adapter',
-    interface_name_win_belkin: 'Realtek Gaming USB 2.5GbE Family Controller',
-    prioritize_usr_space_eth_drv: false
-  };
+  // Initialize configurations from controller data
+  let ethernetConfig: any = {};
+  let ethercatConfig: any = {};
+  let validationErrors: any = {};
   
-  let ethercatConfig = {
-    esi_file_path: 'ESI/',
-    prioritize_esi_config: false,
-    cycle_time: 4000,
-    shift_time: 30,
-    rx_frame_timeout: 750
-  };
+  // Create working copies for editing
+  let originalEthernetConfig: any = {};
+  let originalEthercatConfig: any = {};
   
-  // Update form data when controller data changes
-  $: if (controllerData) {
-    ethernetConfig = {
-      ...ethernetConfig,
-      interface_name: controllerData.ethernet?.interface_name || 'enp86s0',
-      interface_name_mac: controllerData.ethernet?.interface_name_mac || 'en7',
-      interface_name_win: controllerData.ethernet?.interface_name_win || 'ASIX USB to Gigabit Ethernet Family Adapter',
-      interface_name_win_belkin: controllerData.ethernet?.interface_name_win_belkin || 'Realtek Gaming USB 2.5GbE Family Controller',
-      prioritize_usr_space_eth_drv: controllerData.ethernet?.prioritize_usr_space_eth_drv || false
-    };
-    
-    ethercatConfig = {
-      ...ethercatConfig,
-      esi_file_path: controllerData.ethercat?.esi_file_path || 'ESI/',
-      prioritize_esi_config: controllerData.ethercat?.prioritize_esi_config || false,
-      cycle_time: controllerData.ethercat?.cycle_time || 4000,
-      shift_time: controllerData.ethercat?.shift_time || 30,
-      rx_frame_timeout: controllerData.ethercat?.rx_frame_timeout || 750
-    };
+  // Load data from controller store
+  $: if (controllerData?.ethernet) {
+    ethernetConfig = { ...controllerData.ethernet };
+    originalEthernetConfig = { ...controllerData.ethernet };
   }
   
-  // Store original values for detecting changes
-  let originalEthernetConfig = { ...ethernetConfig };
-  let originalEthercatConfig = { ...ethercatConfig };
+  $: if (controllerData?.ethercat) {
+    ethercatConfig = { ...controllerData.ethercat };
+    originalEthercatConfig = { ...controllerData.ethercat };
+  }
   
-  // Validation errors
-  let validationErrors: Record<string, string> = {};
+  // Check if forms have been modified
+  $: ethernetFormChanged = JSON.stringify(ethernetConfig) !== JSON.stringify(originalEthernetConfig);
+  $: ethercatFormChanged = JSON.stringify(ethercatConfig) !== JSON.stringify(originalEthercatConfig);
+  $: formChanged = ethernetFormChanged || ethercatFormChanged;
   
-  // Check if form has been modified
-  $: formChanged = JSON.stringify(ethernetConfig) !== JSON.stringify(originalEthernetConfig) || 
-                   JSON.stringify(ethercatConfig) !== JSON.stringify(originalEthercatConfig);
-  
-  function toggleSection(section: 'ethernet' | 'ethercat'): void {
+  // Toggle section visibility
+  function toggleSection(section: string): void {
     if (activeSection === section) {
-      activeSection = null;
+      activeSection = '';
     } else {
       activeSection = section;
     }
   }
   
+  // Toggle edit mode
   function toggleEditMode(): void {
-    editMode = !editMode;
-    validationErrors = {};
+    if (editMode && formChanged) {
+      // Save configuration if in edit mode with changes
+      saveConfigurations();
+    } else {
+      // Toggle edit mode
+      editMode = !editMode;
+    }
   }
   
-  async function saveConfiguration(): Promise<void> {
-    // Validate the configuration
-    const ethercatValidation = validateEthercatConfig(ethercatConfig);
+  // Cancel edits and reset to original values
+  function cancelEdit(): void {
+    ethernetConfig = { ...originalEthernetConfig };
+    ethercatConfig = { ...originalEthercatConfig };
+    editMode = false;
+  }
+  
+  // Save configurations to controller store
+  function saveConfigurations(): void {
+    // Validate before saving
+    const hasErrors = validateConfigurations();
     
-    if (!ethercatValidation.valid) {
-      validationErrors = ethercatValidation.errors;
+    if (hasErrors) {
       return;
     }
     
-    // Clear validation errors
-    validationErrors = {};
+    // Update controller store
+    controller.update(current => {
+      const updatedController = { ...current };
+      
+      if (ethernetFormChanged) {
+        updatedController.ethernet = { ...ethernetConfig };
+      }
+      
+      if (ethercatFormChanged) {
+        updatedController.ethercat = { ...ethercatConfig };
+      }
+      
+      return updatedController;
+    });
     
-    // Update the controller store
-    try {
-      controller.update(current => ({
-        ...current,
-        ethernet: {
-          ...current.ethernet,
-          ...ethernetConfig
-        },
-        ethercat: {
-          ...current.ethercat,
-          ...ethercatConfig
-        }
-      }));
-      
-      // Update original values after saving
-      originalEthernetConfig = { ...ethernetConfig };
-      originalEthercatConfig = { ...ethercatConfig };
-      
-      // Exit edit mode
-      editMode = false;
-    } catch (err) {
-      console.error('Error saving configuration:', err);
-    }
+    // Update original values after saving
+    originalEthernetConfig = { ...ethernetConfig };
+    originalEthercatConfig = { ...ethercatConfig };
+    
+    // Exit edit mode
+    editMode = false;
   }
   
-  function resetConfiguration(): void {
-    // Reset to original values
-    ethernetConfig = { ...originalEthernetConfig };
-    ethercatConfig = { ...originalEthercatConfig };
+  // Basic validation - can be expanded
+  function validateConfigurations(): boolean {
     validationErrors = {};
+    let hasErrors = false;
+    
+    // Validate ethercat fields
+    if (ethercatConfig.cycle_time !== undefined && (ethercatConfig.cycle_time <= 0 || isNaN(ethercatConfig.cycle_time))) {
+      validationErrors.cycle_time = "Cycle time must be a positive number";
+      hasErrors = true;
+    }
+    
+    if (ethercatConfig.shift_time !== undefined && (ethercatConfig.shift_time < 0 || isNaN(ethercatConfig.shift_time))) {
+      validationErrors.shift_time = "Shift time must be a non-negative number";
+      hasErrors = true;
+    }
+    
+    if (ethercatConfig.rx_frame_timeout !== undefined && (ethercatConfig.rx_frame_timeout <= 0 || isNaN(ethercatConfig.rx_frame_timeout))) {
+      validationErrors.rx_frame_timeout = "RX frame timeout must be a positive number";
+      hasErrors = true;
+    }
+    
+    return hasErrors;
   }
 </script>
 
 <div class="grid gap-4 py-4">
   <!-- Edit Controls -->
-  <div class="flex justify-end gap-2">
-    <EditModeToggle
-      bind:editMode
-      hasChanges={formChanged}
-      onSave={saveConfiguration}
-      onReset={resetConfiguration}
-    />
+  <div class="flex justify-between items-center">
+    <h3 class="text-lg font-medium">EtherCAT Settings</h3>
+    <div class="flex gap-2">
+      <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+        {editMode ? 'Save' : 'Edit'}
+      </Button>
+      {#if editMode}
+        <Button size="sm" variant="outline" on:click={cancelEdit}>Cancel</Button>
+      {/if}
+    </div>
   </div>
 
   <!-- Ethernet Configuration Section -->
