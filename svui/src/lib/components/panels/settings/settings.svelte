@@ -250,7 +250,7 @@
       <div class="flex items-center gap-4 mb-4">
         <div class="flex items-center gap-2">
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             on:click={loadFromServer}
             disabled={loading || saving || !isConnected}
@@ -258,7 +258,7 @@
             {loading ? "Loading..." : "Load Config"}
           </Button>
           <Button
-            variant="outline"
+            variant="primary"
             size="sm"
             on:click={writeToServer}
             disabled={loading || saving || !hasChanges || !isConnected}
@@ -266,7 +266,7 @@
             {saving ? "Saving..." : "Save Config"}
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             on:click={resetConfig}
             disabled={loading || saving || !hasChanges}
