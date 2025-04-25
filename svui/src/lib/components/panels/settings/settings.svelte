@@ -240,9 +240,9 @@
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">
       <legend class="-ml-1 px-1 text-sm font-medium">Configuration 
-        <!-- Add a badge to show if there are changes -->
+        <!-- Add an emoticon to show if there are changes -->
         {#if hasChanges}  
-          <Badge variant="outline">Changes</Badge>
+          <span class="ml-1 cursor-help" title="Unsaved configuration changes">⚠️</span>
         {/if}
       </legend>
 
