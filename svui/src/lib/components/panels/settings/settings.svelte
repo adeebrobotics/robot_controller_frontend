@@ -6,16 +6,12 @@
   import { Separator } from "$lib/components/ui/separator";
   import { controller } from "$lib/stores/controller";
   import { systemService } from "$lib/services/system.service";
-  import * as Dialog from "$lib/components/ui/dialog";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
-  import type { Controller } from "$lib/types/controller.types";
   import { logger } from "$lib/logger";
   import { initServer, getServerInstance } from "$lib/api/server-init";
   import { serverStore } from "$lib/stores/server";
-  import { onMount } from "svelte";
-  import ServerStatusIndicator from "$lib/components/config_dialogs/shared/ServerStatusIndicator.svelte";
-  import { getConfigSource } from "$lib/api/config";
-
+  import { onMount, onDestroy } from "svelte";
+  import { Badge } from "$lib/components/ui/badge";
   let serverAddress = "localhost";
   let serverPort = "5000";
   let isConnected = false;
@@ -26,6 +22,17 @@
   let saving = false;
   let serverStatus = { connected: false, error: undefined } as { connected: boolean; error: string | undefined };
   let hasChanges = false;
+
+  // Subscribe to the controller store to update hasChanges when controller data changes
+  const unsubscribeController = controller.subscribe(() => {
+    // Update hasChanges state whenever the controller store changes
+    hasChanges = controller.hasChanges();
+  });
+
+  // Clean up subscription when component is destroyed
+  onDestroy(() => {
+    unsubscribeController();
+  });
 
   const configSections = [
     { id: "ethercat", name: "Ethercat", icon: "⚡" },
@@ -123,10 +130,14 @@
   function handleConfigSection(section) {
     selectedComponentType = section.id;
     configDialogOpen = true;
+    // Make sure we have the current status when opening a dialog
+    updateStatus();
   }
 
   function handleConfigClose() {
     configDialogOpen = false;
+    // Update status to reflect any changes made in the configuration dialog
+    updateStatus();
   }
 
   // Server operations
@@ -156,6 +167,12 @@
       saving = false;
       await updateStatus();
     }
+  }
+
+  function resetConfig() {
+    controller.resetConfig();
+    logger.info("Configuration reset to server state");
+    updateStatus();
   }
 
   async function updateStatus() {
@@ -222,14 +239,15 @@
 
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">
-      <legend class="-ml-1 px-1 text-sm font-medium">Configuration</legend>
+      <legend class="-ml-1 px-1 text-sm font-medium">Configuration 
+        <!-- Add a badge to show if there are changes -->
+        {#if hasChanges}  
+          <Badge variant="outline">Changes</Badge>
+        {/if}
+      </legend>
 
       <!-- Server Operations -->
       <div class="flex items-center gap-4 mb-4">
-        <ServerStatusIndicator
-          connected={serverStatus.connected}
-          error={serverStatus.error}
-        />
         <div class="flex items-center gap-2">
           <Button
             variant="outline"
@@ -246,6 +264,14 @@
             disabled={loading || saving || !hasChanges || !isConnected}
           >
             {saving ? "Saving..." : "Save Config"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            on:click={resetConfig}
+            disabled={loading || saving || !hasChanges}
+          >
+            Reset Config
           </Button>
         </div>
       </div>

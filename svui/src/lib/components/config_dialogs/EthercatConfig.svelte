@@ -3,6 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { controller } from "$lib/stores/controller";
+  import { Badge } from "$lib/components/ui/badge";
   
   // Get controller data from the store
   let controllerData: any;
@@ -68,6 +69,12 @@
     ethernetConfig = { ...originalEthernetConfig };
     ethercatConfig = { ...originalEthercatConfig };
     editMode = false;
+  }
+  
+  // Reset configurations to original values (when there are unsaved changes)
+  function resetConfigurations(): void {
+    ethernetConfig = { ...originalEthernetConfig };
+    ethercatConfig = { ...originalEthercatConfig };
   }
   
   // Save configurations to controller store
