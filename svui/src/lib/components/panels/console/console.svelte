@@ -4,26 +4,27 @@
     import CornerDownLeft from "lucide-svelte/icons/corner-down-left";
     import X from "lucide-svelte/icons/x";
     import { Textarea } from "$lib/components/ui/textarea/index.js";
+    import { console } from "$lib/stores/console";
+    import type { ConsoleMessage } from "$lib/types/console.types";
     
-    // Sample console messages
-    let consoleMessages = [
-        { type: 'info', message: 'System initialized' },
-        { type: 'success', message: 'Connected to robot controller' },
-        { type: 'error', message: 'Error: Failed to execute command' },
-        { type: 'warning', message: 'Warning: Battery level low' }
-    ];
+    // Subscribe to console messages from the store
+    $: consoleMessages = $console;
     
     let command = '';
     
     function executeCommand() {
         if (command.trim()) {
-            consoleMessages = [...consoleMessages, { type: 'command', message: `> ${command}` }];
+            // Add command to console
+            console.log('command', `> ${command}`);
+            
+            // TODO: Actual command execution logic here
+            
             command = '';
         }
     }
     
     function clearConsole() {
-        consoleMessages = [];
+        console.clear();
     }
 </script>
 
@@ -41,6 +42,11 @@
     <div class="flex-1 overflow-auto p-2 font-mono text-sm">
         {#each consoleMessages as message}
             <div class="mb-1" class:text-green-500={message.type === 'success'} class:text-red-500={message.type === 'error'} class:text-yellow-500={message.type === 'warning'} class:text-blue-500={message.type === 'info'} class:text-gray-400={message.type === 'command'}>
+                {#if message.time}
+                    <span class="text-xs text-muted-foreground mr-2">
+                        {message.time.toLocaleTimeString()}
+                    </span>
+                {/if}
                 {message.message}
             </div>
         {/each}
