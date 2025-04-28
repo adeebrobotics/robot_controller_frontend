@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import type { ConsoleMessage, MessageType } from '../types/console.types';
+import type { ConsoleMessage, MessageType, MessageSource } from '../types/console.types';
 import { logger } from '../logger';
 
 /**
@@ -36,27 +36,28 @@ function createConsoleStore() {
       // Also log to application logger
       switch (message.type) {
         case 'error':
-          logger.error(message.message);
+          logger.error(`[${message.source || 'unknown'}] ${message.message}`);
           break;
         case 'warning':
-          logger.warn(message.message);
+          logger.warn(`[${message.source || 'unknown'}] ${message.message}`);
           break;
         case 'info':
-          logger.info(message.message);
+          logger.info(`[${message.source || 'unknown'}] ${message.message}`);
           break;
         default:
-          logger.debug(message.message);
+          logger.debug(`[${message.source || 'unknown'}] ${message.message}`);
       }
     },
     
     /**
      * Helper method to quickly add a message with type and auto timestamp
      */
-    log(type: MessageType, message: string) {
+    log(type: MessageType, message: string, source: MessageSource = 'system') {
       this.addMessage({
         type,
         message,
-        time: new Date()
+        time: new Date(),
+        source
       });
     },
     
@@ -86,8 +87,8 @@ function createConsoleStore() {
       const now = new Date();
       // Add welcome messages in reverse order (oldest first)
       set([
-        { type: 'info', time: now, message: 'System initialized' },
-        { type: 'info', time: now, message: 'Console ready' }
+        { type: 'info', time: now, message: 'System initialized', source: 'system' },
+        { type: 'info', time: now, message: 'Console ready', source: 'system' }
       ]);
       logger.info('Console initialized');
     }

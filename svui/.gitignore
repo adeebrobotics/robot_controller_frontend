@@ -28,3 +28,13 @@ vite.config.ts.timestamp-*
 # Windsurf
 .windsurfrules
 
+# Docs
+docs/impl_plans
+docs/git_summeries/
+TODO.md
+arcdocs
+docs/TODO.md
+docs/api_documentation.md
+docs/images
+test.html
+
