@@ -120,7 +120,10 @@ def req_and_poll_rsp(path, payload = {}):
         payload["done"] = False
 
         server_path = server + path
-        requests.post(server_path, json=payload)
+        if payload == {}:
+            requests.post(server_path)
+        else:
+            requests.post(server_path, json=payload)
 
         while True:
             time.sleep(0.1)

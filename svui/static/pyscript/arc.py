@@ -69,6 +69,10 @@ async def async_validate_http_response(response):
         
         if status_code in status_messages:
             raise ValueError(status_messages[status_code])
+        elif status_code >= 405:
+            msg = f"Request error. (Status code: {status_code})"
+            print(response.json().str())
+            raise ValueError(msg)
         elif status_code >= 500:
             msg = f"Server error, please try again later. (Status code: {status_code})"
             print(response.json().str())
@@ -169,6 +173,10 @@ def req_op():
 def get_number_of_slaves():
     rsp = req_and_poll_rsp("/get_number_of_slaves")
     return rsp["num_slaves"]
+
+def get_interfaces():
+    rsp = req_and_poll_rsp("/get_interfaces")
+    return rsp["interfaces"]
 
 def set_cia402_op_mode(slv_idx, op_mode):
     cmd = {}
