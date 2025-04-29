@@ -17,10 +17,12 @@
     <button id="start_button">Run</button>
     <button id="stop_button">Stop</button>
   </div>
-  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init_dummy.py" setup id="init-script"></script>
+  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
   <script type="mpy" src="script_events.py" env="arc_env" id="control-script"></script>
   <div id="editor" style="display: flex; flex-direction: column;" class="m-2"></div>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
+
+
 import time
 from math import pi
 import random
@@ -42,46 +44,11 @@ async def test_main(n=10):
 
 await test_main()
 
+
   </script>
 
 <script>
-  // document.addEventListener("DOMContentLoaded", () => {
-  //   const startButton = document.getElementById('start_button');
-  //   const stopButton = document.getElementById('stop_button');
-    
-  //   startButton.addEventListener('click', () => {
-  //     // Send message to Python worker
-  //     window.postMessage({ type: 'control', action: 'start' }, '*');
-  //     console.log("Start button clicked");
-  //   });
-    
-  //   stopButton.addEventListener('click', () => {
-  //     // Send message to Python worker
-  //     window.postMessage({ type: 'control', action: 'stop' }, '*');
-  //     console.log("Stop button clicked");
-  //   });
-  // });
 
-  // This script runs after the DOM is fully loaded
-  // document.addEventListener("DOMContentLoaded", () => {
-  //     // Get a reference to the Python script element
-  //     const pythonScriptElement = document.querySelector('#init-script');
-      
-  //     // Log the element to the console
-  //     console.log("Python Script Element:", pythonScriptElement.target);
-      
-  //     // You can access the content of the script if needed
-  //     const pythonCode = pythonScriptElement.innerHTML;
-  //     console.log("Python Code:", pythonCode);
-  // });
-
-  // async function testjs(event){ 
-  //   console.log("testjs called...");
-  //   const pythonScriptElement = document.getElementById('client-script');
-  //   const tgt = pythonScriptElement.target;
-  //   console.log("ev:", event);
-  //   // console.log("Python Script Element:", await pythonScriptElement.handleEvent({currentTarget: tgt}));
-  // }
 </script>
 </body>
 </html>

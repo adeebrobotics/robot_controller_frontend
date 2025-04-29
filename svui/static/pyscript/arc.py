@@ -36,6 +36,7 @@ class CoordType(Enum):
     Joint = 0
     World = 1
 
+# TODO: Move this to a class, and init with the address of the server.
 server = "http://127.0.0.1:5000"
 
 def u16_to_str(val):
