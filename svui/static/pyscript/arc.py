@@ -57,7 +57,7 @@ def validate_http_response(response):
     else:
         return response.json()
 
-async def async_validate_http_response(response):
+async def pyscript_validate_http_response(response):
     # For PyScript fetch API, response is different from requests
     if not response.ok:
         status_code = response.status
@@ -72,25 +72,34 @@ async def async_validate_http_response(response):
             raise ValueError(status_messages[status_code])
         elif status_code >= 405:
             msg = f"Request error. (Status code: {status_code})"
-            print(response.json().str())
             raise ValueError(msg)
         elif status_code >= 500:
             msg = f"Server error, please try again later. (Status code: {status_code})"
-            print(response.json().str())
             raise ValueError(msg)
     
-    return await response.json()
+    # NOTE: this does NOT need to be awaited.
+    content_type = response.headers.get('Content-Type', '')
+
+    if content_type == 'None':
+        return None
+    elif content_type == 'application/json':
+        return await response.json()
+    else:
+        return await response.text()
 
 async def async_post(url, json_data=None):
     if json_data is None:
         response = await fetch(url, method="POST")
     else:
         response = await fetch(url, method="POST", body=json.dumps(json_data), headers={"Content-Type": "application/json"})
-    return await async_validate_http_response(response)
+    json_res = await pyscript_validate_http_response(response)
+
+    return json_res
 
 async def async_get(url):
     response = await fetch(url)
-    return await async_validate_http_response(response)
+    json_res = await pyscript_validate_http_response(response)
+    return json_res
 
 async def async_req_and_poll_rsp(path, payload = {}):
     payload["rslt"] = 0xFFFF
@@ -98,16 +107,16 @@ async def async_req_and_poll_rsp(path, payload = {}):
 
     server_path = server + path
     if not payload:
-        await async_post(server_path)
+        post_res = await async_post(server_path)
     else:
-        await async_post(server_path, payload)
+        post_res = await async_post(server_path, payload)
 
     while True:
-        await time.sleep(0.1)  # Note: In PyScript, time.sleep might need to be awaited
+        print("Waiting for response: ", post_res)
         response = await async_get(server_path)
-        print(response)  # Debug output
         if response["done"]:
             return response
+        await time.sleep(0.1)  # Note: In PyScript, time.sleep might need to be awaited
 
 def req_and_poll_rsp(path, payload = {}):
     if is_pyscript:
@@ -161,6 +170,9 @@ def set_config(config):
 
 def init_network():
     req_and_poll_rsp("/init_network")
+
+async def async_init_network():
+    await async_req_and_poll_rsp("/init_network")
 
 def init_axes():
     req_and_poll_rsp("/init_axes")

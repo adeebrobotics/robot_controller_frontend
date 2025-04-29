@@ -1,11 +1,5 @@
 from pyscript import fetch
 from arc import *
-
-# Remove direct imports of window and document
-# from pyscript import window, document
-# from pyscript import when, display
-
-# Import js module for JavaScript interop
 from js import console
 
 # config = await get_config()

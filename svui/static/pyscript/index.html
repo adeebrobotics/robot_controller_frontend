@@ -22,28 +22,32 @@
   <div id="editor" style="display: flex; flex-direction: column;" class="m-2"></div>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
 
+from arc import *
 
-import time
-from math import pi
-import random
-from pyscript import window
+await async_req_and_poll_rsp("/init_network")
 
-def should_stop():
-    return window.stop_flag
+print("Done")
 
-async def test_main(n=10):
-    print("[Worker] test_main starting...")
-    i = 0
-    while not should_stop():
-        time.sleep(1)
-        print(f"[Worker] running... {i}")
-        i += 1
-        if i > n:
-          print("[Worker] Stopping due to completion")
-          break
+# import time
+# from math import pi
+# import random
+# from pyscript import window
 
-await test_main()
+# def should_stop():
+#     return window.stop_flag
 
+# async def test_main(n=10):
+#     print("[Worker] test_main starting...")
+#     i = 0
+#     while not should_stop():
+#         time.sleep(1)
+#         print(f"[Worker] running... {i}")
+#         i += 1
+#         if i > n:
+#           print("[Worker] Stopping due to completion")
+#           break
+
+# await test_main()
 
   </script>
 
