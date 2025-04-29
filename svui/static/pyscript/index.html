@@ -1,109 +1,67 @@
 <!DOCTYPE html>
 <html lang="en">
-  <!-- TODO: 
-    - add a button to run/stop the scripts that is outside of the editor box,
-    - Properly integrate the styles for the editor box and the output box.
-  -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, height=100%">
+
+  <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">
   <title>Python Scripting Window</title>
+  <!-- TODO: Pin to a specific version of PyScript -->
   <script type="module" src="/pyscript/dist/core.js"></script>
   <link rel="stylesheet" href="/pyscript/dist/core.css">
-  <style>
-    body, html {
-      margin: 0rem;
-      padding: 0rem;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden; /* prevent body scroll */
-    }
-    /*
-    #output {
-      padding: 1rem;
-      background-color: #f5f5f5;
-      border-top: 1px solid #ccc;
-      flex: 1;
-    }
-      */
-    #button-container {
-      display: flex;
-      justify-content: right;
-      padding: 2px;
-      background: rgb(252, 252, 252);
-      border-bottom: 1px solid #e5e7eb;
-      z-index: 10;
-    }
-    button {
-      margin: 8px 8px;
-      padding: 8px 16px;
-      font-size: 14px;
-    }
-
-    #editor {
-      flex: 1;
-      overflow-y: auto;
-      height: calc(100vh - 50px); /* adjust based on button container height */
-    }
-
-    .mpy-editor {
-      height: 100%;
-    }
-
-    /* hide the default run button */
-    .mpy-editor-run-button {
-      display: none !important; /* completely remove from layout */
-      visibility: hidden;
-      width: 0;
-      height: 0;
-      padding: 0;
-      margin: 0;
-      border: 0;
-    }
-    /* hide the default output box, we will watch this div and copy the output 
-       into a div inside the parent. We can't make it not display since that  
-       interferes with the output formatting
-    */
-    .mpy-editor-output {
-      display: none !important;
-    }
-  </style>
-
+  <!-- Add our custom styles -->
+  <link rel="stylesheet" href="/pyscript/styles.css">
 </head>
 <body>
   <div id="button-container">
     <button id="start_button">Run</button>
     <button id="stop_button">Stop</button>
   </div>
-    <div id="editor" style="display: flex; flex-direction: column;" 
-      class="m-2"></div>
+  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init_dummy.py" setup id="init-script"></script>
+  <script type="mpy" src="script_events.py" env="arc_env" id="control-script"></script>
+  <div id="editor" style="display: flex; flex-direction: column;" class="m-2"></div>
+  <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
+import time
+from math import pi
+import random
+from pyscript import window
 
-  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
-  <script type="mpy" src="script_events.py" env="arc_env"></script>
-  <script type="mpy-editor" env="arc_env" target="editor" id="client-script">
-    # import json
-    import time
-    from math import pi
-    import random
-    from pyscript import window
-    from pyscript import display
+def should_stop():
+    return window.stop_flag
 
-    async def test_main():
-        print("test_main...")
-        running = True
-        i = 0
-        while running:
-          time.sleep(1)
-          print("running...:", i)
-          i += 1
-          if window.stop_flag:
-              running = False
+async def test_main(n=10):
+    print("[Worker] test_main starting...")
+    i = 0
+    while not should_stop():
+        time.sleep(1)
+        print(f"[Worker] running... {i}")
+        i += 1
+        if i > n:
+          print("[Worker] Stopping due to completion")
+          break
 
-    await test_main()
+await test_main()
+
   </script>
 
 <script>
+  // document.addEventListener("DOMContentLoaded", () => {
+  //   const startButton = document.getElementById('start_button');
+  //   const stopButton = document.getElementById('stop_button');
+    
+  //   startButton.addEventListener('click', () => {
+  //     // Send message to Python worker
+  //     window.postMessage({ type: 'control', action: 'start' }, '*');
+  //     console.log("Start button clicked");
+  //   });
+    
+  //   stopButton.addEventListener('click', () => {
+  //     // Send message to Python worker
+  //     window.postMessage({ type: 'control', action: 'stop' }, '*');
+  //     console.log("Stop button clicked");
+  //   });
+  // });
+
   // This script runs after the DOM is fully loaded
   // document.addEventListener("DOMContentLoaded", () => {
   //     // Get a reference to the Python script element

@@ -13,6 +13,7 @@
     // Handle messages from iframe
     const handleMessage = (event: MessageEvent) => {
       if (event.data.type === 'pyscript-output') {
+        console.log("pyscript-output:", event.data.content);
         // consoleStore.append(event.data.content);
       }
     };
@@ -36,7 +37,7 @@
     </div>
     
     <div class="iframe-container">
-      <iframe src="/pyscript/index.html" class="iframe" bind:this={scriptFrame}></iframe>
+      <iframe src="/pyscript/index.html" class="iframe" bind:this={scriptFrame} title="ARC Script Editor"></iframe>
     </div>
      
     <!-- TODO: Should we use these buttons or the ones in the iframe? -->
