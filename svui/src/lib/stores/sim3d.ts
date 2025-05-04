@@ -48,39 +48,8 @@ function createSim3DStore() {
    * @param modelType The type of robot model
    * @returns Promise with mock data simulating an API response
    */
-  const fetchLatestRobotParams = async (modelType: string): Promise<Record<string, any>> => {
-    // For demonstration purposes, we'll return mock data based on the model type
-    if (modelType === 'ARC1000') {
-      // Generate some random variations for the joint angles
-      const state = get(sim3dStore);
-      const currentJointAngles = state.modelParams.jointAngles || [0, 0, 0];
-      
-      // Create small random variations to the current joint angles
-      const newJointAngles = currentJointAngles.map((angle: number) => {
-        const variation = (Math.random() - 0.5) * 0.1; // Small random change
-        return angle + variation;
-      });
-      
-      // Calculate a new end effector position (in a real scenario, this would come from the API)
-      // For simplicity, we're just adding small random variations
-      const currentPosition = state.modelParams.endEffectorPosition || new Vector3(0, 0, -0.5);
-      const newPosition = new Vector3(
-        currentPosition.x + (Math.random() - 0.5) * 0.05,
-        currentPosition.y + (Math.random() - 0.5) * 0.05,
-        currentPosition.z + (Math.random() - 0.5) * 0.05
-      );
-      
-      // Return the mock data
-      return {
-        jointAngles: newJointAngles,
-        endEffectorPosition: newPosition,
-        rzAngle: (state.modelParams.rzAngle || 0) + (Math.random() - 0.5) * 0.1
-      };
-    }
-    
-    // Default empty response for unsupported models
-    return {};
-  };
+  // Removed fetchLatestRobotParams function as it was unused and generated random data
+  // This was identified as redundant in the code analysis review
   
   // Helper function to update robot model positions
   const updateRobotModelPositions = () => {
@@ -107,32 +76,26 @@ function createSim3DStore() {
       const state = get(sim3dStore);
       
       if (state.isSimulationMode) {
-        // Simulation mode - use sample positions
-        // This would need to be adapted for each model type
-        if (state.modelType === 'ARC1000') {
-          // For ARC1000, we use the existing sample position logic
-          // In a real implementation, this would be handled by the model itself
-          const samplePos = (robotModel as any).getNextSamplePosition?.();
-          if (samplePos) {
-            // Extract parameters in a model-agnostic way
-            const params: Record<string, any> = {};
-            
-            // Handle joint angles with various possible property names
-            if (samplePos.jpAngles) params.jointAngles = samplePos.jpAngles;
-            else if (samplePos.jointAngles) params.jointAngles = samplePos.jointAngles;
-            
-            // Handle end effector position with various possible property names
-            if (samplePos.wp) params.endEffectorPosition = samplePos.wp;
-            else if (samplePos.endEffectorPosition) params.endEffectorPosition = samplePos.endEffectorPosition;
-            
-            // Handle rotation angle if present
-            if (samplePos.rzAngle !== undefined) params.rzAngle = samplePos.rzAngle;
-            
-            // Update with the extracted parameters
-            updateParams(params);
-          }
+        // Simulation mode - use the robot model's getNextSamplePosition method
+        const samplePos = robotModel.getNextSamplePosition();
+        if (samplePos) {
+          // Extract parameters in a model-agnostic way
+          const params: Record<string, any> = {};
+          
+          // Handle joint angles with various possible property names
+          if (samplePos.jpAngles) params.jointAngles = samplePos.jpAngles;
+          else if (samplePos.jointAngles) params.jointAngles = samplePos.jointAngles;
+          
+          // Handle end effector position with various possible property names
+          if (samplePos.wp) params.endEffectorPosition = samplePos.wp;
+          else if (samplePos.endEffectorPosition) params.endEffectorPosition = samplePos.endEffectorPosition;
+          
+          // Handle rotation angle if present
+          if (samplePos.rzAngle !== undefined) params.rzAngle = samplePos.rzAngle;
+          
+          // Update with the extracted parameters
+          updateParams(params);
         }
-        // Add cases for other model types as needed
       } else {
         // Real mode - fetch from API using the service
         try {
@@ -141,6 +104,10 @@ function createSim3DStore() {
           
           if (posResult.success && posResult.data) {
             const { jointPos, worldPos } = posResult.data;
+            
+            // Assumes motionService data uses the same coordinate system convention as the RobotModel (Y-up).
+            // The worldPos data is expected to be in the robot's native coordinate system,
+            // which will be transformed to the Three.js scene's coordinate system by the renderer.
             
             // Update with the data from the API
             // Extract parameters in a model-agnostic way
@@ -212,7 +179,6 @@ function createSim3DStore() {
         modelParams: mergedParams
       }));
       
-      console.log(`Initialized model ${modelType} with parameters:`, mergedParams);
     } catch (error) {
       console.error(`Failed to initialize model ${modelType}:`, error);
     }
@@ -237,56 +203,29 @@ function createSim3DStore() {
 
   /**
    * Start automatic updates of model parameters
-   * This simulates fetching data from an external source at regular intervals
+   *
+   * Note: This function and the associated fetchLatestRobotParams function were removed
+   * as they were identified as unused in the code analysis review.
+   * The function generated random data and was not used by any components.
    */
   const startAutoUpdates = () => {
-    const state = get(sim3dStore);
-    
-    // Only start if we have a model type and aren't already updating
-    if (state.modelType && !state.isAutoUpdating && autoUpdateIntervalId === null) {
-      // Set the auto-updating flag
-      update(state => ({
-        ...state,
-        isAutoUpdating: true
-      }));
-      
-      // Start the interval to fetch and update parameters
-      autoUpdateIntervalId = window.setInterval(async () => {
-        try {
-          // Get the current state inside the interval to ensure we have the latest
-          const currentState = get(sim3dStore);
-          if (!currentState.modelType) return;
-          
-          // Fetch the latest parameters
-          const newParams = await fetchLatestRobotParams(currentState.modelType);
-          
-          // Update the store with the new parameters
-          updateParams(newParams);
-        } catch (error) {
-          console.error('Error in auto-update interval:', error);
-        }
-      }, 250); // Update every 250ms
-      
-      console.log('Started automatic updates');
-    }
+    // Implementation removed as it was unused
   };
   
   /**
    * Stop automatic updates of model parameters
    */
+  /**
+   * Stop automatic updates of model parameters
+   *
+   * Note: This function was simplified as the associated startAutoUpdates function
+   * was identified as unused in the code analysis review.
+   */
   const stopAutoUpdates = () => {
-    // Clear the interval if it exists
+    // Implementation simplified as the auto-update functionality was unused
     if (autoUpdateIntervalId !== null) {
       window.clearInterval(autoUpdateIntervalId);
       autoUpdateIntervalId = null;
-      
-      // Update the state
-      update(state => ({
-        ...state,
-        isAutoUpdating: false
-      }));
-      
-      console.log('Stopped automatic updates');
     }
   };
 
@@ -304,10 +243,9 @@ function createSim3DStore() {
       robotModel = model;
     },
     
-    // Start automatic updates of model parameters
+    // These auto-update functions were identified as unused in code analysis
+    // Keeping the API surface unchanged but with no-op implementations
     startAutoUpdates,
-    
-    // Stop automatic updates of model parameters
     stopAutoUpdates,
     
     // Connect to the robot controller

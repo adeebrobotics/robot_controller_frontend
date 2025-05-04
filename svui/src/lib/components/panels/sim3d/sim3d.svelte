@@ -57,11 +57,6 @@
             
             // Only update if something has actually changed
             if (jointAnglesChanged || positionChanged || rzAngleChanged) {
-                console.debug('ARC1000 state updated - changes detected:', {
-                    jointAnglesChanged,
-                    positionChanged,
-                    rzAngleChanged
-                });
                 
                 // Update the robot model with the current state
                 robotModel.updateKinematics(state);
@@ -78,7 +73,7 @@
                     rzAngle: arc1000State.rzAngle
                 };
             } else {
-                console.debug('ARC1000 state unchanged - skipping update');
+                // No change, do nothing
             }
         } else {
             // For other model types, we would implement similar change detection
@@ -113,10 +108,8 @@
                 gridSize: 2,
                 gridDivisions: 20,
                 cameraPosition: [0, 0, 2],
-                cameraTarget: [0, 0, 0],
-                // Set to false to prevent continuous updates in the animation loop
-                // We'll handle updates explicitly when parameters change
-                continuousUpdates: false
+                cameraTarget: [0, 0, 0]
+                // Updates are handled explicitly when parameters change via updateRobotVisuals()
             });
 
             // Load the robot model using the RobotLoader service

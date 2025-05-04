@@ -27,6 +27,12 @@ export interface RobotPartOrientations {
 /**
  * Base interface for all robot models in the 3D simulation.
  * Defines the contract that specific robot implementations (like ARC1000) must fulfill.
+ *
+ * Coordinate System Convention:
+ * Robot models should define geometry and kinematics assuming a Y-up coordinate system
+ * where +X is forward, +Y is up, and +Z is to the right based on the right-hand rule.
+ * This convention is used internally by all robot model implementations, but will be
+ * transformed to the Three.js scene's coordinate system by the renderer.
  */
 export interface RobotModel {
     /**
@@ -77,6 +83,14 @@ export interface RobotModel {
      * Should be called when the model is no longer needed.
      */
     dispose(): void;
+    
+    /**
+     * Get the next sample position for simulation mode.
+     * This method is called by the sim3d store when in simulation mode to get the next position data.
+     * @param delta Optional time delta since last update (in milliseconds)
+     * @returns An object containing the next position data (jointAngles, endEffectorPosition, etc.)
+     */
+    getNextSamplePosition(delta?: number): Record<string, any> | null;
 }
 
 /**
@@ -100,6 +114,14 @@ export abstract class BaseRobotModel implements RobotModel {
     abstract updateVisuals(): void;
     abstract getPartOrientations(): RobotPartOrientations;
     abstract getDefaultParams(): Record<string, any>;
+    
+    /**
+     * Default implementation of getNextSamplePosition that returns null.
+     * Derived classes should override this if they support simulation mode.
+     */
+    getNextSamplePosition(delta?: number): Record<string, any> | null {
+        return null;
+    }
 
     getObject3D(): Group {
         return this.rootGroup;
