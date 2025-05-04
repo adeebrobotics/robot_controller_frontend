@@ -206,10 +206,17 @@ export class ModelARC1000 {
     private calcUpperArmOrientations(jth: number[] | null = null): Orientation[] {
         let RU: Quaternion[] = [];
         if (jth === null){ jth = this.jth; }
+        
+        console.debug("[ARC1000 OLD] calcUpperArmOrientations - Input:", {
+            jth: jth,
+            thB: this.thB,
+            jB: this.jB.map(v => v.toArray())
+        });
+        
         // Calculate the rotations needed for the upper arm,
         //      for this, first do a rotation/s to orient the z-axis
         //      downwards (Rx), and then rotate it vertically (Ry)
-        //      to the angle given by the joint position, 
+        //      to the angle given by the joint position,
         //      and then rotate horizontally (Rz) towards the correct
         //      motor angle.
         // Luckily, since the order we need is Rx, Ry, Rz
@@ -223,13 +230,21 @@ export class ModelARC1000 {
             return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), thBi); // Rz: around Z
         });
         
-
-        return this.jB.map((_, i) => {
+        const orientations = this.jB.map((_, i) => {
             return {
                 o: this.jB[i],
                 R: Rz[i].multiply(Ry[i]).multiply(Rx)
             };
-        })
+        });
+        
+        console.debug("[ARC1000 OLD] calcUpperArmOrientations - Output:", {
+            orientations: orientations.map(o => ({
+                o: o.o.toArray(),
+                R: [o.R.x, o.R.y, o.R.z, o.R.w]
+            }))
+        });
+        
+        return orientations;
     }
 
     private calcUpperArmOrientations3vec(jointPositions3vec: Vector3[]): Orientation[] {
@@ -288,6 +303,13 @@ export class ModelARC1000 {
             throw new Error("jA and eep must be both null or both supplied");
         }
 
+        console.debug("[ARC1000 OLD] calcLowerArmOrientations - Input:", {
+            jA: jA ? jA.map(v => v.toArray()) : "null (using this.jA)",
+            eep: eep ? eep.toArray() : "null (using this.jP)",
+            jth: this.jth,
+            thB: this.thB
+        });
+
         let jP: Vector3[];
         if (jA === null && eep === null) {
             jA = this.jA.map(v => v.clone());
@@ -312,12 +334,12 @@ export class ModelARC1000 {
             const pta = new Vector3(
                 jPi.x  + this.dP * Math.sin(this.thB[i]),
                 jPi.y  - this.dP * Math.cos(this.thB[i]),
-                jPi.z 
+                jPi.z
             )
             const ptb = new Vector3(
                 jPi.x  - this.dP * Math.sin(this.thB[i]),
                 jPi.y  + this.dP * Math.cos(this.thB[i]),
-                jPi.z 
+                jPi.z
             )
 
             // unit vector in the direction of lower arm (jA - jP)
@@ -339,39 +361,40 @@ export class ModelARC1000 {
 
             const e_LRz = e_LRx.clone().cross(this.jB[i].clone().sub(jPi)).normalize();
             const e_LRy = e_LRz.clone().cross(e_LRx).normalize();
-            console.log(e_LRx.length(), e_LRy.length(), e_LRz.length())
+            
+            // Replace console.log with console.debug for consistency
+            console.debug("[ARC1000 OLD] calcLowerArmOrientations - Vector lengths:", {
+                e_LRx: e_LRx.length(),
+                e_LRy: e_LRy.length(),
+                e_LRz: e_LRz.length(),
+                jAth_vertical: jAth_vertical
+            });
 
             const rotMata = new THREE.Matrix4().makeBasis(e_LRx, e_LRy, e_LRz);
             const rotMatb = new THREE.Matrix4().makeBasis(e_LRx, e_LRy.clone().negate(), e_LRz.clone().negate());
 
-            // const Rtot = new THREE.Quaternion().setFromRotationMatrix(rotMat);
-
-            // const thetaRLx = Math.PI / 2 - (new Vector3(1,1,0)).angleTo(e_LRx);
-            // console.log(thetaRLx)
-            console.log(jAth_vertical)
-
             // Unit vector in the direction of two ball joints
-            const e_armJoints = ptb.clone().sub(pta).normalize(); 
-            // let e_armJoints = new Vector3();
-            // e_armJoints.crossVectors(this.jB[i], new Vector3(0, 0, -1)).normalize();
-
+            const e_armJoints = ptb.clone().sub(pta).normalize();
+            
             // The rotation in the vertical plane happens around the direction of the two ball joints
-            // const Rl = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0);
             const Rl = new Quaternion().setFromAxisAngle(e_armJoints, -jAth_vertical);
-
-
 
             orientations.push({
                 o: pta,
-                // R: Rl.clone().multiply(Rz).multiply(Rx0a), 
                 R: new THREE.Quaternion().setFromRotationMatrix(rotMata)
             })
             orientations.push({
                 o: ptb,
-                // R: Rl.clone().multiply(Rz).multiply(Rx0b), 
                 R: new THREE.Quaternion().setFromRotationMatrix(rotMatb)
             })
         })
+        
+        console.debug("[ARC1000 OLD] calcLowerArmOrientations - Output:", {
+            orientations: orientations.map(o => ({
+                o: o.o.toArray(),
+                R: [o.R.x, o.R.y, o.R.z, o.R.w]
+            }))
+        });
 
         return orientations
     }
