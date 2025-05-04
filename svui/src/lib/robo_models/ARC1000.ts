@@ -255,6 +255,7 @@ export class ModelARC1000 {
     private calcLowerPlatformOrientation(eep: Vector3): Orientation {
         // TODO: not implemented yet, 
         // Do we need to calculate this? probably not if the platform doesn't rotate
+        console.log('calcLowerPlatformOrientation', eep)
         return { o: eep, R: new Quaternion() }
     }
 

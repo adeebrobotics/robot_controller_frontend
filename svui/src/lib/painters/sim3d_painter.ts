@@ -51,6 +51,7 @@ export class Sim3DPainter {
     private GLOBAL_TRANSFORM = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(Math.PI/2, 0, 0, 'XYZ')
     );
+    private readonly CAMERA_TRANSFORM = new THREE.Vector3(0, 2, 3);
 
     private CAM_SETTINGS = {
         perspective: {
@@ -66,22 +67,22 @@ export class Sim3DPainter {
     private WEBGL_SETTINGS = {
         antialias: false,
         alpha: false,
-        powerPreference: "low-power",
+        powerPreference: "low-power" as WebGLPowerPreference,
         precision: "lowp"
     }
 
-    private LIGHTS_SETTINGS = [
-        // {
-        //     type: 'ambient',
-        //     color: 0xffffff,
-        //     intensity: 0.5,
-        // },
-        // {
-        //     type: 'directional',
-        //     color: 0xffffff,
-        //     intensity: 0.1,
-        //     position: [5, 10, 7.5] 
-        // }
+    private LIGHTS_SETTINGS: Array<{ type: string; color: number; intensity: number; position?: [number, number, number] }> = [
+        {
+            type: 'ambient',
+            color: 0xffffff,
+            intensity: 0.5,
+        },
+        {
+            type: 'directional',
+            color: 0xffffff,
+            intensity: 0.1,
+            position: [5, 10, 7.5] 
+        }
     ]
 
     private UPDATE_INTERVAL = 5000
@@ -290,15 +291,15 @@ export class Sim3DPainter {
                     model.name = part.name;
                     model.position.copy(part.orientation.o);
                     model.rotation.setFromQuaternion(part.orientation.R);
-
+                    // console.log(model.name, part.orientation.o, part.orientation.R)
                     this.rootGroup.add(model);
                     this.loadedParts.push(model);
                 },
                 (progress: ProgressEvent) => {
                     // console.log(`Loading model: ${(progress.loaded / progress.total) * 100}%`);
                 },
-                (error: Error) => {
-                    console.error('Error loading model:', error);
+                (err: unknown) => {
+                    console.error('Error loading model:', err);
                 }
             );
         });
@@ -307,6 +308,7 @@ export class Sim3DPainter {
     }
 
     private redrawRoboModel(): void {
+        console.log('redrawRoboModel')
         if (this._roboModel && this.loadedParts.length > 0) {
             this.loadedParts.forEach((part) => {
                 if (!part.name) return;
@@ -316,6 +318,7 @@ export class Sim3DPainter {
                 
                 if (partData) {
                     // Update position and rotation
+                    console.log(partData.orientation.o, partData.orientation.R)
                     part.position.copy(partData.orientation.o);
                     part.rotation.setFromQuaternion(partData.orientation.R);
                 }

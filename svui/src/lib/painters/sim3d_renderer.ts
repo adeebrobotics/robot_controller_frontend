@@ -1,0 +1,353 @@
+import {
+    Scene,
+    PerspectiveCamera,
+    WebGLRenderer,
+    AmbientLight,
+    DirectionalLight,
+    Vector3,
+    Group,
+    GridHelper,
+    Color,
+    AxesHelper,
+    Quaternion,
+    Euler
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { RobotModel } from '../robo_models/interfaces/robot_model';
+
+/**
+ * Configuration options for the Sim3dRenderer
+ */
+export interface Sim3dRendererConfig {
+    /** Background color for the scene */
+    backgroundColor?: string;
+    
+    /** Whether to show the grid helper */
+    showGrid?: boolean;
+    
+    /** Grid size (width and height) */
+    gridSize?: number;
+    
+    /** Grid divisions */
+    gridDivisions?: number;
+    
+    /** Camera initial position */
+    cameraPosition?: [number, number, number];
+    
+    /** Camera look at point */
+    cameraTarget?: [number, number, number];
+
+    /** Size of the axes helper */
+    axesHelperSize?: number;
+
+    /** Position of the axes helper overlay */
+    axesHelperPosition?: { top: number; left: number; size: number };
+    
+    /** Whether to continuously update robot visuals in every frame */
+    continuousUpdates?: boolean;
+}
+
+/**
+ * Default configuration values
+ */
+const DEFAULT_CONFIG: Required<Sim3dRendererConfig> = {
+    backgroundColor: '#e5e5e5', // Match original light gray
+    showGrid: true,
+    gridSize: 10,
+    gridDivisions: 10,
+    cameraPosition: [0, 0, 2], // Match original camera position
+    cameraTarget: [0, 0, 0],
+    axesHelperSize: 60,
+    axesHelperPosition: { top: 20, left: 20, size: 150 },
+    continuousUpdates: true // Default to continuous updates for backward compatibility
+};
+
+/**
+ * Light configuration type
+ */
+interface LightConfig {
+    position: [number, number, number];
+    intensity: number;
+}
+
+/**
+ * Handles Three.js scene setup, rendering, and camera controls for the 3D simulation.
+ * This class is responsible for:
+ * - Setting up and managing the Three.js scene, camera, and renderer
+ * - Managing the render loop
+ * - Handling window resize events
+ * - Providing camera controls via OrbitControls
+ */
+export class Sim3dRenderer {
+    private scene: Scene;
+    private camera: PerspectiveCamera;
+    private renderer: WebGLRenderer;
+    private controls: OrbitControls;
+    private animationFrameId: number | null = null;
+    private robotModel: RobotModel | null = null;
+    private config: Required<Sim3dRendererConfig>;
+    private rootGroup: Group;
+    private needsUpdate: boolean = false;
+
+    // Global transformation for converting from left-handed Y-up to right-handed Z-down
+    private readonly GLOBAL_TRANSFORM = new Quaternion().setFromEuler(
+        new Euler(Math.PI/2, 0, 0, 'XYZ')
+    );
+
+    // Camera settings
+    private readonly CAMERA_SETTINGS = {
+        fov: 60,
+        near: 0.1,  
+        far: 1000,
+        
+    }
+
+    // Axes helper properties
+    private axesScene: Scene | null = null;
+    private axesCamera: PerspectiveCamera | null = null;
+    private axesRenderer: WebGLRenderer | null = null;
+    private axesRootGroup: Group | null = null;
+
+    constructor(container: HTMLElement, config: Sim3dRendererConfig = {}) {
+        this.config = { ...DEFAULT_CONFIG, ...config };
+        
+        // Create scene and root group
+        this.scene = new Scene();
+        this.scene.background = new Color(this.config.backgroundColor);
+        
+        // Create root group and apply global transform
+        this.rootGroup = new Group();
+        this.rootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
+        this.scene.add(this.rootGroup);
+
+        // Set up camera
+        const aspect = container.clientWidth / container.clientHeight;
+        this.camera = new PerspectiveCamera(
+            this.CAMERA_SETTINGS.fov,
+            aspect,
+            this.CAMERA_SETTINGS.near,
+            this.CAMERA_SETTINGS.far);
+        this.camera.position.set(...this.config.cameraPosition);
+        this.camera.lookAt(new Vector3(...this.config.cameraTarget));
+
+        // Set up renderer
+        this.renderer = new WebGLRenderer({ antialias: true });
+        this.renderer.setSize(container.clientWidth, container.clientHeight);
+        this.renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(this.renderer.domElement);
+
+        // Set up controls
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.05;
+
+        // Add lights
+        this.setupLights();
+
+        // Add grid
+        if (this.config.showGrid) {
+            const grid = new GridHelper(
+                this.config.gridSize,
+                this.config.gridDivisions,
+                0x888888,
+                0x444444
+            );
+            this.rootGroup.add(grid);
+        }
+
+        // Setup axes helper
+        this.setupAxesHelper();
+
+        // Handle window resize
+        window.addEventListener('resize', this.onWindowResize.bind(this));
+    }
+
+    /**
+     * Set up scene lighting
+     */
+    private setupLights(): void {
+        // Ambient light matching original settings
+        return
+        const ambientLight = new AmbientLight(0xffffff, 0.5);
+        this.scene.add(ambientLight);
+
+        // Single directional light matching original settings
+        const directionalLight = new DirectionalLight(0xffffff, 0.1);
+        directionalLight.position.set(5, 10, 7.5);
+        this.scene.add(directionalLight);
+    }
+
+    /**
+     * Set up axes helper overlay
+     */
+    private setupAxesHelper(): void {
+        // Create axes scene and camera
+        this.axesScene = new Scene();
+        this.axesCamera = new PerspectiveCamera(50, 1, 1, 1000);
+
+        // Create root group for axes and apply global transform
+        this.axesRootGroup = new Group();
+        this.axesRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
+        this.axesScene.add(this.axesRootGroup);
+        
+        // Create renderer with transparent background
+        this.axesRenderer = new WebGLRenderer({ alpha: true });
+        this.axesRenderer.setClearColor(0x000000, 0);
+        this.axesRenderer.setSize(this.config.axesHelperPosition.size, this.config.axesHelperPosition.size);
+
+        // Style and position the axes canvas
+        const axesCanvas = this.axesRenderer.domElement;
+        axesCanvas.style.position = 'absolute';
+        axesCanvas.style.top = `${this.config.axesHelperPosition.top}px`;
+        axesCanvas.style.left = `${this.config.axesHelperPosition.left}px`;
+        axesCanvas.style.width = `${this.config.axesHelperPosition.size}px`;
+        axesCanvas.style.height = `${this.config.axesHelperPosition.size}px`;
+        axesCanvas.style.pointerEvents = 'none';
+
+        // Add axes helper to scene
+        const axesHelper = new AxesHelper(this.config.axesHelperSize);
+        this.axesRootGroup?.add(axesHelper);
+
+        // Set initial camera position
+        this.axesCamera.position.set(200, 200, 200);
+        this.axesCamera.lookAt(new Vector3(0, 0, 0));
+
+        // Add to container
+        this.renderer.domElement.parentElement?.appendChild(axesCanvas);
+    }
+
+    /**
+     * Handle window resize events
+     */
+    private onWindowResize(): void {
+        const container = this.renderer.domElement.parentElement;
+        if (!container) return;
+
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(width, height);
+    }
+
+    /**
+     * Set the robot model to be rendered
+     */
+    public setRobotModel(model: RobotModel): void {
+        // Remove existing model if any
+        if (this.robotModel) {
+            this.rootGroup.remove(this.robotModel.getObject3D());
+        }
+
+        this.robotModel = model;
+        this.rootGroup.add(model.getObject3D());
+        this.needsUpdate = true;
+    }
+    
+    /**
+     * Manually trigger a visual update of the robot model
+     * This should be called when the robot's kinematic state has changed
+     * and the visuals need to be updated
+     */
+    public updateRobotVisuals(): void {
+        if (this.robotModel) {
+            this.robotModel.updateVisuals();
+            this.needsUpdate = true;
+        }
+    }
+
+    /**
+     * Start the render loop
+     */
+    public startRendering(): void {
+        if (this.animationFrameId !== null) {
+            return;
+        }
+
+        const animate = () => {
+            this.animationFrameId = requestAnimationFrame(animate);
+            
+            // Update controls
+            this.controls.update();
+
+            // Update robot visuals if present and if continuous updates are enabled
+            // or if an update has been explicitly requested
+            if (this.robotModel) {
+                if (this.config.continuousUpdates || this.needsUpdate) {
+                    this.robotModel.updateVisuals();
+                    this.needsUpdate = false;
+                }
+            }
+
+            // Render main scene
+            this.renderer.render(this.scene, this.camera);
+
+            // Update and render axes helper
+            if (this.axesCamera && this.axesRenderer && this.axesScene) {
+                const radius = 200;
+                const cameraDir = this.camera.position.clone().normalize();
+                this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
+                this.axesCamera.lookAt(new Vector3(0, 0, 0));
+                this.axesCamera.up.copy(this.camera.up);
+                this.axesRenderer.render(this.axesScene, this.axesCamera);
+            }
+        };
+
+        animate();
+    }
+
+    /**
+     * Stop the render loop
+     */
+    public stopRendering(): void {
+        if (this.animationFrameId !== null) {
+            cancelAnimationFrame(this.animationFrameId);
+            this.animationFrameId = null;
+        }
+    }
+
+    /**
+     * Clean up resources
+     */
+    public dispose(): void {
+        this.stopRendering();
+        
+        // Remove event listeners
+        window.removeEventListener('resize', this.onWindowResize.bind(this));
+
+        // Dispose of Three.js resources
+        this.renderer.dispose();
+        
+        // Clean up axes helper resources
+        if (this.axesRenderer) {
+            this.axesRenderer.dispose();
+            this.axesRenderer.domElement.remove();
+        }
+        
+        // Clean up main scene resources
+        this.scene.traverse((object: any) => {
+            if (object.geometry) {
+                object.geometry.dispose();
+            }
+            if (object.material) {
+                if (Array.isArray(object.material)) {
+                    object.material.forEach((material: any) => material.dispose());
+                } else {
+                    object.material.dispose();
+                }
+            }
+        });
+
+        // Remove canvas from DOM
+        this.renderer.domElement.remove();
+
+        // Clean up controls
+        this.controls.dispose();
+
+        // Clean up robot model if present
+        if (this.robotModel) {
+            this.robotModel.dispose();
+        }
+    }
+}
