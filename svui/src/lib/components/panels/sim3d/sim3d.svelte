@@ -13,13 +13,18 @@
             sim3dPainter = new Sim3DPainter(container);
             sim3dPainter.init(container);
 
+            // Initialize the store with the ARC1000 model type
+            sim3dStore.initializeModel('ARC1000');
+
             // Connect to the robot controller (simulation mode by default)
             sim3dStore.connect();
 
             // Set the robot model in the store
             const model = sim3dPainter.roboModel;
             if (model) {
-                sim3dStore.setRobotModel(model);
+                // Use type assertion to avoid TypeScript error
+                // This is a temporary solution until Sim3DPainter is updated to use RobotModel
+                sim3dStore.setRobotModel(model as any);
             }
         }
     });
