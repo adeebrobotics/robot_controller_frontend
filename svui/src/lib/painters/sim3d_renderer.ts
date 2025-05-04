@@ -45,6 +45,9 @@ export interface Sim3dRendererConfig {
     
     /** Whether to continuously update robot visuals in every frame */
     continuousUpdates?: boolean;
+
+    /** Pixel ratio for the renderer */
+    pixelRatio?: number;
 }
 
 /**
@@ -59,7 +62,18 @@ const DEFAULT_CONFIG: Required<Sim3dRendererConfig> = {
     cameraTarget: [0, 0, 0],
     axesHelperSize: 60,
     axesHelperPosition: { top: 20, left: 20, size: 150 },
-    continuousUpdates: true // Default to continuous updates for backward compatibility
+    continuousUpdates: true, // Default to continuous updates for backward compatibility
+    pixelRatio: 1
+};
+
+/**
+ * WebGL rendering settings to match the original renderer
+ */
+const WEBGL_SETTINGS = {
+    antialias: false,
+    alpha: false,
+    powerPreference: "low-power" as const,
+    precision: "lowp" as const
 };
 
 /**
@@ -131,9 +145,10 @@ export class Sim3dRenderer {
         this.camera.lookAt(new Vector3(...this.config.cameraTarget));
 
         // Set up renderer
-        this.renderer = new WebGLRenderer({ antialias: true });
+        this.renderer = new WebGLRenderer(WEBGL_SETTINGS);
         this.renderer.setSize(container.clientWidth, container.clientHeight);
-        this.renderer.setPixelRatio(window.devicePixelRatio);
+        this.renderer.setPixelRatio(this.config.pixelRatio);
+        this.renderer.shadowMap.enabled = false; // Disable shadows for better performance
         container.appendChild(this.renderer.domElement);
 
         // Set up controls
@@ -167,7 +182,6 @@ export class Sim3dRenderer {
      */
     private setupLights(): void {
         // Ambient light matching original settings
-        return
         const ambientLight = new AmbientLight(0xffffff, 0.5);
         this.scene.add(ambientLight);
 
