@@ -237,4 +237,39 @@ export class ARC1000Model implements RobotModel {
             rzAngle: ARC1000Config.params.rzAngle
         };
     }
+    
+    /**
+     * Get the next sample position for simulation mode.
+     * This method generates simulated movement data for the ARC1000 robot.
+     * @param delta Optional time delta since last update (in milliseconds)
+     * @returns An object containing the next position data
+     */
+    public getNextSamplePosition(delta?: number): Record<string, any> | null {
+        // Get current state from the store
+        const state = get(sim3dStore);
+        const arc1000State = toARC1000State(state);
+        
+        // Simple simulation logic - could be enhanced with more realistic movement patterns
+        const currentJointAngles = [...arc1000State.jointAngles];
+        const currentEEP = arc1000State.endEffectorPosition.clone();
+        
+        // Apply small changes to joint angles (oscillating motion)
+        const time = Date.now() / 1000; // Use time for smooth oscillation
+        const newJointAngles = currentJointAngles.map((angle, i) => {
+            // Each joint oscillates at a slightly different frequency
+            return angle + Math.sin(time * (0.5 + i * 0.2)) * 2;
+        });
+        
+        // Apply small changes to end effector position
+        const newEEP = currentEEP.clone();
+        newEEP.x += Math.sin(time * 0.3) * 0.5;
+        newEEP.y += Math.cos(time * 0.4) * 0.5;
+        
+        // Return the new state
+        return {
+            jointAngles: newJointAngles,
+            endEffectorPosition: newEEP,
+            rzAngle: arc1000State.rzAngle
+        };
+    }
 }

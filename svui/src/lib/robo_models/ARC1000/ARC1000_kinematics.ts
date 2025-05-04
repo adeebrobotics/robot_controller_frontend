@@ -61,12 +61,6 @@ export class ARC1000Kinematics {
 
     /** Calculate upper arm orientations */
     private calcUpperArmOrientations(jointAngles: number[]): Orientation[] {
-        console.debug("[KINEMATICS NEW] calcUpperArmOrientations - Input:", {
-            jointAngles: jointAngles,
-            baseJointPositions: this.baseJointPositions.map(v => v.toArray()),
-            motorAngles: this.params.motorAngles
-        });
-
         // Initial rotation to orient z-axis downwards
         const Rx = new Quaternion().setFromAxisAngle(
             new Vector3(1, 0, 0),
@@ -92,13 +86,6 @@ export class ARC1000Kinematics {
             };
         });
 
-        console.debug("[KINEMATICS NEW] calcUpperArmOrientations - Output:", {
-            orientations: orientations.map(o => ({
-                o: o.o.toArray(),
-                R: [o.R.x, o.R.y, o.R.z, o.R.w]
-            }))
-        });
-
         return orientations;
     }
 
@@ -115,13 +102,6 @@ export class ARC1000Kinematics {
 
     /** Calculate lower arm orientations */
     private calcLowerArmOrientations(armJoints: Vector3[], eep: Vector3): Orientation[] {
-        console.debug("[KINEMATICS NEW] calcLowerArmOrientations - Input:", {
-            armJoints: armJoints.map(v => v.toArray()),
-            eep: eep.toArray(),
-            motorAngles: this.params.motorAngles,
-            lowerArmOffset: this.params.lowerArmOffset
-        });
-
         const platformJoints = this.calcPlatformJointPositions(eep);
         const orientations: Orientation[] = [];
 
@@ -143,16 +123,6 @@ export class ARC1000Kinematics {
             const dirZ = dirX.clone().cross(this.baseJointPositions[i].clone().sub(platformJoint)).normalize();
             const dirY = dirZ.clone().cross(dirX).normalize();
 
-            console.debug("[KINEMATICS NEW] calcLowerArmOrientations - Vector calculations for arm " + i + ":", {
-                platformJoint: platformJoint.toArray(),
-                dirX: dirX.toArray(),
-                dirY: dirY.toArray(),
-                dirZ: dirZ.toArray(),
-                dirX_length: dirX.length(),
-                dirY_length: dirY.length(),
-                dirZ_length: dirZ.length()
-            });
-
             // Create rotation matrices for both arms
             const matrixA = new Matrix4().makeBasis(dirX, dirY, dirZ);
             const matrixB = new Matrix4().makeBasis(dirX, dirY.clone().negate(), dirZ.clone().negate());
@@ -167,13 +137,6 @@ export class ARC1000Kinematics {
                     R: new Quaternion().setFromRotationMatrix(matrixB)
                 }
             );
-        });
-
-        console.debug("[KINEMATICS NEW] calcLowerArmOrientations - Output:", {
-            orientations: orientations.map(o => ({
-                o: o.o.toArray(),
-                R: [o.R.x, o.R.y, o.R.z, o.R.w]
-            }))
         });
 
         return orientations;
@@ -223,7 +186,6 @@ export class ARC1000Kinematics {
      * Get the current orientations of all robot parts
      */
     public getOrientations(jointAngles: number[], eep: Vector3): ARC1000PartOrientations {
-        console.log('getOrientations', jointAngles, eep)
         // Convert angles to radians
         const radAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         

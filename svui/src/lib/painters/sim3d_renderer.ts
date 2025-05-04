@@ -43,9 +43,6 @@ export interface Sim3dRendererConfig {
     /** Position of the axes helper overlay */
     axesHelperPosition?: { top: number; left: number; size: number };
     
-    /** Whether to continuously update robot visuals in every frame */
-    continuousUpdates?: boolean;
-
     /** Pixel ratio for the renderer */
     pixelRatio?: number;
 }
@@ -62,7 +59,6 @@ const DEFAULT_CONFIG: Required<Sim3dRendererConfig> = {
     cameraTarget: [0, 0, 0],
     axesHelperSize: 60,
     axesHelperPosition: { top: 20, left: 20, size: 150 },
-    continuousUpdates: true, // Default to continuous updates for backward compatibility
     pixelRatio: 1
 };
 
@@ -103,7 +99,10 @@ export class Sim3dRenderer {
     private rootGroup: Group;
     private needsUpdate: boolean = false;
 
-    // Global transformation for converting from left-handed Y-up to right-handed Z-down
+    // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
+    // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
+    // (where +X is forward, +Y is up, +Z is right) to Three.js scene's Z-up coordinate system
+    // (where +X is right, +Y is forward, +Z is up).
     private readonly GLOBAL_TRANSFORM = new Quaternion().setFromEuler(
         new Euler(Math.PI/2, 0, 0, 'XYZ')
     );
@@ -285,13 +284,10 @@ export class Sim3dRenderer {
             // Update controls
             this.controls.update();
 
-            // Update robot visuals if present and if continuous updates are enabled
-            // or if an update has been explicitly requested
-            if (this.robotModel) {
-                if (this.config.continuousUpdates || this.needsUpdate) {
-                    this.robotModel.updateVisuals();
-                    this.needsUpdate = false;
-                }
+            // Update robot visuals if present and if an update has been explicitly requested
+            if (this.robotModel && this.needsUpdate) {
+                this.robotModel.updateVisuals();
+                this.needsUpdate = false;
             }
 
             // Render main scene
