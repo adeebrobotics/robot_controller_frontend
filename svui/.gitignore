@@ -27,6 +27,9 @@ vite.config.ts.timestamp-*
 
 # Windsurf
 .windsurfrules
+.cursorrules
+.ai/
+.roo/
 
 # Docs
 docs/impl_plans

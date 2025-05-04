@@ -68,3 +68,4 @@ svui/public/pyscript/arc.py
 # Remove archive and other unnecassary files
 archive/
 backend_resources/docker/arc_controller/
+.aider*
