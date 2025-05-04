@@ -43,7 +43,9 @@ export const ARC1000Config: RobotConfig = {
         upperArmLength: DEFAULT_UPPARM_LEN,
         lowerArmLength: DEFAULT_LOWARM_LEN,
         lowerArmOffset: DEFAULT_LOWARM_OFFSET,
-        upperArmAnglesX: DEFAULT_UPPARM_ANGLES_X.map(angle => THREE.MathUtils.degToRad(angle))
+        upperArmAnglesX: DEFAULT_UPPARM_ANGLES_X.map(angle => THREE.MathUtils.degToRad(angle)),
+        jointAngles: DEFAULT_JOINT_ANGLES,
+        rzAngle: DEFAULT_RZ_ANGLE
     }
 };
 
@@ -68,6 +70,8 @@ export interface ARC1000Params {
     lowerArmLength: number;
     lowerArmOffset: number;
     upperArmAnglesX: number[];  // in radians
+    jointAngles: number[];
+    rzAngle: number;
 
     // Allow additional properties
     [key: string]: any;
@@ -92,7 +96,9 @@ export function isARC1000Params(params: Record<string, any>): params is ARC1000P
         'upperArmLength',
         'lowerArmLength',
         'lowerArmOffset',
-        'upperArmAnglesX'
+        'upperArmAnglesX',
+        'jointAngles',
+        'rzAngle'
     ];
     
     return requiredParams.every(param => param in params) &&
