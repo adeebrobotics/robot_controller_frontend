@@ -3,6 +3,7 @@
     import { Alert, AlertDescription } from '$lib/components/ui/alert';
     import { writable, get } from 'svelte/store';
     import { serverStore } from '$lib/stores/server';
+    import { simulationStore } from '$lib/stores/simulation';
     import { onMount } from 'svelte';
     import { AlertCircle } from 'lucide-svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
@@ -65,12 +66,12 @@
 
     // Function to check if server functionality should be disabled
     function isServerDisabled(): boolean {
-        return $serverStore.simulationMode || !$serverStore.isConnected || $serverStore.hasNetworkError;
+        return $simulationStore || !$serverStore.isConnected || $serverStore.hasNetworkError;
     }
 
     // Get appropriate message for disabled state
     function getDisabledMessage(): string {
-        if ($serverStore.simulationMode) {
+        if ($simulationStore) {
             return "Server functionality is disabled in simulation mode.";
         } else if ($serverStore.hasNetworkError) {
             return `Connection error: ${$serverStore.error || 'Unknown error'}`;
@@ -106,7 +107,7 @@
             <AlertCircle class="h-4 w-4" />
             <AlertDescription>
                 {getDisabledMessage()}
-                {#if $serverStore.simulationMode}
+                {#if $simulationStore}
                     <div class="mt-2">
                         <p class="text-sm">Disable simulation mode in the Settings panel to use server functionality.</p>
                     </div>

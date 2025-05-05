@@ -10,6 +10,7 @@
   import { logger } from "$lib/logger";
   import { initServer, getServerInstance } from "$lib/api/server-init";
   import { serverStore } from "$lib/stores/server";
+  import { simulationStore } from "$lib/stores/simulation";
   import { onMount, onDestroy } from "svelte";
   
   let serverAddress = "localhost";
@@ -51,7 +52,8 @@
     if (isConnected) {
       try {
         const server = getServerInstance();
-        const baseUrl = new URL(server.baseUrl);
+        // Access baseUrl from the config property
+        const baseUrl = new URL(server.config.baseUrl);
         serverAddress = baseUrl.hostname;
         serverPort = baseUrl.port;
         await updateStatus();
@@ -73,7 +75,7 @@
         initServer({
           baseUrl: serverUrl,
           timeout: 5000,
-          simulationMode: $serverStore.simulationMode
+          simulationMode: $simulationStore
         });
         
         // Initialize the network connection
@@ -115,11 +117,8 @@
   }
 
   function toggleSimulationMode(checked: boolean) {
-    // Update the server store
-    serverStore.update(state => ({
-      ...state,
-      simulationMode: checked
-    }));
+    // Update the simulation store
+    simulationStore.set(checked);
     
     // If we're connected, we need to reinitialize the server
     if (isConnected) {
@@ -129,7 +128,7 @@
     }
   }
 
-  function handleConfigSection(section) {
+  function handleConfigSection(section: {id: string; name: string; icon: string}) {
     selectedComponentType = section.id;
     configDialogOpen = true;
     // Make sure we have the current status when opening a dialog
@@ -178,7 +177,11 @@
   }
 
   async function updateStatus() {
-    serverStatus = await controller.checkConnection();
+    const status = await controller.checkConnection();
+    serverStatus = {
+      connected: status.connected,
+      error: status.error || undefined
+    };
     hasChanges = controller.hasChanges();
   }
 </script>
@@ -195,7 +198,7 @@
         </Label>
         <Switch
           id="simulation-mode"
-          checked={$serverStore.simulationMode}
+          checked={$simulationStore}
           onCheckedChange={toggleSimulationMode}
         />
       </div>
@@ -203,7 +206,7 @@
       <Separator class="my-2" />
 
       <!-- Server Connection -->
-      {#if !$serverStore.simulationMode}
+      {#if !$simulationStore}
         <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
@@ -260,7 +263,7 @@
             {loading ? "Loading..." : "Load Config"}
           </Button>
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             on:click={writeToServer}
             disabled={loading || saving || !hasChanges || !isConnected}
@@ -284,7 +287,7 @@
             variant="outline"
             class="justify-start gap-2"
             on:click={() => handleConfigSection(section)}
-            disabled={!isConnected && !$serverStore.simulationMode}
+            disabled={!isConnected && !$simulationStore}
           >
             <span>{section.icon}</span>
             <span>{section.name}</span>

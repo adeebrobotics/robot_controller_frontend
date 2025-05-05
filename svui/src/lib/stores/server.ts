@@ -11,7 +11,6 @@ interface ServerState {
     softwareVersion: string | null;
     hasNetworkError: boolean;
     error: string | null;
-    simulationMode: boolean;
     connectionInitiated: boolean;
     serverAddress: string | null;
     serverPort: string | null;
@@ -21,7 +20,6 @@ export interface ServerStore extends Writable<ServerState> {
     checkConnection: () => Promise<void>;
     isConnectionFresh: () => boolean;
     reset: () => void;
-    initSimulationMode: () => void;
     setConnectionInitiated: (address: string, port: string) => void;
 }
 
@@ -34,7 +32,6 @@ function createServerStore(): ServerStore {
         softwareVersion: null,
         hasNetworkError: false,
         error: null,
-        simulationMode: false,
         connectionInitiated: false,
         serverAddress: null,
         serverPort: null
@@ -87,25 +84,10 @@ function createServerStore(): ServerStore {
                 softwareVersion: null,
                 hasNetworkError: false,
                 error: null,
-                simulationMode: false,
                 connectionInitiated: false,
                 serverAddress: null,
                 serverPort: null
             });
-        },
-        initSimulationMode: () => {
-            // check if simulation mode is already set
-            if (get().simulationMode) return;
-            try {
-                const server = getServerInstance();
-                update(state => ({
-                    ...state,
-                    simulationMode: server.simulationMode
-                }));
-                logger.info('Simulation mode initialized:', server.simulationMode);
-            } catch (error) {
-                logger.warn('Failed to initialize simulation mode:', error);
-            }
         },
         setConnectionInitiated: (address: string, port: string) => {
             update(state => ({

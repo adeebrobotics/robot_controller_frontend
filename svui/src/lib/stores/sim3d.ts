@@ -6,6 +6,7 @@ import { motionService } from '$lib/services/motion.service';
 import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModelType } from '$lib/services/robot_loader';
 import type { ARC1000State } from '$lib/robo_models/ARC1000/ARC1000_types';
+import { simulationStore } from './simulation';
 
 const UPDATE_INTERVAL = 1000; // Update every 100ms
 
@@ -14,24 +15,18 @@ const UPDATE_INTERVAL = 1000; // Update every 100ms
  * Uses a generic modelParams structure to support different robot models
  */
 interface Sim3DState {
-  isConnected: boolean;
-  isSimulationMode: boolean;
-  isAnimating: boolean;
+  isRobotControllerConnected: boolean;
   selectedGroupIndex: number;
   modelType: RobotModelType | null;
   modelParams: Record<string, any>;
-  isAutoUpdating: boolean;
 }
 
 // Default initial values for the simulation
 const initialState: Sim3DState = {
-  isConnected: false,
-  isSimulationMode: true,
-  isAnimating: false,
+  isRobotControllerConnected: false,
   selectedGroupIndex: 0,
   modelType: null,
-  modelParams: {},
-  isAutoUpdating: false
+  modelParams: {}
 };
 
 // This block is removed as we'll now get defaults from the model instances
@@ -79,7 +74,7 @@ function createSim3DStore() {
       console.log('Sim3D Store: fetchPositionData - before get(sim3dStore)');
       const state = get(sim3dStore);
       
-      if (state.isSimulationMode) {
+      if (get(simulationStore)) {
         // Simulation mode - use the robot model's getNextSamplePosition method
         console.log('Sim3D Store: Getting next sample position for simulation mode');
         const samplePos = robotModel.getNextSamplePosition();
@@ -102,7 +97,7 @@ function createSim3DStore() {
           // Update with the extracted parameters
           updateParams(params);
         }
-      } else if (state.isConnected) {
+      } else if (state.isRobotControllerConnected) {
         // Real mode - fetch from API using the service
         try {
           const groupIndex = state.selectedGroupIndex;
@@ -274,7 +269,7 @@ function createSim3DStore() {
         if (initResult.success) {
           update(state => ({
             ...state,
-            isConnected: true
+            isRobotControllerConnected: true
           }));
           return true;
         }
@@ -292,19 +287,13 @@ function createSim3DStore() {
       
       update(state => ({
         ...state,
-        isConnected: false
+        isRobotControllerConnected: false
       }));
     },
     
     // Toggle simulation mode
     toggleSimulationMode: () => {
-      update(state => {
-        const newSimMode = !state.isSimulationMode;
-        return {
-          ...state,
-          isSimulationMode: newSimMode
-        };
-      });
+      simulationStore.toggle();
     },
     
     // Set selected group index
@@ -340,11 +329,8 @@ function createSim3DStore() {
 export const sim3dStore = createSim3DStore();
 
 // Derived stores for common properties
-export const isConnected = derived(sim3dStore, $store => $store.isConnected);
-export const isSimulationMode = derived(sim3dStore, $store => $store.isSimulationMode);
-export const isAnimating = derived(sim3dStore, $store => $store.isAnimating);
+export const isRobotControllerConnected = derived(sim3dStore, $store => $store.isRobotControllerConnected);
 export const modelType = derived(sim3dStore, $store => $store.modelType);
-export const isAutoUpdating = derived(sim3dStore, $store => $store.isAutoUpdating);
 
 // Helper functions to get model-specific parameters
 export const getModelParam = <T>(paramName: string, defaultValue: T): T => {
