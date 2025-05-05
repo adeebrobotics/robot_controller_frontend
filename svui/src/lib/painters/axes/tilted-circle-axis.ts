@@ -58,12 +58,12 @@ export class TiltedCircleAxis extends BaseAxis {
         
         return DrawingUtils.getPointOnTiltedCircle(center, radius, tiltAngle, angle);
     }
-    
     /**
      * Check if a point is on the axis
      */
     isPointOnAxis(point: [number, number]): boolean {
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
+        // console.log('Params:', this.params);
         
         // Calculate angle from center to point in 3D space
         const dx = point[0] - center[0];
@@ -81,20 +81,22 @@ export class TiltedCircleAxis extends BaseAxis {
         
         // Calculate the expected radius of the tilted circle at this angle
         // The vertical radius is affected by the tilt
-        const effectiveRadius = radius * Math.sqrt(
+        const effectiveRadius = distance * Math.sqrt(
             Math.pow(Math.cos(angle), 2) + 
             Math.pow(Math.sin(angle) / Math.cos(tiltAngleRad), 2)
         );
+
+        console.log(distance, effectiveRadius, radius);
         
         // Check if the point is close to the circle
         const hitThreshold = 15; // pixels - increased from 10 to make it easier to click
-        if (Math.abs(distance - effectiveRadius) > hitThreshold) {
+        if (Math.abs(radius - effectiveRadius) > hitThreshold) {
             return false;
         }
         
         // Calculate angle in the tilted plane
         // We need to reverse the projection from 3D to 2D
-        const y3d_flat = dy / Math.cos(tiltAngleRad);
+        const y3d_flat = -dy / Math.cos(tiltAngleRad);
         const x3d_flat = dx; // x is not affected by tilt
         
         // Calculate angle in the original flat circle
@@ -121,9 +123,9 @@ export class TiltedCircleAxis extends BaseAxis {
         
         // Check if the angle is within the segment range (with threshold)
         return angleDeg >= (normalizedStartAngle - angleThreshold) && 
-               angleDeg <= (normalizedEndAngle + angleThreshold);
+                angleDeg <= (normalizedEndAngle + angleThreshold);
     }
-    
+
     /**
      * Update handle position based on mouse/touch position
      */
@@ -141,7 +143,7 @@ export class TiltedCircleAxis extends BaseAxis {
         // We need to reverse the projection from 3D to 2D
         // For points on the tilted circle, y = y3d_tilted = y3d_flat * cos(tiltAngleRad)
         // So y3d_flat = y / cos(tiltAngleRad)
-        const y3d_flat = dy / Math.cos(tiltAngleRad);
+        const y3d_flat = -dy / Math.cos(tiltAngleRad);
         const x3d_flat = dx; // x is not affected by tilt
         
         // Calculate angle in the original flat circle
@@ -191,7 +193,7 @@ export class TiltedCircleAxis extends BaseAxis {
             });
         }
     }
-    
+
     /**
      * Draw the axis and handle
      */
@@ -199,7 +201,8 @@ export class TiltedCircleAxis extends BaseAxis {
         if (!ctx) return;
         
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
-        
+        console.log('Draw Params:', this.params);
+
         // Calculate middle angle
         const midAngle = (startAngle + endAngle) / 2;
         
@@ -233,7 +236,7 @@ export class TiltedCircleAxis extends BaseAxis {
         ctx.arc(center[0], center[1], 2, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
         ctx.fill();
-        
+
         // Draw handle at the current position
         this.drawHandle(ctx);
         

@@ -78,6 +78,7 @@ export class AxesManager {
         
         // Check if any axis is being clicked
         for (let i = 0; i < this.axes.length; i++) {
+            console.log(this.axes[i]);
             if (this.axes[i].isPointOnAxis(coords)) {
                 this.activeAxisIndex = i;
                 this.axes[i].startDragging();
