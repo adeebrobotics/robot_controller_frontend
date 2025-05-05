@@ -9,6 +9,7 @@
         getModelParam
     } from "$lib/stores/sim3d";
     import { simulationStore } from "$lib/stores/simulation";
+    import { serverStore } from "$lib/stores/server";
     import type { RobotState, RobotModel } from "$lib/robo_models/interfaces/robot_model";
     import { Vector3 } from 'three';
 
@@ -24,10 +25,8 @@
     let isInitialized = $state(false);
 
     $effect(() => {
-        if (showSplashScreen) {
-            renderer?.stopRendering();
-        } else {
-            renderer?.startRendering();
+        if (!showSplashScreen) {
+            startUpdates();
         }
     });
 
@@ -86,8 +85,9 @@
     function startUpdates() {
         // Do not start rendering until the splash screen is hidden
         if (showSplashScreen) return;
+        console.log('Sim3D: Calling sim3dStore.startAutoUpdates()');
 
-        if (!$simulationStore) {
+        if (!$simulationStore && $serverStore.connectionInitiated) {
             // Connect to the robot controller (simulation mode by default)
             console.log('Sim3D: Calling sim3dStore.connect()');
             sim3dStore.connect();
@@ -97,6 +97,7 @@
             if (renderer) {
                 renderer.startRendering();
             }
+            // Start auto updates
             sim3dStore.startAutoUpdates();
         }
     }

@@ -276,7 +276,7 @@ export class Sim3dRenderer {
      * Start the render loop
      */
     public startRendering(): void {
-
+        // If the render loop is already running, do not start it again
         if (this.animationFrameId !== null) {
             return;
         }

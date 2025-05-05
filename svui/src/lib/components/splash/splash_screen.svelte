@@ -229,7 +229,7 @@
                         <Switch
                             id="simulation-mode"
                             bind:checked={$simulationStore}
-                            onchange={toggleSimulationMode}
+                            onCheckedChange={toggleSimulationMode}
                             disabled={$initializationPhase === 'connecting'}
                         />
                         <Label for="simulation-mode">Simulation Mode</Label>

@@ -1,4 +1,4 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { getServerInstance } from '$lib/api/server-init';
 import { logger } from '$lib/logger';
 

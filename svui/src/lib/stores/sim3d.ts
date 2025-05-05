@@ -262,6 +262,13 @@ function createSim3DStore() {
     // Connect to the robot controller
     connect: async () => {
       console.log('Sim3D Store: connect called');
+      // If the robot controller is already connected, do not connect again
+      // TODO: we probably don't need isRobotControllerConnected in the store
+      // as we can just check the connection status from the network service?
+      if (get(sim3dStore).isRobotControllerConnected) {
+        console.log('Sim3D Store: connect - already connected, skipping');
+        return true;
+      }
       try {
         // Initialize network connection using the service
         const initResult = await networkService.initNetwork();
