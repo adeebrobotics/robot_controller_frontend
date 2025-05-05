@@ -339,12 +339,6 @@ export const sim3dStore = createSim3DStore();
 export const isRobotControllerConnected = derived(sim3dStore, $store => $store.isRobotControllerConnected);
 export const modelType = derived(sim3dStore, $store => $store.modelType);
 
-// Helper functions to get model-specific parameters
-export const getModelParam = <T>(paramName: string, defaultValue: T): T => {
-  const state = get(sim3dStore);
-  return (state.modelParams[paramName] as T) ?? defaultValue;
-};
-
 // Derived stores for commonly used model parameters
 export const jointAngles = derived(sim3dStore, $store =>
   $store.modelParams.jointAngles || []);
@@ -354,3 +348,9 @@ export const endEffectorPosition = derived(sim3dStore, $store =>
 
 export const rzAngle = derived(sim3dStore, $store =>
   $store.modelParams.rzAngle || 0);
+
+// Helper function to get model parameters with type safety
+export const getModelParam = <T>(paramName: string, defaultValue: T): T => {
+  const state = get(sim3dStore);
+  return state.modelParams[paramName] ?? defaultValue;
+};

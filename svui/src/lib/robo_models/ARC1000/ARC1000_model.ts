@@ -117,6 +117,8 @@ export class ARC1000Model implements RobotModel {
             arc1000State.jointAngles,
             arc1000State.endEffectorPosition
         );
+        
+        // Note: rzAngle is used in getPartOrientations() when needed for visual updates
     }
 
     /**
@@ -181,10 +183,11 @@ export class ARC1000Model implements RobotModel {
         // Convert generic RobotState to ARC1000-specific state
         const arc1000State = toARC1000State(state);
         
-        // Get orientations from kinematics
+        // Get orientations from kinematics with default rzAngle of 0
         const arc1000Orientations = this.kinematics.getOrientations(
             arc1000State.jointAngles,
-            arc1000State.endEffectorPosition
+            arc1000State.endEffectorPosition,
+            arc1000State.rzAngle ?? 0
         ) as ARC1000PartOrientations;
         
         // Convert ARC1000-specific orientations to generic format

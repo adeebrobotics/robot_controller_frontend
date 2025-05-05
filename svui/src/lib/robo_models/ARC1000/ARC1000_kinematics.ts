@@ -149,18 +149,21 @@ export class ARC1000Kinematics {
     }
 
     /** Calculate Rz rod orientations */
-    private calcRzRodOrientations(eep: Vector3): {upper: Orientation, lower: Orientation} {
+    private calcRzRodOrientations(eep: Vector3, rzAngle: number): {upper: Orientation, lower: Orientation} {
         const lowerOrigin = new Vector3(eep.x, eep.y, eep.z - this.params.platformOffset);
         const direction = lowerOrigin.clone().sub(new Vector3(0, 0, 0)).normalize();
+        
+        const Ru = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), direction);
+        const Rl = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), direction.negate());
 
         return {
             upper: {
                 o: new Vector3(),
-                R: new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), direction)
+                R: Ru.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), rzAngle))
             },
             lower: {
                 o: lowerOrigin,
-                R: new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), direction.negate())
+                R: Rl.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), rzAngle))
             }
         };
     }
@@ -191,13 +194,14 @@ export class ARC1000Kinematics {
     /**
      * Get the current orientations of all robot parts
      */
-    public getOrientations(jointAngles: number[], eep: Vector3): ARC1000PartOrientations {
+    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): ARC1000PartOrientations {
         // Convert angles to radians
         const radAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
+        const radRzAngle = MathUtils.degToRad(rzAngle);
         
         // Calculate arm positions if not updating internal state
         const armJoints = this.calcJointPosFromAngles(radAngles);
-        const rzOrientations = this.calcRzRodOrientations(eep);
+        const rzOrientations = this.calcRzRodOrientations(eep, radRzAngle);
 
         // Create the ARC1000-specific part orientations
         const orientations: ARC1000PartOrientations = {
