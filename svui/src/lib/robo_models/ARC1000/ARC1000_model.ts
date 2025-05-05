@@ -21,6 +21,9 @@ export class ARC1000Model implements RobotModel {
     private loader: GLTFLoader;
     private parts: Record<ARC1000PartName, Object3D>;
     private isLoaded: boolean;
+    private currentSampleIndex: number = 0;
+    private sampleUpdateTime: number = 0;
+    private readonly SAMPLE_UPDATE_INTERVAL: number = 2000; // ms between sample positions
 
     constructor() {
         this.kinematics = new ARC1000Kinematics(ARC1000Config.params as ARC1000Params);
@@ -240,36 +243,49 @@ export class ARC1000Model implements RobotModel {
     
     /**
      * Get the next sample position for simulation mode.
-     * This method generates simulated movement data for the ARC1000 robot.
+     * This method returns predefined sample positions in a cycle.
+     * Sample format: [[jointAngles, rzAngle], [endEffectorPosition, rzAngle]]
+     * - First sample: Home position (centered at z=711.9)
+     * - Second sample: Slight tilt down (z=700.0)
+     * - Third sample: Robot arm moved to first quadrant (x=200, y=100, z=750)
+     * - Fourth sample: Robot arm moved to third quadrant with 90° rotation (x=-200, y=-100, z=800)
+     * 
      * @param delta Optional time delta since last update (in milliseconds)
      * @returns An object containing the next position data
      */
     public getNextSamplePosition(delta?: number): Record<string, any> | null {
-        // Get current state from the store
-        const state = get(sim3dStore);
-        const arc1000State = toARC1000State(state);
+        // Predefined sample positions
+        const samples = [
+            [[0.0,    0.0,       0.0,  0.0], [ 0.0  ,    0.0, 711.9,  0.0]],
+            [[-1.674, -1.674, -1.674,  0.0], [ 0.0  ,    0.0, 700.0,  0.0]],
+            [[-17.18,  12.50,  33.10,  0.0], [ 200.0,  100.0, 750.0,  0.0]],
+            [[38.022, 14.69,   -7.34, 90.0], [-200.0, -100.0, 800.0, 90.0]]
+        ];
         
-        // Simple simulation logic - could be enhanced with more realistic movement patterns
-        const currentJointAngles = [...arc1000State.jointAngles];
-        const currentEEP = arc1000State.endEffectorPosition.clone();
+        // Check if it's time to update to the next sample
+        const currentTime = Date.now();
+        if (currentTime - this.sampleUpdateTime >= this.SAMPLE_UPDATE_INTERVAL) {
+            this.currentSampleIndex = (this.currentSampleIndex + 1) % samples.length;
+            this.sampleUpdateTime = currentTime;
+        }
         
-        // Apply small changes to joint angles (oscillating motion)
-        const time = Date.now() / 1000; // Use time for smooth oscillation
-        const newJointAngles = currentJointAngles.map((angle, i) => {
-            // Each joint oscillates at a slightly different frequency
-            return angle + Math.sin(time * (0.5 + i * 0.2)) * 2;
-        });
+        // Get the current sample
+        const sample = samples[this.currentSampleIndex];
+        const jointAngles = sample[0].slice(0, 3); // Take first 3 values for the delta robot joints
+        const rzAngle = sample[0][3];              // 4th value is the rz angle
         
-        // Apply small changes to end effector position
-        const newEEP = currentEEP.clone();
-        newEEP.x += Math.sin(time * 0.3) * 0.5;
-        newEEP.y += Math.cos(time * 0.4) * 0.5;
+        // Create a Vector3 for end effector position
+        const endEffectorPosition = new Vector3(
+            sample[1][0], // x
+            sample[1][1], // y
+            sample[1][2]  // z
+        );
         
-        // Return the new state
+        // Return the sample position data
         return {
-            jointAngles: newJointAngles,
-            endEffectorPosition: newEEP,
-            rzAngle: arc1000State.rzAngle
+            jointAngles: jointAngles,
+            endEffectorPosition: endEffectorPosition,
+            rzAngle: rzAngle
         };
     }
 }
