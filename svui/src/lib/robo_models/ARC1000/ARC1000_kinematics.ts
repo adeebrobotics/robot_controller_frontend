@@ -82,7 +82,7 @@ export class ARC1000Kinematics {
 
             return {
                 o: baseJoint,
-                R: Ry.multiply(Rz).multiply(Rx)
+                R: Rz.multiply(Ry).multiply(Rx)
             };
         }); // End of map
 
