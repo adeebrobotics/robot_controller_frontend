@@ -12,6 +12,9 @@ interface ServerState {
     hasNetworkError: boolean;
     error: string | null;
     simulationMode: boolean;
+    connectionInitiated: boolean;
+    serverAddress: string | null;
+    serverPort: string | null;
 }
 
 export interface ServerStore extends Writable<ServerState> {
@@ -19,6 +22,7 @@ export interface ServerStore extends Writable<ServerState> {
     isConnectionFresh: () => boolean;
     reset: () => void;
     initSimulationMode: () => void;
+    setConnectionInitiated: (address: string, port: string) => void;
 }
 
 const STALE_THRESHOLD = 5000; // 5 seconds in milliseconds
@@ -30,7 +34,10 @@ function createServerStore(): ServerStore {
         softwareVersion: null,
         hasNetworkError: false,
         error: null,
-        simulationMode: false
+        simulationMode: false,
+        connectionInitiated: false,
+        serverAddress: null,
+        serverPort: null
     });
 
     return {
@@ -80,10 +87,15 @@ function createServerStore(): ServerStore {
                 softwareVersion: null,
                 hasNetworkError: false,
                 error: null,
-                simulationMode: false
+                simulationMode: false,
+                connectionInitiated: false,
+                serverAddress: null,
+                serverPort: null
             });
         },
         initSimulationMode: () => {
+            // check if simulation mode is already set
+            if (get().simulationMode) return;
             try {
                 const server = getServerInstance();
                 update(state => ({
@@ -94,6 +106,14 @@ function createServerStore(): ServerStore {
             } catch (error) {
                 logger.warn('Failed to initialize simulation mode:', error);
             }
+        },
+        setConnectionInitiated: (address: string, port: string) => {
+            update(state => ({
+                ...state,
+                connectionInitiated: true,
+                serverAddress: address,
+                serverPort: port
+            }));
         }
     };
 

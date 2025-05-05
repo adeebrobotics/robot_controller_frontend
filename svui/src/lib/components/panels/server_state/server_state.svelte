@@ -21,8 +21,10 @@
 
     // Check connection on mount
     onMount(() => {
-        serverStore.checkConnection();
-        serverStore.initSimulationMode();
+        // Only check connection if we're already in simulation mode
+        // if ($serverStore.simulationMode) {
+            // serverStore.checkConnection();
+        // }
     });
 
     // Function to call API endpoint

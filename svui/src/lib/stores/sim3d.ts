@@ -7,6 +7,8 @@ import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModelType } from '$lib/services/robot_loader';
 import type { ARC1000State } from '$lib/robo_models/ARC1000/ARC1000_types';
 
+const UPDATE_INTERVAL = 1000; // Update every 100ms
+
 /**
  * Interface for the 3D simulation store state
  * Uses a generic modelParams structure to support different robot models
@@ -70,15 +72,19 @@ function createSim3DStore() {
 
   // Helper function to fetch and update position data
   const fetchPositionData = async () => {
+    console.log('Sim3D Store: fetchPositionData called');
     if (!robotModel) return;
     
     try {
+      console.log('Sim3D Store: fetchPositionData - before get(sim3dStore)');
       const state = get(sim3dStore);
       
       if (state.isSimulationMode) {
         // Simulation mode - use the robot model's getNextSamplePosition method
+        console.log('Sim3D Store: Getting next sample position for simulation mode');
         const samplePos = robotModel.getNextSamplePosition();
         if (samplePos) {
+          console.log('Sim3D Store: Generated sample position:', JSON.stringify(samplePos));
           // Extract parameters in a model-agnostic way
           const params: Record<string, any> = {};
           
@@ -96,7 +102,7 @@ function createSim3DStore() {
           // Update with the extracted parameters
           updateParams(params);
         }
-      } else {
+      } else if (state.isConnected) {
         // Real mode - fetch from API using the service
         try {
           const groupIndex = state.selectedGroupIndex;
@@ -134,6 +140,8 @@ function createSim3DStore() {
         } catch (error) {
           console.error('Error fetching position data from API:', error);
         }
+      } else {
+        console.log('Sim3D Store: fetchPositionData - not connected and not in Simulation Mode');
       }
     } catch (error) {
       console.error('Error fetching position data:', error);
@@ -142,8 +150,10 @@ function createSim3DStore() {
 
   // Start the position update interval
   const startUpdateInterval = () => {
-    if (updateIntervalId === null && robotModel) {
-      updateIntervalId = window.setInterval(fetchPositionData, 5000);
+    console.log('Sim3D Store: startUpdateInterval called: ', updateIntervalId);
+    if (updateIntervalId === null) {
+      // Increase update frequency for smoother animation
+      updateIntervalId = window.setInterval(fetchPositionData, UPDATE_INTERVAL); 
     }
   };
 
@@ -189,6 +199,8 @@ function createSim3DStore() {
    * This function allows updating any subset of the model parameters
    */
   const updateParams = (newParams: Record<string, any>) => {
+    // DEBUG LOG: Check params being passed to updateParams
+    console.log('Sim3D Store: updateParams received:', JSON.stringify(newParams));
     update(state => ({
       ...state,
       modelParams: {
@@ -197,8 +209,8 @@ function createSim3DStore() {
       }
     }));
     
-    // Update the visual representation
-    updateRobotModelPositions();
+    // Removed redundant call to updateRobotModelPositions()
+    // The $effect in sim3d.svelte handles this reactively.
   };
 
   /**
@@ -209,6 +221,9 @@ function createSim3DStore() {
    * The function generated random data and was not used by any components.
    */
   const startAutoUpdates = () => {
+    console.log('Sim3D Store: startAutoUpdates called: ', autoUpdateIntervalId);
+      // Start position updates
+      startUpdateInterval();
     // Implementation removed as it was unused
   };
   
@@ -222,6 +237,7 @@ function createSim3DStore() {
    * was identified as unused in the code analysis review.
    */
   const stopAutoUpdates = () => {
+    console.log('Sim3D Store: stopAutoUpdates called: ', autoUpdateIntervalId);
     // Implementation simplified as the auto-update functionality was unused
     if (autoUpdateIntervalId !== null) {
       window.clearInterval(autoUpdateIntervalId);
@@ -250,18 +266,16 @@ function createSim3DStore() {
     
     // Connect to the robot controller
     connect: async () => {
+      console.log('Sim3D Store: connect called');
       try {
         // Initialize network connection using the service
         const initResult = await networkService.initNetwork();
-        
+        console.log('Sim3D Store: connect - after initNetwork', initResult);
         if (initResult.success) {
           update(state => ({
             ...state,
             isConnected: true
           }));
-          
-          // Start position updates
-          startUpdateInterval();
           return true;
         }
         return false;

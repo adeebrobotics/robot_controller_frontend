@@ -265,8 +265,10 @@ export class Sim3dRenderer {
      */
     public updateRobotVisuals(): void {
         if (this.robotModel) {
+            console.log('Sim3dRenderer: Updating robot visuals');
             this.robotModel.updateVisuals();
             this.needsUpdate = true;
+            console.log('Sim3dRenderer: Set needsUpdate to true');
         }
     }
 
@@ -274,6 +276,7 @@ export class Sim3dRenderer {
      * Start the render loop
      */
     public startRendering(): void {
+
         if (this.animationFrameId !== null) {
             return;
         }
@@ -286,8 +289,10 @@ export class Sim3dRenderer {
 
             // Update robot visuals if present and if an update has been explicitly requested
             if (this.robotModel && this.needsUpdate) {
+                console.log('Sim3dRenderer: Render loop - updating visuals');
                 this.robotModel.updateVisuals();
                 this.needsUpdate = false;
+                console.log('Sim3dRenderer: Render loop - reset needsUpdate to false');
             }
 
             // Render main scene

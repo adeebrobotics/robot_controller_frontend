@@ -9,29 +9,33 @@
         isSimulationMode,
         getModelParam
     } from "$lib/stores/sim3d";
-    import type { RobotState } from "$lib/robo_models/interfaces/robot_model";
-    import type { RobotModel } from "$lib/robo_models/interfaces/robot_model";
-    import type { ARC1000State } from "$lib/robo_models/ARC1000/ARC1000_types";
-    import { toARC1000State } from "$lib/robo_models/ARC1000/ARC1000_types";
+    import type { RobotState, RobotModel } from "$lib/robo_models/interfaces/robot_model";
     import { Vector3 } from 'three';
 
-    let container: HTMLDivElement;
-    let renderer: Sim3dRenderer | null = null;
-    let robotModel: RobotModel | null = null;
-    let loadError: string | null = null;
-    
-    // Track the last state to detect actual changes
-    let lastState: {
-        jointAngles?: number[],
-        endEffectorPosition?: Vector3,
-        rzAngle?: number
-    } = {};
+    const { showSplashScreen = false } = $props();
 
-    /**
-     * This reactive statement will only run when the store's modelParams or modelType changes.
-     * It includes change detection to prevent unnecessary updates to the kinematic model.
-     */
-    $: if (robotModel && $sim3dStore.modelType) {
+    let container: HTMLDivElement;
+    let renderer = $state<Sim3dRenderer | null>(null);
+    let robotModel = $state<RobotModel | null>(null);
+    let loadError = $state<string | null>(null);
+    
+    // Track the last state to detect actual changes using $state
+    let lastState = $state<{ modelParams?: Record<string, any> }>({});
+    let isInitialized = $state(false);
+
+    $effect(() => {
+        if (showSplashScreen) {
+            renderer?.stopRendering();
+        } else {
+            renderer?.startRendering();
+        }
+    });
+
+
+    // Effect to update robot model when store state changes
+    $effect(() => {
+        if (!robotModel || !$sim3dStore.modelType) return;
+        
         // Get current parameters from the store
         const currentParams = $sim3dStore.modelParams;
         
@@ -41,49 +45,59 @@
             modelType: $sim3dStore.modelType
         };
         
-        // For ARC1000 model, we can use the type conversion helper for better type safety
-        if ($sim3dStore.modelType === 'ARC1000') {
-            // This converts the generic state to an ARC1000-specific state
-            const arc1000State = toARC1000State(state);
+        // Perform generic deep comparison of modelParams to detect changes
+        const hasChanges = !lastState.modelParams || 
+            JSON.stringify(currentParams) !== JSON.stringify(lastState.modelParams);
+
+
+        
+        // Only update if something has actually changed
+        // DEBUG LOG: Check if changes were detected by effect
+        console.log('Sim3D Effect: hasChanges comparison result =', hasChanges);
+        if (hasChanges) {
+            // Log for debugging
+            console.log("the changes are", JSON.stringify(currentParams, null, 2));
+            console.log("the last state is", JSON.stringify(lastState.modelParams, null, 2));
+
+            lastState = {
+                modelParams: structuredClone(currentParams)
+            };
+
+            console.log('State changed, updating robot visuals', currentParams);
             
-            // Check if any relevant parameters have actually changed
-            const jointAnglesChanged = !lastState.jointAngles ||
-                !arc1000State.jointAngles.every((angle, i) => angle === lastState.jointAngles?.[i]);
-                
-            const positionChanged = !lastState.endEffectorPosition ||
-                !arc1000State.endEffectorPosition.equals(lastState.endEffectorPosition);
-                
-            const rzAngleChanged = lastState.rzAngle !== arc1000State.rzAngle;
-            
-            // Only update if something has actually changed
-            if (jointAnglesChanged || positionChanged || rzAngleChanged) {
-                
-                // Update the robot model with the current state
-                robotModel.updateKinematics(state);
-                
-                // Explicitly trigger a visual update since we've detected changes
-                if (renderer) {
-                    renderer.updateRobotVisuals();
-                }
-                
-                // Update our last state tracker
-                lastState = {
-                    jointAngles: [...arc1000State.jointAngles],
-                    endEffectorPosition: arc1000State.endEffectorPosition.clone(),
-                    rzAngle: arc1000State.rzAngle
-                };
-            } else {
-                // No change, do nothing
-            }
-        } else {
-            // For other model types, we would implement similar change detection
-            // For now, just update the model
+            // Update the robot model with the current state
+            // DEBUG LOG: Check state before updating kinematics
+            console.log('Sim3D: State before updateKinematics:', JSON.stringify(state, null, 2));
             robotModel.updateKinematics(state);
             
             // Explicitly trigger a visual update
             if (renderer) {
                 renderer.updateRobotVisuals();
+                console.log('Sim3D: Called renderer.updateRobotVisuals()');
             }
+            
+            // Update our last state tracker with a deep copy
+            lastState = {
+                modelParams: structuredClone(currentParams)
+            };
+        }
+    });
+
+    function startUpdates() {
+        // Do not start rendering until the splash screen is hidden
+        if (showSplashScreen) return;
+
+        if (!$isSimulationMode) {
+            // Connect to the robot controller (simulation mode by default)
+            console.log('Sim3D: Calling sim3dStore.connect()');
+            sim3dStore.connect();
+        }
+        if (isInitialized) {
+            // Start rendering
+            if (renderer) {
+                renderer.startRendering();
+            }
+            sim3dStore.startAutoUpdates();
         }
     }
 
@@ -95,7 +109,9 @@
      * - Starts the rendering loop
      */
     async function initializeSimulation() {
+        console.log("-------- initializing simulation", isInitialized);
         if (!container) return;
+        if (isInitialized) return;
 
         try {
             // Initialize the renderer with custom configuration
@@ -109,24 +125,24 @@
                 gridDivisions: 20,
                 cameraPosition: [0, 0, 2],
                 cameraTarget: [0, 0, 0]
-                // Updates are handled explicitly when parameters change via updateRobotVisuals()
             });
 
-            // Load the robot model using the RobotLoader service
-            const modelType = 'ARC1000';
+            // Load the robot model from configuration instead of hardcoding
+            // For now we're setting a default, but this should be loaded from config
+            const modelType = getModelParam('modelType', 'ARC1000');
             robotModel = await robotLoader.loadModel(modelType);
             
             // Initialize the store with the model type
-            sim3dStore.initializeModel(modelType);
+            await sim3dStore.initializeModel(modelType);
+            
+            // Set the robot model in the store
+            sim3dStore.setRobotModel(robotModel);
             
             // Add the robot to the scene
             renderer.setRobotModel(robotModel);
-            
-            // Start rendering
-            renderer.startRendering();
 
-            // Connect to the robot controller (simulation mode by default)
-            sim3dStore.connect();
+            isInitialized = true;
+            startUpdates();
 
         } catch (error) {
             console.error('Error initializing 3D simulation:', error);
@@ -144,8 +160,8 @@
             renderer.dispose();
             renderer = null;
         }
-        if (robotModel) {
-            robotLoader.disposeModel('ARC1000');
+        if (robotModel && $sim3dStore.modelType) {
+            robotLoader.disposeModel($sim3dStore.modelType);
             robotModel = null;
         }
         sim3dStore.disconnect();
@@ -177,7 +193,7 @@
                 <p class="text-sm mt-2">{loadError}</p>
                 <button 
                     class="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-                    on:click={() => {
+                    onclick={() => {
                         loadError = null;
                         initializeSimulation();
                     }}
