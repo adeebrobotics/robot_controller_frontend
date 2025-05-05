@@ -115,7 +115,8 @@ export class ARC1000Model implements RobotModel {
         // Update the kinematics with the extracted parameters
         this.kinematics.updateState(
             arc1000State.jointAngles,
-            arc1000State.endEffectorPosition
+            arc1000State.endEffectorPosition,
+            arc1000State.rzAngle ?? 0
         );
         
         // Note: rzAngle is used in getPartOrientations() when needed for visual updates

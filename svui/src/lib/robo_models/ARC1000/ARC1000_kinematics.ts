@@ -86,9 +86,6 @@ export class ARC1000Kinematics {
             };
         }); // End of map
 
-        // DEBUG LOG: Check calculated upper arm orientations
-        console.log('Kinematics: Calculated Upper Arm Orientations:', orientations.map((o, idx) => ({ angle: jointAngles[idx], x: o.R.x, y: o.R.y, z: o.R.z, w: o.R.w })));
-
         return orientations;
     }
 
@@ -142,9 +139,6 @@ export class ARC1000Kinematics {
             );
         });
 
-        // DEBUG LOG: Check calculated lower arm orientations
-        console.log('Kinematics: Calculated Lower Arm Orientations:', orientations);
-
         return orientations;
     }
 
@@ -185,7 +179,7 @@ export class ARC1000Kinematics {
     /**
      * Update the kinematic state with new joint angles and end effector position
      */
-    public updateState(jointAngles: number[], eep: Vector3): void {
+    public updateState(jointAngles: number[], eep: Vector3, rzAngle: number): void {
         this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
         this.platformJointPositions = this.calcPlatformJointPositions(eep);

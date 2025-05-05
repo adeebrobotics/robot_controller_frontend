@@ -67,19 +67,15 @@ function createSim3DStore() {
 
   // Helper function to fetch and update position data
   const fetchPositionData = async () => {
-    console.log('Sim3D Store: fetchPositionData called');
     if (!robotModel) return;
     
     try {
-      console.log('Sim3D Store: fetchPositionData - before get(sim3dStore)');
       const state = get(sim3dStore);
       
       if (get(simulationStore)) {
         // Simulation mode - use the robot model's getNextSamplePosition method
-        console.log('Sim3D Store: Getting next sample position for simulation mode');
         const samplePos = robotModel.getNextSamplePosition();
         if (samplePos) {
-          console.log('Sim3D Store: Generated sample position:', JSON.stringify(samplePos));
           // Extract parameters in a model-agnostic way
           const params: Record<string, any> = {};
           
@@ -135,8 +131,6 @@ function createSim3DStore() {
         } catch (error) {
           console.error('Error fetching position data from API:', error);
         }
-      } else {
-        console.log('Sim3D Store: fetchPositionData - not connected and not in Simulation Mode');
       }
     } catch (error) {
       console.error('Error fetching position data:', error);
@@ -145,7 +139,6 @@ function createSim3DStore() {
 
   // Start the position update interval
   const startUpdateInterval = () => {
-    console.log('Sim3D Store: startUpdateInterval called: ', updateIntervalId);
     if (updateIntervalId === null) {
       // Increase update frequency for smoother animation
       updateIntervalId = window.setInterval(fetchPositionData, UPDATE_INTERVAL); 
@@ -194,8 +187,6 @@ function createSim3DStore() {
    * This function allows updating any subset of the model parameters
    */
   const updateParams = (newParams: Record<string, any>) => {
-    // DEBUG LOG: Check params being passed to updateParams
-    console.log('Sim3D Store: updateParams received:', JSON.stringify(newParams));
     update(state => ({
       ...state,
       modelParams: {
@@ -216,9 +207,8 @@ function createSim3DStore() {
    * The function generated random data and was not used by any components.
    */
   const startAutoUpdates = () => {
-    console.log('Sim3D Store: startAutoUpdates called: ', autoUpdateIntervalId);
-      // Start position updates
-      startUpdateInterval();
+    // Start position updates
+    startUpdateInterval();
     // Implementation removed as it was unused
   };
   
@@ -232,7 +222,6 @@ function createSim3DStore() {
    * was identified as unused in the code analysis review.
    */
   const stopAutoUpdates = () => {
-    console.log('Sim3D Store: stopAutoUpdates called: ', autoUpdateIntervalId);
     // Implementation simplified as the auto-update functionality was unused
     if (autoUpdateIntervalId !== null) {
       window.clearInterval(autoUpdateIntervalId);
