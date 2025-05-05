@@ -142,6 +142,9 @@ export class ARC1000Kinematics {
             );
         });
 
+        // DEBUG LOG: Check calculated lower arm orientations
+        console.log('Kinematics: Calculated Lower Arm Orientations:', orientations);
+
         return orientations;
     }
 
