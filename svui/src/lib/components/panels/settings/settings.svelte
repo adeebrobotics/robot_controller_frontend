@@ -65,6 +65,9 @@
     if (!isConnected) {
       connectionError = "";
       try {
+        // Mark connection as initiated
+        serverStore.setConnectionInitiated(serverAddress, serverPort);
+        
         // Initialize server with the provided configuration
         const serverUrl = `http://${serverAddress}:${serverPort}`;
         initServer({
@@ -92,12 +95,11 @@
           isConnected = true;
           
           // Update server store
-          serverStore.checkConnection();
+          await serverStore.checkConnection();
           await updateStatus();
         } else {
           throw new Error(`Version check failed: ${version.error || 'Unknown error'}`);
         }
-
       } catch (error) {
         connectionError = error instanceof Error ? error.message : 'Failed to connect';
         logger.error('Connection failed:', error);

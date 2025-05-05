@@ -82,9 +82,12 @@ export class ARC1000Kinematics {
 
             return {
                 o: baseJoint,
-                R: Rz.multiply(Ry).multiply(Rx)
+                R: Ry.multiply(Rz).multiply(Rx)
             };
-        });
+        }); // End of map
+
+        // DEBUG LOG: Check calculated upper arm orientations
+        console.log('Kinematics: Calculated Upper Arm Orientations:', orientations.map((o, idx) => ({ angle: jointAngles[idx], x: o.R.x, y: o.R.y, z: o.R.z, w: o.R.w })));
 
         return orientations;
     }

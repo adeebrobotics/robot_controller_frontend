@@ -20,9 +20,9 @@
 </script>
 
 <div class="flex h-full">
-    {#if $activePanel}
-        <Resizable.PaneGroup direction="horizontal" class="w-full h-full">
-            <!-- Left sidebar pane -->
+    <Resizable.PaneGroup direction="horizontal" class="w-full h-full">
+        <!-- Left sidebar pane - only shown when there's an active panel -->
+        {#if $activePanel}
             <Resizable.Pane defaultSize={leftPaneSize} minSize={minLeftPaneSize} maxSize={maxLeftPaneSize}>
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex">
@@ -41,32 +41,22 @@
                 </div>
             </Resizable.Pane>
             <Resizable.Handle withHandle />
-            <!-- Right content pane -->
-            <Resizable.Pane class="flex-1">
-                <div class="right-sp flex flex-col h-full">
-                    <!-- Output section - takes all available height except console -->
-                    <div class="p-2 pb-0 flex-1 overflow-auto">
-                        <Sim3D />
-                    </div>
-                    <!-- Console section - fixed at bottom -->
-                    <div class="p-2 pt-2">
-                        <Console />
-                    </div>
+        {/if}
+        
+        <!-- Right content pane - always shown -->
+        <Resizable.Pane class="flex-1">
+            <div class="right-sp flex flex-col h-full">
+                <!-- Output section - takes all available height except console -->
+                <div class="p-2 pb-0 flex-1 overflow-auto">
+                    <Sim3D showSplashScreen={showSplashScreen} />
                 </div>
-            </Resizable.Pane>
-        </Resizable.PaneGroup>
-    {:else}
-        <div class="right-sp flex flex-col w-full h-full">
-            <!-- Output section - takes all available height except console -->
-            <div class="p-2 pb-0 flex-1 overflow-auto">
-                <Sim3D />
+                <!-- Console section - fixed at bottom -->
+                <div class="p-2 pt-2">
+                    <Console />
+                </div>
             </div>
-            <!-- Console section - fixed at bottom -->
-            <div class="p-2 pt-2">
-                <Console />
-            </div>
-        </div>
-    {/if}
+        </Resizable.Pane>
+    </Resizable.PaneGroup>
 </div>
 
 <!-- Splash Screen -->
