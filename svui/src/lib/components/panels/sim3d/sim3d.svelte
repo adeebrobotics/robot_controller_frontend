@@ -52,27 +52,19 @@
         
         // Only update if something has actually changed
         // DEBUG LOG: Check if changes were detected by effect
-        console.log('Sim3D Effect: hasChanges comparison result =', hasChanges);
         if (hasChanges) {
-            // Log for debugging
-            console.log("the changes are", JSON.stringify(currentParams, null, 2));
-            console.log("the last state is", JSON.stringify(lastState.modelParams, null, 2));
 
             lastState = {
                 modelParams: structuredClone(currentParams)
             };
 
-            console.log('State changed, updating robot visuals', currentParams);
-            
             // Update the robot model with the current state
             // DEBUG LOG: Check state before updating kinematics
-            console.log('Sim3D: State before updateKinematics:', JSON.stringify(state, null, 2));
             robotModel.updateKinematics(state);
             
             // Explicitly trigger a visual update
             if (renderer) {
                 renderer.updateRobotVisuals();
-                console.log('Sim3D: Called renderer.updateRobotVisuals()');
             }
             
             // Update our last state tracker with a deep copy
@@ -85,11 +77,9 @@
     function startUpdates() {
         // Do not start rendering until the splash screen is hidden
         if (showSplashScreen) return;
-        console.log('Sim3D: Calling sim3dStore.startAutoUpdates()');
 
         if (!$simulationStore && $serverStore.connectionInitiated) {
             // Connect to the robot controller (simulation mode by default)
-            console.log('Sim3D: Calling sim3dStore.connect()');
             sim3dStore.connect();
         }
         if (isInitialized) {
@@ -110,7 +100,6 @@
      * - Starts the rendering loop
      */
     async function initializeSimulation() {
-        console.log("-------- initializing simulation", isInitialized);
         if (!container) return;
         if (isInitialized) return;
 
