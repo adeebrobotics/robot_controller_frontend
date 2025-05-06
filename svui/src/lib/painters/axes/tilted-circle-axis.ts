@@ -58,12 +58,12 @@ export class TiltedCircleAxis extends BaseAxis {
         
         return DrawingUtils.getPointOnTiltedCircle(center, radius, tiltAngle, angle);
     }
+    
     /**
      * Check if a point is on the axis
      */
     isPointOnAxis(point: [number, number]): boolean {
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
-        // console.log('Params:', this.params);
         
         // Calculate angle from center to point in 3D space
         const dx = point[0] - center[0];
@@ -85,8 +85,6 @@ export class TiltedCircleAxis extends BaseAxis {
             Math.pow(Math.cos(angle), 2) + 
             Math.pow(Math.sin(angle) / Math.cos(tiltAngleRad), 2)
         );
-
-        console.log(distance, effectiveRadius, radius);
         
         // Check if the point is close to the circle
         const hitThreshold = 15; // pixels - increased from 10 to make it easier to click
@@ -172,26 +170,100 @@ export class TiltedCircleAxis extends BaseAxis {
         const midAngle = (normalizedStartAngle + normalizedEndAngle) / 2;
         
         // Map angle to position (-1 to 1)
-        let newPosition;
+        let rawPosition;
         if (angle >= midAngle) {
             // Positive side (midAngle to endAngle)
             const t = (angle - midAngle) / (normalizedEndAngle - midAngle);
-            newPosition = t; // 0...1 range
+            rawPosition = t; // 0...1 range
         } else {
             // Negative side (startAngle to midAngle)
             const t = (midAngle - angle) / (midAngle - normalizedStartAngle);
-            newPosition = -t; // -1...0 range
+            rawPosition = -t; // -1...0 range
         }
+        
+        // Apply quantization
+        const quantizedPosition = this.getQuantizedPosition(rawPosition);
         
         const oldPosition = this.handleState.currentPosition;
-        this.handleState.currentPosition = newPosition;
+        this.handleState.currentPosition = quantizedPosition;
         
-        if (this.handleState.isDragging && oldPosition !== newPosition && this.onChange) {
+        if (this.handleState.isDragging && oldPosition !== quantizedPosition && this.onChange) {
             this.onChange({
                 axisName: this.name,
-                value: newPosition
+                value: quantizedPosition
             });
         }
+    }
+    
+    /**
+     * Draw section markers for the tilted circle axis
+     */
+    drawSectionMarkers(ctx: CanvasRenderingContext2D): void {
+        // Only draw markers when the axis is hovered or selected
+        if (!this.isHovered && !this.isSelected) return;
+        
+        const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
+        
+        // Calculate middle angle
+        const midAngle = (startAngle + endAngle) / 2;
+        
+        // Calculate positive side section markers
+        const sec1_2BoundaryPosAngle = midAngle + (endAngle - midAngle) * this.sectionRanges.section1.max;
+        const sec2_3BoundaryPosAngle = midAngle + (endAngle - midAngle) * this.sectionRanges.section2.max;
+        
+        // Calculate negative side section markers
+        const sec1_2BoundaryNegAngle = midAngle - (midAngle - startAngle) * this.sectionRanges.section1.max;
+        const sec2_3BoundaryNegAngle = midAngle - (midAngle - startAngle) * this.sectionRanges.section2.max;
+        
+        // Draw section markers (positive side)
+        this.drawSectionMarker(ctx, center, radius, tiltAngle, sec1_2BoundaryPosAngle);
+        this.drawSectionMarker(ctx, center, radius, tiltAngle, sec2_3BoundaryPosAngle);
+        
+        // Draw section markers (negative side)
+        this.drawSectionMarker(ctx, center, radius, tiltAngle, sec1_2BoundaryNegAngle);
+        this.drawSectionMarker(ctx, center, radius, tiltAngle, sec2_3BoundaryNegAngle);
+    }
+    
+    /**
+     * Draw a section marker at the specified angle
+     */
+    private drawSectionMarker(
+        ctx: CanvasRenderingContext2D, 
+        center: [number, number], 
+        radius: number, 
+        tiltAngle: number, 
+        angle: number
+    ): void {
+        // Get point on the tilted circle
+        const point = DrawingUtils.getPointOnTiltedCircle(center, radius, tiltAngle, angle);
+        
+        // Calculate normalized vector from center to point
+        const dx = point[0] - center[0];
+        const dy = point[1] - center[1];
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const normalizedDx = dx / distance;
+        const normalizedDy = dy / distance;
+        
+        // Draw small tick perpendicular to the radius
+        const perpDx = -normalizedDy;
+        const perpDy = normalizedDx;
+        
+        const tickLength = 4;
+        const innerPoint: [number, number] = [
+            point[0] - tickLength * perpDx,
+            point[1] - tickLength * perpDy
+        ];
+        const outerPoint: [number, number] = [
+            point[0] + tickLength * perpDx,
+            point[1] + tickLength * perpDy
+        ];
+        
+        ctx.beginPath();
+        ctx.moveTo(innerPoint[0], innerPoint[1]);
+        ctx.lineTo(outerPoint[0], outerPoint[1]);
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 1;
+        ctx.stroke();
     }
 
     /**
@@ -201,7 +273,6 @@ export class TiltedCircleAxis extends BaseAxis {
         if (!ctx) return;
         
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
-        console.log('Draw Params:', this.params);
 
         // Calculate middle angle
         const midAngle = (startAngle + endAngle) / 2;
@@ -236,12 +307,27 @@ export class TiltedCircleAxis extends BaseAxis {
         ctx.arc(center[0], center[1], 2, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
         ctx.fill();
+        
+        // Draw section markers
+        this.drawSectionMarkers(ctx);
 
         // Draw handle at the current position
         this.drawHandle(ctx);
         
         // Draw label
         this.drawLabel(ctx);
+        
+        // Visual feedback for selected state
+        if (this.isSelected) {
+            // Add glow effect by drawing an extra arc
+            DrawingUtils.drawTiltedCircleSegment(
+                ctx, center, radius, tiltAngle,
+                startAngle, endAngle,
+                this.color, this.handleConfig.strokeWidth * 1.5,
+                false, // not dashed
+                0.3 // alpha
+            );
+        }
     }
     
     /**

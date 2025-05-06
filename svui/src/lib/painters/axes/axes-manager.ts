@@ -12,6 +12,10 @@ export class AxesManager {
     animationFrameId: number | null = null;
     onChange?: (event: AxisChangeEvent) => void;
     
+    // Add tracking for hovered and selected axes
+    hoveredAxisIndex: number = -1;
+    selectedAxisIndex: number = -1;
+    
     /**
      * Constructor for AxesManager
      */
@@ -76,17 +80,41 @@ export class AxesManager {
     handleMouseDown(event: MouseEvent | TouchEvent): void {
         const coords = this.getCanvasCoordinates(event);
         
-        // Check if any axis is being clicked
+        // Reset selection state for all axes if clicking empty space
+        let clickedAxis = false;
+        
         for (let i = 0; i < this.axes.length; i++) {
-            console.log(this.axes[i]);
             if (this.axes[i].isPointOnAxis(coords)) {
-                this.activeAxisIndex = i;
-                this.axes[i].startDragging();
-                this.axes[i].updateHandleFromPoint(coords);
-                this.draw();
-                return;
+                clickedAxis = true;
+                
+                // If clicking the same axis, toggle selection
+                if (this.selectedAxisIndex === i) {
+                    this.axes[i].setSelected(false);
+                    this.selectedAxisIndex = -1;
+                } else {
+                    // Clear previous selection
+                    if (this.selectedAxisIndex !== -1) {
+                        this.axes[this.selectedAxisIndex].setSelected(false);
+                    }
+                    
+                    // Set new selection
+                    this.selectedAxisIndex = i;
+                    this.activeAxisIndex = i;
+                    this.axes[i].setSelected(true);
+                    this.axes[i].startDragging();
+                    this.axes[i].updateHandleFromPoint(coords);
+                }
+                break;
             }
         }
+        
+        // If clicked empty space, clear selection
+        if (!clickedAxis && this.selectedAxisIndex !== -1) {
+            this.axes[this.selectedAxisIndex].setSelected(false);
+            this.selectedAxisIndex = -1;
+        }
+        
+        this.draw();
     }
     
     /**
@@ -95,29 +123,39 @@ export class AxesManager {
     handleMouseMove(event: MouseEvent | TouchEvent): void {
         const coords = this.getCanvasCoordinates(event);
         
-        if (this.activeAxisIndex === -1) {
-            // No active axis, check for hover effects on axes
-            let hovering = false;
-            
-            for (const axis of this.axes) {
-                if (axis.isPointOnAxis(coords)) {
-                    this.canvas.style.cursor = 'pointer';
-                    hovering = true;
-                    break;
-                }
-            }
-            
-            if (!hovering) {
-                this.canvas.style.cursor = 'default';
-            }
-            
+        // If an axis is being dragged, update its position
+        if (this.activeAxisIndex !== -1 && this.axes[this.activeAxisIndex].handleState.isDragging) {
+            this.axes[this.activeAxisIndex].updateHandleFromPoint(coords);
+            this.draw();
             return;
         }
         
-        // Update active axis handle position
-        this.axes[this.activeAxisIndex].updateHandleFromPoint(coords);
+        // Reset hover state for all axes
+        for (let i = 0; i < this.axes.length; i++) {
+            if (i !== this.selectedAxisIndex) { // Don't reset hover for selected axis
+                this.axes[i].setHoverState(false);
+            }
+        }
         
-        // Redraw
+        // Check for hover
+        let hovering = false;
+        this.hoveredAxisIndex = -1;
+        
+        for (let i = 0; i < this.axes.length; i++) {
+            if (this.axes[i].isPointOnAxis(coords)) {
+                this.hoveredAxisIndex = i;
+                this.axes[i].setHoverState(true);
+                this.canvas.style.cursor = 'pointer';
+                hovering = true;
+                break;
+            }
+        }
+        
+        if (!hovering) {
+            this.canvas.style.cursor = 'default';
+        }
+        
+        // Redraw to reflect hover state changes
         this.draw();
     }
     

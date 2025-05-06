@@ -139,6 +139,7 @@ export const DrawingUtils = {
      * @param color - Color of the segment
      * @param strokeWidth - Width of the segment
      * @param isDashed - Whether to draw a dashed line
+     * @param alpha - Optional alpha transparency (0-1)
      */
     drawTiltedCircleSegment: (
         ctx: CanvasRenderingContext2D,
@@ -149,7 +150,8 @@ export const DrawingUtils = {
         endAngle: number, // End angle in degrees
         color: string,
         strokeWidth: number,
-        isDashed: boolean = false
+        isDashed: boolean = false,
+        alpha: number = 1.0
     ): void => {
         // Save the current context state
         ctx.save();
@@ -163,6 +165,7 @@ export const DrawingUtils = {
         ctx.strokeStyle = color;
         ctx.lineWidth = strokeWidth;
         ctx.lineCap = 'round';
+        ctx.globalAlpha = alpha;
         
         if (isDashed) {
             ctx.setLineDash([5, 3]); // Set dashed line pattern [dash length, gap length]
@@ -226,6 +229,7 @@ export const DrawingUtils = {
         // Complete the drawing
         ctx.stroke();
         ctx.setLineDash([]); // Reset dash pattern after drawing
+        ctx.globalAlpha = 1.0; // Reset alpha
         
         // Restore the context
         ctx.restore();

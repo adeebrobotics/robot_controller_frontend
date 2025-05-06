@@ -14,6 +14,17 @@ export abstract class BaseAxis {
     length: number = 0;
     onChange?: (event: AxisChangeEvent) => void;
     
+    // Add hover and selection states
+    protected isHovered: boolean = false;
+    protected isSelected: boolean = false;
+    
+    // Add section definitions
+    protected readonly sectionRanges = {
+        section1: { min: 0, max: 0.25, midValue: 0.125 },
+        section2: { min: 0.25, max: 0.5, midValue: 0.375 },
+        section3: { min: 0.5, max: 1.0 } // Variable positioning
+    };
+    
     /**
      * Constructor for the base axis
      */
@@ -129,13 +140,16 @@ export abstract class BaseAxis {
      * Draw handle at its current position
      */
     drawHandle(ctx: CanvasRenderingContext2D): void {
+        // Only draw if hovered or selected
+        if (!this.isHovered && !this.isSelected) return;
+        
         const handlePos = this.getHandlePosition();
         DrawingUtils.drawHandle(
             ctx, 
             handlePos, 
             this.handleConfig.radius, 
             this.color, 
-            this.handleState.isDragging
+            this.handleState.isDragging || this.isSelected
         );
     }
     
@@ -169,4 +183,59 @@ export abstract class BaseAxis {
             });
         }
     }
+    
+    /**
+     * Set hover state for the axis
+     */
+    setHoverState(isHovered: boolean): void {
+        this.isHovered = isHovered;
+    }
+    
+    /**
+     * Set selection state for the axis
+     */
+    setSelected(isSelected: boolean): void {
+        this.isSelected = isSelected;
+    }
+    
+    /**
+     * Determine section based on relative position
+     * @returns Section number (1, 2, or 3)
+     */
+    protected getSection(relPosition: number): number {
+        const absPosition = Math.abs(relPosition);
+        if (absPosition < this.sectionRanges.section1.max) return 1;
+        if (absPosition < this.sectionRanges.section2.max) return 2;
+        return 3;
+    }
+    
+    /**
+     * Get quantized position based on section
+     */
+    protected getQuantizedPosition(relPosition: number): number {
+        const sign = Math.sign(relPosition);
+        const absPosition = Math.abs(relPosition);
+        const section = this.getSection(relPosition);
+        
+        switch (section) {
+            case 1:
+                return sign * this.sectionRanges.section1.midValue;
+            case 2:
+                return sign * this.sectionRanges.section2.midValue;
+            case 3:
+                // Scale within section 3
+                const sectionStart = this.sectionRanges.section2.max;
+                const sectionRange = 1.0 - sectionStart;
+                const relWithinSection = (absPosition - sectionStart) / sectionRange;
+                return sign * (sectionStart + relWithinSection * sectionRange);
+            default:
+                return 0;
+        }
+    }
+    
+    /**
+     * Draw section markers on the axis
+     * To be implemented by subclasses
+     */
+    abstract drawSectionMarkers(ctx: CanvasRenderingContext2D): void;
 }

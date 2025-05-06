@@ -53,6 +53,19 @@ export const VectorUtils = {
         const ratio = dotProduct / lineLength;
         
         // Convert from 0...1 to -1...1 (assuming midpoint is at 0.5)
-        return (ratio - 0.5) * 2;
+        let position = (ratio - 0.5) * 2;
+        
+        return position;
+    },
+    
+    /**
+     * Normalize a vector to unit length
+     * @param v - Vector to normalize
+     * @returns Normalized vector of unit length
+     */
+    normalize: (v: [number, number]): [number, number] => {
+        const length = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
+        if (length === 0) return [0, 0];
+        return [v[0] / length, v[1] / length];
     }
 };
