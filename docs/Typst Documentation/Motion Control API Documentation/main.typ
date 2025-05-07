@@ -57,18 +57,20 @@
 #pagebreak()
 
 Version: 1.0.0 \          
-Last Updated: 2025-05-02
+Last Updated: 2025-05-06
 
 = Introduction
 This API provides a robust and flexible interface for interacting with motion control systems, including multi-axis drives, CNC platforms, and automation hardware. Whether you are developing custom machine logic, integrating with industrial controllers, or fine-tuning motion profiles, this API offers precise control over position, velocity, acceleration, and trajectory planning. It is designed for reliability, real-time responsiveness, and ease of integration across a variety of platforms and protocols. This documentation will guide you through the available endpoints, configuration options, and usage examples to help you build efficient and scalable motion control applications.
 = System Information
 
-#table[
+#table(
   
-  [API Route][Method][Description][Payload],
+  columns: 4,
+
+  [API Route], [Method], [Description], [Payload],
 
   [`/get_sw_release_version`], [GET], [Returns the current software release version], [String],
-]
+)
 
 == Configuration
 
@@ -144,14 +146,17 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/axis_move_rel`],[POST],[Initiates relative position movement request],[AxisMoveRelData],
   [`/axis_move_rel`],[GET],[Checks relative position movement response],[AxisMoveRelData],
 
+  [`/axis_move_home`],[POST],[Initiates axis home movement request],[AxisData],
+  [`/axis_move_home`],[GET],[Checks axis home movement response],[AxisData],
+
   [`/axis_get_curr_pos`],[POST],[Initiates getting current position request],[AxisCurrPosData],
   [`/axis_get_curr_pos`],[GET],[Checks getting current position response],[AxisCurrPosData],
 
   [`/axis_write_dig_out`],[POST],[Append a digital write command to the axis motion queue],[AxisDigOutData],
   [`/axis_write_dig_out`],[GET],[Checks if a digital write command if appended to the axis motion queue],[AxisDigOutData],
   
-  [`/axis_wait_motion_done`],[POST],[Initiates axis wait motion request],[AxisData],  
-  [`/axis_wait_motion_done`],[GET],[Checks axis wait motion response],[AxisData],
+  [`/axis_motion_done`],[POST],[Initiates axis motion done request],[AxisBoolData],  
+  [`/axis_motion_done`],[GET],[Checks axis motion done response],[AxisBoolData],
   
   [`/axis_quick_stop`],[POST],[Initiates axis quick stop request],[AxisData],  
   [`/axis_quick_stop`],[GET],[Checks axis quick stop response],[AxisData],
@@ -168,11 +173,11 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/axis_sleep`],[POST],[Initiates axis sleep request],[AxisSleepData],  
   [`/axis_sleep`],[GET],[Checks axis sleep response],[AxisSleepData],
 
-  [`/axis_set_spd`],[POST],[Initiates setting axis speed request],[AxisSpdData],  
-  [`/axis_set_spd`],[GET],[Get setting axis speed response],[AxisSpdData],
+  [`/axis_set_spd_prcn`],[POST],[Initiates setting axis speed request],[AxisSpdPrcnData],  
+  [`/axis_set_spd_prcn`],[GET],[Get setting axis speed response],[AxisSpdPrcnData],
 
-  [`/axis_get_spd`],[POST],[Initiates getting axis speed request],[AxisSpdData],  
-  [`/axis_get_spd`],[GET],[Checks getting axis speed response],[AxisSpdData],
+  [`/axis_get_spd_prcn`],[POST],[Initiates getting axis speed request],[AxisSpdPrcnData],  
+  [`/axis_get_spd_prcn`],[GET],[Checks getting axis speed response],[AxisSpdPrcnData],
   
 )
 == Group Control
@@ -193,6 +198,9 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_move_rel`],[POST],[Initiates group relative position movement request],[GroupMoveRelData],
   [`/group_move_rel`],[GET],[Checks group relative position movement response],[GroupMoveRelData],
 
+  [`/group_move_home`],[POST],[Initiates group home movement request],[GroupData],
+  [`/group_move_home`],[GET],[Checks group home movement response],[GroupData],
+
   [`/group_end_eff_engage`],[POST],[Initiates group end effector engagement request],[GroupData],
   [`/group_end_eff_engage`],[GET],[Checks group end effector engagement response],[GroupData],
   
@@ -211,8 +219,8 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_write_dig_out`],[POST],[Append a digital write command to the group motion queue],[GroupDigOutData],
   [`/group_write_dig_out`],[GET],[Checks if a digital write command if appended to the group motion queue],[GroupDigOutData],
 
-  [`/group_wait_motion_done`],[POST],[Initiates wait for group motion completion request],[GroupData],
-  [`/group_wait_motion_done`],[GET],[Checks group motion completion response],[GroupData],
+  [`/group_motion_done`],[POST],[Initiates group motion completion request],[GroupBoolData],
+  [`/group_motion_done`],[GET],[Checks group motion completion response],[GroupBoolData],
 
   [`/group_quick_stop `],[POST],[Intiates group quick stop request ],[GroupData],
   [`/group_quick_stop `],[GET],[Checks group quick stop response],[GroupData],
@@ -251,8 +259,11 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/conv_set_spd`],[POST],[Initiates setting conveyor speed request],[ConvSpdData],
   [`/conv_set_spd`],[GET],[Checks setting conveyor speed response],[ConvSpdData],
   
-  [`/group_conv_intercept`],[POST],[Initiates conveyor intercept request],[GroupConvInterceptData],
-  [`/group_conv_intercept`],[GET],[Checks conveyor intercept response],[GroupConvInterceptData],
+  [`/group_conv_intercept_pickup`],[POST],[Initiates conveyor intercept for pick-up request],[GroupConvPickupData],
+  [`/group_conv_intercept_pickup`],[GET],[Checks conveyor intercept for pick-up response],[GroupConvPickupData],
+
+  [`/group_conv_intercept_dropoff`],[POST],[Initiates conveyor intercept for drop-off request],[GroupConvDropoffData],
+  [`/group_conv_intercept_dropoff`],[GET],[Checks conveyor intercept for drop-off response],[GroupConvDropoffData],
   
   [`/group_conv_descend`],[POST],[Initiates conveyor descend request],[GroupConvData],
   [`/group_conv_descend`],[GET],[Checks conveyor descend response],[GroupConvData],
@@ -266,8 +277,11 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_conv_ascend`],[POST],[Initiates conveyor ascend request],[GroupConvData],
   [`/group_conv_ascend`],[GET],[Checks conveyor ascend response],[GroupConvData],
 
-  [`/group_conv_pickup`],[POST],[Initiates group conveyor pickup request],[GroupConvInterceptData],
-  [`/group_conv_pickup`],[GET],[Checks group conveyor pickup response],[GroupConvInterceptData],
+  [`/group_conv_pickup`],[POST],[Initiates group conveyor pickup request],[GroupConvPickupData],
+  [`/group_conv_pickup`],[GET],[Checks group conveyor pickup response],[GroupConvPickupData],
+
+  [`/group_conv_dropoff`],[POST],[Initiates group conveyor drop-off request],[GroupConvDropoffData],
+  [`/group_conv_dropoff`],[GET],[Checks group conveyor drop-off response],[GroupConvDropoffData],
 )
 
 == Container Operations
@@ -276,11 +290,14 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
 
-  [`/group_cont_intercept_dropoff`],[POST],[Initiates container intercept at drop-off request],[GroupContInterceptData],
-  [`/group_cont_intercept_dropoff`],[GET],[Checks container intercept at drop-off response],[GroupContInterceptData],
+  [`/group_cont_intercept_dropoff`],[POST],[Initiates container intercept at drop-off request],[GroupContDropoffData],
+  [`/group_cont_intercept_dropoff`],[GET],[Checks container intercept at drop-off response],[GroupContDropoffData],
 
-  [`/group_cont_intercept_pickup`],[POST],[Initiates container intercept at pick-up request],[GroupContInterceptData],
-  [`/group_cont_intercept_pickup`],[GET],[Checks container intercept at pick-up response],[GroupContInterceptData],
+  [`/group_cont_intercept_pickup`],[POST],[Initiates container intercept at pick-up request],[GroupContPickupData],
+  [`/group_cont_intercept_pickup`],[GET],[Checks container intercept at pick-up response],[GroupContPickupData],
+
+  [`/group_cont_intercept_pickup_idx`],[POST],[],[GroupContPickupIdxData],
+  [`/group_cont_intercept_pickup_idx`],[GET],[],[GroupContPickupIdxData],
   
   [`/group_cont_descend`],[POST],[Initiates container descend request],[GroupContData],
   [`/group_cont_descend`],[GET],[Checks container descend response],[GroupContData],
@@ -294,17 +311,26 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_cont_ascend`],[POST],[Initiates container ascend request],[GroupContData],
   [`/group_cont_ascend`],[GET],[Checks container ascend response],[GroupContData],
 
-  [`/group_cont_dropoff`],[POST],[Initiates container drop-off request],[GroupContInterceptData],
-  [`/group_cont_dropoff`],[GET],[Checks container drop-off response],[GroupContInterceptData],
+  [`/group_cont_dropoff`],[POST],[Initiates container drop-off request],[GroupContDropoffData],
+  [`/group_cont_dropoff`],[GET],[Checks container drop-off response],[GroupContDropoffData],
 
-  [`/group_cont_pickup`],[POST],[Initiates container pick-up request],[GroupContInterceptData],
-  [`/group_cont_pickup`],[GET],[Checks container pick-up response],[GroupContInterceptData],
+  [`/group_cont_pickup`],[POST],[Initiates container pick-up request],[GroupContPickupData],
+  [`/group_cont_pickup`],[GET],[Checks container pick-up response],[GroupContPickupData],
+
+  [`/group_cont_pickup_idx`],[POST],[],[GroupContPickupIdxData],
+  [`/group_cont_pickup_idx`],[GET],[],[GroupContPickupIdxData],
 
   [`/cont_set_empty`],[POST],[Initiates setting internal container part count to zero request],[ContData],
   [`/cont_set_empty`],[GET],[Checks setting internal container part count to zero response],[ContData],
 
   [`/cont_set_full`],[POST],[Initiates setting internal container part count to full request],[ContPartData],
   [`/cont_set_full`],[GET],[Checks setting internal container part count to full response],[ContPartData],
+
+  [`/cont_not_empty`],[POST],[],[ContBoolData],
+  [`/cont_not_empty`],[GET],[],[ContBoolData],
+
+  [`/cont_not_full`],[POST],[],[ContPartBoolData],
+  [`/cont_not_full`],[GET],[],[ContPartBoolData],
 )
 
 = Low-level Control
@@ -559,6 +585,11 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
+  table.cell(rowspan: 4)[AxisBoolData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  [`val`], [], [Boolean], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
   table.cell(rowspan: 4)[AxisAlarmsData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`alarms`], [], [64-bit Unsigned Vector], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
@@ -566,6 +597,11 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 4)[AxisSleepData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`t_tot`], [], [64-bit Unsigned Vector], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 4)[AxisSpdPrcnData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  [`prcn`], [], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
@@ -595,12 +631,32 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
+  table.cell(rowspan: 7)[GroupConvPickupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`label`], [Label], [String], [],
+  [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 5)[GroupConvDropoffData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
+  [`done`], [Request response], [Boolean], [],
+
   table.cell(rowspan: 6)[GroupDigOutData], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [], [8-bit Unsigned Integer], [],
   [`val`], [], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 4)[GroupBoolData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`val`], [], [Boolean], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
 
   table.cell(rowspan: 5)[GroupBgnPosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`coord_type`], [], [String], [],
@@ -666,12 +722,29 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description],[Types], [Units],
   
-  table.cell(rowspan: 5)[GroupContInterceptData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupContDropoffData], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
- 
+
+  table.cell(rowspan: 6)[GroupContPickupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer], [],
+  [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 9)[GroupContPickupIdxData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
+  [`i_idx`], ["i" index], [Unsigned Integer], [],
+  [`j_idx`], ["j" index], [Unsigned Integer], [],
+  [`k_idx`], ["j" index], [Unsigned Integer], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
   table.cell(rowspan: 4)[GroupContData], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
@@ -682,7 +755,18 @@ image("delta_diagram.png", width: 70%),
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[ContPartData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 4)[ContBoolData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  [`val`], [], [Boolean], [],  
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 5)[ContPartBoolData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
+  [`val`], [], [Boolean], [],  
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
@@ -776,6 +860,10 @@ image("delta_diagram.png", width: 70%),
   [0x1020],[Inverse kinematics singularity],
   [0x1021],[No end effector config available],
   [0x1022],[Container was being filled by parts of one type, and then switched to another part type before getting full],
+  [0x1023],[A dropoff with auto fill was made while the container is already full],
+  [0x1024],[A pickup  with auto empty was made while the container is already empty],
+  [0x1025],[Container fill index invalid],
+  [0x1026],[Speed percent can't be zero],
   [0x1FFF],[Unspecified motion error],
 )
 
