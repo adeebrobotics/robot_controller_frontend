@@ -57,12 +57,10 @@
 #pagebreak()
 
 Version: 1.0.0 \          
-Last Updated: 2025-05-06
-
+Last Updated: 2025-05-07
 = Introduction
 This API provides a robust and flexible interface for interacting with motion control systems, including multi-axis drives, CNC platforms, and automation hardware. Whether you are developing custom machine logic, integrating with industrial controllers, or fine-tuning motion profiles, this API offers precise control over position, velocity, acceleration, and trajectory planning. It is designed for reliability, real-time responsiveness, and ease of integration across a variety of platforms and protocols. This documentation will guide you through the available endpoints, configuration options, and usage examples to help you build efficient and scalable motion control applications.
 = System Information
-
 #table(
   
   columns: 4,
@@ -71,9 +69,7 @@ This API provides a robust and flexible interface for interacting with motion co
 
   [`/get_sw_release_version`], [GET], [Returns the current software release version], [String],
 )
-
 == Configuration
-
 #table(
   columns: 4,
   [API Route], [Method], [Description], [Payload],
@@ -81,10 +77,8 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/set_config`], [POST], [Sets the configuration object in JSON format], [Config],
   [`/get_config`], [GET], [Returns the current configuration in JSON format], [],
 )
-
 = Network and Intialization
 == Network Control
-
 #table(
   columns: 4,
   [API Route],       [Method], [Description],                              [Payload],
@@ -114,18 +108,16 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/req_op`],   [GET],    [Checks operational mode response],    [CmdRspRslt],
 )
 = Slave Management
-
 #table(
   columns: 4,
   
   [API Route], [Method], [Description], [Payload],
   
   [`/get_number_of_slaves`],[POST],[Initiates slave count request],       [],
-  [`/get_number_of_slaves`],[GET],[Checks slave count response],          [NumSlvsCmdRsp],
+  [`/get_number_of_slaves`],[GET],[Checks slave count response],          [NumSlvsEcatData],
 )
 = Motion Control
 == Axis Control
-
 #table(
   columns: 4,
   
@@ -152,8 +144,11 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/axis_get_curr_pos`],[POST],[Initiates getting current position request],[AxisCurrPosData],
   [`/axis_get_curr_pos`],[GET],[Checks getting current position response],[AxisCurrPosData],
 
-  [`/axis_write_dig_out`],[POST],[Append a digital write command to the axis motion queue],[AxisDigOutData],
-  [`/axis_write_dig_out`],[GET],[Checks if a digital write command if appended to the axis motion queue],[AxisDigOutData],
+  [`/axis_write_dig_out`],[POST],[Append a digital write command to the axis motion queue],[AxisDigData],
+  [`/axis_write_dig_out`],[GET],[Checks if a digital write command if appended to the axis motion queue],[AxisDigData],
+
+  [`/axis_read_dig_in`],[POST],[Initiates an immediate (not queued) digital read request],[AxisDigData],
+  [`/axis_read_dig_in`],[GET],[Checks digital read response],[AxisDigData],
   
   [`/axis_motion_done`],[POST],[Initiates axis motion done request],[AxisBoolData],  
   [`/axis_motion_done`],[GET],[Checks axis motion done response],[AxisBoolData],
@@ -216,8 +211,8 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_get_curr_pos`],[POST],[Intiates getting group current position request],[GroupCurrPosData],
   [`/group_get_curr_pos`],[GET],[Checks getting group current position response],[GroupCurrPosData],
 
-  [`/group_write_dig_out`],[POST],[Append a digital write command to the group motion queue],[GroupDigOutData],
-  [`/group_write_dig_out`],[GET],[Checks if a digital write command if appended to the group motion queue],[GroupDigOutData],
+  [`/group_write_dig_out`],[POST],[Append a digital write command to the group motion queue],[GroupDigData],
+  [`/group_write_dig_out`],[GET],[Checks if a digital write command if appended to the group motion queue],[GroupDigData],
 
   [`/group_motion_done`],[POST],[Initiates group motion completion request],[GroupBoolData],
   [`/group_motion_done`],[GET],[Checks group motion completion response],[GroupBoolData],
@@ -296,8 +291,8 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_cont_intercept_pickup`],[POST],[Initiates container intercept at pick-up request],[GroupContPickupData],
   [`/group_cont_intercept_pickup`],[GET],[Checks container intercept at pick-up response],[GroupContPickupData],
 
-  [`/group_cont_intercept_pickup_idx`],[POST],[],[GroupContPickupIdxData],
-  [`/group_cont_intercept_pickup_idx`],[GET],[],[GroupContPickupIdxData],
+  [`/group_cont_intercept_pickup_idx`],[POST],[Initiates queing a group move to a position directly above the indexed part in the cantainer],[GroupContPickupIdxData],
+  [`/group_cont_intercept_pickup_idx`],[GET],[Checks response of queing a group move to a position directly above the indexed part in the cantainer],[GroupContPickupIdxData],
   
   [`/group_cont_descend`],[POST],[Initiates container descend request],[GroupContData],
   [`/group_cont_descend`],[GET],[Checks container descend response],[GroupContData],
@@ -317,8 +312,8 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/group_cont_pickup`],[POST],[Initiates container pick-up request],[GroupContPickupData],
   [`/group_cont_pickup`],[GET],[Checks container pick-up response],[GroupContPickupData],
 
-  [`/group_cont_pickup_idx`],[POST],[],[GroupContPickupIdxData],
-  [`/group_cont_pickup_idx`],[GET],[],[GroupContPickupIdxData],
+  [`/group_cont_pickup_idx`],[POST],[Intiates container part pick-up in motion queue using auto part indexing],[GroupContPickupIdxData],
+  [`/group_cont_pickup_idx`],[GET],[Checks response of container part pick-up in motion queue using auto part indexing],[GroupContPickupIdxData],
 
   [`/cont_set_empty`],[POST],[Initiates setting internal container part count to zero request],[ContData],
   [`/cont_set_empty`],[GET],[Checks setting internal container part count to zero response],[ContData],
@@ -326,13 +321,12 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/cont_set_full`],[POST],[Initiates setting internal container part count to full request],[ContPartData],
   [`/cont_set_full`],[GET],[Checks setting internal container part count to full response],[ContPartData],
 
-  [`/cont_not_empty`],[POST],[],[ContBoolData],
-  [`/cont_not_empty`],[GET],[],[ContBoolData],
+  [`/cont_not_empty`],[POST],[Initiates checking container is not empty request],[ContBoolData],
+  [`/cont_not_empty`],[GET],[Checks container is not empty response],[ContBoolData],
 
-  [`/cont_not_full`],[POST],[],[ContPartBoolData],
-  [`/cont_not_full`],[GET],[],[ContPartBoolData],
+  [`/cont_not_full`],[POST],[Initiates checking container is not full request],[ContPartBoolData],
+  [`/cont_not_full`],[GET],[Checks container is not full response],[ContPartBoolData],
 )
-
 = Low-level Control
 == COE (CANopen over EtherCAT) Operations
 #table(
@@ -358,7 +352,6 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/coe_rd_u32`],[POST],[Initiates U32 read request],[CoeU32Data],
   [`/coe_rd_u32`],[GET],[Checks U32 read response],[CoeU32Data],
 )
-
 == CIA402 Operations
 #table(
   columns: 4,
@@ -406,17 +399,16 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [min_pos],[64-bit float],[Minimum angular position of the rotational motor],[[Degrees]],
   [max_pos],[64-bit float],[Maximum angular position of the rotational motor],[[Degrees]],
 )
-
 == Groups
 #table(
-  columns: 3,
-  [Field],[Type],[Description],
+  columns: 4,
+  [Field],[Type],[Description],[Units],
   
-  [axs_idx_vec],[Vector of unsigned integers of length 4],[Axes indices],
-  [pos],[Vector of 64-bit floating points of length 6],[robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],
-  [world_limits_type],[WorldLimitType],[World Limit Enum],
-  [group_type],[GroupType],[Group Type Enum],
-  [end_eff],[EndEffConfig],[End effector digital output configuration],
+  [axs_idx_vec],[Vector of unsigned integers of length 4],[Axes indices],[],
+  [pos],[Vector of 64-bit floating points of length 6],[robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],[[mm, mm, mm, deg, deg, deg]],
+  [world_limits_type],[WorldLimitType],[World Limit Enum],[],
+  [group_type],[GroupType],[Group Type Enum],[],
+  [end_eff],[EndEffConfig],[End effector digital output configuration],[],
   )
 === World Limit Enum Details
 #table(
@@ -426,7 +418,6 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [z_max],[64-bit floating point],[[mm]],
   [r_xy_max],[64-bit floating point],[[mm]],
 )
-
 === Group Type Enum Details  
 #table(
   columns: 4,
@@ -454,7 +445,6 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [GantryConfig],[],[],[],
 )
 === End Effector Details
-
 #table(
   columns: 3,
   [Value],[Fields],[Data Type],
@@ -469,7 +459,6 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   table.cell(rowspan: 3)[DOSignal],[axs_idx],[Unsigned Integer],[],[bit_off], [8-bit unsigned integer], [[bits]],[delay], [64-bit floating point], [[s]],
 
 )
-
 == Cameras
 #table(
   columns: 4,
@@ -478,7 +467,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [exposure_time],[64-bit floating point],[camera exposure time],[[us]],
   [pixel_size],[64-bit floating point],[camera pixel size],[[um]],
   [focal_length],[64-bit floating point],[lens focal length],[[mm]],
-  [pos],[64-bit float vector of size 6],[camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],[],
+  [pos],[64-bit float vector of size 6],[camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],[[mm, mm, mm, deg, deg, deg]],
 )
 == Conveyors
 #table(
@@ -503,7 +492,6 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [label],[String],[string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not],[],
   [max_linear_error],[64-bit floating point],[percentage of acceptable error in width or length when identifying parts],[],
 )
-
 = Diagram Quantities
 
 #grid(
@@ -526,8 +514,6 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
 ),
 image("delta_diagram.png", width: 70%),
 )
-
-
 = Workspace Coordinate System Defines
 #grid(
   columns: (1fr),
@@ -538,6 +524,7 @@ image("delta_diagram.png", width: 70%),
 
 = Appendix A: Payload Details
 
+== Network Payload Details
 #table(
   columns: 5,
   
@@ -545,58 +532,67 @@ image("delta_diagram.png", width: 70%),
 
   [CmdRspRslt], [`done`], [Request response], [Boolean], [],
 )
-
+== Slave Management Payload Details
 #table(
   columns: 5,
-   [Payload],                              [Fields],    [Description], [Types],                                                                      [Units],
+  [Payload],[Fields],[Description],[Types],[Units],
 
-  table.cell(rowspan: 3)[AxisData],        [`axs_idx`], [Axis index],            [Unsigned Integer],                                                           [],
-                                           [`rslt`],    [#emph[See Appendix B: Motion result error code.]],            [16-bit Unsigned Integer], [],
-                                           [`done`],    [Request response],            [Boolean],                                                                    [],
+  table.cell(rowspan: 3)[NumSlvsEcatData], [`num_slaves`], [Number of slaves], [Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+)
+== Axis Payload Details
+#table(
+  columns: 5,
+   [Payload],[Fields],[Description],[Types],[Units],
 
-  table.cell(rowspan: 4)[AxisCurrPosData], [`axs_idx`], [Axis index],            [Unsigned Integer],                                                           [],
-                                           [`curr_pos`],[],            [64-bit floating point],                                                      [],
-                                           [`rslt`],    [#emph[See Appendix B: Motion result error code.]],            [16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]], [],
-                                           [`done`],    [Request response],            [Boolean],                                                                    [],
+  table.cell(rowspan: 3)[AxisData],[`axs_idx`], [Axis index],[Unsigned Integer],[],
+  [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer],[],
+  [`done`],[Request response],[Boolean],[],
+
+  table.cell(rowspan: 4)[AxisCurrPosData], [`axs_idx`],[Axis index],[Unsigned Integer],[],
+  [`curr_pos`],[Current position],[64-bit floating point],[[mm] or [deg]],
+  [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]], [],
+  [`done`],[Request response],[Boolean],[],
 
   table.cell(rowspan: 4)[AxisMovePosData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`end_pos`], [], [64-bit Floating Point], [],
+  [`end_pos`], [End position], [64-bit Floating Point], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisMoveVelData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`end_vel`], [], [64-bit Floating Point], [],
+  [`end_vel`], [End velocity], [64-bit Floating Point], [[mm/s] or [deg/s]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
   
   table.cell(rowspan: 4)[AxisMoveRelData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`rel_pos`], [], [64-bit Floating Point], [],
+  [`rel_pos`], [Relative position], [64-bit Floating Point], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisCurrPosData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`curr_pos`], [], [64-bit floating point], [],
+  [`curr_pos`], [Current position], [64-bit floating point], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[AxisDigOutData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`bit_off`], [], [8-bit Unsigned Integer], [],
-  [`val`], [], [Boolean], [],
+  table.cell(rowspan: 5)[AxisDigData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  [`bit_off`], [Bit Offset], [8-bit Unsigned Integer], [[Bits]],
+  [`val`], [Value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisBoolData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`val`], [], [Boolean], [],
+  [`val`], [Value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisAlarmsData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`alarms`], [], [64-bit Unsigned Vector], [],
+  [`alarms`], [Alarms], [64-bit Unsigned Vector], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisSleepData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`t_tot`], [], [64-bit Unsigned Vector], [],
+  [`t_tot`], [Total time], [64-bit Unsigned Vector], [[s]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
@@ -609,7 +605,7 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
-
+== Group Payload Details
 #table(
   columns: 5,
   
@@ -620,63 +616,48 @@ image("delta_diagram.png", width: 70%),
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupMovePosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`end_pos`], [], [64-bit Floating Vector], [],
-  [`coord_type`], [], [String], [],
+  [`end_pos`], [End position], [64-bit Floating Vector], [[mm] or [deg]],
+  [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupMoveRelData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`rel_pos`], [], [64-bit Floating Vector], [],
-  [`coord_type`], [], [String], [],
+  [`rel_pos`], [Relative position], [64-bit Floating Vector], [[mm] or [deg]],
+  [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 7)[GroupConvPickupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer ], [],
-  [`label`], [Label], [String], [],
-  [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
-
-  table.cell(rowspan: 5)[GroupConvDropoffData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer ], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
-  [`done`], [Request response], [Boolean], [],
-
-  table.cell(rowspan: 6)[GroupDigOutData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[GroupDigData], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`bit_off`], [], [8-bit Unsigned Integer], [],
-  [`val`], [], [Boolean], [],
+  [`bit_off`], [Bit offset], [8-bit Unsigned Integer], [[Bits]],
+  [`val`], [value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupBoolData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`val`], [], [Boolean], [],
+  [`val`], [Value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-
   table.cell(rowspan: 5)[GroupBgnPosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`coord_type`], [], [String], [],
-  [`bgn_pos`], [], [64-bit Floating Vector], [],
+  [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
+  [`bgn_pos`], [Begin position], [64-bit Floating Vector], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupCurrPosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`joint_pos`], [], [64-bit Floating Vector], [],
-  [`world_pos`], [], [64-bit Floating Vector], [],
+  [`joint_pos`], [Joint position], [64-bit Floating Vector], [[mm] or [deg]],
+  [`world_pos`], [World position], [64-bit Floating Vector], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupAlarmsData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`alarms`], [], [64-bit Unsigned Vector], [],
+  [`alarms`], [Alarms], [64-bit Unsigned Vector], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupSleepData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`t_tot`], [], [64-bit Floating Vector], [],
+  [`t_tot`], [Total time], [64-bit Floating Vector], [[s]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
@@ -691,6 +672,7 @@ image("delta_diagram.png", width: 70%),
 
 )
 
+== Conveyor Payload Details
 #table(
   columns: 5,
   
@@ -715,8 +697,23 @@ image("delta_diagram.png", width: 70%),
   [`coord_type`], [Coordinate type], [String], [],
   [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
+
+    table.cell(rowspan: 7)[GroupConvPickupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`label`], [Label], [String], [],
+  [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+
+  table.cell(rowspan: 5)[GroupConvDropoffData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
+  [`done`], [Request response], [Boolean], [],
 )
 
+== Container Payload Details
 #table(
   columns: 5,
   
@@ -770,7 +767,8 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
-
+== Low Level Control Payload Details
+=== COE Payload Details
 #table(
   columns: 5,
   
@@ -797,30 +795,17 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
-
+=== Cia402 Payload Details
 #table(
   columns: 5,
   
   [Payload], [Fields], [Description],[Types], [Units],
 
-  table.cell(rowspan: 4)[CoeU8Data], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[Cia402OpModeData], [`slv_idx`], [Salve index], [Unsigned Integer], [],
   [`op_mode`], [], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
-
-#table(
-  columns: 5,
-  
-  [Payload], [Fields], [Description],[Types], [Units],
-
-  table.cell(rowspan: 5)[CoeU8Data], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`coord_type`], [], [String], [],
-  [`bgn_pos`], [], [64-bit Floating Vector], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
-)
-
 = Appendix B: Motion result error codes
 #table(
   columns: 2,
@@ -866,7 +851,6 @@ image("delta_diagram.png", width: 70%),
   [0x1026],[Speed percent can't be zero],
   [0x1FFF],[Unspecified motion error],
 )
-
 = Appendix C: ECAT result error codes
 #table(
   columns: 2,
