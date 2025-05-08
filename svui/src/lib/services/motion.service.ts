@@ -240,7 +240,14 @@ export class MotionService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupMoveRelPrcn(groupIndex, distance, coordType, precision);
+                const response = await server.groupMoveRelPrcn(
+                    groupIndex, 
+                    distance, 
+                    coordType, 
+                    precision,
+                    0,     // rslt - set to 0 (success)
+                    false  // done - set to false (not done yet)
+                );
 
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to move group ${groupIndex} by ${distance}`);

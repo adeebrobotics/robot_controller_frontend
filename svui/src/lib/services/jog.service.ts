@@ -1,0 +1,202 @@
+import { get, writable, type Writable } from 'svelte/store';
+import { motionService } from './motion.service';
+
+export interface JogPosition {
+  x: number;
+  y: number;
+  z: number;
+  rz: number;
+  // Add other axes as needed
+}
+
+export interface JogState {
+  position: JogPosition;
+  isMoving: boolean;
+  lastError: string | null;
+}
+
+type StepSizeKey = 'small' | 'medium' | 'large';
+
+export class JogService {
+  private static instance: JogService;
+  private state: Writable<JogState>;
+  private groupIndex = 0; // Default group index, could be made configurable
+  private stepSizes: Record<StepSizeKey, number> = {
+    small: 1,
+    medium: 5,
+    large: 20 // This could be configurable
+  };
+  private currentStepSize: StepSizeKey = 'medium';
+  private movementQueue: Array<{ axisName: string, value: number }> = [];
+  private isProcessingQueue = false;
+  
+  private constructor() {
+    this.state = writable<JogState>({
+      position: { x: 0, y: 0, z: 0, rz: 0 },
+      isMoving: false,
+      lastError: null
+    });
+    
+    // Initialize by getting the current position
+    this.refreshPosition();
+  }
+  
+  public static getInstance(): JogService {
+    if (!JogService.instance) {
+      JogService.instance = new JogService();
+    }
+    return JogService.instance;
+  }
+  
+  get store() {
+    return { subscribe: this.state.subscribe };
+  }
+  
+  get stepSize() {
+    return this.currentStepSize;
+  }
+  
+  public async refreshPosition(): Promise<void> {
+    try {
+      const response = await motionService.groupGetPosition(this.groupIndex);
+      if (response.success && response.data) {
+        this.state.update(state => ({
+          ...state,
+          position: {
+            x: response.data?.worldPos[0] ?? 0,
+            y: response.data?.worldPos[1] ?? 0,
+            z: response.data?.worldPos[2] ?? 0,
+            rz: response.data?.worldPos[5] ?? 0, // Assuming rz is at index 5
+          },
+          lastError: null
+        }));
+      }
+    } catch (error) {
+      this.state.update(state => ({
+        ...state,
+        lastError: error instanceof Error ? error.message : String(error)
+      }));
+    }
+  }
+  
+  public setStepSize(size: StepSizeKey): void {
+    this.currentStepSize = size;
+  }
+  
+  public getStepValue(axisValue: number): number {
+    // Calculate step value based on the current step size setting
+    // and the normalized axis value (-1 to 1)
+    const stepSize = this.stepSizes[this.currentStepSize];
+    return axisValue * stepSize;
+  }
+
+  /**
+   * Queue a movement for processing
+   * Movements are processed sequentially to ensure the robot has completed
+   * one movement before starting the next
+   */
+  public queueAxisMovement(axisName: string, value: number): void {
+    // Replace any existing movement for the same axis in the queue
+    const existingIndex = this.movementQueue.findIndex(move => move.axisName === axisName);
+    if (existingIndex >= 0) {
+      this.movementQueue[existingIndex] = { axisName, value };
+    } else {
+      this.movementQueue.push({ axisName, value });
+    }
+    
+    // Start processing the queue if it's not already being processed
+    if (!this.isProcessingQueue) {
+      this.processMovementQueue();
+    }
+  }
+  
+  /**
+   * Process movements in the queue one at a time
+   */
+  private async processMovementQueue(): Promise<void> {
+    if (this.isProcessingQueue || this.movementQueue.length === 0) {
+      return;
+    }
+    
+    this.isProcessingQueue = true;
+    
+    try {
+      while (this.movementQueue.length > 0) {
+        const { axisName, value } = this.movementQueue[0];
+        await this.moveAxis(axisName, value);
+        
+        // Remove the processed movement
+        this.movementQueue.shift();
+      }
+    } finally {
+      this.isProcessingQueue = false;
+    }
+  }
+  
+  /**
+   * Execute a single axis movement
+   */
+  private async moveAxis(axisName: string, value: number): Promise<void> {
+    // Set moving state
+    this.state.update(state => ({ ...state, isMoving: true, lastError: null }));
+    
+    try {
+      // Calculate the movement step
+      const step = this.getStepValue(value);
+      
+      // Create the relative movement array (initially zeros)
+      const relativeMove = [0, 0, 0, 0, 0, 0]; // 6 DOF
+      
+      // Set the appropriate axis value
+      switch (axisName) {
+        case 'x':
+          relativeMove[0] = step;
+          break;
+        case 'y':
+          relativeMove[1] = step;
+          break;
+        case 'z':
+          relativeMove[2] = step;
+          break;
+        case 'rz':
+          relativeMove[5] = step; // Assuming rz is at index 5
+          break;
+        default:
+          // Skip unknown axes
+          return;
+      }
+      
+      // Execute the move
+      const response = await motionService.groupMoveRelative(
+        this.groupIndex,
+        relativeMove,
+        'world', // Use world coordinate system
+        100 // Precision value (may need adjustment)
+      );
+      
+      if (!response.success) {
+        throw new Error(response.error || 'Unknown error during movement');
+      }
+      
+      // Wait for motion to complete
+      await motionService.groupWaitForMotion(this.groupIndex);
+      
+      // Refresh position after move
+      await this.refreshPosition();
+    } catch (error) {
+      this.state.update(state => ({
+        ...state,
+        lastError: error instanceof Error ? error.message : String(error)
+      }));
+      
+      // Clear the queue on error
+      this.movementQueue = [];
+    } finally {
+      // Reset moving state
+      this.state.update(state => ({ ...state, isMoving: false }));
+    }
+  }
+}
+
+// Export a singleton instance
+export const jogService = JogService.getInstance(); 

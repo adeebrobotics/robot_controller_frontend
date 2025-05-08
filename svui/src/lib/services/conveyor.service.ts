@@ -24,10 +24,7 @@ export class ConveyorService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.convSetSpd({
-                    cnv_idx: conveyorIndex,
-                    cnv_spd: speed
-                });
+                const response = await server.convSetSpd(convIdx=conveyorIndex, speed=speed);
 
                 if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to set speed for conveyor ${conveyorIndex}`);

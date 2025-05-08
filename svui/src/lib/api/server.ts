@@ -141,8 +141,22 @@ class ServerApi extends BaseApi {
     return this.post<GroupMovePosPrcnData>('group_move_pos_prcn', { grp_idx: groupIdx, end_pos: endPos, coord_type: coordType, prcn });
   }
 
-  async groupMoveRelPrcn(groupIdx: number, relPos: number[], coordType: string, prcn: number): Promise<ApiResponse<GroupMoveRelPrcnData>> {
-    return this.post<GroupMoveRelPrcnData>('group_move_rel_prcn', { grp_idx: groupIdx, rel_pos: relPos, coord_type: coordType, prcn });
+  async groupMoveRelPrcn(
+    groupIdx: number, 
+    relPos: number[], 
+    coordType: string, 
+    prcn: number,
+    rslt: number = 0,
+    done: boolean = false
+  ): Promise<ApiResponse<GroupMoveRelPrcnData>> {
+    return this.post<GroupMoveRelPrcnData>('group_move_rel_prcn', { 
+      grp_idx: groupIdx, 
+      rel_pos: relPos, 
+      coord_type: coordType, 
+      prcn,
+      rslt,
+      done
+    });
   }
 
   async groupWaitMotionDone(groupIdx: number): Promise<ApiResponse<GroupData>> {
