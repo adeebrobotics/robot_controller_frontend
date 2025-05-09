@@ -57,7 +57,7 @@
 #pagebreak()
 
 Version: 1.0.0 \          
-Last Updated: 2025-05-07
+Last Updated: 2025-05-09
 = Introduction
 This API provides a robust and flexible interface for interacting with motion control systems, including multi-axis drives, CNC platforms, and automation hardware. Whether you are developing custom machine logic, integrating with industrial controllers, or fine-tuning motion profiles, this API offers precise control over position, velocity, acceleration, and trajectory planning. It is designed for reliability, real-time responsiveness, and ease of integration across a variety of platforms and protocols. This documentation will guide you through the available endpoints, configuration options, and usage examples to help you build efficient and scalable motion control applications.
 = System Information
@@ -81,31 +81,31 @@ This API provides a robust and flexible interface for interacting with motion co
 == Network Control
 #table(
   columns: 4,
-  [API Route],       [Method], [Description],                              [Payload],
+  [API Route],[Method], [Description],[Payload],
 
-  [`/init_network`], [POST],    [Initiates network initialization request],         [],
-  [`/init_network`], [GET],   [Checks network initialization response], [CmdRspRslt],
+  [`/init_network`], [POST], [Initiates network initialization request],[],
+  [`/init_network`], [GET], [Checks network initialization response], [#link(<cmd_rsp_rslt>)[CmdRspRslt]],
 )
 === Axis Initialization
 #table(
   columns: 4,
   
-  [API Route],   [Method], [Description],                          [Payload],
+  [API Route],[Method], [Description],[Payload],
   
-  [`/init_axes`],[POST],   [Initiates axes initialization request],        [],
-  [`/init_axes`],[GET],    [Checks axes initialization response],          [CmdRspRslt],
+  [`/init_axes`],[POST],[Initiates axes initialization request], [],
+  [`/init_axes`],[GET],[Checks axes initialization response],[#link(<cmd_rsp_rslt>)[CmdRspRslt]],
 )
 === Operation Mode Control
 #table(
   columns: 4,
   
-  [API Route],   [Method], [Description],                                   [Payload],
+  [API Route], [Method], [Description],[Payload],
   
-  [`/req_preop`],[POST],   [Initiates pre-operational mode request],        [],
-  [`/req_preop`],[GET],    [Checks pre-operational mode response],          [CmdRspRslt],
+  [`/req_preop`],[POST],[Initiates pre-operational mode request],[],
+  [`/req_preop`],[GET],[Checks pre-operational mode response],[#link(<cmd_rsp_rslt>)[CmdRspRslt]],
   
-  [`/req_op`],   [POST],   [Initiates operational mode request],            [],
-  [`/req_op`],   [GET],    [Checks operational mode response],    [CmdRspRslt],
+  [`/req_op`], [POST],[Initiates operational mode request],[],
+  [`/req_op`], [GET], [Checks operational mode response], [#link(<cmd_rsp_rslt>)[CmdRspRslt]],
 )
 = Slave Management
 #table(
@@ -114,7 +114,7 @@ This API provides a robust and flexible interface for interacting with motion co
   [API Route], [Method], [Description], [Payload],
   
   [`/get_number_of_slaves`],[POST],[Initiates slave count request],       [],
-  [`/get_number_of_slaves`],[GET],[Checks slave count response],          [NumSlvsEcatData],
+  [`/get_number_of_slaves`],[GET],[Checks slave count response],          [#link(<num_slvs_ecat_data>)[NumSlvsEcatData]],
 )
 = Motion Control
 == Axis Control
@@ -123,56 +123,56 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/axis_servo_on`],[POST],[Initiates servo on request],[AxisData],
-  [`/axis_servo_on`],[GET],[Checks servo on response],[AxisData],
+  [`/axis_servo_on`],[POST],[Initiates servo on request],[#link(<axis_data>)[#link(<axis_data>)[AxisData]]],
+  [`/axis_servo_on`],[GET],[Checks servo on response],[#link(<axis_data>)[AxisData]],
   
-  [`/axis_servo_off`],[POST],[Initiates servo off request],[AxisData],
-  [`/axis_servo_off`],[GET],[Checks servo off response],[AxisData],
+  [`/axis_servo_off`],[POST],[Initiates servo off request],[#link(<axis_data>)[AxisData]],
+  [`/axis_servo_off`],[GET],[Checks servo off response],[#link(<axis_data>)[AxisData]],
   
-  [`/axis_move_pos`],[POST],[Initiates absolute position movement request],[AxisMovePosData],
-  [`/axis_move_pos`],[GET],[Checks absolute position movement response],[AxisMovePosData],
+  [`/axis_move_pos`],[POST],[Initiates absolute position movement request],[#link(<axis_move_pos_data>)[AxisMovePosData]],
+  [`/axis_move_pos`],[GET],[Checks absolute position movement response],[#link(<axis_move_pos_data>)[AxisMovePosData]],
   
-  [`/axis_move_vel`],[POST],[Initiates velocity movement request],[AxisMoveVelData],
-  [`/axis_move_vel`],[GET],[Checks velocity movement response],[AxisMoveVelData],
+  [`/axis_move_vel`],[POST],[Initiates velocity movement request],[#link(<axis_move_vel_data>)[AxisMoveVelData]],
+  [`/axis_move_vel`],[GET],[Checks velocity movement response],[#link(<axis_move_vel_data>)[AxisMoveVelData]],
   
-  [`/axis_move_rel`],[POST],[Initiates relative position movement request],[AxisMoveRelData],
-  [`/axis_move_rel`],[GET],[Checks relative position movement response],[AxisMoveRelData],
+  [`/axis_move_rel`],[POST],[Initiates relative position movement request],[#link(<axis_move_rel_data>)[AxisMoveRelData]],
+  [`/axis_move_rel`],[GET],[Checks relative position movement response],[#link(<axis_move_rel_data>)[AxisMoveRelData]],
 
-  [`/axis_move_home`],[POST],[Initiates axis home movement request],[AxisData],
-  [`/axis_move_home`],[GET],[Checks axis home movement response],[AxisData],
+  [`/axis_move_home`],[POST],[Initiates axis home movement request],[#link(<axis_data>)[AxisData]],
+  [`/axis_move_home`],[GET],[Checks axis home movement response],[#link(<axis_data>)[AxisData]],
 
-  [`/axis_get_curr_pos`],[POST],[Initiates getting current position request],[AxisCurrPosData],
-  [`/axis_get_curr_pos`],[GET],[Checks getting current position response],[AxisCurrPosData],
+  [`/axis_get_curr_pos`],[POST],[Initiates getting current position request],[#link(<axis_curr_pos_data>)[AxisCurrPosData]],
+  [`/axis_get_curr_pos`],[GET],[Checks getting current position response],[#link(<axis_curr_pos_data>)[AxisCurrPosData]],
 
-  [`/axis_write_dig_out`],[POST],[Append a digital write command to the axis motion queue],[AxisDigData],
-  [`/axis_write_dig_out`],[GET],[Checks if a digital write command if appended to the axis motion queue],[AxisDigData],
+  [`/axis_write_dig_out`],[POST],[Append a digital write command to the axis motion queue],[#link(<axis_dig_data>)[AxisDigData]],
+  [`/axis_write_dig_out`],[GET],[Checks if a digital write command if appended to the axis motion queue],[#link(<axis_dig_data>)[AxisDigData]],
 
-  [`/axis_read_dig_in`],[POST],[Initiates an immediate (not queued) digital read request],[AxisDigData],
-  [`/axis_read_dig_in`],[GET],[Checks digital read response],[AxisDigData],
+  [`/axis_read_dig_in`],[POST],[Initiates an immediate (not queued) digital read request],[#link(<axis_dig_data>)[AxisDigData]],
+  [`/axis_read_dig_in`],[GET],[Checks digital read response],[#link(<axis_dig_data>)[AxisDigData]],
   
-  [`/axis_motion_done`],[POST],[Initiates axis motion done request],[AxisBoolData],  
-  [`/axis_motion_done`],[GET],[Checks axis motion done response],[AxisBoolData],
+  [`/axis_motion_done`],[POST],[Initiates axis motion done request],[#link(<axis_bool_data>)[AxisBoolData]],  
+  [`/axis_motion_done`],[GET],[Checks axis motion done response],[#link(<axis_bool_data>)[AxisBoolData]],
   
-  [`/axis_quick_stop`],[POST],[Initiates axis quick stop request],[AxisData],  
-  [`/axis_quick_stop`],[GET],[Checks axis quick stop response],[AxisData],
+  [`/axis_quick_stop`],[POST],[Initiates axis quick stop request],[#link(<axis_data>)[AxisData]],  
+  [`/axis_quick_stop`],[GET],[Checks axis quick stop response],[#link(<axis_data>)[AxisData]],
 
-  [`/axis_clear_alarms`],[POST],[Initiates axis clear alarms request],[AxisData],  
-  [`/axis_clear_alarms`],[GET],[Checks axis clear alarms response],[AxisData],
+  [`/axis_clear_alarms`],[POST],[Initiates axis clear alarms request],[#link(<axis_data>)[AxisData]],  
+  [`/axis_clear_alarms`],[GET],[Checks axis clear alarms response],[#link(<axis_data>)[AxisData]],
 
-  [`/axis_get_alarms`],[POST],[Initiates getting axis alarms request],[AxisAlarmsData],  
-  [`/axis_get_alarms`],[GET],[Checks getting axis get alarms response],[AxisAlarmsData],
+  [`/axis_get_alarms`],[POST],[Initiates getting axis alarms request],[#link(<axis_alarm_data>)[AxisAlarmsData]],  
+  [`/axis_get_alarms`],[GET],[Checks getting axis get alarms response],[#link(<axis_alarm_data>)[AxisAlarmsData]],
 
-  [`/axis_zero`],[POST],[Initiates axis zero request],[AxisData],  
-  [`/axis_zero`],[GET],[Checks axis zero response],[AxisData],
+  [`/axis_zero`],[POST],[Initiates axis zero request],[#link(<axis_data>)[AxisData]],  
+  [`/axis_zero`],[GET],[Checks axis zero response],[#link(<axis_data>)[AxisData]],
 
-  [`/axis_sleep`],[POST],[Initiates axis sleep request],[AxisSleepData],  
-  [`/axis_sleep`],[GET],[Checks axis sleep response],[AxisSleepData],
+  [`/axis_sleep`],[POST],[Initiates axis sleep request],[#link(<axis_sleep_data>)[AxisSleepData]],  
+  [`/axis_sleep`],[GET],[Checks axis sleep response],[#link(<axis_sleep_data>)[AxisSleepData]],
 
-  [`/axis_set_spd_prcn`],[POST],[Initiates setting axis speed request],[AxisSpdPrcnData],  
-  [`/axis_set_spd_prcn`],[GET],[Get setting axis speed response],[AxisSpdPrcnData],
+  [`/axis_set_spd_prcn`],[POST],[Initiates setting axis speed request],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
+  [`/axis_set_spd_prcn`],[GET],[Get setting axis speed response],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
 
-  [`/axis_get_spd_prcn`],[POST],[Initiates getting axis speed request],[AxisSpdPrcnData],  
-  [`/axis_get_spd_prcn`],[GET],[Checks getting axis speed response],[AxisSpdPrcnData],
+  [`/axis_get_spd_prcn`],[POST],[Initiates getting axis speed request],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
+  [`/axis_get_spd_prcn`],[GET],[Checks getting axis speed response],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
   
 )
 == Group Control
@@ -181,68 +181,68 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/group_servo_on`],[POST],[Initiates group servo on request],[GroupData],
-  [`/group_servo_on`],[GET],[Checks group servo on response],[GroupData],
+  [`/group_servo_on`],[POST],[Initiates group servo on request],[#link(<group_data>)[GroupData]],
+  [`/group_servo_on`],[GET],[Checks group servo on response],[#link(<group_data>)[GroupData]],
   
-  [`/group_servo_off`],[POST],[Initiates group servo off request],[GroupData],
-  [`/group_servo_off`],[GET],[Checks group servo off response],[GroupData],
+  [`/group_servo_off`],[POST],[Initiates group servo off request],[#link(<group_data>)[GroupData]],
+  [`/group_servo_off`],[GET],[Checks group servo off response],[#link(<group_data>)[GroupData]],
   
-  [`/group_move_pos`],[POST],[Initiates group absolute position movement request],[GroupMovePosData],
-  [`/group_move_pos`],[GET],[Checks group absolute position movement response],[GroupMovePosData],
+  [`/group_move_pos`],[POST],[Initiates group absolute position movement request],[#link(<group_move_pos_data>)[GroupMovePosData]],
+  [`/group_move_pos`],[GET],[Checks group absolute position movement response],[#link(<group_move_pos_data>)[GroupMovePosData]],
   
-  [`/group_move_rel`],[POST],[Initiates group relative position movement request],[GroupMoveRelData],
-  [`/group_move_rel`],[GET],[Checks group relative position movement response],[GroupMoveRelData],
+  [`/group_move_rel`],[POST],[Initiates group relative position movement request],[#link(<group_move_rel_data>)[GroupMoveRelData]],
+  [`/group_move_rel`],[GET],[Checks group relative position movement response],[#link(<group_move_rel_data>)[GroupMoveRelData]],
 
-  [`/group_move_home`],[POST],[Initiates group home movement request],[GroupData],
-  [`/group_move_home`],[GET],[Checks group home movement response],[GroupData],
+  [`/group_move_home`],[POST],[Initiates group home movement request],[#link(<group_data>)[GroupData]],
+  [`/group_move_home`],[GET],[Checks group home movement response],[#link(<group_data>)[GroupData]],
 
-  [`/group_end_eff_engage`],[POST],[Initiates group end effector engagement request],[GroupData],
-  [`/group_end_eff_engage`],[GET],[Checks group end effector engagement response],[GroupData],
+  [`/group_end_eff_engage`],[POST],[Initiates group end effector engagement request],[#link(<group_data>)[GroupData]],
+  [`/group_end_eff_engage`],[GET],[Checks group end effector engagement response],[#link(<group_data>)[GroupData]],
   
-  [`/group_end_eff_eject`],[POST],[Initiates group end effector eject request],[GroupData],
-  [`/group_end_eff_eject`],[GET],[Checks group end effector eject response],[GroupData],
+  [`/group_end_eff_eject`],[POST],[Initiates group end effector eject request],[#link(<group_data>)[GroupData]],
+  [`/group_end_eff_eject`],[GET],[Checks group end effector eject response],[#link(<group_data>)[GroupData]],
 
-  [`/group_end_eff_clear`],[POST],[Initiates group enffector clear request; end effector is neither engaged nor ejected],[GroupData],
-  [`/group_end_eff_clear`],[GET],[Checks group end effector clear response],[GroupData],
+  [`/group_end_eff_clear`],[POST],[Initiates group enffector clear request; end effector is neither engaged nor ejected],[#link(<group_data>)[GroupData]],
+  [`/group_end_eff_clear`],[GET],[Checks group end effector clear response],[#link(<group_data>)[GroupData]],
 
-  [`/group_get_bgn_pos`],[POST],[Intiates next motion queue begin position request],[GroupBgnPosData],
-  [`/group_get_bgn_pos`],[GET],[Checks next motion queue begin position response],[GroupBgnPosData],
+  [`/group_get_bgn_pos`],[POST],[Intiates next motion queue begin position request],[#link(<group_bgn_pos_data>)[GroupBgnPosData]],
+  [`/group_get_bgn_pos`],[GET],[Checks next motion queue begin position response],[#link(<group_bgn_pos_data>)[GroupBgnPosData]],
 
-  [`/group_get_curr_pos`],[POST],[Intiates getting group current position request],[GroupCurrPosData],
-  [`/group_get_curr_pos`],[GET],[Checks getting group current position response],[GroupCurrPosData],
+  [`/group_get_curr_pos`],[POST],[Intiates getting group current position request],[#link(<group_curr_pos_data>)[GroupCurrPosData]],
+  [`/group_get_curr_pos`],[GET],[Checks getting group current position response],[#link(<group_curr_pos_data>)[GroupCurrPosData]],
 
-  [`/group_write_dig_out`],[POST],[Append a digital write command to the group motion queue],[GroupDigData],
-  [`/group_write_dig_out`],[GET],[Checks if a digital write command if appended to the group motion queue],[GroupDigData],
+  [`/group_write_dig_out`],[POST],[Append a digital write command to the group motion queue],[#link(<group_dig_data>)[GroupDigData]],
+  [`/group_write_dig_out`],[GET],[Checks if a digital write command if appended to the group motion queue],[#link(<group_dig_data>)[GroupDigData]],
 
-  [`/group_motion_done`],[POST],[Initiates group motion completion request],[GroupBoolData],
-  [`/group_motion_done`],[GET],[Checks group motion completion response],[GroupBoolData],
+  [`/group_motion_done`],[POST],[Initiates group motion completion request],[#link(<group_bool_data>)[GroupBoolData]],
+  [`/group_motion_done`],[GET],[Checks group motion completion response],[#link(<group_bool_data>)[GroupBoolData]],
 
-  [`/group_quick_stop `],[POST],[Intiates group quick stop request ],[GroupData],
-  [`/group_quick_stop `],[GET],[Checks group quick stop response],[GroupData],
+  [`/group_quick_stop `],[POST],[Intiates group quick stop request ],[#link(<group_data>)[GroupData]],
+  [`/group_quick_stop `],[GET],[Checks group quick stop response],[#link(<group_data>)[GroupData]],
 
-  [`/group_clear_alarms`],[POST],[Intiates group clear alarms request],[GroupData],
-  [`/group_clear_alarms`],[GET],[Checks group clear alarms response],[GroupData],
+  [`/group_clear_alarms`],[POST],[Intiates group clear alarms request],[#link(<group_data>)[GroupData]],
+  [`/group_clear_alarms`],[GET],[Checks group clear alarms response],[#link(<group_data>)[GroupData]],
 
-  [`/group_get_alarms`],[POST],[Intiates group get alarms request],[GroupAlarmsData],
-  [`/group_get_alarms`],[GET],[Checks group get alarms request response],[GroupAlarmsData],
+  [`/group_get_alarms`],[POST],[Intiates group get alarms request],[#link(<group_alarms_data>)[GroupAlarmsData]],
+  [`/group_get_alarms`],[GET],[Checks group get alarms request response],[#link(<group_alarms_data>)[GroupAlarmsData]],
 
-  [`/group_zero `],[POST],[Intiates group zero request],[GroupData],
-  [`/group_zero `],[GET],[Checks group zero response],[GroupData],
+  [`/group_zero `],[POST],[Intiates group zero request],[#link(<group_data>)[GroupData]],
+  [`/group_zero `],[GET],[Checks group zero response],[#link(<group_data>)[GroupData]],
 
-  [`/group_sleep`],[POST],[Intiates group sleep request],[GroupSleepData],
-  [`/group_sleep`],[GET],[Checks group sleep response],[GroupSleepData],
+  [`/group_sleep`],[POST],[Intiates group sleep request],[#link(<group_sleep_data>)[GroupSleepData]],
+  [`/group_sleep`],[GET],[Checks group sleep response],[#link(<group_sleep_data>)[GroupSleepData]],
 
-  [`/group_set_spd_prcn`],[POST],[Initiates setting group move profile velocity, acceleration and jerk as % of max supported value],[GroupSpdPrcnData],
-  [`/group_set_spd_prcn`],[GET],[Checks setting group move profile velocity, acceleration, and jerk, as % of max supported value response],[GroupSpdPrcnData],
+  [`/group_set_spd_prcn`],[POST],[Initiates setting group move profile velocity, acceleration and jerk as % of max supported value],[#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+  [`/group_set_spd_prcn`],[GET],[Checks setting group move profile velocity, acceleration, and jerk, as % of max supported value response],[#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
 
-  [`/group_get_spd_prcn`],[POST],[Initiates getting group move profile velocity, acceleration and jerk as % of max supported value],[GroupSpdPrcnData],
-  [`/group_get_spd_prcn`],[GET],[Checks getting group move profile velocity, acceleration, and jerk, as % of max supported value response],[GroupSpdPrcnData],
+  [`/group_get_spd_prcn`],[POST],[Initiates getting group move profile velocity, acceleration and jerk as % of max supported value],[#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+  [`/group_get_spd_prcn`],[GET],[Checks getting group move profile velocity, acceleration, and jerk, as % of max supported value response],[#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
 
-  [`/clear_alarms`],[POST],[Intiates clear all alarms request],[MotnCmdData],
-  [`/clear_alarms`],[GET],[Checks clear all alarms response],[MotnCmdData],
+  [`/clear_alarms`],[POST],[Intiates clear all alarms request],[#link(<motn_cmd_data>)[MotnCmdData]],
+  [`/clear_alarms`],[GET],[Checks clear all alarms response],[#link(<motn_cmd_data>)[MotnCmdData]],
 
-  [`/emergency_stop`],[POST],[Intiates emergency stop request],[MotnCmdData],
-  [`/emergency_stop`],[GET],[Checks emergency stop response],[MotnCmdData],
+  [`/emergency_stop`],[POST],[Intiates emergency stop request],[#link(<motn_cmd_data>)[MotnCmdData]],
+  [`/emergency_stop`],[GET],[Checks emergency stop response],[#link(<motn_cmd_data>)[MotnCmdData]],
 
 )
 == Conveyor Operations
@@ -251,32 +251,32 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/conv_set_spd`],[POST],[Initiates setting conveyor speed request],[ConvSpdData],
-  [`/conv_set_spd`],[GET],[Checks setting conveyor speed response],[ConvSpdData],
+  [`/conv_set_spd`],[POST],[Initiates setting conveyor speed request],[#link(<conv_spd_data>)[ConvSpdData]],
+  [`/conv_set_spd`],[GET],[Checks setting conveyor speed response],[#link(<conv_spd_data>)[ConvSpdData]],
   
-  [`/group_conv_intercept_pickup`],[POST],[Initiates conveyor intercept for pick-up request],[GroupConvPickupData],
-  [`/group_conv_intercept_pickup`],[GET],[Checks conveyor intercept for pick-up response],[GroupConvPickupData],
+  [`/group_conv_intercept_pickup`],[POST],[Initiates conveyor intercept for pick-up request],[#link(<group_conv_pickup_data>)[GroupConvPickupData]],
+  [`/group_conv_intercept_pickup`],[GET],[Checks conveyor intercept for pick-up response],[#link(<group_conv_pickup_data>)[GroupConvPickupData]],
 
-  [`/group_conv_intercept_dropoff`],[POST],[Initiates conveyor intercept for drop-off request],[GroupConvDropoffData],
-  [`/group_conv_intercept_dropoff`],[GET],[Checks conveyor intercept for drop-off response],[GroupConvDropoffData],
+  [`/group_conv_intercept_dropoff`],[POST],[Initiates conveyor intercept for drop-off request],[#link(<group_conv_gropoff_data>)[GroupConvDropoffData]],
+  [`/group_conv_intercept_dropoff`],[GET],[Checks conveyor intercept for drop-off response],[#link(<group_conv_gropoff_data>)[GroupConvDropoffData]],
   
-  [`/group_conv_descend`],[POST],[Initiates conveyor descend request],[GroupConvData],
-  [`/group_conv_descend`],[GET],[Checks conveyor descend response],[GroupConvData],
+  [`/group_conv_descend`],[POST],[Initiates conveyor descend request],[#link(<group_conv_data>)[GroupConvData]],
+  [`/group_conv_descend`],[GET],[Checks conveyor descend response],[#link(<group_conv_data>)[GroupConvData]],
   
-  [`/group_conv_track_pickup`],[POST],[Initiates tracking conveyor pick up request],[GroupConvData],
-  [`/group_conv_track_pickup`],[GET],[Checks tracking conveyor pick up response],[GroupConvData],
+  [`/group_conv_track_pickup`],[POST],[Initiates tracking conveyor pick up request],[#link(<group_conv_data>)[GroupConvData]],
+  [`/group_conv_track_pickup`],[GET],[Checks tracking conveyor pick up response],[#link(<group_conv_data>)[GroupConvData]],
 
-  [`/group_conv_track_dropoff`],[POST],[Initiates tracking conveyor drop-off request],[GroupConvData],
-  [`/group_conv_track_dropoff`],[GET],[Checks tracking conveyor drop-off response],[GroupConvData],
+  [`/group_conv_track_dropoff`],[POST],[Initiates tracking conveyor drop-off request],[#link(<group_conv_data>)[GroupConvData]],
+  [`/group_conv_track_dropoff`],[GET],[Checks tracking conveyor drop-off response],[#link(<group_conv_data>)[GroupConvData]],
 
-  [`/group_conv_ascend`],[POST],[Initiates conveyor ascend request],[GroupConvData],
-  [`/group_conv_ascend`],[GET],[Checks conveyor ascend response],[GroupConvData],
+  [`/group_conv_ascend`],[POST],[Initiates conveyor ascend request],[#link(<group_conv_data>)[GroupConvData]],
+  [`/group_conv_ascend`],[GET],[Checks conveyor ascend response],[#link(<group_conv_data>)[GroupConvData]],
 
-  [`/group_conv_pickup`],[POST],[Initiates group conveyor pickup request],[GroupConvPickupData],
-  [`/group_conv_pickup`],[GET],[Checks group conveyor pickup response],[GroupConvPickupData],
+  [`/group_conv_pickup`],[POST],[Initiates group conveyor pickup request],[#link(<group_conv_pickup_data>)[GroupConvPickupData]],
+  [`/group_conv_pickup`],[GET],[Checks group conveyor pickup response],[#link(<group_conv_pickup_data>)[GroupConvPickupData]],
 
-  [`/group_conv_dropoff`],[POST],[Initiates group conveyor drop-off request],[GroupConvDropoffData],
-  [`/group_conv_dropoff`],[GET],[Checks group conveyor drop-off response],[GroupConvDropoffData],
+  [`/group_conv_dropoff`],[POST],[Initiates group conveyor drop-off request],[#link(<group_conv_gropoff_data>)[GroupConvDropoffData]],
+  [`/group_conv_dropoff`],[GET],[Checks group conveyor drop-off response],[#link(<group_conv_gropoff_data>)[GroupConvDropoffData]],
 )
 
 == Container Operations
@@ -285,47 +285,47 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
 
-  [`/group_cont_intercept_dropoff`],[POST],[Initiates container intercept at drop-off request],[GroupContDropoffData],
-  [`/group_cont_intercept_dropoff`],[GET],[Checks container intercept at drop-off response],[GroupContDropoffData],
+  [`/group_cont_intercept_dropoff`],[POST],[Initiates container intercept at drop-off request],[#link(<group_cont_dropoff_data>)[GroupContDropoffData]],
+  [`/group_cont_intercept_dropoff`],[GET],[Checks container intercept at drop-off response],[#link(<group_cont_dropoff_data>)[GroupContDropoffData]],
 
-  [`/group_cont_intercept_pickup`],[POST],[Initiates container intercept at pick-up request],[GroupContPickupData],
-  [`/group_cont_intercept_pickup`],[GET],[Checks container intercept at pick-up response],[GroupContPickupData],
+  [`/group_cont_intercept_pickup`],[POST],[Initiates container intercept at pick-up request],[#link(<group_cont_pickup_data>)[GroupContPickupData]],
+  [`/group_cont_intercept_pickup`],[GET],[Checks container intercept at pick-up response],[#link(<group_cont_pickup_data>)[GroupContPickupData]],
 
-  [`/group_cont_intercept_pickup_idx`],[POST],[Initiates queing a group move to a position directly above the indexed part in the cantainer],[GroupContPickupIdxData],
-  [`/group_cont_intercept_pickup_idx`],[GET],[Checks response of queing a group move to a position directly above the indexed part in the cantainer],[GroupContPickupIdxData],
+  [`/group_cont_intercept_pickup_idx`],[POST],[Initiates queing a group move to a position directly above the indexed part in the cantainer],[#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
+  [`/group_cont_intercept_pickup_idx`],[GET],[Checks response of queing a group move to a position directly above the indexed part in the cantainer],[#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
   
-  [`/group_cont_descend`],[POST],[Initiates container descend request],[GroupContData],
-  [`/group_cont_descend`],[GET],[Checks container descend response],[GroupContData],
+  [`/group_cont_descend`],[POST],[Initiates container descend request],[#link(<group_cont_data>)[GroupContData]],
+  [`/group_cont_descend`],[GET],[Checks container descend response],[#link(<group_cont_data>)[GroupContData]],
 
-  [`/group_cont_track_dropoff`],[POST],[Initiates tracking container drop-off request],[GroupContData],
-  [`/group_cont_track_dropoff`],[GET],[Checks tracking container drop-off response],[GroupContData],
+  [`/group_cont_track_dropoff`],[POST],[Initiates tracking container drop-off request],[#link(<group_cont_data>)[GroupContData]],
+  [`/group_cont_track_dropoff`],[GET],[Checks tracking container drop-off response],[#link(<group_cont_data>)[GroupContData]],
 
-  [`/group_cont_track_pickup`],[POST],[Initiates tracking container pick-up request],[GroupContData],
-  [`/group_cont_track_pickup`],[GET],[Checks tracking container pick-up response],[GroupContData],
+  [`/group_cont_track_pickup`],[POST],[Initiates tracking container pick-up request],[#link(<group_cont_data>)[GroupContData]],
+  [`/group_cont_track_pickup`],[GET],[Checks tracking container pick-up response],[#link(<group_cont_data>)[GroupContData]],
 
-  [`/group_cont_ascend`],[POST],[Initiates container ascend request],[GroupContData],
-  [`/group_cont_ascend`],[GET],[Checks container ascend response],[GroupContData],
+  [`/group_cont_ascend`],[POST],[Initiates container ascend request],[#link(<group_cont_data>)[GroupContData]],
+  [`/group_cont_ascend`],[GET],[Checks container ascend response],[#link(<group_cont_data>)[GroupContData]],
 
-  [`/group_cont_dropoff`],[POST],[Initiates container drop-off request],[GroupContDropoffData],
-  [`/group_cont_dropoff`],[GET],[Checks container drop-off response],[GroupContDropoffData],
+  [`/group_cont_dropoff`],[POST],[Initiates container drop-off request],[#link(<group_cont_dropoff_data>)[GroupContDropoffData]],
+  [`/group_cont_dropoff`],[GET],[Checks container drop-off response],[#link(<group_cont_dropoff_data>)[GroupContDropoffData]],
 
-  [`/group_cont_pickup`],[POST],[Initiates container pick-up request],[GroupContPickupData],
-  [`/group_cont_pickup`],[GET],[Checks container pick-up response],[GroupContPickupData],
+  [`/group_cont_pickup`],[POST],[Initiates container pick-up request],[#link(<group_cont_pickup_data>)[GroupContPickupData]],
+  [`/group_cont_pickup`],[GET],[Checks container pick-up response],[#link(<group_cont_pickup_data>)[GroupContPickupData]],
 
-  [`/group_cont_pickup_idx`],[POST],[Intiates container part pick-up in motion queue using auto part indexing],[GroupContPickupIdxData],
-  [`/group_cont_pickup_idx`],[GET],[Checks response of container part pick-up in motion queue using auto part indexing],[GroupContPickupIdxData],
+  [`/group_cont_pickup_idx`],[POST],[Intiates container part pick-up in motion queue using auto part indexing],[#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
+  [`/group_cont_pickup_idx`],[GET],[Checks response of container part pick-up in motion queue using auto part indexing],[#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
 
-  [`/cont_set_empty`],[POST],[Initiates setting internal container part count to zero request],[ContData],
-  [`/cont_set_empty`],[GET],[Checks setting internal container part count to zero response],[ContData],
+  [`/cont_set_empty`],[POST],[Initiates setting internal container part count to zero request],[#link(<cont_data>)[ContData]],
+  [`/cont_set_empty`],[GET],[Checks setting internal container part count to zero response],[#link(<cont_data>)[ContData]],
 
-  [`/cont_set_full`],[POST],[Initiates setting internal container part count to full request],[ContPartData],
-  [`/cont_set_full`],[GET],[Checks setting internal container part count to full response],[ContPartData],
+  [`/cont_set_full`],[POST],[Initiates setting internal container part count to full request],[#link(<cont_part_data>)[ContPartData]],
+  [`/cont_set_full`],[GET],[Checks setting internal container part count to full response],[#link(<cont_part_data>)[ContPartData]],
 
-  [`/cont_not_empty`],[POST],[Initiates checking container is not empty request],[ContBoolData],
-  [`/cont_not_empty`],[GET],[Checks container is not empty response],[ContBoolData],
+  [`/cont_not_empty`],[POST],[Initiates checking container is not empty request],[#link(<cont_bool_data>)[ContBoolData]],
+  [`/cont_not_empty`],[GET],[Checks container is not empty response],[#link(<cont_bool_data>)[ContBoolData]],
 
-  [`/cont_not_full`],[POST],[Initiates checking container is not full request],[ContPartBoolData],
-  [`/cont_not_full`],[GET],[Checks container is not full response],[ContPartBoolData],
+  [`/cont_not_full`],[POST],[Initiates checking container is not full request],[#link(<cont_part_bool_data>)[ContPartBoolData]],
+  [`/cont_not_full`],[GET],[Checks container is not full response],[#link(<cont_part_bool_data>)[ContPartBoolData]],
 )
 = Low-level Control
 == COE (CANopen over EtherCAT) Operations
@@ -334,23 +334,23 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/coe_wr_u8`],[POST],[Initiates U8 write request],[CoeU8Data],
-  [`/coe_wr_u8`],[GET],[Checks U8 write response],[CoeU8Data],
+  [`/coe_wr_u8`],[POST],[Initiates U8 write request],[#link(<coe_u8_data>)[CoeU8Data]],
+  [`/coe_wr_u8`],[GET],[Checks U8 write response],[#link(<coe_u8_data>)[CoeU8Data]],
   
-  [`/coe_wr_u16`],[POST],[Initiates U16 write request],[CoeU16Data],
-  [`/coe_wr_u16`],[GET],[Checks U16 write response],[CoeU16Data],
+  [`/coe_wr_u16`],[POST],[Initiates U16 write request],[#link(<coe_u16_data>)[CoeU16Data]],
+  [`/coe_wr_u16`],[GET],[Checks U16 write response],[#link(<coe_u16_data>)[CoeU16Data]],
  
-  [`/coe_wr_u32`],[POST],[Initiates U32 write request],[CoeU32Data],
-  [`/coe_wr_u32`],[GET],[Checks U32 write response],[CoeU32Data],
+  [`/coe_wr_u32`],[POST],[Initiates U32 write request],[#link(<coe_u32_data>)[CoeU32Data]],
+  [`/coe_wr_u32`],[GET],[Checks U32 write response],[#link(<coe_u32_data>)[CoeU32Data]],
   
-  [`/coe_rd_u8`],[POST],[Initiates U8 read request],[CoeU8Data],
-  [`/coe_rd_u8`],[GET],[Checks U8 read response],[CoeU8Data],
+  [`/coe_rd_u8`],[POST],[Initiates U8 read request],[#link(<coe_u8_data>)[CoeU8Data]],
+  [`/coe_rd_u8`],[GET],[Checks U8 read response],[#link(<coe_u8_data>)[CoeU8Data]],
   
-  [`/coe_rd_u16`],[POST],[Initiates U16 read request],[CoeU16Data],
-  [`/coe_rd_u16`],[GET],[Checks U16 read response],[CoeU16Data],
+  [`/coe_rd_u16`],[POST],[Initiates U16 read request],[#link(<coe_u16_data>)[CoeU16Data]],
+  [`/coe_rd_u16`],[GET],[Checks U16 read response],[#link(<coe_u16_data>)[CoeU16Data]],
   
-  [`/coe_rd_u32`],[POST],[Initiates U32 read request],[CoeU32Data],
-  [`/coe_rd_u32`],[GET],[Checks U32 read response],[CoeU32Data],
+  [`/coe_rd_u32`],[POST],[Initiates U32 read request],[#link(<coe_u32_data>)[CoeU32Data]],
+  [`/coe_rd_u32`],[GET],[Checks U32 read response],[#link(<coe_u32_data>)[CoeU32Data]],
 )
 == CIA402 Operations
 #table(
@@ -358,8 +358,8 @@ This API provides a robust and flexible interface for interacting with motion co
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/set_cia402_op_mode`],[POST],[Initiates CIA402 operation mode setting request],[Cia402OpModeData],
-  [`/set_cia402_op_mode`],[GET],[Checks CIA402 operation mode setting response],[Cia402OpModeData],
+  [`/set_cia402_op_mode`],[POST],[Initiates CIA402 operation mode setting request],[#link(<cia402p_mode_data>)[Cia402OpModeData]],
+  [`/set_cia402_op_mode`],[GET],[Checks CIA402 operation mode setting response],[#link(<cia402p_mode_data>)[Cia402OpModeData]],
 )
 Note: All endpoints that have POST/GET pairs follow an asynchronous pattern where the operation is initiated with the POST endpoint and its completion can be checked with the GET endpoint.
 
@@ -530,14 +530,14 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description], [Types], [Units],
 
-  [CmdRspRslt], [`done`], [Request response], [Boolean], [],
+  [CmdRspRslt<cmd_rsp_rslt>], [`done`], [Request response], [Boolean], [],
 )
 == Slave Management Payload Details
 #table(
   columns: 5,
   [Payload],[Fields],[Description],[Types],[Units],
 
-  table.cell(rowspan: 3)[NumSlvsEcatData], [`num_slaves`], [Number of slaves], [Unsigned Integer], [],
+  table.cell(rowspan: 3)[NumSlvsEcatData<num_slvs_ecat_data>], [`num_slaves`], [Number of slaves], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
@@ -546,57 +546,52 @@ image("delta_diagram.png", width: 70%),
   columns: 5,
    [Payload],[Fields],[Description],[Types],[Units],
 
-  table.cell(rowspan: 3)[AxisData],[`axs_idx`], [Axis index],[Unsigned Integer],[],
+  table.cell(rowspan: 3)[AxisData<axis_data>],[`axs_idx`], [Axis index],[Unsigned Integer],[],
   [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer],[],
   [`done`],[Request response],[Boolean],[],
 
-  table.cell(rowspan: 4)[AxisCurrPosData], [`axs_idx`],[Axis index],[Unsigned Integer],[],
+  table.cell(rowspan: 4)[AxisCurrPosData<axis_curr_pos_data>], [`axs_idx`],[Axis index],[Unsigned Integer],[],
   [`curr_pos`],[Current position],[64-bit floating point],[[mm] or [deg]],
   [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]], [],
   [`done`],[Request response],[Boolean],[],
 
-  table.cell(rowspan: 4)[AxisMovePosData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisMovePosData<axis_move_pos_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`end_pos`], [End position], [64-bit Floating Point], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[AxisMoveVelData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisMoveVelData<axis_move_vel_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`end_vel`], [End velocity], [64-bit Floating Point], [[mm/s] or [deg/s]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
   
-  table.cell(rowspan: 4)[AxisMoveRelData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisMoveRelData<axis_move_rel_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`rel_pos`], [Relative position], [64-bit Floating Point], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[AxisCurrPosData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`curr_pos`], [Current position], [64-bit floating point], [[mm] or [deg]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
-
-  table.cell(rowspan: 5)[AxisDigData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[AxisDigData<axis_dig_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [Bit Offset], [8-bit Unsigned Integer], [[Bits]],
   [`val`], [Value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[AxisBoolData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisBoolData<axis_bool_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`val`], [Value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[AxisAlarmsData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisAlarmsData<axis_alarm_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`alarms`], [Alarms], [64-bit Unsigned Vector], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[AxisSleepData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisSleepData<axis_sleep_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`t_tot`], [Total time], [64-bit Unsigned Vector], [[s]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[AxisSpdPrcnData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[AxisSpdPrcnData<axis_spd_prcn_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`prcn`], [], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
@@ -611,62 +606,62 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description], [Types], [Units],
   
-  table.cell(rowspan: 3)[GroupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 3)[GroupData<group_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[GroupMovePosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupMovePosData<group_move_pos_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`end_pos`], [End position], [64-bit Floating Vector], [[mm] or [deg]],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[GroupMoveRelData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupMoveRelData<group_move_rel_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`rel_pos`], [Relative position], [64-bit Floating Vector], [[mm] or [deg]],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 6)[GroupDigData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[GroupDigData<group_dig_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [Bit offset], [8-bit Unsigned Integer], [[Bits]],
   [`val`], [value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[GroupBoolData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[GroupBoolData<group_bool_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`val`], [Value], [Boolean], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[GroupBgnPosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupBgnPosData<group_bgn_pos_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`bgn_pos`], [Begin position], [64-bit Floating Vector], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[GroupCurrPosData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupCurrPosData<group_curr_pos_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`joint_pos`], [Joint position], [64-bit Floating Vector], [[mm] or [deg]],
   [`world_pos`], [World position], [64-bit Floating Vector], [[mm] or [deg]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[GroupAlarmsData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[GroupAlarmsData<group_alarms_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`alarms`], [Alarms], [64-bit Unsigned Vector], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[GroupSleepData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[GroupSleepData<group_sleep_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`t_tot`], [Total time], [64-bit Floating Vector], [[s]],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[GroupSpdPrcnData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[GroupSpdPrcnData<group_spd_prcn_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`prcn`], [], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 2)[MotnCmdData],
+  table.cell(rowspan: 2)[MotnCmdData<motn_cmd_data>],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
@@ -678,7 +673,7 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description],[Types], [Units],
 
-  table.cell(rowspan: 4)[ConvSpdData], [`cnv_idx`], [Conveyor index],[Unsigned Integer], [],
+  table.cell(rowspan: 4)[ConvSpdData<conv_spd_data>], [`cnv_idx`], [Conveyor index],[Unsigned Integer], [],
   [`cnv_spd`], [Conveyor speed],[64-bit floating point], [],
   [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer], [],
   [`done`], [Request response],[Boolean], [],
@@ -692,13 +687,13 @@ image("delta_diagram.png", width: 70%),
   [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[GroupConvData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupConvData<group_conv_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
   [`coord_type`], [Coordinate type], [String], [],
   [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-    table.cell(rowspan: 7)[GroupConvPickupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+    table.cell(rowspan: 7)[GroupConvPickupData<group_conv_pickup_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
   [`label`], [Label], [String], [],
@@ -706,7 +701,7 @@ image("delta_diagram.png", width: 70%),
   [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[GroupConvDropoffData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupConvDropoffData<group_conv_gropoff_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
@@ -719,20 +714,20 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description],[Types], [Units],
   
-  table.cell(rowspan: 5)[GroupContDropoffData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[GroupContDropoffData<group_cont_dropoff_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 6)[GroupContPickupData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[GroupContPickupData<group_cont_pickup_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 9)[GroupContPickupIdxData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 9)[GroupContPickupIdxData<group_cont_pickup_idx_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
   [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
@@ -742,26 +737,26 @@ image("delta_diagram.png", width: 70%),
   [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[GroupContData], [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[GroupContData<group_cont_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 3)[ContData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  table.cell(rowspan: 3)[ContData<cont_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[ContPartData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[ContPartData<cont_part_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 4)[ContBoolData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[ContBoolData<cont_bool_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`val`], [], [Boolean], [],  
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 5)[ContPartBoolData], [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[ContPartBoolData<cont_part_bool_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`val`], [], [Boolean], [],  
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
@@ -774,21 +769,21 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description],[Types], [Units],
 
-  table.cell(rowspan: 6)[CoeU8Data], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[CoeU8Data<coe_u8_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 6)[CoeU16Data], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[CoeU16Data<coe_u16_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [16-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 6)[CoeU32Data], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[CoeU32Data<coe_u32_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [32-bit Unsigned Integer], [],
@@ -801,7 +796,7 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description],[Types], [Units],
 
-  table.cell(rowspan: 4)[Cia402OpModeData], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[Cia402OpModeData<cia402p_mode_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
   [`op_mode`], [], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
