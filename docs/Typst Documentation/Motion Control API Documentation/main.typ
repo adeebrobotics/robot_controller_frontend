@@ -4,16 +4,17 @@
   numbering: "-1-",
   )
 
-#grid(
-  columns: (1fr),
-  align: (left),
-  image("Adeeb.png", width: 30%),
-)
-#align(
-  center,
-  text(20pt, rgb(21,76,140), weight:700)[
-  Adeeb Robotics Controller Documentation
-])
+// #grid(
+//   columns: (1fr),
+//   align: (left),
+//   image("Adeeb.png", width: 30%),
+// )
+// #align(
+//   center,
+//   text(20pt, rgb(21,76,140), weight:700)[
+//   Adeeb Robotics Controller Documentation
+// ])
+#page(margin: 0pt, image(width: 100%, height: 100%, "cover_page.png"))
 
 #show table.cell.where(y: 0): set text(
   fill: white,
@@ -41,14 +42,12 @@
  } 
 
 #pagebreak()
+
+
 #set heading(numbering: "1.")
 #show outline.entry.where(
   level: 3
-): set block(
-  above: 4em,
-  below: 4em,
-  spacing: 4em,
-  )
+): set block()
   #outline(
   title: "Table of Content",
   indent: auto,
@@ -56,8 +55,8 @@
 
 #pagebreak()
 
-Version: 1.0.0 \          
-Last Updated: 2025-05-09
+Version: 0.0.5 \          
+Last Updated: 2025-05-13
 = Introduction
 This API provides a robust and flexible interface for interacting with motion control systems, including multi-axis drives, CNC platforms, and automation hardware. Whether you are developing custom machine logic, integrating with industrial controllers, or fine-tuning motion profiles, this API offers precise control over position, velocity, acceleration, and trajectory planning. It is designed for reliability, real-time responsiveness, and ease of integration across a variety of platforms and protocols. This documentation will guide you through the available endpoints, configuration options, and usage examples to help you build efficient and scalable motion control applications.
 = System Information
@@ -365,13 +364,6 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
 
 //#pagebreak()
 = Configuration File
-== Server
-#table(
-  columns: 3,
-  [Field],[Type],[Description],
-  [ip],[8-bit unsigned integer array of size 4], [Server IP address],
-  [port],[16-bit unsigned integer],[Server port number],
-)
 == Ethernet
 #table(
   columns: 3,
@@ -395,7 +387,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [Field],[Type],[Description],[Unit],
   [enco_offst],[32-bit integer],[Encoder offset],[[Encoder tics]],
   [gear_ratio],[64-bit float],[Gear Ratio],[],
-  [slv_idx],[unsigned integer],[Salve index: zero indexed position of axis within the network],[],
+  [slv_idx],[Unsigned integer],[Salve index: zero indexed position of axis within the network],[],
   [min_pos],[64-bit float],[Minimum angular position of the rotational motor],[[Degrees]],
   [max_pos],[64-bit float],[Maximum angular position of the rotational motor],[[Degrees]],
 )
@@ -406,11 +398,11 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   
   [axs_idx_vec],[Vector of unsigned integers of length 4],[Axes indices],[],
   [pos],[Vector of 64-bit floating points of length 6],[robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],[[mm, mm, mm, deg, deg, deg]],
-  [world_limits_type],[WorldLimitType],[World Limit Enum],[],
-  [group_type],[GroupType],[Group Type Enum],[],
-  [end_eff],[EndEffConfig],[End effector digital output configuration],[],
+  [#link(<world_limit_enum>)[world_limits_type]],[WorldLimitType],[#link(<world_limit_enum>)[World Limit Enum]],[],
+  [#link(<group_type_enum>)[group_type]],[GroupType],[#link(<group_type_enum>)[Group Type Enum]],[],
+  [#link(<end_eff>)[end_eff]],[EndEffConfig],[End effector digital output configuration],[],
   )
-=== World Limit Enum Details
+=== World Limit Enum Details<world_limit_enum>
 #table(
   columns: 4,
   [Value],[Fields],[Data Type],[Unit],
@@ -418,7 +410,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [z_max],[64-bit floating point],[[mm]],
   [r_xy_max],[64-bit floating point],[[mm]],
 )
-=== Group Type Enum Details  
+=== Group Type Enum Details<group_type_enum>  
 #table(
   columns: 4,
   [Value],[Fields],[Data Type],[Unit],
@@ -444,20 +436,19 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
 
   [GantryConfig],[],[],[],
 )
-=== End Effector Details
+=== End Effector Details<end_eff>
 #table(
   columns: 3,
   [Value],[Fields],[Data Type],
   
-   table.cell(rowspan: 2)[end_eff],[engage],[DOSignal],[eject],[DOSignal],
+   table.cell(rowspan: 2)[end_eff],[engage],[DigSignal],[eject],[DigSignal],
 )
-==== DOSignal Details
+==== DigSignal Details<dig_signal>
 #table(
   columns: 4,
   [Value],[Fields],[Data Type],[Unit],
 
-  table.cell(rowspan: 3)[DOSignal],[axs_idx],[Unsigned Integer],[],[bit_off], [8-bit unsigned integer], [[bits]],[delay], [64-bit floating point], [[s]],
-
+  table.cell(rowspan: 3)[DigSignal],[axs_idx],[Unsigned Integer],[],[bit_off], [8-bit unsigned integer], [[bits]],[delay], [64-bit floating point], [[s]],
 )
 == Cameras
 #table(
@@ -491,6 +482,21 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [inertia_zz],[64-bit floating point],[inertia about the center of mass in the z direction],[[Kg.mm^2]],
   [label],[String],[string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not],[],
   [max_linear_error],[64-bit floating point],[percentage of acceptable error in width or length when identifying parts],[],
+)
+== Cycles
+#table(
+  columns: 4,
+  [Field],[Type],[Description],[Unit],
+  [grp_idx], [Unsigned Integer], [Group index],[],
+  [cnv_idx], [Unsigned Integer], [Conveyor index],[],
+  [cnt_idx], [Unsigned Integer], [Container index],[],
+  [prt_idx], [Unsigned Integer], [Part index],[],
+  [prcn], [8-bit unsigned integer], [],[],
+  [cnv_pickup_timeout], [64-bit floating point], [How long a conveyor intercept or pickup call keeps attempting to find a part using the camera],[[s]],
+  [cnv_spd], [64-bit floating point], [Conveyor speed],[[mm/s]],
+  [cycle_type], [!CnvToCnt OR !CntToCnv], [Conveyor to container or container to conveyor],[],
+  [start_signal], [#link(<dig_signal>)[DigSignal]], [Digital input signal for cycle to start],[],
+  [done_signal], [#link(<dig_signal>)[DigSignal]], [Digital output signal when cycle is done],[],
 )
 = Diagram Quantities
 
@@ -674,7 +680,7 @@ image("delta_diagram.png", width: 70%),
   [Payload], [Fields], [Description],[Types], [Units],
 
   table.cell(rowspan: 4)[ConvSpdData<conv_spd_data>], [`cnv_idx`], [Conveyor index],[Unsigned Integer], [],
-  [`cnv_spd`], [Conveyor speed],[64-bit floating point], [],
+  [`cnv_spd`], [Conveyor speed],[64-bit floating point], [[m/s]],
   [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer], [],
   [`done`], [Request response],[Boolean], [],
 
@@ -844,6 +850,7 @@ image("delta_diagram.png", width: 70%),
   [0x1024],[A pickup  with auto empty was made while the container is already empty],
   [0x1025],[Container fill index invalid],
   [0x1026],[Speed percent can't be zero],
+  [0x1027],[Emergency stop pressed],
   [0x1FFF],[Unspecified motion error],
 )
 = Appendix C: ECAT result error codes
