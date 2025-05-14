@@ -5,6 +5,8 @@
 
 import { initializeServer, getServer } from './server';
 import { logger } from '../logger';
+import { get } from 'svelte/store';
+import { isSimulationModeActive } from '../stores/server';
 
 // Default server configuration
 const DEFAULT_CONFIG = {
@@ -25,7 +27,22 @@ export function initServer(config = DEFAULT_CONFIG) {
 /**
  * Get the server instance
  * This will throw an error if the server has not been initialized
+ * 
+ * This function now acts as a factory method that returns either a live or simulated server
+ * based on the isSimulationModeActive store's value
  */
 export function getServerInstance() {
-  return getServer();
+  // Check if simulation mode is active from the store
+  const simulationActive = get(isSimulationModeActive);
+  
+  // Get the server instance
+  const server = getServer();
+  
+  // Update the server's simulation mode to match the current store value
+  if (server.simulationMode !== simulationActive) {
+    logger.info(`Updating server simulation mode to: ${simulationActive}`);
+    server.simulationMode = simulationActive;
+  }
+  
+  return server;
 }

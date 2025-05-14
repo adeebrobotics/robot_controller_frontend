@@ -1,10 +1,16 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import type { Controller } from '../types/controller.types';
-import { controller } from '../stores/controller';
 import { getServerInstance } from '../api/server-init';
 import { logger } from '$lib/logger';
 import type { SwVersionResponse } from '../api/types';
 
+/**
+ * SystemService handles system-level operations including:
+ * - Configuration management
+ * - Software information
+ * - Network initialization and control
+ * - Slave management
+ */
 export class SystemService extends BaseService {
     private static instance: SystemService;
 
@@ -19,6 +25,8 @@ export class SystemService extends BaseService {
         return SystemService.instance;
     }
 
+    // Software Information
+    
     public async getSoftwareVersion(): Promise<ServiceResponse<SwVersionResponse>> {
         return this.handleResponse(
             this.retry(async () => {
@@ -33,6 +41,8 @@ export class SystemService extends BaseService {
         );
     }
 
+    // Configuration Management
+    
     public async getConfiguration(): Promise<ServiceResponse<Controller>> {
         return this.handleResponse(
             this.retry(async () => {
@@ -43,15 +53,12 @@ export class SystemService extends BaseService {
                 }
                 // We need to cast the response data to Controller type
                 // In a real application, you would validate the data structure
-                const config = response.data as unknown as Controller;
-                // Update the store with the new configuration
-                controller.set(config);
-                return config;
+                return response.data as unknown as Controller;
             })
         );
     }
 
-    public async setConfiguration(config: Controller): Promise<ServiceResponse<void>> {
+    public async setConfiguration(config: Controller): Promise<ServiceResponse<Controller>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -59,8 +66,74 @@ export class SystemService extends BaseService {
                 if (!response.success) {
                     throw new Error('Failed to set configuration');
                 }
-                // Update the store with the new configuration
-                controller.set(config);
+                // Return the config instead of updating the store directly
+                return config;
+            })
+        );
+    }
+
+    // Network Management (from NetworkService)
+    
+    public async initNetwork(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.initNetwork();
+                if (!response.success || !response.data?.done) {
+                    throw new Error('Network initialization failed');
+                }
+            })
+        );
+    }
+
+    public async initAxes(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.initAxes();
+                if (!response.success || !response.data?.done) {
+                    throw new Error('Axes initialization failed');
+                }
+            })
+        );
+    }
+
+    public async requestPreOperational(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.requestPreOp();
+                if (!response.success || !response.data?.done) {
+                    throw new Error('Failed to enter pre-operational mode');
+                }
+            })
+        );
+    }
+
+    public async requestOperational(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.requestOp();
+                if (!response.success || !response.data?.done) {
+                    throw new Error('Failed to enter operational mode');
+                }
+            })
+        );
+    }
+
+    // Slave Management
+    
+    public async getSlaveCount(): Promise<ServiceResponse<number>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.getNumberOfSlaves();
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error('Failed to get slave count');
+                }
+                // Access num_slvs from the data property
+                return response.data?.num_slvs || 0;
             })
         );
     }

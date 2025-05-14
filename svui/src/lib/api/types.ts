@@ -86,7 +86,6 @@ export interface ApiResult<T> {
  * Software version response type
  * This type is not yet moved to the modular structure
  */
-import type { BaseResponse } from './types/common';
 
 export interface SwVersionResponse extends BaseResponse {
   version: string;

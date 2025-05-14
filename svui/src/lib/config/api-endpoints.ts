@@ -1,5 +1,4 @@
 import { systemService } from '$lib/services/system.service';
-import { networkService } from '$lib/services/network.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
 import { serverStore } from '$lib/stores/server';
@@ -44,25 +43,25 @@ export const apiEndpoints = [
     {
         name: 'Initialize Network',
         group: 'Network',
-        handler: () => networkService.initNetwork(),
+        handler: () => systemService.initNetwork(),
         payload: {} // Empty payload for POST request
     },
     {
         name: 'Initialize Axes',
         group: 'Network',
-        handler: () => networkService.initAxes(),
+        handler: () => systemService.initAxes(),
         payload: {} // Empty payload for POST request
     },
     {
         name: 'Request Operational Mode',
         group: 'Network',
-        handler: () => networkService.requestOperational(),
+        handler: () => systemService.requestOperational(),
         payload: {} // Empty payload for POST request
     },
     {
         name: 'Get Slave Count',
         group: 'Network',
-        handler: () => networkService.getSlaveCount(),
+        handler: () => systemService.getSlaveCount(),
         payload: null // No payload for this GET request
     },
     {
