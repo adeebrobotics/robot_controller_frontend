@@ -2,7 +2,7 @@ import { logger } from '$lib/logger';
 import { serverStore } from '$lib/stores/server';
 import { sim3dStore } from '$lib/stores/sim3d';
 import { robotState } from '$lib/stores/robotState';
-import { isSimulationModeActive, isConnected } from '$lib/stores/server';
+import { isSimulation, isConnected } from '$lib/stores/server';
 import { robotLoader } from './robot_loader';
 import { systemService } from './system.service';
 import { controller } from '$lib/stores/controller';
@@ -72,11 +72,8 @@ export async function initializeApplication(config?: InitializationConfig): Prom
       serverStore.setSimulationMode(config.simulationMode);
     }
     
-    // Initialize server connection
-    serverStore.initializeSimulationMode();
-    
     // If we're not in simulation mode, we need to connect to the server
-    if (!get(isSimulationModeActive)) {
+    if (!get(isSimulation)) {
       // Set connection details if provided
       if (config?.serverUrl && config?.serverPort) {
         serverStore.setConnectionInitiated(config.serverUrl, config.serverPort);
@@ -98,19 +95,14 @@ export async function initializeApplication(config?: InitializationConfig): Prom
     currentStatus = InitStatus.LoadingConfiguration;
     logger.debug('Loading configuration...');
     
-    if (!get(isSimulationModeActive)) {
+    if (!get(isSimulation)) {
       // Load configuration from server
-      const configResponse = await systemService.getConfiguration();
-      if (configResponse.success && configResponse.data) {
-        controller.set(configResponse.data);
-        logger.info('Configuration loaded from server');
-      } else {
-        throw new Error('Failed to load configuration from server');
-      }
+      await controller.loadFromServer();
+      logger.info('Configuration loaded from server');
     } else {
-      // In simulation mode, we might load a default configuration
-      // This could be enhanced to load from localStorage or other sources
-      logger.info('Using default configuration in simulation mode');
+      // In simulation mode, load the default configuration
+      controller.loadDefaultConfig();
+      logger.info('Default configuration loaded for simulation mode');
     }
     
     // Step 3: Initialize models

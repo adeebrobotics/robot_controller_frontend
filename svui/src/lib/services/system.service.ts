@@ -1,8 +1,9 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import type { Controller } from '../types/controller.types';
-import { getServerInstance } from '../api/server-init';
+import { getServerInstance } from '../api/server';
 import { logger } from '$lib/logger';
 import type { SwVersionResponse } from '../api/types';
+import type { SlaveCountResponse } from '../api/types';
 
 /**
  * SystemService handles system-level operations including:
@@ -132,8 +133,7 @@ export class SystemService extends BaseService {
                 if (!response.success || response.data?.rslt !== 0) {
                     throw new Error('Failed to get slave count');
                 }
-                // Access num_slvs from the data property
-                return response.data?.num_slvs || 0;
+                return response.data.num_slvs || 0;
             })
         );
     }

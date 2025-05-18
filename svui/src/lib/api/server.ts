@@ -21,9 +21,13 @@ import type {
   CoeU32Data,
   Cia402OpModeData,
   SwVersionResponse,
+  SlaveCountResponse,
 } from './types';
 
 import { BaseApi } from './base';
+import { logger } from '../logger';
+import { get } from 'svelte/store';
+import { isSimulation } from '../stores/server';
 
 /**
  * Server API implementation
@@ -54,24 +58,24 @@ class ServerApi extends BaseApi {
 
   // Network and Initialization
   async initNetwork(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.post<CmdRspRslt>('init_network');
+    return this.reqAndWait<CmdRspRslt>('init_network');
   }
 
   async initAxes(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.post<CmdRspRslt>('init_axes');
+    return this.reqAndWait<CmdRspRslt>('init_axes');
   }
 
   async requestPreOp(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.post<CmdRspRslt>('req_preop');
+    return this.reqAndWait<CmdRspRslt>('req_preop');
   }
 
   async requestOp(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.post<CmdRspRslt>('req_op');
+    return this.reqAndWait<CmdRspRslt>('req_op');
   }
 
   // Slave Management
-  async getNumberOfSlaves(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.get<CmdRspRslt>('get_number_of_slaves');
+  async getNumberOfSlaves(): Promise<ApiResponse<SlaveCountResponse>> {
+    return this.get<SlaveCountResponse>('get_number_of_slaves');
   }
 
   // Axis Operations
@@ -259,19 +263,63 @@ class ServerApi extends BaseApi {
 // Create a function to initialize the server with custom configuration
 let serverInstance: ServerApi | null = null;
 
-export function initializeServer(config: {
-  baseUrl: string;
-  timeout: number;
-  simulationMode: boolean;
-}) {
+// Default server configuration (moved from server-init.ts)
+const DEFAULT_CONFIG = {
+  baseUrl: 'http://localhost:5000',
+  timeout: 5000,
+  simulationMode: false
+};
+
+/**
+ * Initialize the server with custom configuration
+ * This should be called once at application startup
+ */
+export function initServer(config = DEFAULT_CONFIG) {
+  logger.info('Initializing server with config:', config);
   serverInstance = new ServerApi(config);
   return serverInstance;
 }
 
 // Getter function to access the server instance
-export function getServer(): ServerApi {
+// This is the original getServer function
+function getServer(): ServerApi {
   if (!serverInstance) {
-    throw new Error('Server not initialized. Call initializeServer first.');
+    throw new Error('Server not initialized. Call initServer first.');
   }
   return serverInstance;
 }
+
+/**
+ * Get the server instance
+ * This will throw an error if the server has not been initialized
+ * 
+ * This function acts as a factory method that returns either a live or simulated server
+ * based on the isSimulation store's value
+ */
+export function getServerInstance() {
+  // Check if simulation mode is active from the store
+  const simulationActive = get(isSimulation);
+  
+  // Get the server instance
+  const server = getServer();
+  
+  // Update the server's simulation mode to match the current store value
+  if (server.simulationMode !== simulationActive) {
+    logger.info(`Updating server simulation mode to: ${simulationActive}`);
+    server.simulationMode = simulationActive;
+  }
+  
+  return server;
+}
+
+/**
+ * Get the current server instance configuration
+ * based on the isSimulation store's value
+ */
+function getServerConfig(): ServerConfig {
+    const simulationActive = get(isSimulation);
+    // ... rest of the function implementation ...
+}
+
+// Export the original getServer as a compatibility function
+export { getServer };

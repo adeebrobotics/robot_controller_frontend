@@ -1,5 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server-init';
+import { getServerInstance } from '../api/server';
 import { controller } from '../stores/controller';
 import { get } from 'svelte/store';
 

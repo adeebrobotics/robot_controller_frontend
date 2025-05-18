@@ -2,7 +2,7 @@
     import * as Accordion from '$lib/components/ui/accordion';
     import { Alert, AlertDescription } from '$lib/components/ui/alert';
     import { writable, get } from 'svelte/store';
-    import { serverStore, isSimulationModeActive } from '$lib/stores/server';
+    import { serverStore, isSimulation } from '$lib/stores/server';
     import { onMount } from 'svelte';
     import { AlertCircle } from 'lucide-svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
@@ -64,16 +64,16 @@
     }
 
     // Function to check if server functionality should be disabled
-    function isServerDisabled(): boolean {
-        return $isSimulationModeActive || !$serverStore.isConnected || $serverStore.hasNetworkError;
+    function isDisconnected(): boolean {
+        return $isSimulation || !$serverStore.isConnected || $serverStore.connectionError !== null;
     }
 
     // Get appropriate message for disabled state
     function getDisabledMessage(): string {
-        if ($isSimulationModeActive) {
+        if ($isSimulation) {
             return "Server functionality is disabled in simulation mode.";
-        } else if ($serverStore.hasNetworkError) {
-            return `Connection error: ${$serverStore.error || 'Unknown error'}`;
+        } else if ($serverStore.connectionError) {
+            return `Connection error: ${$serverStore.connectionError}`;
         } else if (!$serverStore.isConnected) {
             return "Server is not connected. Please connect to the server first.";
         }
@@ -91,22 +91,22 @@
     <div class="mb-4">
         <h3 class="text-lg font-medium">Server State</h3>
         <p class="text-sm text-muted-foreground">
-            {#if $serverStore.isConnected && !$serverStore.hasNetworkError}
+            {#if $serverStore.isConnected && !$serverStore.connectionError}
                 Connected to server v{$serverStore.softwareVersion}
-            {:else if $serverStore.hasNetworkError}
-                Connection error: {$serverStore.error || 'Unknown error'}
+            {:else if $serverStore.connectionError}
+                Connection error: {$serverStore.connectionError}
             {:else}
                 Not connected
             {/if}
         </p>
     </div>
 
-    {#if isServerDisabled()}
+    {#if isDisconnected()}
         <Alert variant="destructive" class="mb-4">
             <AlertCircle class="h-4 w-4" />
             <AlertDescription>
                 {getDisabledMessage()}
-                {#if $isSimulationModeActive}
+                {#if $isSimulation}
                     <div class="mt-2">
                         <p class="text-sm">Disable simulation mode in the Settings panel to use server functionality.</p>
                     </div>
@@ -119,7 +119,7 @@
         </Alert>
     {/if}
 
-    <div class={isServerDisabled() ? "opacity-50" : ""}>
+    <div class={isDisconnected() ? "opacity-50" : ""}>
         <Accordion.Root 
             class="space-y-4" 
             value={$openAccordionItem ? [$openAccordionItem] : []}
@@ -136,7 +136,7 @@
                                     {endpoint}
                                     {isActive}
                                     isLoading={$isLoading}
-                                    isDisabled={isServerDisabled()}
+                                    isDisabled={isDisconnected()}
                                     apiResponse={isActive ? $apiResponse : null}
                                     onRunClick={callEndpoint}
                                 />

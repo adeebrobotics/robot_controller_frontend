@@ -1,5 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server-init';
+import { getServerInstance } from '../api/server';
 import { controller } from '../stores/controller';
 import { get } from 'svelte/store';
 
@@ -326,7 +326,7 @@ export class MotionService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.groupZero(groupIndex);
                 if (!response.success || !response.data || response.data.rslt !== 0) {
-                    throw new Error(`Failed to zero group ${groupIndex}`);
+                                        throw new Error(`Failed to zero group ${groupIndex}`);
                 }
             })
         );

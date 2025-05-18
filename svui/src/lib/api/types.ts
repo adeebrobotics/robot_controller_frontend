@@ -90,3 +90,10 @@ export interface ApiResult<T> {
 export interface SwVersionResponse extends BaseResponse {
   version: string;
 }
+
+/**
+ * Slave count response type
+ */
+export interface SlaveCountResponse extends BaseResponse {
+  num_slvs: number;
+}

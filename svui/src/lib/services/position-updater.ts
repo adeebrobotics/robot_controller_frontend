@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { robotState, type IRobotPos } from '$lib/stores/robotState';
-import { isSimulationModeActive, isConnected } from '$lib/stores/server';
+import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
 import { sim3dStore, isKinematicAutoUpdateActive, getRobotModel } from '$lib/stores/sim3d';
 import { motionService } from '$lib/services/motion.service';
 import { robotLoader } from '$lib/services/robot_loader';
@@ -66,7 +66,7 @@ async function updatePosition(): Promise<void> {
   
   try {
     // Determine the data source based on simulation mode
-    if (get(isSimulationModeActive)) {
+    if (get(isSimulation)) {
       await updateFromSimulation();
     } else if (get(isConnected)) {
       await updateFromLiveController();
@@ -161,6 +161,9 @@ async function updateFromLiveController(): Promise<void> {
     const posResult = await motionService.groupGetPosition(groupIndex);
     
     if (posResult.success && posResult.data) {
+      // Update the server heartbeat timestamp on successful data retrieval
+      serverStore.updateHeartbeat();
+      
       const { worldPos } = posResult.data;
       
       // Ensure we have valid position data

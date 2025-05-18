@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
 import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModelType } from '$lib/services/robot_loader';
-import { isSimulationModeActive, isConnected } from './server';
+import { isSimulation, isConnected } from './server';
 import { robotState, type IRobotPos } from './robotState';
 import { logger } from '$lib/logger';
 import { startPositionUpdater, stopPositionUpdater } from '$lib/services/position-updater';

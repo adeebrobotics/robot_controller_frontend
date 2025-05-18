@@ -8,8 +8,8 @@
   import { systemService } from "$lib/services/system.service";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
   import { logger } from "$lib/logger";
-  import { initServer, getServerInstance } from "$lib/api/server-init";
-  import { serverStore, isSimulationModeActive } from "$lib/stores/server";
+  import { initServer, getServerInstance } from "$lib/api/server";
+  import { serverStore, isSimulation } from "$lib/stores/server";
   import { onMount, onDestroy } from "svelte";
   import { get } from "svelte/store";
   
@@ -75,7 +75,7 @@
         initServer({
           baseUrl: serverUrl,
           timeout: 5000,
-          simulationMode: get(isSimulationModeActive)
+          simulationMode: get(isSimulation)
         });
         
         // Initialize the network connection
@@ -198,7 +198,7 @@
         </Label>
         <Switch
           id="simulation-mode"
-          checked={$isSimulationModeActive}
+          checked={$isSimulation}
           onCheckedChange={toggleSimulationMode}
         />
       </div>
@@ -206,7 +206,7 @@
       <Separator class="my-2" />
 
       <!-- Server Connection -->
-      {#if !$isSimulationModeActive}
+      {#if !$isSimulation}
         <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
@@ -287,7 +287,7 @@
             variant="outline"
             class="justify-start gap-2"
             on:click={() => handleConfigSection(section)}
-            disabled={!isConnected && !$isSimulationModeActive}
+            disabled={!isConnected && !$isSimulation}
           >
             <span>{section.icon}</span>
             <span>{section.name}</span>

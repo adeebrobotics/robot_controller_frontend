@@ -1,8 +1,8 @@
 import type { Writable } from 'svelte/store';
 import { writable, derived } from 'svelte/store';
 import { systemService } from '$lib/services/system.service';
+import { getServerInstance } from '$lib/api/server';
 import { logger } from '$lib/logger';
-import { getServerInstance } from '$lib/api/server-init';
 import type { SwVersionResponse } from '$lib/api/types';
 import { controller } from './controller';
 
@@ -11,20 +11,22 @@ import { controller } from './controller';
  * Includes connection status, server information, and simulation mode
  */
 interface ServerState {
-    // Connection status
+    // Core operating mode
+    isSimulation: boolean;
     isConnected: boolean;
-    lastChecked: number | null;
+    
+    // Server connection details
+    serverAddress: string;
+    serverPort: string;
     softwareVersion: string | null;
-    hasNetworkError: boolean;
-    error: string | null;
-    connectionInitiated: boolean;
+    connectionError: string | null;
+    lastHeartbeatTstamp: number | null;
     
-    // Connection settings
-    serverAddress: string | null;
-    serverPort: string | null;
-    
-    // Simulation mode
-    isSimulationModeActive: boolean;
+    // Server system status
+    serverSystemStatus: 'unknown' | 'idle' | 'ready' | 'error';
+    serverSystemError: string | null;
+    isNetworkInitialized: boolean;
+    isAxesInitialized: boolean;
 }
 
 /**
@@ -34,17 +36,20 @@ interface ServerState {
 export interface ServerStore extends Writable<ServerState> {
     // Connection management
     checkConnection: () => Promise<void>;
-    isConnectionFresh: () => boolean;
-    reset: () => void;
     setConnectionInitiated: (address: string, port: string) => void;
+    updateHeartbeat: () => void;
     
     // Simulation mode management
-    initializeSimulationMode: () => void;
-    toggleSimulationMode: () => void;
     setSimulationMode: (active: boolean) => void;
+    
+    // Server system status management
+    setNetworkInitialized: (value: boolean) => void;
+    setAxesInitialized: (value: boolean) => void;
+    setServerSystemError: (error: string | null) => void;
+    
+    // Store management
+    reset: () => void;
 }
-
-const STALE_THRESHOLD = 5000; // 5 seconds in milliseconds
 
 /**
  * Create the server store
@@ -52,140 +57,160 @@ const STALE_THRESHOLD = 5000; // 5 seconds in milliseconds
  */
 function createServerStore(): ServerStore {
     const { subscribe, set, update } = writable<ServerState>({
-        // Connection status - initialized as disconnected
+        // Core operating mode - default to server mode
+        isSimulation: false,
         isConnected: false,
-        lastChecked: null,
+        
+        // Connection details - initialized with defaults
+        serverAddress: 'localhost',
+        serverPort: '5000',
         softwareVersion: null,
-        hasNetworkError: false,
-        error: null,
-        connectionInitiated: false,
+        connectionError: null,
+        lastHeartbeatTstamp: null,
         
-        // Connection settings - initialized as null
-        serverAddress: null,
-        serverPort: null,
-        
-        // Simulation mode - initialized as false
-        isSimulationModeActive: false
+        // Server system status - initialized as unknown
+        serverSystemStatus: 'unknown',
+        serverSystemError: null,
+        isNetworkInitialized: false,
+        isAxesInitialized: false
     });
+
+    // Helper function to update serverSystemStatus based on current state
+    function updateSystemStatus(state: ServerState): ServerState {
+        let status = state.serverSystemStatus;
+        
+        if (state.serverSystemError) {
+            status = 'error';
+        } else if (!state.isConnected) {
+            status = 'unknown';
+        } else if (state.isNetworkInitialized && state.isAxesInitialized) {
+            status = 'ready';
+        } else if (state.isConnected) {
+            status = 'idle';
+        }
+        
+        return { ...state, serverSystemStatus: status };
+    }
 
     return {
         subscribe,
         set,
         update,
+        
         checkConnection: async () => {
             logger.debug('Checking server connection...');
             update((state: ServerState) => ({
                 ...state,
-                hasNetworkError: false,
-                error: null
+                connectionError: null
             }));
 
             try {
                 const response = await systemService.getSoftwareVersion();
                 if (response.success) {
                     logger.info('Server connected', { version: response.data });
-                    update((state: ServerState) => ({
+                    update((state: ServerState) => updateSystemStatus({
                         ...state,
                         isConnected: true,
-                        lastChecked: Date.now(),
                         softwareVersion: String(response.data),
-                        hasNetworkError: false,
-                        error: null
+                        connectionError: null,
+                        lastHeartbeatTstamp: Date.now()
+                    }));
+                } else {
+                    // Handle case where API call returns success: false
+                    logger.error('Server connection failed', { error: response.error });
+                    update((state: ServerState) => updateSystemStatus({
+                        ...state,
+                        isConnected: false,
+                        connectionError: response.error || 'Failed to connect to server'
                     }));
                 }
             } catch (error: any) {
                 logger.error('Server connection error', { error });
-                update((state: ServerState) => ({
+                update((state: ServerState) => updateSystemStatus({
                     ...state,
                     isConnected: false,
-                    hasNetworkError: true,
-                    error: error.message
+                    connectionError: error.message
                 }));
             }
         },
-        isConnectionFresh: () => {
-            const state = get();
-            if (!state.lastChecked) return false;
-            return Date.now() - state.lastChecked < STALE_THRESHOLD;
-        },
-        reset: () => {
-            set({
-                isConnected: false,
-                lastChecked: null,
-                softwareVersion: null,
-                hasNetworkError: false,
-                error: null,
-                connectionInitiated: false,
-                serverAddress: null,
-                serverPort: null,
-                isSimulationModeActive: false
-            });
-        },
+        
         setConnectionInitiated: (address: string, port: string) => {
             update(state => ({
                 ...state,
-                connectionInitiated: true,
                 serverAddress: address,
-                serverPort: port
+                serverPort: port,
+                connectionError: null
             }));
         },
         
-        /**
-         * Initialize the simulation mode state from the server
-         * This should be called during application startup
-         */
-        initializeSimulationMode: () => {
-            try {
-                const server = getServerInstance();
-                update(state => ({
-                    ...state,
-                    isSimulationModeActive: server.simulationMode
-                }));
-                logger.info('Simulation mode initialized:', server.simulationMode);
-            } catch (error) {
-                logger.warn('Failed to initialize simulation mode:', error);
-                update(state => ({
-                    ...state,
-                    isSimulationModeActive: false
-                }));
-            }
-        },
-        
-        /**
-         * Toggle simulation mode between active and inactive
-         */
-        toggleSimulationMode: () => {
+        updateHeartbeat: () => {
             update(state => ({
                 ...state,
-                isSimulationModeActive: !state.isSimulationModeActive
+                lastHeartbeatTstamp: Date.now()
             }));
-            
-            // Log the change
-            const currentState = get();
-            logger.info(`Simulation mode ${currentState.isSimulationModeActive ? 'activated' : 'deactivated'}`);
         },
         
-        /**
-         * Set simulation mode to a specific state
-         * @param active Whether simulation mode should be active
-         */
         setSimulationMode: (active: boolean) => {
-            update(state => ({
+            update(state => {
+                // Reset connection-related states when switching to simulation
+                if (active && !state.isSimulation) {
+                    return updateSystemStatus({ 
                 ...state,
-                isSimulationModeActive: active
-            }));
+                        isSimulation: true,
+                        isConnected: false,
+                        softwareVersion: null,
+                        connectionError: null,
+                        lastHeartbeatTstamp: null,
+                        isNetworkInitialized: false,
+                        isAxesInitialized: false,
+                        serverSystemStatus: 'unknown',
+                        serverSystemError: null
+                    });
+                }
+                return updateSystemStatus({ ...state, isSimulation: active });
+            });
             
             // Log the change
             logger.info(`Simulation mode set to ${active ? 'active' : 'inactive'}`);
-        }
-    };
-
-    // Helper function to get the current state (non-reactive)
-    function get() {
-        let state: ServerState;
-        subscribe(s => (state = s))();
-        return state!;
+        },
+        
+        setNetworkInitialized: (value: boolean) => {
+            update(state => updateSystemStatus({
+                ...state,
+                isNetworkInitialized: value
+            }));
+        },
+        
+        setAxesInitialized: (value: boolean) => {
+            update(state => updateSystemStatus({
+                ...state,
+                isAxesInitialized: value
+            }));
+        },
+        
+        setServerSystemError: (error: string | null) => {
+            update(state => updateSystemStatus({
+                ...state,
+                serverSystemError: error
+            }));
+        },
+        
+        reset: () => {
+            set({
+                isSimulation: false,
+                isConnected: false,
+                serverAddress: 'localhost',
+                serverPort: '5000',
+                softwareVersion: null,
+                connectionError: null,
+                lastHeartbeatTstamp: null,
+                serverSystemStatus: 'unknown',
+                serverSystemError: null,
+                isNetworkInitialized: false,
+                isAxesInitialized: false
+            });
     }
+    };
 }
 
 // Create and export the store instance
@@ -193,5 +218,13 @@ export const serverStore = createServerStore();
 
 // Derived stores for common properties
 export const isConnected = derived(serverStore, $store => $store.isConnected);
-export const isSimulationModeActive = derived(serverStore, $store => $store.isSimulationModeActive);
-export const connectionError = derived(serverStore, $store => $store.error);
+export const isSimulation = derived(serverStore, $store => $store.isSimulation);
+export const connectionError = derived(serverStore, $store => $store.connectionError);
+export const isConnectionHealthy = derived(
+    [serverStore],
+    ([$store]) => {
+        return $store.isConnected &&
+            $store.lastHeartbeatTstamp !== null &&
+            (Date.now() - $store.lastHeartbeatTstamp) < 5000;
+    }
+);

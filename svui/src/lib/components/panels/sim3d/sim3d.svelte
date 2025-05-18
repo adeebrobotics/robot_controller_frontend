@@ -7,7 +7,7 @@
         sim3dStore,
         getModelParam
     } from "$lib/stores/sim3d";
-    import { serverStore, isConnected, isSimulationModeActive } from "$lib/stores/server";
+    import { serverStore, isConnected, isSimulation } from "$lib/stores/server";
     import type { RobotState, RobotModel } from "$lib/robo_models/interfaces/robot_model";
     import { Vector3 } from 'three';
 
@@ -76,7 +76,7 @@
         // Do not start rendering until the splash screen is hidden
         if (showSplashScreen) return;
 
-        if (!$isSimulationModeActive && $serverStore.connectionInitiated) {
+        if (!$isSimulation && $serverStore.connectionInitiated) {
             // Connect to the robot controller (simulation mode by default)
             sim3dStore.connect();
         }
@@ -161,7 +161,7 @@
         {#if loadError}
             <span class="text-destructive">Error: {loadError}</span>
         {:else if $isConnected}
-            {$isSimulationModeActive ? '3D Simulation' : '3D View'}
+            {$isSimulation ? '3D Simulation' : '3D View'}
         {:else}
             Disconnected
         {/if}
