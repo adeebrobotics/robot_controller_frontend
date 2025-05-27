@@ -1,8 +1,9 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import { ARC1000Model } from '../robo_models/ARC1000/ARC1000_model';
+import { logger } from '$lib/logger';
 
 /**
- * Available robot model types that can be loaded
+ * Available built-in robot model types
  */
 export type RobotModelType = 'ARC1000';
 
@@ -43,67 +44,72 @@ export class RobotLoader {
      * Load a robot model of the specified type.
      * If the model has already been loaded, returns the existing instance.
      * 
-     * @param modelType The type of robot model to load
+     * @param modelName The name/type of robot model to load
      * @returns Promise resolving to the loaded robot model
      * @throws UnsupportedRobotModelError if the model type is not supported
      */
-    public async loadModel(modelType: RobotModelType): Promise<RobotModel> {
+    public async loadModel(modelName: string): Promise<RobotModel> {
         // Check if model is already loaded
-        const existingModel = this.loadedModels.get(modelType);
+        const existingModel = this.loadedModels.get(modelName);
         if (existingModel) {
             return existingModel;
         }
 
         // Create and initialize new model
-        const model = await this.createModel(modelType);
-        await model.loadAssets();
-        
-        // Cache the loaded model
-        this.loadedModels.set(modelType, model);
-        
-        return model;
+        try {
+            const model = await this.createModel(modelName);
+            await model.loadAssets();
+            
+            // Cache the loaded model
+            this.loadedModels.set(modelName, model);
+            
+            return model;
+        } catch (error) {
+            logger.error(`Failed to load model: ${modelName}`, error);
+            throw error;
+        }
     }
 
     /**
      * Create a new instance of the specified robot model type
      */
-    private async createModel(modelType: RobotModelType): Promise<RobotModel> {
-        switch (modelType) {
+    private async createModel(modelName: string): Promise<RobotModel> {
+        // Try to match the model name to our available models
+        // For now, we treat all unknown models as ARC1000 for backward compatibility
+        switch (modelName) {
             case 'ARC1000':
                 return new ARC1000Model();
             default:
-                throw new UnsupportedRobotModelError(modelType);
+                // If not a built-in model, check if it's a valid format for a custom model
+                if (modelName && modelName.trim() !== '') {
+                    logger.warn(`Unknown model type: ${modelName}, falling back to ARC1000`);
+                    return new ARC1000Model();
+                }
+                throw new UnsupportedRobotModelError(modelName);
         }
     }
 
     /**
      * Dispose of a loaded robot model
      */
-    public disposeModel(modelType: RobotModelType): void {
-        const model = this.loadedModels.get(modelType);
+    public disposeModel(modelName: string): void {
+        const model = this.loadedModels.get(modelName);
         if (model) {
             model.dispose();
-            this.loadedModels.delete(modelType);
+            this.loadedModels.delete(modelName);
         }
-    }
-
-    /**
-     * Dispose of all loaded robot models
-     */
-    public disposeAll(): void {
-        this.loadedModels.forEach(model => model.dispose());
-        this.loadedModels.clear();
     }
 
     /**
      * Check if a model type is supported
      */
-    public isModelSupported(modelType: string): modelType is RobotModelType {
-        return modelType === 'ARC1000';
+    public isModelSupported(modelName: string): boolean {
+        // For now, any non-empty string is considered "supported" since we'll default to ARC1000
+        return modelName === 'ARC1000' || (!!modelName && modelName.trim() !== '');
     }
 
     /**
-     * Get a list of all supported robot model types
+     * Get a list of all supported built-in robot model types
      */
     public getSupportedModels(): RobotModelType[] {
         return ['ARC1000'];

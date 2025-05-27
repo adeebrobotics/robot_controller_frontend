@@ -35,5 +35,13 @@ export interface CoeU32Data extends BaseCoeData {
  */
 export interface Cia402OpModeData extends BaseResponse {
   slv_idx: number;
+  op_mode: number;     // uint8
+}
+
+/**
+ * @deprecated Use the updated Cia402OpModeData with op_mode field instead
+ */
+export interface Cia402OpModeDataOld extends BaseResponse {
+  slv_idx: number;
   mode: number;        // uint8
 }

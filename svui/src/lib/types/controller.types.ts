@@ -188,6 +188,8 @@ export interface Group {
     group_type: GroupType;
     /** Optional world limits configuration */
     world_limits_type?: WorldLimitsType;
+    /** Robot model name for this group */
+    model_name?: string;
 }
 
 // Main Controller Type
@@ -206,6 +208,10 @@ export interface Controller {
     conveyors: Conveyor[];
     /** Array of part configurations */
     parts: Part[];
+    /** Optional configuration version */
+    version?: string;
+    /** Optional deprecated model property (for backward compatibility) */
+    model?: string;
 }
 
 export type ConfigType = 

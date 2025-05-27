@@ -8,22 +8,29 @@
     import Jog from "$lib/components/panels/jog/jog.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
     import * as Resizable from "$lib/components/ui/resizable";
+    import type { Pane } from "paneforge";
     import { activePanel } from "$lib/stores/navigation.js";
-    import { onMount } from "svelte";
 
     let leftPaneSize = 30; // Default size percentage for the left pane
     let minLeftPaneSize = 20; // Minimum size percentage for the left pane
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
     
     // State for splash screen visibility
-    let showSplashScreen = true;
+    let showSplashScreen = $state(true);
+
 </script>
 
 <div class="flex h-full">
     <Resizable.PaneGroup direction="horizontal" class="w-full h-full">
-        <!-- Left sidebar pane - only shown when there's an active panel -->
+        <!-- Left sidebar pane - collapsible based on activePanel -->
+        <!-- https://next.paneforge.com/docs/examples/conditional-panes -->
         {#if $activePanel}
-            <Resizable.Pane defaultSize={leftPaneSize} minSize={minLeftPaneSize} maxSize={maxLeftPaneSize}>
+            <Resizable.Pane 
+                defaultSize={leftPaneSize}
+                collapsible={true}
+                collapsedSize={0}
+                order={0}
+            >
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex">
                         {#if $activePanel === 'settings'}
@@ -42,9 +49,8 @@
             </Resizable.Pane>
             <Resizable.Handle withHandle />
         {/if}
-        
         <!-- Right content pane - always shown -->
-        <Resizable.Pane class="flex-1">
+        <Resizable.Pane class="flex-1" order={1}>
             <div class="right-sp flex flex-col h-full">
                 <!-- Output section - takes all available height except console -->
                 <div class="p-2 pb-0 flex-1 overflow-auto">
@@ -60,8 +66,14 @@
 </div>
 
 <!-- Splash Screen -->
-<SplashScreen bind:visible={showSplashScreen} />
+<SplashScreen visible={showSplashScreen} onclose={() => showSplashScreen = false} />
 
 <style lang="postcss">
     @reference "tailwindcss";
+    
+    :global(.collapsed) {
+        width: 0 !important;
+        min-width: 0 !important;
+        overflow: hidden;
+    }
 </style>

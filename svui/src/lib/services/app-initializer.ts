@@ -1,13 +1,13 @@
 import { logger } from '$lib/logger';
-import { serverStore } from '$lib/stores/server';
-import { sim3dStore } from '$lib/stores/sim3d';
+import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
 import { robotState } from '$lib/stores/robotState';
-import { isSimulation, isConnected } from '$lib/stores/server';
-import { robotLoader } from './robot_loader';
+import { robotLoader } from '$lib/services/robot_loader';
 import { systemService } from './system.service';
 import { controller } from '$lib/stores/controller';
 import { initPositionUpdater } from './position-updater';
 import { get } from 'svelte/store';
+import { motionService } from '$lib/services/motion.service';
+import { sim3dStore } from '$lib/stores/sim3d';
 
 /**
  * Application Initializer Service
@@ -149,7 +149,17 @@ export function cleanupApplication(): void {
   robotState.reset();
   
   // Clean up robot models
-  robotLoader.disposeAll();
+  // Get the list of supported models and dispose each one
+  const supportedModels = robotLoader.getSupportedModels();
+  supportedModels.forEach(modelName => {
+    robotLoader.disposeModel(modelName);
+  });
+  
+  // If we have a custom model in the store, dispose that too
+  const state = get(sim3dStore);
+  if (state.modelName && !supportedModels.includes(state.modelName)) {
+    robotLoader.disposeModel(state.modelName);
+  }
   
   // Additional cleanup as needed
   

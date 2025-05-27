@@ -63,6 +63,7 @@
     ],
     "groups": [
         {
+            "model_name": "ARC1000",
             "axs_idx_vec": [0, 1, 2, 3],
             "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             "blending": "quintic",

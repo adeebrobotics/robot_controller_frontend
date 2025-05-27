@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { robotState, type IRobotPos } from '$lib/stores/robotState';
 import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
-import { sim3dStore, isKinematicAutoUpdateActive, getRobotModel } from '$lib/stores/sim3d';
+import { sim3dStore, getRobotModel } from '$lib/stores/sim3d';
 import { motionService } from '$lib/services/motion.service';
 import { robotLoader } from '$lib/services/robot_loader';
 import { logger } from '$lib/logger';
@@ -60,7 +60,8 @@ export function stopPositionUpdater(): void {
  */
 async function updatePosition(): Promise<void> {
   // Check if updates are enabled
-  if (!get(isKinematicAutoUpdateActive)) {
+  const serverState = get(serverStore);
+  if (!serverState.is3DSimRunning || !serverState.hasValidRobotModel) {
     return;
   }
   
@@ -81,7 +82,7 @@ async function updatePosition(): Promise<void> {
  */
 async function updateFromSimulation(): Promise<void> {
   const state = get(sim3dStore);
-  if (!state.modelType) return;
+  if (!state.modelName) return;
   
   try {
     // Get the robot model instance from the store instead of creating a new one
@@ -209,24 +210,22 @@ async function updateFromLiveController(): Promise<void> {
 export function initPositionUpdater(): void {
   logger.info('Initializing position updater');
   
-  // Start the updater if auto-update is enabled
-  if (get(isKinematicAutoUpdateActive)) {
+  // Set up subscription to server store to start/stop updates based on is3DSimRunning
+  const unsubscribe = serverStore.subscribe((state) => {
+    if (state.is3DSimRunning && state.hasValidRobotModel) {
+      if (!isRunning) {
+        startPositionUpdater();
+      }
+    } else {
+      if (isRunning) {
+        stopPositionUpdater();
+      }
+    }
+  });
+  
+  // Start the updater if conditions are already met
+  const initialState = get(serverStore);
+  if (initialState.is3DSimRunning && initialState.hasValidRobotModel) {
     startPositionUpdater();
   }
-  
-  // Set up a listener for changes to isKinematicAutoUpdateActive
-  // Note: In a real implementation, this would use a proper subscription
-  // This is a simplified version for demonstration purposes
-  const checkAutoUpdateStatus = () => {
-    const autoUpdateActive = get(isKinematicAutoUpdateActive);
-    
-    if (autoUpdateActive && !isRunning) {
-      startPositionUpdater();
-    } else if (!autoUpdateActive && isRunning) {
-      stopPositionUpdater();
-    }
-  };
-  
-  // Check status periodically (in a real implementation, use proper store subscription)
-  setInterval(checkAutoUpdateStatus, 1000);
 }

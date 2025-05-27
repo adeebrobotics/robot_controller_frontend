@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
 import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModelType } from '$lib/services/robot_loader';
-import { isSimulation, isConnected } from './server';
+import { isSimulation, isConnected, serverStore } from './server';
 import { robotState, type IRobotPos } from './robotState';
 import { logger } from '$lib/logger';
 import { startPositionUpdater, stopPositionUpdater } from '$lib/services/position-updater';
@@ -16,9 +16,8 @@ const UPDATE_INTERVAL = 1000; // Update interval in milliseconds
  */
 interface Sim3DState {
   selectedGroupIndex: number;
-  modelType: RobotModelType | null;
+  modelName: string | null;
   modelParams: Record<string, any>;
-  isKinematicAutoUpdateActive: boolean;
   
   // UI-specific display settings
   showGrid: boolean;
@@ -34,9 +33,9 @@ interface Sim3DState {
 // Default initial values for the 3D panel
 const initialState: Sim3DState = {
   selectedGroupIndex: 0,
-  modelType: null,
+  modelName: null,
   modelParams: {},
-  isKinematicAutoUpdateActive: true,
+  robotModel: null,
   
   // Default UI settings
   showGrid: true,
@@ -46,8 +45,6 @@ const initialState: Sim3DState = {
   cameraTarget: { x: 0, y: 0, z: 0 }
 };
 
-// This block is removed as we'll now get defaults from the model instances
-
 /**
  * Create the 3D simulation store
  * Focused on UI-specific state for the 3D panel, model selection, and local update control
@@ -55,108 +52,20 @@ const initialState: Sim3DState = {
 function createSim3DStore() {
   const { subscribe, set, update } = writable<Sim3DState>(initialState);
   
-  // Reference to the robot model
-  let robotModel: RobotModel | null = null;
-  
-  // Helper function to update robot model positions based on robotState
-  const updateRobotModelPositions = () => {
-    if (robotModel) {
-      const currentRobotState = get(robotState);
-      if (currentRobotState) {
-        // Create a RobotState object from the TCP data
-        const robotModelState = {
-          modelParams: {
-            // Store the TCP position in a format the model can use
-            endEffectorPosition: currentRobotState.tcp.position,
-            // Include orientation if needed by the model
-            endEffectorOrientation: currentRobotState.tcp.orientation
-          },
-          modelType: get(sim3dStore).modelType || undefined
-        };
-        
-        // Update the robot model with the current state
-        robotModel.updateKinematics(robotModelState);
-      }
-    }
-  };
-
-  // We need to initialize the values 
-  
-  /**
-   * Initialize the model with the specified type and optional initial parameters
-   * This function sets up the store with the appropriate parameters for the model type
-   */
-  const initializeModel = async (modelType: RobotModelType, initialParams?: Record<string, any>) => {
-    try {
-      // Get an instance of the robot model
-      const model = await robotLoader.loadModel(modelType);
-      
-      // Get default parameters from the model instance
-      const defaults = model.getDefaultParams();
-      
-      // Merge defaults with any provided initial parameters
-      const mergedParams = { ...defaults, ...(initialParams || {}) };
-      
-      // Update the store
-      update(state => ({
-        ...state,
-        modelType,
-        modelParams: mergedParams
-      }));
-      
-    } catch (error) {
-      console.error(`Failed to initialize model ${modelType}:`, error);
-    }
-  };
-  
-  /**
-   * Update model parameters
-   * This function allows updating any subset of the model parameters
-   */
-  const updateParams = (newParams: Record<string, any>) => {
-    update(state => ({
-      ...state,
-      modelParams: {
-        ...state.modelParams,
-        ...newParams
-      }
-    }));
-    
-    // Removed redundant call to updateRobotModelPositions()
-    // The $effect in sim3d.svelte handles this reactively.
-  };
-
-  /**
-   * Start automatic updates of model parameters
-   *
-   * Note: This function and the associated fetchLatestRobotParams function were removed
-   * as they were identified as unused in the code analysis review.
-   * The function generated random data and was not used by any components.
-   */
-  /**
-   * Toggle kinematic auto-update for the 3D panel
-   * This controls whether the 3D view automatically updates with new position data
-   */
-  const toggleKinematicAutoUpdate = () => {
-    update(state => ({
-      ...state,
-      isKinematicAutoUpdateActive: !state.isKinematicAutoUpdateActive
-    }));
-    
-    logger.info(`Kinematic auto-update ${get(sim3dStore).isKinematicAutoUpdateActive ? 'enabled' : 'disabled'}`);
-  };
-
   return {
     subscribe,
     
     /**
-     * Initialize a model with the specified type and optional initial parameters
-     * This function sets up the store with the appropriate parameters for the model type
+     * Initialize a model with the specified name and optional initial parameters
+     * This function:
+     * - Loads the robot model of the given name
+     * - Sets up the store with the appropriate parameters for the model
+     * - Returns the loaded model for use in the renderer
      */
-    initializeModel: async (modelType: RobotModelType, initialParams?: Record<string, any>) => {
+    initializeModel: async (modelName: string, initialParams?: Record<string, any>): Promise<RobotModel | null> => {
       try {
         // Get an instance of the robot model
-        const model = await robotLoader.loadModel(modelType);
+        const model = await robotLoader.loadModel(modelName);
         
         // Get default parameters from the model instance
         const defaults = model.getDefaultParams();
@@ -164,16 +73,22 @@ function createSim3DStore() {
         // Merge defaults with any provided initial parameters
         const mergedParams = { ...defaults, ...(initialParams || {}) };
         
-        // Update the store
+        // Update the store with both model name, parameters and the model instance
         update(state => ({
           ...state,
-          modelType,
-          modelParams: mergedParams
+          modelName,
+          modelParams: mergedParams,
+          robotModel: model
         }));
         
-        logger.info(`Model initialized: ${modelType}`);
+        // Also inform the server store about the model name
+        serverStore.setRobotModel(modelName);
+        
+        logger.info(`Model initialized: ${modelName}`);
+        return model;
       } catch (error) {
-        logger.error(`Failed to initialize model ${modelType}:`, error);
+        logger.error(`Failed to initialize model ${modelName}:`, error);
+        return null;
       }
     },
     
@@ -192,112 +107,6 @@ function createSim3DStore() {
     },
     
     /**
-     * Set the robot model instance
-     */
-    setRobotModel: (model: RobotModel) => {
-      robotModel = model;
-      // Also update the store state so the model is accessible via the store
-      update(state => ({
-        ...state,
-        robotModel: model
-      }));
-      logger.debug('Robot model set in sim3d store');
-    },
-    
-    /**
-     * Connect to the robot controller
-     * In the new architecture, this delegates to serverStore for actual connection
-     * but enables kinematic auto-update for the 3D panel
-     */
-    connect: async () => {
-      logger.info('Sim3D Store: connect called - delegating to serverStore');
-      
-      // Enable kinematic auto-update
-      update(state => ({
-        ...state,
-        isKinematicAutoUpdateActive: true
-      }));
-      
-      // Return true to maintain API compatibility
-      return true;
-    },
-    
-    /**
-     * Disconnect from the robot controller
-     * In the new architecture, this disables kinematic auto-update for the 3D panel
-     */
-    disconnect: () => {
-      logger.info('Sim3D Store: disconnect called');
-      
-      // Disable kinematic auto-update
-      update(state => ({
-        ...state,
-        isKinematicAutoUpdateActive: false
-      }));
-    },
-    
-    /**
-     * Start automatic updates of model parameters
-     * In the new architecture, this enables kinematic auto-update
-     */
-    startAutoUpdates: () => {
-      logger.info('Sim3D Store: startAutoUpdates called');
-      
-      // Enable kinematic auto-update
-      update(state => ({
-        ...state,
-        isKinematicAutoUpdateActive: true
-      }));
-      
-      // Actually start the position updater
-      startPositionUpdater();
-    },
-    
-    /**
-     * Stop automatic updates of model parameters
-     * In the new architecture, this disables kinematic auto-update
-     */
-    stopAutoUpdates: () => {
-      logger.info('Sim3D Store: stopAutoUpdates called');
-      
-      // Disable kinematic auto-update
-      update(state => ({
-        ...state,
-        isKinematicAutoUpdateActive: false
-      }));
-      
-      // Stop the position updater
-      stopPositionUpdater();
-    },
-    
-    /**
-     * Toggle simulation mode
-     * In the new architecture, this delegates to serverStore
-     */
-    toggleSimulationMode: () => {
-      logger.info('Sim3D Store: toggleSimulationMode called - delegating to serverStore');
-      import('./server').then(({ serverStore }) => {
-        serverStore.toggleSimulationMode();
-      });
-    },
-    
-    /**
-     * Toggle kinematic auto-update for the 3D panel
-     */
-    toggleKinematicAutoUpdate,
-    
-    /**
-     * Set kinematic auto-update state
-     */
-    setKinematicAutoUpdate: (active: boolean) => {
-      update(state => ({
-        ...state,
-        isKinematicAutoUpdateActive: active
-      }));
-      logger.info(`Kinematic auto-update set to ${active ? 'enabled' : 'disabled'}`);
-    },
-    
-    /**
      * Set selected group index
      */
     setSelectedGroupIndex: (index: number) => {
@@ -312,14 +121,13 @@ function createSim3DStore() {
      */
     resetToDefault: async () => {
       const state = get(sim3dStore);
-      if (!state.modelType) return;
+      if (!state.modelName) return;
       
       try {
-        // Get an instance of the robot model
-        const model = await robotLoader.loadModel(state.modelType);
-        
-        // Get default parameters from the model instance
-        const defaults = model.getDefaultParams();
+        // Get default parameters from the model instance if we have one
+        const defaults = state.robotModel ? 
+          state.robotModel.getDefaultParams() : 
+          (await robotLoader.loadModel(state.modelName)).getDefaultParams();
         
         // Update with default parameters
         update(state => ({
@@ -329,7 +137,7 @@ function createSim3DStore() {
         
         logger.info('Reset to default position');
       } catch (error) {
-        logger.error(`Failed to reset model ${state.modelType} to defaults:`, error);
+        logger.error(`Failed to reset model ${state.modelName} to defaults:`, error);
       }
     },
     
@@ -355,8 +163,7 @@ function createSim3DStore() {
 export const sim3dStore = createSim3DStore();
 
 // Derived stores for common properties
-export const modelType = derived(sim3dStore, $store => $store.modelType);
-export const isKinematicAutoUpdateActive = derived(sim3dStore, $store => $store.isKinematicAutoUpdateActive);
+export const modelName = derived(sim3dStore, $store => $store.modelName);
 
 // Derived stores for UI display settings
 export const showGrid = derived(sim3dStore, $store => $store.showGrid);
@@ -378,11 +185,11 @@ export const getRobotModel = async (): Promise<RobotModel | null> => {
     return state.robotModel;
   }
   
-  // Otherwise, load the model based on the model type
-  if (!state.modelType) return null;
+  // Otherwise, load the model based on the model name
+  if (!state.modelName) return null;
   
   try {
-    return await robotLoader.loadModel(state.modelType);
+    return await robotLoader.loadModel(state.modelName);
   } catch (error) {
     logger.error('Failed to get robot model:', error);
     return null;

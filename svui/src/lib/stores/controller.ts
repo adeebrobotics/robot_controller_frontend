@@ -1,14 +1,17 @@
 import { writable } from 'svelte/store';
 import type { Controller } from '../types/controller.types';
-import type { CfgType } from '../types/controller.types';
 import { CfgType as CfgTypeEnum } from '../types/controller.types';
 import { loadConfiguration, writeConfiguration } from '../api/config';
 import { validateConfig } from '../utils/validation';
 import defaultConfig from '../data/default_config.json';
 import { logger } from '../logger';
+import { serverStore } from './server';
+import { derived } from 'svelte/store';
+import type { Readable } from 'svelte/store';
 
 interface ControllerState {
     configuration: Controller | null;
+    originalConfiguration: Controller | null; // Track original state for change detection
     configVersion: string | null;
     configurationError: string | null;
     configurationErrorDetails?: {
@@ -50,14 +53,31 @@ function parseValidationError(error: Error): { field?: string; expected?: string
     return { message };
 }
 
+// Helper function to check if two objects are deeply equal
+function isEqual(obj1: any, obj2: any): boolean {
+    return JSON.stringify(obj1) === JSON.stringify(obj2);
+}
+
 // Create controller store with initial state
 const createControllerStore = () => {
     const { subscribe, set, update } = writable<ControllerState>({
         configuration: null,
+        originalConfiguration: null,
         configVersion: null,
         configurationError: null,
         configurationErrorDetails: null
     });
+
+    // Derived store for tracking changes
+    const hasChanges: Readable<boolean> = derived(
+        { subscribe },
+        ($state) => {
+            if (!$state.configuration || !$state.originalConfiguration) {
+                return false;
+            }
+            return !isEqual($state.configuration, $state.originalConfiguration);
+        }
+    );
 
     return {
         subscribe,
@@ -65,16 +85,19 @@ const createControllerStore = () => {
         update,
         
         // Load the default configuration for simulation mode
-        loadDefaultConfig: () => {
+        loadDefaultConfig: async () => {
             try {
                 validateConfig(defaultConfig, CfgTypeEnum.CONTROLLER);
+                
                 update(state => ({
                     ...state,
                     configuration: defaultConfig,
+                    originalConfiguration: JSON.parse(JSON.stringify(defaultConfig)), // Deep clone
                     configVersion: 'default',
                     configurationError: null,
                     configurationErrorDetails: null
                 }));
+                
                 logger.debug('Default configuration loaded');
             } catch (error) {
                 const errorMessage = error instanceof Error ? error.message : String(error);
@@ -83,7 +106,7 @@ const createControllerStore = () => {
                 let errorDetails = null;
                 if (error instanceof Error) {
                     errorDetails = {
-                        type: 'validation',
+                        type: 'validation' as const,
                         ...parseValidationError(error),
                         message: errorMessage
                     };
@@ -104,16 +127,18 @@ const createControllerStore = () => {
                 const config = await loadConfiguration();
                 validateConfig(config, CfgTypeEnum.CONTROLLER);
                 
-                // Extract version from server config
-                const version = config.version
+                // Extract version if it exists or use timestamp
+                const version = 'version' in config ? String(config.version) : new Date().toISOString();
                 
                 update(state => ({
                     ...state,
                     configuration: config,
+                    originalConfiguration: JSON.parse(JSON.stringify(config)), // Deep clone
                     configVersion: version,
                     configurationError: null,
                     configurationErrorDetails: null
                 }));
+                
                 logger.debug('Configuration loaded from server');
             } catch (error) {
                 const errorMessage = error instanceof Error ? error.message : String(error);
@@ -123,23 +148,23 @@ const createControllerStore = () => {
                 if (error instanceof Error) {
                     if (errorMessage.includes('ValidationError')) {
                         errorDetails = {
-                            type: 'validation',
+                            type: 'validation' as const,
                             ...parseValidationError(error),
                             message: errorMessage
                         };
                     } else if (errorMessage.includes('NetworkError') || errorMessage.includes('Failed to fetch')) {
                         errorDetails = {
-                            type: 'network',
+                            type: 'network' as const,
                             message: 'Unable to connect to the server to retrieve configuration'
                         };
                     } else if (errorMessage.includes('SyntaxError') || errorMessage.includes('Unexpected token')) {
                         errorDetails = {
-                            type: 'parse',
+                            type: 'parse' as const,
                             message: 'Server returned invalid JSON data'
                         };
                     } else {
                         errorDetails = {
-                            type: 'unknown',
+                            type: 'unknown' as const,
                             message: errorMessage
                         };
                     }
@@ -170,7 +195,7 @@ const createControllerStore = () => {
                     ...s, 
                     configurationError: error,
                     configurationErrorDetails: {
-                        type: 'unknown',
+                        type: 'unknown' as const,
                         message: error
                     }
                 }));
@@ -179,6 +204,13 @@ const createControllerStore = () => {
 
             try {
                 await writeConfiguration(state.configuration);
+                
+                // Update original configuration to match current after successful save
+                update(s => ({
+                    ...s,
+                    originalConfiguration: JSON.parse(JSON.stringify(s.configuration))
+                }));
+                
                 logger.debug('Configuration written to server');
             } catch (error) {
                 const errorMessage = error instanceof Error ? error.message : String(error);
@@ -188,12 +220,12 @@ const createControllerStore = () => {
                 if (error instanceof Error) {
                     if (errorMessage.includes('NetworkError') || errorMessage.includes('Failed to fetch')) {
                         errorDetails = {
-                            type: 'network',
+                            type: 'network' as const,
                             message: 'Unable to connect to the server to save configuration'
                         };
                     } else {
                         errorDetails = {
-                            type: 'unknown',
+                            type: 'unknown' as const,
                             message: errorMessage
                         };
                     }
@@ -206,6 +238,56 @@ const createControllerStore = () => {
                 }));
                 throw error;
             }
+        },
+
+        // Reset configuration to original server state
+        resetConfig: () => {
+            update(state => {
+                if (state.originalConfiguration) {
+                    return {
+                        ...state,
+                        configuration: JSON.parse(JSON.stringify(state.originalConfiguration))
+                    };
+                }
+                return state;
+            });
+            logger.debug('Configuration reset to server state');
+        },
+
+        // Check connection status
+        async checkConnection() {
+            try {
+                // This would typically check if the server is reachable
+                // For now, we'll use the serverStore's connection status
+                const serverState = await new Promise<any>((resolve) => {
+                    let unsubscribe: (() => void) | undefined;
+                    unsubscribe = serverStore.subscribe(value => {
+                        if (unsubscribe) unsubscribe();
+                        resolve(value);
+                    });
+                });
+                
+                return {
+                    connected: serverState.isConnected,
+                    error: serverState.error
+                };
+            } catch (error) {
+                return {
+                    connected: false,
+                    error: error instanceof Error ? error.message : String(error)
+                };
+            }
+        },
+
+        // Get hasChanges status
+        hasChanges: () => {
+            let hasChangesValue = false;
+            let unsubscribe: (() => void) | undefined;
+            unsubscribe = hasChanges.subscribe(value => {
+                hasChangesValue = value;
+            });
+            if (unsubscribe) unsubscribe();
+            return hasChangesValue;
         },
 
         // Reset configuration error
@@ -221,6 +303,7 @@ const createControllerStore = () => {
         reset: () => {
             set({
                 configuration: null,
+                originalConfiguration: null,
                 configVersion: null,
                 configurationError: null,
                 configurationErrorDetails: null

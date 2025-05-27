@@ -27,6 +27,11 @@ interface ServerState {
     serverSystemError: string | null;
     isNetworkInitialized: boolean;
     isAxesInitialized: boolean;
+
+    // 3D simulation status
+    is3DSimRunning: boolean;
+    hasValidRobotModel: boolean;
+    robotModelName: string | null;
 }
 
 /**
@@ -46,6 +51,10 @@ export interface ServerStore extends Writable<ServerState> {
     setNetworkInitialized: (value: boolean) => void;
     setAxesInitialized: (value: boolean) => void;
     setServerSystemError: (error: string | null) => void;
+    
+    // 3D model and simulation management
+    setRobotModel: (modelName: string | null) => void;
+    set3DSimRunning: (running: boolean) => void;
     
     // Store management
     reset: () => void;
@@ -72,7 +81,12 @@ function createServerStore(): ServerStore {
         serverSystemStatus: 'unknown',
         serverSystemError: null,
         isNetworkInitialized: false,
-        isAxesInitialized: false
+        isAxesInitialized: false,
+
+        // 3D simulation status - initialized as not running
+        is3DSimRunning: false,
+        hasValidRobotModel: false,
+        robotModelName: null
     });
 
     // Helper function to update serverSystemStatus based on current state
@@ -195,6 +209,23 @@ function createServerStore(): ServerStore {
             }));
         },
         
+        setRobotModel: (modelName: string | null) => {
+            update(state => ({
+                ...state,
+                hasValidRobotModel: modelName !== null,
+                robotModelName: modelName
+            }));
+            logger.info(`Robot model set to ${modelName || 'none'}`);
+        },
+        
+        set3DSimRunning: (running: boolean) => {
+            update(state => ({
+                ...state,
+                is3DSimRunning: running
+            }));
+            logger.info(`3D simulation running set to ${running}`);
+        },
+        
         reset: () => {
             set({
                 isSimulation: false,
@@ -207,9 +238,12 @@ function createServerStore(): ServerStore {
                 serverSystemStatus: 'unknown',
                 serverSystemError: null,
                 isNetworkInitialized: false,
-                isAxesInitialized: false
+                isAxesInitialized: false,
+                is3DSimRunning: false,
+                hasValidRobotModel: false,
+                robotModelName: null
             });
-    }
+        }
     };
 }
 
@@ -220,6 +254,7 @@ export const serverStore = createServerStore();
 export const isConnected = derived(serverStore, $store => $store.isConnected);
 export const isSimulation = derived(serverStore, $store => $store.isSimulation);
 export const connectionError = derived(serverStore, $store => $store.connectionError);
+export const hasValidRobotModel = derived(serverStore, $store => $store.hasValidRobotModel);
 export const isConnectionHealthy = derived(
     [serverStore],
     ([$store]) => {

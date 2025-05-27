@@ -8,6 +8,7 @@ export * from './types/common';
 export * from './types/axis';
 export * from './types/group';
 export * from './types/conveyor';
+export * from './types/container';
 export * from './types/coe';
 
 /**

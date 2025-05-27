@@ -10,6 +10,8 @@
     import { serverStore, isConnected, isSimulation } from "$lib/stores/server";
     import type { RobotState, RobotModel } from "$lib/robo_models/interfaces/robot_model";
     import { Vector3 } from 'three';
+    import Sim3dToolbar from "./sim3d-toolbar.svelte";
+    import { controller } from "$lib/stores/controller";
 
     const { showSplashScreen = false } = $props();
 
@@ -22,16 +24,22 @@
     let lastState = $state<{ modelParams?: Record<string, any> }>({});
     let isInitialized = $state(false);
 
+    // Reactive values based on server state
+    let isRunning = $derived($serverStore.is3DSimRunning);
+    let selectedGroupIndex = $derived($sim3dStore.selectedGroupIndex);
+
     $effect(() => {
-        if (!showSplashScreen) {
-            startUpdates();
+        if (!showSplashScreen && isInitialized) {
+            // Start rendering when splash screen is closed and sim is initialized
+            if (renderer) {
+                renderer.startRendering();
+            }
         }
     });
 
-
     // Effect to update robot model when store state changes
     $effect(() => {
-        if (!robotModel || !$sim3dStore.modelType) return;
+        if (!robotModel || !$sim3dStore.modelName) return;
         
         // Get current parameters from the store
         const currentParams = $sim3dStore.modelParams;
@@ -39,25 +47,20 @@
         // Create a generic RobotState directly using the store's modelParams
         const state: RobotState = {
             modelParams: currentParams,
-            modelType: $sim3dStore.modelType
+            modelType: $sim3dStore.modelName
         };
         
         // Perform generic deep comparison of modelParams to detect changes
         const hasChanges = !lastState.modelParams || 
             JSON.stringify(currentParams) !== JSON.stringify(lastState.modelParams);
-
-
         
         // Only update if something has actually changed
-        // DEBUG LOG: Check if changes were detected by effect
         if (hasChanges) {
-
             lastState = {
                 modelParams: structuredClone(currentParams)
             };
 
             // Update the robot model with the current state
-            // DEBUG LOG: Check state before updating kinematics
             robotModel.updateKinematics(state);
             
             // Explicitly trigger a visual update
@@ -72,22 +75,38 @@
         }
     });
 
-    function startUpdates() {
-        // Do not start rendering until the splash screen is hidden
-        if (showSplashScreen) return;
-
-        if (!$isSimulation && $serverStore.connectionInitiated) {
-            // Connect to the robot controller (simulation mode by default)
-            sim3dStore.connect();
+    /**
+     * Helper function to extract model name from configuration
+     */
+    function getModelNameFromConfig(): string {
+        const config = $controller.configuration;
+        
+        if (!config) {
+            console.log("No configuration available, using default model");
+            return 'ARC1000'; // Default model
         }
-        if (isInitialized) {
-            // Start rendering
-            if (renderer) {
-                renderer.startRendering();
+        
+        // First check direct model property (for backward compatibility)
+        if (config.model && typeof config.model === 'string' && config.model.trim() !== '') {
+            console.log(`Found model in root config: ${config.model}`);
+            return config.model.trim();
+        } 
+        
+        // Then check in groups parameter (new structure)
+        if (config.groups && Array.isArray(config.groups) && config.groups.length > 0) {
+            // Get model from the first group that has a model_name property
+            for (let i = 0; i < config.groups.length; i++) {
+                const group = config.groups[i];
+                if (group && typeof group.model_name === 'string' && group.model_name.trim() !== '') {
+                    console.log(`Found model_name in group[${i}]: ${group.model_name}`);
+                    return group.model_name.trim();
+                }
             }
-            // Start auto updates
-            sim3dStore.startAutoUpdates();
         }
+        
+        // Fallback to default if not found
+        console.log("No model found in configuration, using default");
+        return 'ARC1000';
     }
 
     /**
@@ -115,23 +134,57 @@
                 cameraTarget: [0, 0, 0]
             });
 
-            // Load the robot model from configuration instead of hardcoding
-            // For now we're setting a default, but this should be loaded from config
-            const modelType = getModelParam('modelType', 'ARC1000');
-            robotModel = await robotLoader.loadModel(modelType);
+            // Get the model name from configuration - no need for validation at this point
+            const modelName = getModelNameFromConfig();
             
-            // Initialize the store with the model type
-            await sim3dStore.initializeModel(modelType);
+            console.log(`Initializing 3D simulation with model: ${modelName}`);
             
-            // Set the robot model in the store
-            sim3dStore.setRobotModel(robotModel);
-            
-            // Add the robot to the scene
-            renderer.setRobotModel(robotModel);
-
-            isInitialized = true;
-            startUpdates();
-
+            try {
+                // Initialize the model via the store - this handles loading the model, setting store state, and updating serverStore
+                robotModel = await sim3dStore.initializeModel(modelName);
+                
+                if (!robotModel) {
+                    throw new Error(`Failed to initialize model: ${modelName}`);
+                }
+                
+                // Add the robot to the scene
+                renderer.setRobotModel(robotModel);
+                
+                isInitialized = true;
+                console.log('Sim3d initialized...');
+                
+                // Start rendering if splash screen is closed
+                if (!showSplashScreen) {
+                    renderer.startRendering();
+                }
+            } catch (modelError) {
+                // If model loading fails, try with the default model
+                console.error(`Failed to load model ${modelName}, falling back to default:`, modelError);
+                
+                try {
+                    const defaultModel = 'ARC1000';
+                    
+                    // Initialize with default model via the store
+                    robotModel = await sim3dStore.initializeModel(defaultModel);
+                    
+                    if (!robotModel) {
+                        throw new Error(`Failed to initialize default model: ${defaultModel}`);
+                    }
+                    
+                    // Add the robot to the scene
+                    renderer.setRobotModel(robotModel);
+                    
+                    isInitialized = true;
+                    
+                    // Start rendering if splash screen is closed
+                    if (!showSplashScreen) {
+                        renderer.startRendering();
+                    }
+                } catch (fallbackError) {
+                    const errorMessage = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+                    throw new Error(`Failed to load both specified model and default model: ${errorMessage}`);
+                }
+            }
         } catch (error) {
             console.error('Error initializing 3D simulation:', error);
             loadError = error instanceof Error ? error.message : 'Failed to initialize simulation';
@@ -148,11 +201,15 @@
             renderer.dispose();
             renderer = null;
         }
-        if (robotModel && $sim3dStore.modelType) {
-            robotLoader.disposeModel($sim3dStore.modelType);
+        
+        // Clean up robot model if loaded
+        if ($sim3dStore.modelName) {
+            robotLoader.disposeModel($sim3dStore.modelName);
             robotModel = null;
         }
-        sim3dStore.disconnect();
+        
+        // Ensure updates are stopped
+        serverStore.set3DSimRunning(false);
     });
 </script>
 
@@ -172,6 +229,11 @@
         <div bind:this={container} class="w-full h-full">
             <!-- The 3D scene will be rendered here by Three.js -->
         </div>
+        
+        <!-- Toolbar -->
+        {#if isInitialized && !loadError}
+            <Sim3dToolbar selectedGroupIndex={selectedGroupIndex} />
+        {/if}
     </div>
 
     {#if loadError}

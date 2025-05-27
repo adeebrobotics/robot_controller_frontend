@@ -59,6 +59,7 @@ groups:
     
     group_type: !Delta
       # AR1000 delta robot model
+      model_name: ARC1000
       # kinematics params
       base_radius: 255.0                      # [mm]
       base_offset: 90.0                       # [mm]
@@ -73,7 +74,7 @@ groups:
       lower_arm_mass: 0.7668                  # [Kg], includes a pair of 2 lower rods
       lower_plate_mass: 1.275                 # [Kg], includes lower rz rod
       upper_arm_cm_radius: 177.0              # [mm]
-      upper_arm_cm_inertia: 35645.37          # [Kg.mm^2]
+      upper_arm_cm_inertia: 035645.37          # [Kg.mm^2]
 
 cameras:
   - id: Basler-23095347

@@ -3,11 +3,8 @@
  */
 
 /**
- * Basic response type for commands that only return completion status
+ * Common API response interfaces
  */
-export interface CmdRspRslt {
-  done: boolean;
-}
 
 /**
  * Base response interface that most API responses extend
@@ -15,6 +12,29 @@ export interface CmdRspRslt {
 export interface BaseResponse {
   rslt: number;  // uint16 result/error code
   done: boolean;
+}
+
+/**
+ * Basic response type for commands that only return completion status
+ */
+export interface CmdRspRslt extends BaseResponse {
+  // Inherits rslt and done from BaseResponse
+}
+
+/**
+ * Motion command data for global operations
+ */
+export interface MotnCmdData extends BaseResponse {
+  // Only contains base response fields (rslt, done)
+}
+
+/**
+ * Server configuration
+ */
+export interface ServerConfig {
+  baseUrl: string;
+  timeout: number;
+  simulationMode: boolean;
 }
 
 /**

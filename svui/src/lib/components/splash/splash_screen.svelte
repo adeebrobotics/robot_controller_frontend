@@ -14,6 +14,9 @@
     import { controller } from '$lib/stores/controller';
     import { initPositionUpdater } from '$lib/services/position-updater';
 
+    // Props
+    let { visible = true, onclose } = $props();
+    
     // State for the splash screen using Svelte 5 runes
     let serverAddress = $state('localhost');
     let serverPort = $state('5000');
@@ -26,8 +29,7 @@
     let currentError = $state<string | null>(null);
     let networkError = $state<string | null>(null);
     let axesError = $state<string | null>(null);
-    let visible = $state(true);
-
+    
     // Store state proxies
     let simulationMode = $state(false);
     let connected = $state(false);
@@ -221,10 +223,15 @@
 
     // Function to close the splash screen
     function closeSplashScreen() {
+        // Set 3D simulation running flag
+        serverStore.set3DSimRunning(true);
+        
         // Initialize the position updater before closing the splash screen
         logger.info('Initializing position updater before closing splash screen');
         initPositionUpdater();
-        visible = false;
+        
+        // Call the close callback
+        onclose?.();
     }
 
     // Function to toggle simulation mode

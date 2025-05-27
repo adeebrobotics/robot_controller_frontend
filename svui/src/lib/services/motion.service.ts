@@ -2,6 +2,7 @@ import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from '../api/server';
 import { controller } from '../stores/controller';
 import { get } from 'svelte/store';
+import { logger } from '$lib/logger';
 
 export class MotionService extends BaseService {
     private static instance: MotionService;
@@ -17,10 +18,21 @@ export class MotionService extends BaseService {
         return MotionService.instance;
     }
 
+    /**
+     * Validate that the controller configuration exists and get it
+     * @throws Error if controller configuration is not available
+     */
+    private validateConfiguration() {
+        const store = get(controller);
+        if (!store.configuration) {
+            throw new Error('Controller configuration is not available');
+        }
+        return store.configuration;
+    }
+
     // Axis Control Methods
     public async axisServo(axisIndex: number, on: boolean): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -41,8 +53,7 @@ export class MotionService extends BaseService {
         position: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -61,8 +72,7 @@ export class MotionService extends BaseService {
         velocity: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -81,8 +91,7 @@ export class MotionService extends BaseService {
         distance: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -97,8 +106,7 @@ export class MotionService extends BaseService {
     }
 
     public async axisWaitForMotion(axisIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -112,8 +120,7 @@ export class MotionService extends BaseService {
     }
 
     public async axisQuickStop(axisIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -127,8 +134,7 @@ export class MotionService extends BaseService {
     }
 
     public async axisClearAlarms(axisIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -142,8 +148,7 @@ export class MotionService extends BaseService {
     }
 
     public async axisGetAlarms(axisIndex: number): Promise<ServiceResponse<number[]>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -158,8 +163,7 @@ export class MotionService extends BaseService {
     }
 
     public async axisZero(axisIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -173,8 +177,7 @@ export class MotionService extends BaseService {
     }
 
     public async axisGetPosition(axisIndex: number): Promise<ServiceResponse<number>> {
-        const store = get(controller);
-        this.validateIndex(axisIndex, store.axes.length, 'axis');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -190,8 +193,7 @@ export class MotionService extends BaseService {
 
     // Group Control Methods
     public async groupServo(groupIndex: number, on: boolean): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -213,8 +215,7 @@ export class MotionService extends BaseService {
         coordType: string,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -234,8 +235,7 @@ export class MotionService extends BaseService {
         coordType: string,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -257,8 +257,7 @@ export class MotionService extends BaseService {
     }
 
     public async groupWaitForMotion(groupIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -272,8 +271,7 @@ export class MotionService extends BaseService {
     }
 
     public async groupQuickStop(groupIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -287,8 +285,7 @@ export class MotionService extends BaseService {
     }
 
     public async groupClearAlarms(groupIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -302,8 +299,7 @@ export class MotionService extends BaseService {
     }
 
     public async groupGetAlarms(groupIndex: number): Promise<ServiceResponse<number[]>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
@@ -318,23 +314,21 @@ export class MotionService extends BaseService {
     }
 
     public async groupZero(groupIndex: number): Promise<ServiceResponse<void>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupZero(groupIndex);
                 if (!response.success || !response.data || response.data.rslt !== 0) {
-                                        throw new Error(`Failed to zero group ${groupIndex}`);
+                    throw new Error(`Failed to zero group ${groupIndex}`);
                 }
             })
         );
     }
 
     public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<{ jointPos: number[]; worldPos: number[] }>> {
-        const store = get(controller);
-        this.validateIndex(groupIndex, store.groups.length, 'group');
+        this.validateConfiguration();
 
         return this.handleResponse(
             this.retry(async () => {
