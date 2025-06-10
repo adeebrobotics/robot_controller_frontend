@@ -1,5 +1,5 @@
 #set page(
-  paper: "us-letter",
+  paper: "a4",
   margin: (left: 10mm, right: 10mm, top: 10mm, bottom: 10mm),
   numbering: "-1-",
   )
@@ -43,7 +43,6 @@
 
 #pagebreak()
 
-
 #set heading(numbering: "1.")
 #show outline.entry.where(
   level: 3
@@ -53,12 +52,66 @@
   indent: auto,
   )
 
+#show link: it => underline(text(fill: blue)[#it])
+// Display inline code in a small box
+// that retains the correct baseline.
+#show raw.where(block: false): box.with(
+  fill: luma(240),
+  inset: (x: 3pt, y: 0pt),
+  outset: (y: 3pt),
+  radius: 2pt,
+)
+
+// Display block code in a larger block
+// with more padding.
+#show raw.where(block: true): block.with(
+  fill: luma(240),
+  inset: 10pt,
+  radius: 4pt,
+)
+
 #pagebreak()
 
-Version: 0.0.5 \          
-Last Updated: 2025-05-13
-= Introduction
-This API provides a robust and flexible interface for interacting with motion control systems, including multi-axis drives, CNC platforms, and automation hardware. Whether you are developing custom machine logic, integrating with industrial controllers, or fine-tuning motion profiles, this API offers precise control over position, velocity, acceleration, and trajectory planning. It is designed for reliability, real-time responsiveness, and ease of integration across a variety of platforms and protocols. This documentation will guide you through the available endpoints, configuration options, and usage examples to help you build efficient and scalable motion control applications.
+Software Release Version: 0.0.6 \          
+Last Updated: 2025-05-22
+
+= Getting Started with Adeeb Robotics Controller
+
+Thank you for evaluating the Adeeb Robotics Controller Software Library.
+To launch the library, open a command prompt or terminal and execute the following command:
+
+```bash  
+adeeb_robotics_controller <path_to_config_file>
+```
+
+The `config_files` folder contains example configuration files that you may use. For example:
+
+```bash  
+adeeb_robotics_controller <config_file/delta_config.yml>
+```
+
+Next, open a separate command prompt or terminal window and run the desired Python motion script: \
+
+```bash 
+python3 <path_to_python_script>
+```
+
+Example motion scripts are available in the `python_scripts` folder. You may use any of these scripts except `arc.py`, which is a helper module. For instance:
+
+```bash
+python3 pack_expo_demo.py
+```
+
+Please note that certain Python scripts are intended to be used with specific configuration files. For example:
+
+1. `pack_expo_demo.py` and `autorun.py` should be used with `delta_config.yml` or `demo_stand_config.yml`.
+
+2. `serial_dh_example.py` is intended to be used with `kuka_7_axis_config.yml`.
+
+Configuration files define system settings, including the robot type and workspace layout, such as conveyor and container positions used for pick-and-place operations.
+
+The Python scripts handle motion control and I/O operations.
+
 = System Information
 #table(
   
@@ -381,6 +434,27 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [shift_time],[32-bit unsigned integer],[DC master frame send to sync0 offset],[% of cycle_time],
   [rx_frame_timeout],[32-bit unsigned integer],[Receive frame timeout, only supported on Linux and MacOS],[[us]],
 )
+
+== Move Parameters
+#table(
+  columns: 4,
+  [Field],[Type],[Description],[Unit],
+  [joint],[MoveProfile],[MoveProfile Type],[],
+  [world],[MoveProfile],[MoveProfile Type],[],
+  )
+
+=== MoveProfile Type Details
+#table(
+  columns: 4,
+  [Value],[Fields],[Data Type],[Unit],
+  table.cell(rowspan: 4)[joint],[max_vel],[64-bit float],[[deg/s]],
+  [max_acc],[64-bit float],[[deg/s^2]],[max_dec],
+  [64-bit float],[[deg/s^2]],[max_jrk],[64-bit float],[[deg/s^3]],
+  table.cell(rowspan: 4)[world],[max_vel],[64-bit float],[[mm/s]],
+  [max_acc],[64-bit float],[[mm/s^2]],[max_dec],
+  [64-bit float],[[mm/s^2]],[max_jrk],[64-bit float],[[mm/s^3]],
+)
+
 == Axes: Single axis example
 #table(
   columns: 4,

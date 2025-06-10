@@ -15,8 +15,14 @@
   Turn Key Solution Scope of Supply
 ])
 
-Version: 1.0.0 \          
-Last Updated: 2025-03-06
+//Version: 1.0.0 \          
+//Last Updated: 2025-03-06
+
+John Kehoe\
+Managing Director\ 
+Technical & OEEPartners\ 
+Ferny Hill, Killinick, Wexford, Y35 A402, Ireland.\
++353 (0)87 2042584  | John.Kehoe\u{0040}OEEPartners.ie
 
 == 1. Scope Overview
 This document outlines the specific items, components, and services included and excluded in the scope of supply for the "Pick & Place Turn Key Solution" provided by Adeeb Robotics.
@@ -36,13 +42,13 @@ The following items and services are included in the scope of supply:
 - Mounting layout and accessories.
 
 === B. Software & Programming
-- Adeeb Robotics Controller back-end server, 
+- Adeeb Robotics Controller back-end server.
 - One Software license per controller.
 - Web-based UI configuration, programming, and visualization tools.
 - Linux real-time Ethernet driver.
 
 === C. Installation & Integration
-- On-Site Installation (if included)
+- On-Site Installation (included)
 - Integration with Existing Systems (if applicable)
 - Testing & Commissioning
 
@@ -51,11 +57,11 @@ The following items and services are included in the scope of supply:
 - Technical Documentation & Manuals
 - Maintenance Guidelines
 
-=== E. Warranty & Support
+=== E. Warranty & Support (One Year)
 
 #set list(marker: "\u{2705}")
 
-- Onsite visit, labor, and worn part replacement (unlikely within 3 years)
+- Onsite visit, labor, and worn part replacement.
 - Remote assistance for guidance on the proper use and implementation of the API.
 - Remote support for modifications and further development of application programs.
 - In the unlikely event of accidental damage caused by firmware or software bugs, affected parts will be replaced at no additional cost. 

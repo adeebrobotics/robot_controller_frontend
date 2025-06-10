@@ -1,19 +1,21 @@
 #set page(
-  paper: "us-letter",
+  paper: "a4",
   margin: (left: 10mm, right: 10mm, top: 10mm, bottom: 10mm),
   numbering: "-1-",
   )
 
-#grid(
-  columns: (1fr),
-  align: (left),
-  image("Adeeb.png", width: 30%),
-)
-#align(
-  center,
-  text(18pt, rgb(21,76,140), weight:700)[
-  EtherCAT Master C API Documentation
-])
+#page(margin: 0pt, image(width: 100%, height: 100%, "cover_page.png"))
+
+// #grid(
+//   columns: (1fr),
+//   align: (left),
+//   image("Adeeb.png", width: 30%),
+// )
+// #align(
+//   center,
+//   text(18pt, rgb(21,76,140), weight:700)[
+//   EtherCAT Master C API Documentation
+// ])
 
  #show table.cell: it => {
    if it.y == 0 {
@@ -38,8 +40,120 @@
 
 #show table.cell.where(y: 0): set text(white, weight: "bold")
 
-API Version: 0.1.12 \          
-Last Updated: 2025-04-12
+#show link: it => underline(text(fill: blue)[#it])
+// Display inline code in a small box
+// that retains the correct baseline.
+#show raw.where(block: false): box.with(
+  fill: luma(240),
+  inset: (x: 3pt, y: 0pt),
+  outset: (y: 3pt),
+  radius: 2pt,
+)
+
+// Display block code in a larger block
+// with more padding.
+#show raw.where(block: true): block.with(
+  fill: luma(240),
+  inset: 10pt,
+  radius: 4pt,
+)
+#pagebreak()
+
+Software Release Version: 0.0.6 \          
+Last Updated: 2025-05-26
+
+= Getting Started with Adeeb Robotics EtherCAT Master Library
+
+Thank you for evaluating the EtherCAT Master C Library by Adeeb Robotics LLC.
+
+This library is designed to provide real-time control for EtherCAT-based systems and supports motion control applications using the CiA 402 device profile.
+
+== Requirements
+
+Before using this library, ensure the following:
+
++ All connected slaves are EtherCAT devices implementing the CiA 402 motion control profile.
++ The TxPDO (slave-to-master) mapping includes at minimum:
+
+  a. Status Word: (0x6041) \
+  b. Position Actual Value: (0x6064)
+  
++ The RxPDO (master-to-slave) mapping includes at minimum:
+
+  a. Control Word: (0x6040) \
+  b. Target Position: (0x607A)
+
+== Initial Setup
+
+=== Ethernet Interface Configuration
+
++ Update the `interface_name` field in the `ethernet` section of the `app_config.yml` file to match the Ethernet adapter used for EtherCAT communication.
+
+Note: If you're unsure of the interface name, simply run the library—it will display a list of available network interfaces.
+
+=== Cycle Time Configuration
+
+Set your desired EtherCAT cycle time in the `app_config.yml` file.
+
+=== ESI Files
+
+Add the EtherCAT Slave Information (ESI) files for your devices to the `ESI/` directory.
+
+== Building & Running
+
+=== Linux / macOS
+
+To rebuild and run the example application:
+
+  ```bash
+  ./rebuild_and_rerun_app.sh
+  ```
+
+To run the example application only:
+
+  ```bash
+  sudo ./ethercat_master_example <path_to_config_file>
+  ```
+
+=== Windows
+
+- To rebuild and run the example application (use the x64 Native Tools Command Prompt for Visual Studio 2022 or later):
+
+  ```bash
+  rebuild_and_rerun_app.bat
+  ```
+- To run the example code only:
+
+  ```bash
+  ethercat_master_example <path_to_config_file>
+  ```
+Note: The default configuration file is `app_config.yml`.
+
+- To list available network interfaces, run:
+
+```bash
+ifconfig
+```
+== Required Privileges
+
+On Unix-based systems, root privileges (`sudo`) are required as the library performs real-time optimizations and direct access to the network interface.
+You can persist `sudo` privileges by running:
+
+```bash
+sudo -s
+```
+
+== Additional Information
+
+- Slave Indexing: Slaves' position indexed in network order starting from zero.
+
+- Sample Application: \
+
+The `main.c` file demonstrates a basic application that powers on a servo drive and moves a single axis at a constant speed. It serves as a reference for using the EtherCAT API.
+
+⚠️ Caution ⚠️: The sample application will immediately power on the first motor and move it slowly. Ensure your hardware is safe and ready before running.
+
+This library includes several OS- and system-level optimizations to help achieve high-performance real-time control.
 
 #align(
   left,
