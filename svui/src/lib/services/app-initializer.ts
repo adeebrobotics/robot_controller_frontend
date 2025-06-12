@@ -1,13 +1,11 @@
 import { logger } from '$lib/logger';
 import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
-import { robotState } from '$lib/stores/robotState';
 import { robotLoader } from '$lib/services/robot_loader';
 import { systemService } from './system.service';
 import { controller } from '$lib/stores/controller';
-import { initPositionUpdater } from './position-updater';
+import { robotStore } from '$lib/stores/sim3d';
 import { get } from 'svelte/store';
 import { motionService } from '$lib/services/motion.service';
-import { sim3dStore } from '$lib/stores/sim3d';
 
 /**
  * Application Initializer Service
@@ -112,17 +110,18 @@ export async function initializeApplication(config?: InitializationConfig): Prom
     // Determine the model type to initialize
     const modelType = config?.defaultModelType || 'ARC1000';
     
-    // Initialize the model in the sim3dStore
-    await sim3dStore.initializeModel(modelType);
+    // Initialize the model in the robotStore
+    await robotStore.loadModel(modelType);
     logger.info(`Initialized model: ${modelType}`);
+    
+    // Start position tracking if robot model is loaded
+    if (robotStore.getCurrentModel()) {
+      robotStore.startPositionTracking();
+    }
     
     // Step 4: Initialize services
     currentStatus = InitStatus.InitializingServices;
     logger.debug('Initializing services...');
-    
-    // Initialize the position updater service
-    initPositionUpdater();
-    logger.info('Position updater service initialized');
     
     // Initialization complete
     currentStatus = InitStatus.Complete;
@@ -145,23 +144,8 @@ export async function initializeApplication(config?: InitializationConfig): Prom
 export function cleanupApplication(): void {
   logger.info('Cleaning up application resources...');
   
-  // Reset the robot state
-  robotState.reset();
-  
-  // Clean up robot models
-  // Get the list of supported models and dispose each one
-  const supportedModels = robotLoader.getSupportedModels();
-  supportedModels.forEach(modelName => {
-    robotLoader.disposeModel(modelName);
-  });
-  
-  // If we have a custom model in the store, dispose that too
-  const state = get(sim3dStore);
-  if (state.modelName && !supportedModels.includes(state.modelName)) {
-    robotLoader.disposeModel(state.modelName);
-  }
-  
-  // Additional cleanup as needed
+  // Reset all position tracking models
+  robotLoader.reset();
   
   logger.info('Application cleanup complete');
 } 

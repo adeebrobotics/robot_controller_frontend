@@ -12,7 +12,7 @@
     import { initServer } from '$lib/api/server';
     import { logger } from '$lib/logger';
     import { controller } from '$lib/stores/controller';
-    import { initPositionUpdater } from '$lib/services/position-updater';
+    import { robotStore } from '$lib/stores/sim3d';
 
     // Props
     let { visible = true, onclose } = $props();
@@ -222,14 +222,14 @@
     }
 
     // Function to close the splash screen
-    function closeSplashScreen() {
+    function closeSplashScreen() {        
+        // Single point of position tracking initialization
+        if (robotStore.getCurrentModel()) {
+            robotStore.startPositionTracking();
+            logger.info('Position tracking started');
+        }
         // Set 3D simulation running flag
         serverStore.set3DSimRunning(true);
-        
-        // Initialize the position updater before closing the splash screen
-        logger.info('Initializing position updater before closing splash screen');
-        initPositionUpdater();
-        
         // Call the close callback
         onclose?.();
     }

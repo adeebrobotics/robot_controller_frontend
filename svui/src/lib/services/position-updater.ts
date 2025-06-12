@@ -1,231 +1,311 @@
 import { get } from 'svelte/store';
-import { robotState, type IRobotPos } from '$lib/stores/robotState';
 import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
-import { sim3dStore, getRobotModel } from '$lib/stores/sim3d';
+import { robotStore } from '$lib/stores/sim3d';
 import { motionService } from '$lib/services/motion.service';
-import { robotLoader } from '$lib/services/robot_loader';
 import { logger } from '$lib/logger';
-import { Vector3, Quaternion } from 'three';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
+import type { RobotPosition } from '$lib/robo_models/interfaces/robot_position';
 
 /**
  * Position Updater Module
  * 
- * This module orchestrates the flow of kinematic data into the robotState store.
- * It does not perform kinematic calculations itself, but rather:
- * - In live mode: Fetches data from the robot controller via motionService
- * - In simulation mode: Gets data from the active RobotModel instance
+ * This module provides a simplified way to update robot position data.
+ * It works with any robot model that implements the RobotModel interface.
  */
-
-// Configuration
-const UPDATE_INTERVAL = 100; // Update interval in milliseconds
-
-// State
-let updateIntervalId: number | null = null;
-let isRunning = false;
 
 /**
- * Start the position updater
- * This will begin fetching and updating robot position data at regular intervals
+ * Configuration options for the position updater
  */
-export function startPositionUpdater(): void {
-  if (isRunning) return;
+interface PositionUpdaterConfig {
+  /** Update interval in milliseconds */
+  updateInterval: number;
   
-  logger.info('Starting position updater');
-  isRunning = true;
+  /** Enable/disable automatic position updates */
+  autoUpdate: boolean;
   
-  // Start the update interval
-  updateIntervalId = window.setInterval(updatePosition, UPDATE_INTERVAL);
+  /** Group index for robot controller communication */
+  groupIndex: number;
+  
+  /** Enable simulation mode (generates mock data instead of fetching from controller) */
+  simulationMode: boolean;
 }
 
 /**
- * Stop the position updater
+ * Default configuration values
  */
-export function stopPositionUpdater(): void {
-  if (!isRunning) return;
-  
-  logger.info('Stopping position updater');
-  isRunning = false;
-  
-  // Clear the update interval
-  if (updateIntervalId !== null) {
-    window.clearInterval(updateIntervalId);
-    updateIntervalId = null;
-  }
-}
+const DEFAULT_CONFIG: PositionUpdaterConfig = {
+  updateInterval: 1000, // 1 second
+  autoUpdate: true,
+  groupIndex: 0,
+  simulationMode: false
+};
 
 /**
- * Update the robot position based on the current mode (simulation or live)
- * This is the core function that fetches data and updates the robotState store
+ * Simplified position updater that works with any robot model
  */
-async function updatePosition(): Promise<void> {
-  // Check if updates are enabled
-  const serverState = get(serverStore);
-  if (!serverState.is3DSimRunning || !serverState.hasValidRobotModel) {
-    return;
-  }
-  
-  try {
-    // Determine the data source based on simulation mode
-    if (get(isSimulation)) {
-      await updateFromSimulation();
-    } else if (get(isConnected)) {
-      await updateFromLiveController();
-    }
-  } catch (error) {
-    logger.error('Error updating position:', error);
-  }
-}
+export class PositionUpdater {
+  private robotModel: RobotModel;
+  private config: PositionUpdaterConfig;
+  private updateTimer: number | null = null;
+  private isRunning = false;
 
-/**
- * Update position data from the simulation model
- */
-async function updateFromSimulation(): Promise<void> {
-  const state = get(sim3dStore);
-  if (!state.modelName) return;
-  
-  try {
-    // Get the robot model instance from the store instead of creating a new one
-    // This ensures we use the same model instance that's being rendered
-    const robotModel = await getModelInstance();
-    
-    if (!robotModel) {
-      logger.warn('Robot model not available for simulation update');
+  constructor(robotModel: RobotModel, config?: Partial<PositionUpdaterConfig>) {
+    this.robotModel = robotModel;
+    this.config = { ...DEFAULT_CONFIG, ...config };
+  }
+
+  /**
+   * Start the position updater
+   */
+  start(): void {
+    if (this.isRunning) {
+      logger.warn('Position updater is already running');
       return;
     }
+
+    this.isRunning = true;
     
-    // Get the next simulated position
-    const samplePos = robotModel.getNextSamplePosition();
-    if (!samplePos) return;
-    
-    // Extract TCP position and orientation
-    let position: Vector3;
-    let orientation: Quaternion = new Quaternion();
-    
-    // Handle different property names that might be in the sample position
-    if (samplePos.wp) {
-      position = samplePos.wp;
-    } else if (samplePos.endEffectorPosition) {
-      position = samplePos.endEffectorPosition;
-    } else {
-      // If no position data, can't update
-      return;
+    if (this.config.autoUpdate) {
+      this.startPeriodicUpdates();
     }
     
-    // Create IRobotPos object
-    const robotPos: IRobotPos = {
-      tcp: {
-        position: {
-          x: position.x,
-          y: position.y,
-          z: position.z
-        },
-        orientation: {
-          x: orientation.x,
-          y: orientation.y,
-          z: orientation.z,
-          w: orientation.w
-        }
-      },
-      timestamp: Date.now()
-    };
-    
-    // Update the robotState store
-    robotState.updatePosition(robotPos);
-    
-  } catch (error) {
-    logger.error('Error updating from simulation:', error);
+    logger.info(`Position updater started for ${this.robotModel.constructor.name}`, {
+      updateInterval: this.config.updateInterval,
+      groupIndex: this.config.groupIndex,
+      simulationMode: this.config.simulationMode
+    });
   }
-}
 
-// Helper function to get the robot model from the sim3dStore
-// We use a wrapper to handle any errors and provide better logging
-async function getModelInstance(): Promise<RobotModel | null> {
-  try {
-    // Use the imported getRobotModel helper
-    return await getRobotModel();
-  } catch (error) {
-    logger.error('Error getting robot model:', error);
-    return null;
-  }
-}
+  /**
+   * Stop the position updater
+   */
+  stop(): void {
+    if (!this.isRunning) {
+      return;
+    }
 
-/**
- * Update position data from the live robot controller
- */
-async function updateFromLiveController(): Promise<void> {
-  const state = get(sim3dStore);
-  
-  try {
-    // Get position data from the motion service
-    const groupIndex = state.selectedGroupIndex;
-    const posResult = await motionService.groupGetPosition(groupIndex);
+    this.isRunning = false;
     
-    if (posResult.success && posResult.data) {
-      // Update the server heartbeat timestamp on successful data retrieval
-      serverStore.updateHeartbeat();
+    if (this.updateTimer !== null) {
+      clearInterval(this.updateTimer);
+      this.updateTimer = null;
+    }
+    
+    logger.info(`Position updater stopped for ${this.robotModel.constructor.name}`);
+  }
+
+  /**
+   * Check if the updater is currently active
+   */
+  isActive(): boolean {
+    return this.isRunning;
+  }
+
+  /**
+   * Update configuration
+   */
+  updateConfig(newConfig: Partial<PositionUpdaterConfig>): void {
+    const oldConfig = { ...this.config };
+    this.config = { ...this.config, ...newConfig };
+    
+    // Restart periodic updates if interval changed and updater is running
+    if (this.isRunning && oldConfig.updateInterval !== this.config.updateInterval) {
+      this.stopPeriodicUpdates();
+      if (this.config.autoUpdate) {
+        this.startPeriodicUpdates();
+      }
+    }
+    
+    logger.debug('Position updater configuration updated', { oldConfig, newConfig: this.config });
+  }
+
+  /**
+   * Get current configuration
+   */
+  getConfig(): PositionUpdaterConfig {
+    return { ...this.config };
+  }
+
+  /**
+   * Manually trigger a single position update
+   */
+  async updateNow(): Promise<void> {
+    try {
+      let positionData;
       
-      const { worldPos } = posResult.data;
+      if (this.config.simulationMode) {
+        positionData = await this.getSimulationPosition();
+      } else {
+        positionData = await this.fetchRealPosition();
+      }
       
-      // Ensure we have valid position data
-      if (!worldPos || worldPos.length < 3) return;
+      if (positionData) {
+        robotStore.updatePosition(positionData);
+        logger.debug('Position updated successfully', positionData);
+      }
+    } catch (error) {
+      logger.error('Failed to update position:', error);
+    }
+  }
+
+  /**
+   * Get the current position from the robot store
+   */
+  getCurrentPosition(): RobotPosition | null {
+    return robotStore.getCurrentPosition();
+  }
+
+  /**
+   * Get the robot model instance
+   */
+  getRobotModel(): RobotModel {
+    return this.robotModel;
+  }
+
+  // Private methods
+
+  /**
+   * Start periodic position updates
+   */
+  private startPeriodicUpdates(): void {
+    if (this.updateTimer !== null) {
+      clearInterval(this.updateTimer);
+    }
+    
+    this.updateTimer = setInterval(() => {
+      this.updateNow().catch(error => {
+        logger.error('Error in periodic position update:', error);
+      });
+    }, this.config.updateInterval);
+  }
+
+  /**
+   * Stop periodic position updates
+   */
+  private stopPeriodicUpdates(): void {
+    if (this.updateTimer !== null) {
+      clearInterval(this.updateTimer);
+      this.updateTimer = null;
+    }
+  }
+
+  /**
+   * Fetch position data from the real robot controller
+   */
+  private async fetchRealPosition(): Promise<RobotPosition | null> {
+    try {
+      const response = await motionService.groupGetPosition(this.config.groupIndex);
       
-      // Create position vector
-      const position = {
-        x: worldPos[0],
-        y: worldPos[1],
-        z: worldPos[2]
-      };
-      
-      // Create orientation (default to identity quaternion if not available)
-      // In a real implementation, this would extract orientation from worldPos if available
-      const orientation = {
-        x: 0,
-        y: 0,
-        z: 0,
-        w: 1
-      };
-      
-      // Create IRobotPos object
-      const robotPos: IRobotPos = {
-        tcp: {
-          position,
-          orientation
-        },
+      if (!response.success || !response.data) {
+        logger.warn('Failed to fetch position from controller:', response.error);
+        return null;
+      }
+
+      // Convert controller data to standardized position format
+      const position: RobotPosition = {
+        worldPos: this.extractWorldPosition(response.data),
+        jointAngles: this.extractJointAngles(response.data),
         timestamp: Date.now()
       };
-      
-      // Update the robotState store
-      robotState.updatePosition(robotPos);
+
+      return position;
+    } catch (error) {
+      logger.error('Error fetching position from controller:', error);
+      return null;
     }
-  } catch (error) {
-    logger.error('Error updating from live controller:', error);
+  }
+
+  /**
+   * Generate simulation position data
+   */
+  private async getSimulationPosition(): Promise<RobotPosition | null> {
+    try {
+      // Try to get simulation data from the robot model first
+      const simulationData = this.robotModel.getNextSamplePosition();
+      
+      if (simulationData) {
+        const position: RobotPosition = {
+          worldPos: simulationData.worldPos || [0, 0, 0],
+          jointAngles: simulationData.jointAngles || [0, 0, 0],
+          timestamp: simulationData.timestamp || Date.now()
+        };
+        
+        return position;
+      }
+      
+      // Fallback: generate basic simulation data
+      return this.generateBasicSimulationData();
+    } catch (error) {
+      logger.error('Error generating simulation position:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Generate basic simulation data when robot model doesn't provide simulation data
+   */
+  private generateBasicSimulationData(): RobotPosition {
+    const time = Date.now() / 1000;
+    
+    return {
+      worldPos: [
+        Math.sin(time * 0.5) * 0.1, // x
+        Math.cos(time * 0.3) * 0.1, // y  
+        Math.sin(time * 0.2) * 0.05 + 0.5 // z
+      ],
+      jointAngles: [
+        Math.sin(time * 0.4) * 10, // joint 1
+        Math.cos(time * 0.6) * 10, // joint 2  
+        Math.sin(time * 0.8) * 10  // joint 3
+      ],
+      timestamp: Date.now()
+    };
+  }
+
+  /**
+   * Extract world position from controller response data
+   */
+  private extractWorldPosition(data: any): [number, number, number] {
+    // Try different possible data formats
+    if (Array.isArray(data.worldPos) && data.worldPos.length >= 3) {
+      return [data.worldPos[0], data.worldPos[1], data.worldPos[2]];
+    }
+    
+    if (data.position) {
+      return [
+        data.position.x || 0,
+        data.position.y || 0,
+        data.position.z || 0
+      ];
+    }
+    
+    return [
+      data.x || 0,
+      data.y || 0,
+      data.z || 0
+    ];
+  }
+
+  /**
+   * Extract joint angles from controller response data
+   */
+  private extractJointAngles(data: any): number[] {
+    if (Array.isArray(data.jointAngles)) {
+      return [...data.jointAngles];
+    }
+    
+    if (Array.isArray(data.axisAngles)) {
+      return [...data.axisAngles];
+    }
+    
+    // Default to empty array - robot model should handle this
+    return [];
   }
 }
 
 /**
- * Initialize the position updater
- * This should be called during application startup
+ * Factory function to create a position updater for a robot model
  */
-export function initPositionUpdater(): void {
-  logger.info('Initializing position updater');
-  
-  // Set up subscription to server store to start/stop updates based on is3DSimRunning
-  const unsubscribe = serverStore.subscribe((state) => {
-    if (state.is3DSimRunning && state.hasValidRobotModel) {
-      if (!isRunning) {
-        startPositionUpdater();
-      }
-    } else {
-      if (isRunning) {
-        stopPositionUpdater();
-      }
-    }
-  });
-  
-  // Start the updater if conditions are already met
-  const initialState = get(serverStore);
-  if (initialState.is3DSimRunning && initialState.hasValidRobotModel) {
-    startPositionUpdater();
-  }
-}
+export function createPositionUpdater(robotModel: RobotModel): PositionUpdater {
+  return new PositionUpdater(robotModel);
+} 

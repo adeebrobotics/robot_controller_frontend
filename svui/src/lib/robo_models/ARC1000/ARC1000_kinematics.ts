@@ -175,21 +175,16 @@ export class ARC1000Kinematics {
     public getDefaultEndEffectorPosition(): Vector3 {
         return this.defaultEndEffectorPosition();
     }
-
-    /**
-     * Update the kinematic state with new joint angles and end effector position
-     */
-    public updateState(jointAngles: number[], eep: Vector3, rzAngle: number): void {
-        this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
-        this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
-        this.platformJointPositions = this.calcPlatformJointPositions(eep);
-    }
-
     /**
      * Get the current orientations of all robot parts
      */
     public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): ARC1000PartOrientations {
         // Convert angles to radians
+
+        this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
+        this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
+        this.platformJointPositions = this.calcPlatformJointPositions(eep);
+
         const radAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         const radRzAngle = MathUtils.degToRad(rzAngle);
         

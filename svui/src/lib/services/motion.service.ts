@@ -327,7 +327,7 @@ export class MotionService extends BaseService {
         );
     }
 
-    public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<{ jointPos: number[]; worldPos: number[] }>> {
+    public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<{ jointPos: number[]; worldPos: number[]; rz: number }>> {
         this.validateConfiguration();
 
         return this.handleResponse(
@@ -340,7 +340,8 @@ export class MotionService extends BaseService {
 
                 return {
                     jointPos: response.data.joint_pos,
-                    worldPos: response.data.world_pos
+                    worldPos: response.data.world_pos,
+                    rz: response.data.rz || 0  // Default to 0 if not provided
                 };
             })
         );

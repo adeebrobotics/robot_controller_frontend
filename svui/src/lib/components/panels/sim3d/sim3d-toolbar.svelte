@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
     import { serverStore, isSimulation } from '$lib/stores/server';
-    import { sim3dStore } from '$lib/stores/sim3d';
+    import { robotStore } from '$lib/stores/sim3d';
     import { motionService } from '$lib/services/motion.service';
     import { Square, Play, Pause } from 'lucide-svelte';
     

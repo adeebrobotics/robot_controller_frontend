@@ -1,295 +1,319 @@
-import { Group, Object3D, Vector3 } from 'three';
-import { get } from 'svelte/store';
-import { sim3dStore } from '$lib/stores/sim3d';
+import { Vector3, Quaternion, Group, Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { RobotModel, RobotState, RobotPartOrientations } from '../interfaces/robot_model';
-import type { Orientation } from '../interfaces/orientation';
-import { ARC1000Kinematics } from './ARC1000_kinematics';
+import { logger } from '$lib/logger';
+import type { RobotModel, RobotState } from '$lib/robo_models/interfaces/robot_model';
+import type { ARC1000Position, RobotPosition } from '$lib/robo_models/interfaces/robot_position';
+import type { ARC1000PartOrientations } from './ARC1000_types';
 import { ARC1000Config, type ARC1000Params } from './ARC1000_config';
+import { ARC1000Kinematics } from './ARC1000_kinematics';
 import { ARC1000Parts, type ARC1000PartName } from './ARC1000_parts';
-import type { ARC1000State, ARC1000PartOrientations } from './ARC1000_types';
-import { toARC1000State, toARC1000PartOrientations } from './ARC1000_types';
 
 /**
- * Implementation of the ARC1000 Delta Robot model.
- * This class manages the 3D visualization and kinematics of the ARC1000 robot,
- * coordinating between the visual representation and the mathematical model.
+ * ARC1000 Robot Model Implementation - Stateless 3D Visualization and Kinematics
+ * This class manages 3D visualization and kinematics calculations for the ARC1000 delta robot
+ * Position state is managed externally by the store
  */
-export class ARC1000Model implements RobotModel {
-    private kinematics: ARC1000Kinematics;
-    private rootGroup: Group;
-    private loader: GLTFLoader;
-    private parts: Record<ARC1000PartName, Object3D>;
-    private isLoaded: boolean;
-    private currentSampleIndex: number = 0;
-    private sampleUpdateTime: number = 0;
-    private readonly SAMPLE_UPDATE_INTERVAL: number = 2000; // ms between sample positions
+export class ARC1000RobotModel implements RobotModel {
+  readonly modelId = 'ARC1000';
+  readonly config = ARC1000Config;
+  
+  private kinematics = new ARC1000Kinematics(ARC1000Config.params as ARC1000Params);
+  
+  // 3D visualization properties
+  private rootGroup = new Group();
+  private partGroups = new Map<ARC1000PartName, Group>();
+  private isAssetsLoaded = false;
 
-    constructor() {
-        this.kinematics = new ARC1000Kinematics(ARC1000Config.params as ARC1000Params);
-        this.rootGroup = new Group();
-        this.loader = new GLTFLoader();
-        this.parts = {} as Record<ARC1000PartName, Object3D>;
-        this.isLoaded = false;
+  // ========== 3D Visualization Methods ==========
+  
+  async loadAssets(): Promise<void> {
+    if (this.isAssetsLoaded) {
+      logger.debug('ARC1000 assets already loaded');
+      return;
     }
 
-    /**
-     * Load all 3D model files for the robot parts
-     */
-    public async loadAssets(): Promise<void> {
-        if (this.isLoaded) {
-            return;
+    try {
+      await this.load3DParts();
+      this.isAssetsLoaded = true;
+      logger.info('ARC1000 3D assets loaded successfully');
+    } catch (error) {
+      logger.error('Failed to load ARC1000 3D assets:', error);
+      throw error;
+    }
+  }
+
+  getObject3D(): Group {
+    return this.rootGroup;
+  }
+
+  updateVisuals(position: any): void {
+    if (!this.isAssetsLoaded) {
+      return;
+    }
+
+    // Convert raw position data to ARC1000Position format
+    const arc1000Position = this.validateAndConvertPosition(position);
+    
+    // Apply kinematic state to visual objects directly
+    this.applyVisualsFromPosition(arc1000Position);
+  }
+  
+  getPartOrientations(position: any): ARC1000PartOrientations {
+    // Convert raw position data to ARC1000Position format
+    const arc1000Position = this.validateAndConvertPosition(position);
+    
+    // Use existing kinematics calculations
+    return this.kinematics.getOrientations(
+      arc1000Position.jointAngles, 
+      new Vector3(...arc1000Position.worldPos), 
+      arc1000Position.rz ?? 0
+    );
+  }
+  
+  getNextSamplePosition(delta?: number): Record<string, any> | null {
+    // Predefined sample positions [jointAngles, worldPos]
+    const samples = [
+      [[0.0,    0.0,       0.0,  0.0], [ 0.0  ,    0.0, .7119,  0.0]],  // Home position
+      [[-1.674, -1.674, -1.674,  0.0], [ 0.0  ,    0.0, .7000,  0.0]],  // Slightly lowered
+      [[-17.18,  12.50,  33.10,  0.0], [ .2000,  .1000, .7500,  0.0]],  // Moved in XY plane
+      [[38.022, 14.69,   -7.34, 90.0], [-.2000, -.1000, .8000, 90.0]]   // Rotated position
+    ];
+
+    // Calculate current sample index based on time
+    const sampleDuration = 2000; // Duration to show each sample in milliseconds
+    const currentTime = Date.now();
+    const sampleIndex = Math.floor((currentTime / sampleDuration) % samples.length);
+    const currentSample = samples[sampleIndex];
+
+    return {
+      jointAngles: currentSample[0],
+      worldPos: currentSample[1],
+      timestamp: currentTime
+    };
+  }
+
+  reset(): void {
+    // Reset is handled by the kinematics internally when new position is provided
+    logger.debug('ARC1000 model reset');
+  }
+
+  dispose(): void {
+    // Clean up 3D resources
+    this.rootGroup.traverse((object: any) => {
+      // Dispose geometry
+      if (object.geometry && typeof object.geometry.dispose === 'function') {
+        object.geometry.dispose();
+      }
+      
+      // Dispose materials
+      if (object.material) {
+        if (Array.isArray(object.material)) {
+          object.material.forEach((mat: any) => {
+            if (mat && typeof mat.dispose === 'function') {
+              mat.dispose();
+            }
+          });
+        } else if (typeof object.material.dispose === 'function') {
+          object.material.dispose();
+        }
+      }
+    });
+    
+    this.rootGroup.clear();
+    this.partGroups.clear();
+    this.isAssetsLoaded = false;
+  }
+  
+  // ========== Private Implementation Methods ==========
+  
+  private async load3DParts(): Promise<void> {
+    const loader = new GLTFLoader();
+    
+    logger.info('Loading ARC1000 3D parts...');
+    
+    try {
+      // Load all parts in parallel for better performance
+      const loadPromises = Object.entries(ARC1000Parts.models).map(async ([partName, partModel]) => {
+        if (!partModel) {
+          logger.warn(`No model configuration found for part: ${partName}`);
+          return;
         }
 
         try {
-            // Load all parts in parallel
-            const loadPromises = Object.entries(ARC1000Parts.models)
-                .map(async ([name, model]) => {
-                    // Skip if model is undefined
-                    if (!model) {
-                        return;
-                    }
-
-                    const gltf = await this.loader.loadAsync(model.path);
-                    const object = gltf.scene;
-
-                    // Apply scale if specified
-                    if (model.scale) {
-                        object.scale.set(...model.scale);
-                    }
-
-                    // Apply offset if specified
-                    if (model.offset) {
-                        object.position.set(...model.offset);
-                    }
-
-                    // Apply materials if specified
-                    const material = ARC1000Parts.materials?.[name];
-                    if (material) {
-                        object.traverse((child: any) => {
-                            if (child.isMesh) {
-                                if (material.color) child.material.color.set(material.color);
-                                if (material.metalness !== undefined) child.material.metalness = material.metalness;
-                                if (material.roughness !== undefined) child.material.roughness = material.roughness;
-                            }
-                        });
-                    }
-
-                    // Only add valid parts
-                    if (this.isValidPartName(name)) {
-                        this.parts[name] = object;
-                        this.rootGroup.add(object);
-                    }
-                });
-
-            await Promise.all(loadPromises);
-            this.isLoaded = true;
-
+          // Load the GLB file
+          const gltf = await loader.loadAsync(partModel.path);
+          const model = gltf.scene.clone();
+          
+          // Apply transformations
+          if (partModel.scale) {
+            model.scale.set(...partModel.scale);
+          }
+          
+          // Create a group for this part to allow for kinematic transforms
+          const partGroup = new Group();
+          partGroup.add(model);
+          partGroup.name = partName;
+          
+          // Apply material properties if defined
+          const materialConfig = ARC1000Parts.materials?.[partName as ARC1000PartName];
+          if (materialConfig) {
+            this.applyMaterialToModel(model, materialConfig);
+          }
+          
+          // Store reference
+          this.partGroups.set(partName as ARC1000PartName, partGroup);
+          
+          // Add to root group
+          this.rootGroup.add(partGroup);
+          
+          logger.debug(`Loaded part: ${partName}`);
+          
         } catch (error) {
-            console.error('Error loading ARC1000 model assets:', error);
-            throw new Error('Failed to load ARC1000 model assets');
+          logger.error(`Failed to load part ${partName} from ${partModel.path}:`, error);
+          // Skip this part and continue with others
         }
+      });
+      
+      // Wait for all parts to load
+      await Promise.all(loadPromises);
+      
+      logger.info(`Successfully loaded ${this.partGroups.size} ARC1000 parts`);
+      
+    } catch (error) {
+      logger.error('Critical error loading ARC1000 parts:', error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to load ARC1000 3D assets: ${errorMessage}`);
     }
-
-    /**
-     * Type guard to check if a string is a valid ARC1000PartName
-     */
-    private isValidPartName(name: string): name is ARC1000PartName {
-        return name in ARC1000Parts.models;
-    }
-
-    /**
-     * Get the root Three.js Group containing all robot parts
-     */
-    public getObject3D(): Group {
-        return this.rootGroup;
-    }
-
-    /**
-     * Update the internal kinematic state based on new joint angles and end effector position
-     */
-    public updateKinematics(state: RobotState): void {
-        // Convert generic RobotState to ARC1000-specific state
-        const arc1000State = toARC1000State(state);
+  }
+  
+  private applyMaterialToModel(model: Object3D, materialConfig: any): void {
+    model.traverse((child) => {
+      if ('material' in child && child.material) {
+        // Apply material properties
+        const material = child.material as any;
         
-        // Update the kinematics with the extracted parameters
-        this.kinematics.updateState(
-            arc1000State.jointAngles,
-            arc1000State.endEffectorPosition,
-            arc1000State.rzAngle ?? 0
-        );
+        if (materialConfig.color) {
+          material.color?.setHex(materialConfig.color.replace('#', '0x'));
+        }
         
-        // Note: rzAngle is used in getPartOrientations() when needed for visual updates
-    }
-
-    /**
-     * Apply the current kinematic state to the visual 3D objects
-     */
-    public updateVisuals(): void {
-        if (!this.isLoaded) {
-            return;
+        if (typeof materialConfig.metalness === 'number') {
+          material.metalness = materialConfig.metalness;
         }
-
-        // Get the orientations and convert to ARC1000-specific format
-        const genericOrientations = this.getPartOrientations();
-        const orientations = toARC1000PartOrientations(genericOrientations);
-
-        // Update base plate
-        if (this.parts.base && orientations.upperPlate) {
-            this.applyOrientation(this.parts.base, orientations.upperPlate);
-        }
-
-        // Update upper arms
-        if (orientations.upperArms) {
-            orientations.upperArms.forEach((orientation, i) => {
-                const partName = `upperArm${i + 1}` as ARC1000PartName;
-                if (this.parts[partName]) {
-                    this.applyOrientation(this.parts[partName], orientation);
-                }
-            });
-        }
-
-        // Update lower arms
-        if (orientations.lowerArms) {
-            orientations.lowerArms.forEach((orientation, i) => {
-                const armIndex = Math.floor(i / 2) + 1;
-                const subArm = i % 2 === 0 ? 'a' : 'b';
-                const partName = `lowerArm${armIndex}${subArm}` as ARC1000PartName;
-                if (this.parts[partName]) {
-                    this.applyOrientation(this.parts[partName], orientation);
-                }
-            });
-        }
-
-        // Update platform
-        if (this.parts.platform && orientations.lowerPlate) {
-            this.applyOrientation(this.parts.platform, orientations.lowerPlate);
-        }
-
-        // Update Rz rods if present
-        if (this.parts.upperRz && orientations.upperRz) {
-            this.applyOrientation(this.parts.upperRz, orientations.upperRz);
-        }
-        if (this.parts.lowerRz && orientations.lowerRz) {
-            this.applyOrientation(this.parts.lowerRz, orientations.lowerRz);
-        }
-    }
-
-    /**
-     * Get the current orientations of all robot parts
-     */
-    public getPartOrientations(): RobotPartOrientations {
-        const state = get(sim3dStore);
         
-        // Convert generic RobotState to ARC1000-specific state
-        const arc1000State = toARC1000State(state);
-        
-        // Get orientations from kinematics with default rzAngle of 0
-        const arc1000Orientations = this.kinematics.getOrientations(
-            arc1000State.jointAngles,
-            arc1000State.endEffectorPosition,
-            arc1000State.rzAngle ?? 0
-        ) as ARC1000PartOrientations;
-        
-        // Convert ARC1000-specific orientations to generic format
-        return {
-            parts: {
-                'upperPlate': arc1000Orientations.upperPlate,
-                'upperArms': arc1000Orientations.upperArms,
-                'lowerArms': arc1000Orientations.lowerArms,
-                'lowerPlate': arc1000Orientations.lowerPlate,
-                ...(arc1000Orientations.upperRz ? { 'upperRz': arc1000Orientations.upperRz } : {}),
-                ...(arc1000Orientations.lowerRz ? { 'lowerRz': arc1000Orientations.lowerRz } : {})
-            }
-        };
-    }
-
-    /**
-     * Clean up resources
-     */
-    public dispose(): void {
-        // Remove all objects from the root group
-        while (this.rootGroup.children.length > 0) {
-            const child = this.rootGroup.children[0];
-            this.rootGroup.remove(child);
-            if ('geometry' in child) {
-                (child as any).geometry?.dispose();
-            }
-            if ('material' in child) {
-                (child as any).material?.dispose();
-            }
+        if (typeof materialConfig.roughness === 'number') {
+          material.roughness = materialConfig.roughness;
         }
-
-        // Clear parts reference
-        this.parts = {} as Record<ARC1000PartName, Object3D>;
-        this.isLoaded = false;
+        
+        material.needsUpdate = true;
+      }
+    });
+  }
+  
+  private applyVisualsFromPosition(position: ARC1000Position): void {
+    try {
+      // Get orientations from kinematics - using existing design
+      const orientations = this.kinematics.getOrientations(
+        position.jointAngles,
+        new Vector3(...position.worldPos),
+        position.rz ?? 0  // Default to 0 if rz is not provided
+      );
+      console.log('applyVisualsFromPosition orientations:', orientations);
+      // Handle specific ARC1000 parts following kinematics ground truth
+      if (orientations.upperPlate) {
+        const baseGroup = this.partGroups.get('base');
+        if (baseGroup) {
+          baseGroup.position.copy(orientations.upperPlate.o);
+          baseGroup.quaternion.copy(orientations.upperPlate.R);
+        }
+      }
+      
+      if (orientations.lowerPlate) {
+        const platformGroup = this.partGroups.get('platform');
+        if (platformGroup) {
+          platformGroup.position.copy(orientations.lowerPlate.o);
+          platformGroup.quaternion.copy(orientations.lowerPlate.R);
+        }
+      }
+      
+      // Apply upper arms
+      orientations.upperArms.forEach((armOrientation, index) => {
+        const partName = `upperArm${index + 1}` as ARC1000PartName;
+        const armGroup = this.partGroups.get(partName);
+        
+        if (armGroup) {
+          armGroup.position.copy(armOrientation.o);
+          armGroup.quaternion.copy(armOrientation.R);
+        }
+      });
+      
+      // Apply lower arms - FIXED indexing following kinematics ground truth
+      // orientations.lowerArms has 6 entries: [1a, 1b, 2a, 2b, 3a, 3b]
+      const lowerArmNames: ARC1000PartName[] = [
+        'lowerArm1a', 'lowerArm1b', 
+        'lowerArm2a', 'lowerArm2b', 
+        'lowerArm3a', 'lowerArm3b'
+      ];
+      
+      orientations.lowerArms.forEach((armOrientation, index) => {
+        if (index < lowerArmNames.length) {
+          const partName = lowerArmNames[index];
+        const armGroup = this.partGroups.get(partName);
+          
+        if (armGroup) {
+          armGroup.position.copy(armOrientation.o);
+          armGroup.quaternion.copy(armOrientation.R);
+          }
+        }
+      });
+      
+      // Apply optional RZ parts if present
+      if (orientations.upperRz) {
+        const upperRzGroup = this.partGroups.get('upperRz');
+        if (upperRzGroup) {
+          upperRzGroup.position.copy(orientations.upperRz.o);
+          upperRzGroup.quaternion.copy(orientations.upperRz.R);
+        }
+      }
+      
+      if (orientations.lowerRz) {
+        const lowerRzGroup = this.partGroups.get('lowerRz');
+        if (lowerRzGroup) {
+          lowerRzGroup.position.copy(orientations.lowerRz.o);
+          lowerRzGroup.quaternion.copy(orientations.lowerRz.R);
+        }
+      }
+      
+    } catch (error) {
+      logger.error('Error applying visual updates:', error);
     }
+  }
 
-    /**
-     * Helper method to apply an orientation to a Three.js Object3D
-     */
-    private applyOrientation(object: Object3D, orientation: Orientation): void {
-        object.position.copy(orientation.o);
-        object.quaternion.copy(orientation.R);
-    }
-
-    /**
-     * Get the default parameters for the ARC1000 model
-     * @returns An object containing the default parameters for this model
-     */
-    public getDefaultParams(): Record<string, any> {
-        return {
-            jointAngles: ARC1000Config.params.jointAngles,
-            endEffectorPosition: this.kinematics.getDefaultEndEffectorPosition(),
-            rzAngle: ARC1000Config.params.rzAngle
-        };
-    }
+  /**
+   * Convert raw motion service data to ARC1000Position format with validation
+   */
+  private validateAndConvertPosition(rawPosition: any): ARC1000Position {
+    // Handle both raw motion service format and standard RobotPosition format
+    const worldPos: [number, number, number] = rawPosition.worldPos 
+      ? rawPosition.worldPos 
+      : [rawPosition.world_pos?.[0] || 0, rawPosition.world_pos?.[1] || 0, rawPosition.world_pos?.[2] || 0];
     
-    /**
-     * Get the next sample position for simulation mode.
-     * This method returns predefined sample positions in a cycle.
-     * Sample format: [[jointAngles, rzAngle], [endEffectorPosition, rzAngle]]
-     * - First sample: Home position (centered at z=711.9)
-     * - Second sample: Slight tilt down (z=700.0)
-     * - Third sample: Robot arm moved to first quadrant (x=200, y=100, z=750)
-     * - Fourth sample: Robot arm moved to third quadrant with 90° rotation (x=-200, y=-100, z=800)
-     * 
-     * @param delta Optional time delta since last update (in milliseconds)
-     * @returns An object containing the next position data
-     */
-    public getNextSamplePosition(delta?: number): Record<string, any> | null {
-        // Predefined sample positions
-        const samples = [
-            [[0.0,    0.0,       0.0,  0.0], [ 0.0  ,    0.0, .7119,  0.0]],
-            [[-1.674, -1.674, -1.674,  0.0], [ 0.0  ,    0.0, .7000,  0.0]],
-            [[-17.18,  12.50,  33.10,  0.0], [ .2000,  .1000, .7500,  0.0]],
-            [[38.022, 14.69,   -7.34, 90.0], [-.2000, -.1000, .8000, 90.0]]
-        ];
-        
-        // Check if it's time to update to the next sample
-        const currentTime = Date.now();
-        if (currentTime - this.sampleUpdateTime >= this.SAMPLE_UPDATE_INTERVAL) {
-            this.currentSampleIndex = (this.currentSampleIndex + 1) % samples.length;
-            this.sampleUpdateTime = currentTime;
-        }
-        
-        // Get the current sample
-        const sample = samples[this.currentSampleIndex];
-        const jointAngles = sample[0].slice(0, 3); // Take first 3 values for the delta robot joints
-        const rzAngle = sample[0][3];              // 4th value is the rz angle
-        
-        // Create a Vector3 for end effector position
-        const endEffectorPosition = new Vector3(
-            sample[1][0], // x
-            sample[1][1], // y
-            sample[1][2]  // z
-        );
-        
-        // Return the sample position data
-        return {
-            jointAngles: jointAngles,
-            endEffectorPosition: endEffectorPosition,
-            rzAngle: rzAngle
-        };
-    }
+    const jointAngles: number[] = rawPosition.jointAngles 
+      ? rawPosition.jointAngles 
+      : rawPosition.joint_pos || [0, 0, 0];
+    
+    const rz: number = rawPosition.rz ?? 0;
+    const timestamp: number = rawPosition.timestamp || Date.now();
+    
+    return {
+      worldPos,
+      jointAngles,
+      rz,
+      timestamp
+    };
+  }
 }
+
+/**
+ * Create and export a singleton instance for the ARC1000 robot
+ */
+export const arc1000Model = new ARC1000RobotModel();

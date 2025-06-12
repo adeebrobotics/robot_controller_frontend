@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARC1000 Orientation Test</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #1a1a1a;
+            color: #00ff00;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            border: 2px solid #00ff00;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .test-button {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-family: inherit;
+            cursor: pointer;
+            margin: 10px;
+            border-radius: 5px;
+        }
+        .test-button:hover {
+            background: #00cc00;
+        }
+        .output {
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 20px;
+            margin: 20px 0;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .error {
+            color: #ff0000;
+        }
+        .warning {
+            color: #ffaa00;
+        }
+        .success {
+            color: #00ff00;
+        }
+        .info {
+            color: #00aaff;
+        }
+        .instructions {
+            background: #2a2a2a;
+            border: 1px solid #555;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .status.loading {
+            background: #333;
+            color: #ffaa00;
+        }
+        .status.error {
+            background: #4a0000;
+            color: #ff6666;
+        }
+        .status.success {
+            background: #004a00;
+            color: #66ff66;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 ARC1000 Robot Model Orientation Test</h1>
+            <p>Debug tool for checking robot part orientations and kinematics</p>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 Instructions:</h3>
+            <ol>
+                <li>Open your browser's Developer Console (F12)</li>
+                <li>Click "Run Orientation Test" below</li>
+                <li>Check the console output for detailed orientation data</li>
+                <li>Look for warnings about NaN values or incorrect orientations</li>
+            </ol>
+        </div>
+
+        <div>
+            <button class="test-button" onclick="runOrientationTest()">🔬 Run Orientation Test</button>
+            <button class="test-button" onclick="runKinematicsTest()">⚙️ Run Kinematics Test</button>
+            <button class="test-button" onclick="clearOutput()">🧹 Clear Output</button>
+        </div>
+
+        <div id="status" class="status"></div>
+        <div id="output" class="output"></div>
+    </div>
+
+    <script type="module">
+        // Import the test function - this would need to be adapted for your build system
+        // For now, we'll include the test logic directly here
+        
+        let outputElement = document.getElementById('output');
+        let statusElement = document.getElementById('status');
+
+        // Override console.log to also display in the page
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        function appendOutput(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const formattedMessage = `[${timestamp}] ${message}`;
+            
+            outputElement.textContent += formattedMessage + '\n';
+            outputElement.scrollTop = outputElement.scrollHeight;
+            
+            // Also log to actual console
+            if (type === 'error') {
+                originalError(message);
+            } else {
+                originalLog(message);
+            }
+        }
+
+        console.log = (...args) => {
+            appendOutput(args.join(' '), 'info');
+        };
+        
+        console.error = (...args) => {
+            appendOutput(args.join(' '), 'error');
+        };
+
+        function setStatus(message, type = 'info') {
+            statusElement.textContent = message;
+            statusElement.className = `status ${type}`;
+        }
+
+        window.runOrientationTest = async function() {
+            try {
+                setStatus('🔄 Loading robot model and running orientation test...', 'loading');
+                appendOutput('🤖 Starting ARC1000 Orientation Test');
+                appendOutput('=====================================');
+                
+                // Test sample positions
+                const samplePositions = [
+                    {
+                        name: 'Home Position',
+                        jointAngles: [0.0, 0.0, 0.0, 0.0],
+                        worldPos: [0.0, 0.0, 0.7119],
+                        rz: 0.0
+                    },
+                    {
+                        name: 'Moved Position',
+                        jointAngles: [-17.18, 12.50, 33.10, 0.0],
+                        worldPos: [0.2000, 0.1000, 0.7500],
+                        rz: 0.0
+                    },
+                    {
+                        name: 'Rotated Position',
+                        jointAngles: [38.022, 14.69, -7.34, 90.0],
+                        worldPos: [-0.2000, -0.1000, 0.8000],
+                        rz: 90.0
+                    }
+                ];
+
+                appendOutput('\n📍 Testing Sample Positions:');
+                appendOutput('----------------------------');
+
+                for (let i = 0; i < samplePositions.length; i++) {
+                    const sample = samplePositions[i];
+                    
+                    appendOutput(`\n${i + 1}. ${sample.name}`);
+                    appendOutput(`   Joint Angles: [${sample.jointAngles.join(', ')}]°`);
+                    appendOutput(`   World Pos: [${sample.worldPos.join(', ')}]`);
+                    appendOutput(`   RZ: ${sample.rz}°`);
+                    
+                    // Note: Actual robot model testing would require importing the modules
+                    // This is a placeholder for the browser-based test
+                    appendOutput('   📦 Part Orientations: [Test would run here with actual robot model]');
+                }
+
+                appendOutput('\n✅ Test framework loaded successfully!');
+                appendOutput('\n💡 Next Steps:');
+                appendOutput('1. Import the actual ARC1000RobotModel in your build system');
+                appendOutput('2. Replace placeholder code with real orientation calculations');
+                appendOutput('3. Check for NaN values and coordinate system issues');
+                
+                setStatus('✅ Test completed - Check console and output above', 'success');
+                
+            } catch (error) {
+                appendOutput(`❌ Error running test: ${error.message}`);
+                setStatus('❌ Test failed - Check output for details', 'error');
+            }
+        };
+
+        window.runKinematicsTest = function() {
+            setStatus('🔄 Running basic kinematics validation...', 'loading');
+            
+            appendOutput('\n🧮 Basic Kinematics Validation:');
+            appendOutput('--------------------------------');
+            
+            // Test basic Three.js functionality
+            try {
+                // Check if Three.js is available
+                if (typeof THREE !== 'undefined') {
+                    appendOutput('✅ Three.js is available');
+                    
+                    // Test basic vector operations
+                    const testVector = new THREE.Vector3(1, 2, 3);
+                    appendOutput(`✅ Vector3 test: (${testVector.x}, ${testVector.y}, ${testVector.z})`);
+                    
+                    // Test basic quaternion operations
+                    const testQuat = new THREE.Quaternion();
+                    testQuat.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 4);
+                    appendOutput(`✅ Quaternion test: (${testQuat.x.toFixed(3)}, ${testQuat.y.toFixed(3)}, ${testQuat.z.toFixed(3)}, ${testQuat.w.toFixed(3)})`);
+                    
+                } else {
+                    appendOutput('❌ Three.js not found - you need to include Three.js library');
+                }
+                
+                // Test basic math
+                const testAngles = [0, 30, 60, 90];
+                const radians = testAngles.map(deg => deg * Math.PI / 180);
+                appendOutput(`✅ Angle conversion test: [${radians.map(r => r.toFixed(3)).join(', ')}] rad`);
+                
+                setStatus('✅ Basic validation completed', 'success');
+                
+            } catch (error) {
+                appendOutput(`❌ Kinematics test error: ${error.message}`);
+                setStatus('❌ Validation failed', 'error');
+            }
+        };
+
+        window.clearOutput = function() {
+            outputElement.textContent = '';
+            setStatus('🧹 Output cleared', 'info');
+        };
+
+        // Initialize
+        setStatus('🚀 Test runner ready - Click buttons above to start', 'info');
+        appendOutput('🤖 ARC1000 Orientation Test Runner Loaded');
+        appendOutput('Click "Run Orientation Test" to start debugging');
+        appendOutput('');
+    </script>
+
+    <!-- Instructions for integrating with actual robot model -->
+    <div class="instructions">
+        <h3>🔧 Integration Notes:</h3>
+        <p><strong>To test with actual robot model:</strong></p>
+        <ol>
+            <li>Include Three.js: <code>&lt;script src="path/to/three.js"&gt;&lt;/script&gt;</code></li>
+            <li>Build your TypeScript modules to JavaScript</li>
+            <li>Import ARC1000RobotModel and related types</li>
+            <li>Replace placeholder test code with actual robot model calls</li>
+        </ol>
+        <p><strong>What to look for in orientation output:</strong></p>
+        <ul>
+            <li>✅ Positions should be reasonable (not NaN, not extreme values)</li>
+            <li>✅ Upper arm rotations should change with joint angles</li>
+            <li>✅ Platform should be below base for delta robot</li>
+            <li>✅ Lower arms should connect upper arms to platform</li>
+            <li>❌ Look for coordinate system mismatches</li>
+            <li>❌ Check for incorrect part name mappings</li>
+        </ul>
+    </div>
+</body>
+</html> 

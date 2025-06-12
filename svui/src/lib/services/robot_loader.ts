@@ -1,9 +1,9 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
-import { ARC1000Model } from '../robo_models/ARC1000/ARC1000_model';
+import { ARC1000RobotModel } from '../robo_models/ARC1000/ARC1000_model';
 import { logger } from '$lib/logger';
 
 /**
- * Available built-in robot model types
+ * Available robot model types for position tracking
  */
 export type RobotModelType = 'ARC1000';
 
@@ -18,9 +18,9 @@ export class UnsupportedRobotModelError extends Error {
 }
 
 /**
- * Service for loading robot models and their assets.
- * This service acts as a factory for creating robot model instances
- * and manages their initialization.
+ * Service for managing robot models using the unified RobotModel interface.
+ * This service creates and manages robot model instances that handle both 
+ * 3D visualization and position tracking.
  */
 export class RobotLoader {
     private static instance: RobotLoader;
@@ -45,57 +45,46 @@ export class RobotLoader {
      * If the model has already been loaded, returns the existing instance.
      * 
      * @param modelName The name/type of robot model to load
-     * @returns Promise resolving to the loaded robot model
+     * @returns The loaded robot model (handles both position tracking and 3D visualization)
      * @throws UnsupportedRobotModelError if the model type is not supported
      */
-    public async loadModel(modelName: string): Promise<RobotModel> {
+    public async loadModel(modelName: RobotModelType): Promise<RobotModel> {
         // Check if model is already loaded
         const existingModel = this.loadedModels.get(modelName);
         if (existingModel) {
             return existingModel;
         }
 
-        // Create and initialize new model
-        try {
-            const model = await this.createModel(modelName);
-            await model.loadAssets();
-            
-            // Cache the loaded model
-            this.loadedModels.set(modelName, model);
-            
-            return model;
-        } catch (error) {
-            logger.error(`Failed to load model: ${modelName}`, error);
-            throw error;
-        }
+        // Create new unified model
+        const model = await this.createModel(modelName);
+        
+        // Cache the loaded model
+        this.loadedModels.set(modelName, model);
+        
+        return model;
     }
 
     /**
-     * Create a new instance of the specified robot model type
+     * Create a new unified robot model instance
      */
-    private async createModel(modelName: string): Promise<RobotModel> {
-        // Try to match the model name to our available models
-        // For now, we treat all unknown models as ARC1000 for backward compatibility
+    private async createModel(modelName: RobotModelType): Promise<RobotModel> {
         switch (modelName) {
             case 'ARC1000':
-                return new ARC1000Model();
+                // Use the simplified ARC1000RobotModel that implements the unified interface
+                return new ARC1000RobotModel();
             default:
-                // If not a built-in model, check if it's a valid format for a custom model
-                if (modelName && modelName.trim() !== '') {
-                    logger.warn(`Unknown model type: ${modelName}, falling back to ARC1000`);
-                    return new ARC1000Model();
-                }
                 throw new UnsupportedRobotModelError(modelName);
         }
     }
 
     /**
-     * Dispose of a loaded robot model
+     * Dispose of a loaded model
      */
-    public disposeModel(modelName: string): void {
+    public disposeModel(modelName: RobotModelType): void {
         const model = this.loadedModels.get(modelName);
         if (model) {
             model.dispose();
+            model.reset();
             this.loadedModels.delete(modelName);
         }
     }
@@ -103,16 +92,26 @@ export class RobotLoader {
     /**
      * Check if a model type is supported
      */
-    public isModelSupported(modelName: string): boolean {
-        // For now, any non-empty string is considered "supported" since we'll default to ARC1000
-        return modelName === 'ARC1000' || (!!modelName && modelName.trim() !== '');
+    public isModelSupported(modelName: string): modelName is RobotModelType {
+        return modelName === 'ARC1000';
     }
 
     /**
-     * Get a list of all supported built-in robot model types
+     * Get a list of all supported robot model types
      */
     public getSupportedModels(): RobotModelType[] {
         return ['ARC1000'];
+    }
+
+    /**
+     * Reset all loaded models
+     */
+    public reset(): void {
+        this.loadedModels.forEach((model, modelName) => {
+            model.dispose();
+            model.reset();
+        });
+        this.loadedModels.clear();
     }
 }
 

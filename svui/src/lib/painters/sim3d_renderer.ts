@@ -98,6 +98,7 @@ export class Sim3dRenderer {
     private config: Required<Sim3dRendererConfig>;
     private rootGroup: Group;
     private needsUpdate: boolean = false;
+    private controlsNeedUpdate: boolean = false;
 
     // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
     // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
@@ -154,6 +155,11 @@ export class Sim3dRenderer {
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.05;
+        
+        // Listen for control changes to trigger renders
+        this.controls.addEventListener('change', () => {
+            this.controlsNeedUpdate = true;
+        });
 
         // Add lights
         this.setupLights();
@@ -242,6 +248,9 @@ export class Sim3dRenderer {
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
+        
+        // Trigger a render after resize
+        this.needsUpdate = true;
     }
 
     /**
@@ -259,19 +268,21 @@ export class Sim3dRenderer {
     }
     
     /**
-     * Manually trigger a visual update of the robot model
-     * This should be called when the robot's kinematic state has changed
-     * and the visuals need to be updated
+     * Request that robot visuals be updated on the next render frame
      */
     public updateRobotVisuals(): void {
-        if (this.robotModel) {
-            this.robotModel.updateVisuals();
-            this.needsUpdate = true;
-        }
+        this.needsUpdate = true;
     }
 
     /**
-     * Start the render loop
+     * Get the current robot model
+     */
+    public getRobotModel(): RobotModel | null {
+        return this.robotModel;
+    }
+
+    /**
+     * Start the render loop - now event-driven
      */
     public startRendering(): void {
         // If the render loop is already running, do not start it again
@@ -282,29 +293,32 @@ export class Sim3dRenderer {
         const animate = () => {
             this.animationFrameId = requestAnimationFrame(animate);
             
-            // Update controls
+            // Always update controls for smooth interaction
             this.controls.update();
 
-            // Update robot visuals if present and if an update has been explicitly requested
-            if (this.robotModel && this.needsUpdate) {
-                this.robotModel.updateVisuals();
+            // Only render if something has changed
+            if (this.needsUpdate || this.controlsNeedUpdate) {
+                // Render main scene
+                this.renderer.render(this.scene, this.camera);
+
+                // Update and render axes helper
+                if (this.axesCamera && this.axesRenderer && this.axesScene) {
+                    const radius = 200;
+                    const cameraDir = this.camera.position.clone().normalize();
+                    this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
+                    this.axesCamera.lookAt(new Vector3(0, 0, 0));
+                    this.axesCamera.up.copy(this.camera.up);
+                    this.axesRenderer.render(this.axesScene, this.axesCamera);
+                }
+
+                // Reset flags
                 this.needsUpdate = false;
-            }
-
-            // Render main scene
-            this.renderer.render(this.scene, this.camera);
-
-            // Update and render axes helper
-            if (this.axesCamera && this.axesRenderer && this.axesScene) {
-                const radius = 200;
-                const cameraDir = this.camera.position.clone().normalize();
-                this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
-                this.axesCamera.lookAt(new Vector3(0, 0, 0));
-                this.axesCamera.up.copy(this.camera.up);
-                this.axesRenderer.render(this.axesScene, this.axesCamera);
+                this.controlsNeedUpdate = false;
             }
         };
 
+        // Trigger initial render
+        this.needsUpdate = true;
         animate();
     }
 
