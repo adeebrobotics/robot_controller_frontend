@@ -75,7 +75,7 @@ interface RobotStoreState {
   isActive: boolean;
   
   // Pre-calculated part orientations (Pattern 1)
-  lastPartOrientations: PartOrientationsUpdate | null;
+  lastPartOrientations: RobotPartOrientations | null;
 }
 
 // Default initial state
@@ -95,34 +95,6 @@ let positionTrackingInterval: number | null = null;
 const internalStore = writable<RobotStoreState>(initialState);
 
 /**
- * Helper function to convert RobotPartOrientations to Transform3D map
- */
-function createTransformMap(orientations: RobotPartOrientations): Record<string, Transform3D> {
-  const transformMap: Record<string, Transform3D> = {};
-  
-  // Convert each part orientation to Transform3D
-  Object.entries(orientations.parts).forEach(([partName, orientation]) => {
-    if (Array.isArray(orientation)) {
-      // Handle array of orientations (e.g., multiple arms)
-      orientation.forEach((orient, index) => {
-        transformMap[`${partName}${index + 1}`] = {
-          position: orient.o.clone(),
-          rotation: orient.R.clone()
-        };
-      });
-    } else {
-      // Handle single orientation
-      transformMap[partName] = {
-        position: orientation.o.clone(),
-        rotation: orientation.R.clone()
-      };
-    }
-  });
-  
-  return transformMap;
-}
-
-/**
  * Create the robot store implementation
  */
 function createRobotStore(): RobotStore & { subscribe: any } {
@@ -137,17 +109,11 @@ function createRobotStore(): RobotStore & { subscribe: any } {
       // Get orientations from model
       const orientations = state.currentModel.getPartOrientations(state.currentPosition);
       
-      // Convert to transform data for renderer
-      const partOrientationsUpdate: PartOrientationsUpdate = {
-        parts: createTransformMap(orientations),
-        timestamp: Date.now(),
-        modelId: state.currentModel.modelId
-      };
       
       // Update state with calculated orientations
       update(state => ({
         ...state,
-        lastPartOrientations: partOrientationsUpdate
+        lastPartOrientations: orientations
       }));
       
     } catch (error) {
@@ -185,6 +151,11 @@ function createRobotStore(): RobotStore & { subscribe: any } {
           modelName,
           isActive: true
         }));
+        
+        // ✅ Apply default position immediately for visual display
+        const defaultPosition = robotModel.getDefaultPosition();
+        store.updatePosition(defaultPosition);
+        logger.debug('Applied model default position:', defaultPosition);
         
         logger.info(`Robot model loaded successfully: ${modelName}`);
         return robotModel;

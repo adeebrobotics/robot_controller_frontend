@@ -180,7 +180,6 @@ export class ARC1000Kinematics {
      */
     public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): ARC1000PartOrientations {
         // Convert angles to radians
-
         this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
         this.platformJointPositions = this.calcPlatformJointPositions(eep);
@@ -192,42 +191,39 @@ export class ARC1000Kinematics {
         const armJoints = this.calcJointPosFromAngles(radAngles);
         const rzOrientations = this.calcRzRodOrientations(eep, radRzAngle);
 
-        // Create the ARC1000-specific part orientations
+        // Calculate orientation arrays
+        const upperArmOrientations = this.calcUpperArmOrientations(radAngles);
+        const lowerArmOrientations = this.calcLowerArmOrientations(armJoints, eep);
+        
+        // Create the ARC1000-specific part orientations with individual naming
         const orientations: ARC1000PartOrientations = {
-            // Generic parts map required by base interface
-            parts: {},
+            // Individual upper arms
+            upperArm1: upperArmOrientations[0],
+            upperArm2: upperArmOrientations[1],
+            upperArm3: upperArmOrientations[2],
             
-            // ARC1000-specific part orientations
-            upperPlate: {
+            // Individual lower arms (3 pairs: 1a,1b,2a,2b,3a,3b)
+            lowerArm1a: lowerArmOrientations[0],
+            lowerArm1b: lowerArmOrientations[1],
+            lowerArm2a: lowerArmOrientations[2],
+            lowerArm2b: lowerArmOrientations[3],
+            lowerArm3a: lowerArmOrientations[4],
+            lowerArm3b: lowerArmOrientations[5],
+            
+            // Base and platform
+            base: {
                 o: new Vector3(),
                 R: new Quaternion()
             },
-            upperArms: this.calcUpperArmOrientations(radAngles),
-            lowerArms: this.calcLowerArmOrientations(armJoints, eep),
-            lowerPlate: {
+            platform: {
                 o: eep,
                 R: new Quaternion()
             },
+            
+            // Optional Z-rotation parts
             upperRz: rzOrientations.upper,
             lowerRz: rzOrientations.lower
         };
-        
-        // Populate the generic parts map
-        orientations.parts = {
-            'upperPlate': orientations.upperPlate,
-            'upperArms': orientations.upperArms,
-            'lowerArms': orientations.lowerArms,
-            'lowerPlate': orientations.lowerPlate
-        };
-        
-        // Add optional parts if they exist
-        if (orientations.upperRz) {
-            orientations.parts['upperRz'] = orientations.upperRz;
-        }
-        
-        if (orientations.lowerRz) {
-            orientations.parts['lowerRz'] = orientations.lowerRz;
-        }
         
         console.log('getOrientations',orientations);
         return orientations;

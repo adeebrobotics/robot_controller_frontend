@@ -14,10 +14,10 @@ export interface RobotState {
 
 /**
  * Base interface for part orientations that any robot model can provide
+ * Direct mapping of part names to their orientations
  */
 export interface RobotPartOrientations {
-  /** Generic parts map - allows flexible access to any part */
-  parts: Record<string, Orientation | Orientation[]>;
+  [partName: string]: Orientation | Orientation[] | undefined;
 }
 
 /**
@@ -37,6 +37,7 @@ export interface RobotModel {
     getPartOrientations(position: any): RobotPartOrientations;  // Accept any format, model validates
     
     // ========== Simulation ==========
+    getDefaultPosition(): RobotPosition;
     getNextSamplePosition(delta?: number): Record<string, any> | null;
     
     // ========== Lifecycle ==========

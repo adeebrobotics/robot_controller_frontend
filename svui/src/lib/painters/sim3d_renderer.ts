@@ -13,7 +13,7 @@ import {
     Euler
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { RobotModel } from '../robo_models/interfaces/robot_model';
+import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
 
 /**
  * Transform data for 3D visualization
@@ -28,7 +28,7 @@ interface Transform3D {
  * Pre-calculated part orientations update for data-driven rendering
  */
 interface PartOrientationsUpdate {
-  parts: Record<string, Transform3D>;
+  parts: any; // RobotPartOrientations.parts
   timestamp: number;
   modelId: string;
 }
@@ -275,27 +275,47 @@ export class Sim3dRenderer {
 
     /**
      * ✅ Set up robot visuals (one-time setup during model loading)
+     * Calculates and applies correct orientations BEFORE adding to scene
      */
     public setupRobotVisuals(model: RobotModel): void {
         const object3D = model.getObject3D();
-        this.rootGroup.add(object3D);
         
-        // ✅ Map part names to their meshes for direct access
+        // ✅ Map part names to their meshes for direct access BEFORE adding to scene
         this.mapPartMeshes(object3D);
+        
+        // ✅ Calculate and apply correct initial orientations using existing logic
+        const defaultPosition = model.getDefaultPosition();
+        const orientations = model.getPartOrientations(defaultPosition);
+        
+       
+        // ✅ Use existing updateRobotVisuals method to apply orientations
+        this.updateRobotVisuals(orientations);
+        
+        // ✅ NOW add the properly oriented object to the scene
+        this.rootGroup.add(object3D);
         this.needsUpdate = true;
     }
     
     /**
      * ✅ Pure transform application - no model access needed
      */
-    public updateRobotVisuals(partOrientations: PartOrientationsUpdate): void {
-        // ✅ Apply pre-calculated transforms directly
-        Object.entries(partOrientations.parts).forEach(([partName, transform]) => {
-            const partMesh = this.partMeshes.get(partName);
-            if (partMesh) {
-                partMesh.position.copy(transform.position);
-                partMesh.quaternion.copy(transform.rotation);
-                if (transform.scale) partMesh.scale.copy(transform.scale);
+    public updateRobotVisuals(partOrientations: RobotPartOrientations): void {
+        // ✅ Apply orientations directly - now all individual parts
+        console.log('updateRobotVisuals', partOrientations);
+        console.log('Available partMeshes:', Array.from(this.partMeshes.keys()));
+        
+        Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
+            console.log(`Processing part: ${partName}`, orientation);
+            
+            // All parts are now individual orientations (no arrays)
+            if (orientation?.o && orientation?.R) {
+                const partMesh = this.partMeshes.get(partName);
+                console.log(`Looking for mesh: ${partName}, found:`, !!partMesh);
+                if (partMesh) {
+                    partMesh.position.copy(orientation.o);
+                    partMesh.quaternion.copy(orientation.R);
+                    console.log(`Applied orientation to ${partName}`);
+                }
             }
         });
         this.needsUpdate = true;
@@ -312,6 +332,34 @@ export class Sim3dRenderer {
             }
         });
     }
+
+    // /**
+    //  * ✅ Helper method to convert RobotPartOrientations to Transform3D map
+    //  */
+    // private createTransformMap(orientations: any): Record<string, Transform3D> {
+    //     const transformMap: Record<string, Transform3D> = {};
+        
+    //     // Convert each part orientation to Transform3D
+    //     Object.entries(orientations.parts).forEach(([partName, orientation]: [string, any]) => {
+    //         if (Array.isArray(orientation)) {
+    //             // Handle array of orientations (e.g., multiple arms)
+    //             orientation.forEach((orient, index) => {
+    //                 transformMap[`${partName}${index + 1}`] = {
+    //                     position: orient.o.clone(),
+    //                     rotation: orient.R.clone()
+    //                 };
+    //             });
+    //         } else {
+    //             // Handle single orientation
+    //             transformMap[partName] = {
+    //                 position: orientation.o.clone(),
+    //                 rotation: orientation.R.clone()
+    //             };
+    //         }
+    //     });
+        
+    //     return transformMap;
+    // }
 
     /**
      * Start the render loop - now event-driven

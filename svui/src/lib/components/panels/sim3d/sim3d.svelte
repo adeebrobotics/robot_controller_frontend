@@ -28,8 +28,6 @@
 
     // Effect 1: Handle part orientations updates (data-driven)
     $effect(() => {
-        console.log('isInitialized', isInitialized);
-        console.log('isRunning', isRunning);
         if (!isInitialized || !isRunning) return;
         
         const currentPartOrientations = robotStore.getPartOrientations();
@@ -53,7 +51,6 @@
     $effect(() => {
         if (!showSplashScreen && isInitialized && renderer && isRunning) {
             renderer.startRendering();
-            
             // ✅ Start position tracking here (after splash closes)
             if (robotStore.getCurrentModel() && !robotStore.isPositionTrackingActive()) {
                 robotStore.startPositionTracking();

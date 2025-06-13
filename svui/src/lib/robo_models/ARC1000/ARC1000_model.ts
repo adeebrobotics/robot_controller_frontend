@@ -46,17 +46,17 @@ export class ARC1000RobotModel implements RobotModel {
     return this.rootGroup;
   }
 
-  updateVisuals(position: any): void {
-    if (!this.isAssetsLoaded) {
-      return;
-    }
+  // updateVisuals(position: any): void {
+  //   if (!this.isAssetsLoaded) {
+  //     return;
+  //   }
 
-    // Convert raw position data to ARC1000Position format
-    const arc1000Position = this.validateAndConvertPosition(position);
+  //   // Convert raw position data to ARC1000Position format
+  //   const arc1000Position = this.validateAndConvertPosition(position);
     
-    // Apply kinematic state to visual objects directly
-    this.applyVisualsFromPosition(arc1000Position);
-  }
+  //   // Apply kinematic state to visual objects directly
+  //   this.applyVisualsFromPosition(arc1000Position);
+  // }
   
   getPartOrientations(position: any): ARC1000PartOrientations {
     // Convert raw position data to ARC1000Position format
@@ -70,6 +70,18 @@ export class ARC1000RobotModel implements RobotModel {
     );
   }
   
+  /**
+   * Get the default home position for the ARC1000 robot
+   */
+  getDefaultPosition(): ARC1000Position {
+    return {
+      jointAngles: [0.0, 0.0, 0.0],     // Home joint angles
+      worldPos: [0.0, 0.0, 0.7119],     // Home world position 
+      rz: 0.0,                          // Default Z rotation
+      timestamp: Date.now()
+    };
+  }
+
   getNextSamplePosition(delta?: number): Record<string, any> | null {
     // Predefined sample positions [jointAngles, worldPos]
     const samples = [
