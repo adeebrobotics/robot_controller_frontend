@@ -3,7 +3,7 @@
     import { serverStore, isSimulation } from '$lib/stores/server';
     import { robotStore } from '$lib/stores/sim3d';
     import { motionService } from '$lib/services/motion.service';
-    import { Square, Play, Pause } from 'lucide-svelte';
+    import { Square, Play, Pause } from '@lucide/svelte';
     
     // Props
     const {

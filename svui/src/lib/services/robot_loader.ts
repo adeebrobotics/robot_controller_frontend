@@ -1,6 +1,6 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import { ARC1000RobotModel } from '../robo_models/ARC1000/ARC1000_model';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 
 /**
  * Available robot model types for position tracking

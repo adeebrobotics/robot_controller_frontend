@@ -2,7 +2,7 @@ import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from '../api/server';
 import { controller } from '../stores/controller';
 import { get } from 'svelte/store';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 
 export class MotionService extends BaseService {
     private static instance: MotionService;

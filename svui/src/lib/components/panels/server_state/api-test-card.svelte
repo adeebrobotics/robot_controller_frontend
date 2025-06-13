@@ -2,7 +2,7 @@
     import * as Card from '$lib/components/ui/card';
     import { Button } from '$lib/components/ui/button/index.js';
     import { writable, type Writable } from 'svelte/store';
-    import { ChevronDown, ChevronUp } from 'lucide-svelte';
+    import { ChevronDown, ChevronUp } from '@lucide/svelte';
     import type { ApiEndpoint } from '$lib/config/api-endpoints';
 
     // Props

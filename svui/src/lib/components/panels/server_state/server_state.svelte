@@ -4,7 +4,7 @@
     import { writable, get } from 'svelte/store';
     import { serverStore, isSimulation } from '$lib/stores/server';
     import { onMount } from 'svelte';
-    import { AlertCircle } from 'lucide-svelte';
+    import { AlertCircle } from '@lucide/svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
     import ApiTestCard from './api-test-card.svelte';
 

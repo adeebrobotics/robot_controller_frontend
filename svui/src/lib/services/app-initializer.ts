@@ -1,4 +1,4 @@
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
 import { robotLoader } from '$lib/services/robot_loader';
 import { systemService } from './system.service';

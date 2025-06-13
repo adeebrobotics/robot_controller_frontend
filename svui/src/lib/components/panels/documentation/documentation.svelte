@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Badge } from "$lib/components/ui/badge/index.js";
     import { Input } from "$lib/components/ui/input/index.js";
-    import Search from "lucide-svelte/icons/search";
+    import { Search } from '@lucide/svelte';
 </script>
 
 <div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl p-4">

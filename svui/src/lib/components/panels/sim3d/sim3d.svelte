@@ -8,84 +8,62 @@
         robotStore
     } from "$lib/stores/sim3d";
     import { serverStore, isConnected, isSimulation } from "$lib/stores/server";
-    import type { RobotState, RobotModel } from "$lib/robo_models/interfaces/robot_model";
-    import type { RobotPosition } from "$lib/robo_models/interfaces/robot_position";
-    import { Vector3 } from 'three';
     import Sim3dToolbar from "./sim3d-toolbar.svelte";
     import { controller } from "$lib/stores/controller";
-    import { logger } from '$lib/logger';
+    import { logger } from '$lib/utils/logger';
 
     const { showSplashScreen = false } = $props();
 
     let container: HTMLDivElement;
     let renderer = $state<Sim3dRenderer | null>(null);
-    let robotModel = $state<RobotModel | null>(null);
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
 
     // Derived flags for targeted reactivity
-    let visualUpdateFlag = $derived(robotStore.hasVisualUpdates());
     let isRunning = $derived($serverStore.is3DSimRunning);
     let selectedGroupIndex = $derived(robotStore.getSelectedGroupIndex());
 
-    // Effect 1: Handle visual updates (only when flag changes)
+    // ✅ Track actual data changes, not manual flags
+    let lastPartOrientations = $state<any>(null);
+
+    // Effect 1: Handle part orientations updates (data-driven)
     $effect(() => {
-        if (!isInitialized || !isRunning || !visualUpdateFlag) return;
+        console.log('isInitialized', isInitialized);
+        console.log('isRunning', isRunning);
+        if (!isInitialized || !isRunning) return;
         
-        const position = robotStore.getCurrentPosition();
+        const currentPartOrientations = robotStore.getPartOrientations();
         
-        // If initialized, model and renderer are guaranteed to exist
-        // Only need to check if we have position data, but renderer is checked to get rid of the warning
-        if (position && renderer) {
+        // Only update if part orientations actually changed
+        const hasChanged = JSON.stringify(currentPartOrientations) !== JSON.stringify(lastPartOrientations);
+        
+        if (hasChanged && currentPartOrientations && renderer) {
             try {
-                // Request renderer to update visuals with position
-                renderer.updateRobotVisuals();
-                
-                // Clear the flag to prevent unnecessary re-runs
-                robotStore.clearVisualUpdates();
-                
-                logger.debug('Visual update completed');
+                // ✅ Apply pre-calculated transforms directly
+                renderer.updateRobotVisuals(currentPartOrientations);
+                lastPartOrientations = currentPartOrientations;
+                logger.debug('Part orientations update completed');
             } catch (error) {
                 logger.error('Error updating robot visuals:', error);
             }
         }
     });
 
-    // Effect 2: Start rendering when initialization completes and splash closes
+    // Effect 2: Start rendering and position tracking when splash closes
     $effect(() => {
         if (!showSplashScreen && isInitialized && renderer && isRunning) {
             renderer.startRendering();
-        }
-    });
-
-    // Effect 3: Initialization (only when splash screen closes)
-    $effect(() => {
-        if (!showSplashScreen && !isInitialized && container) {
-            initializeSimulation();
+            
+            // ✅ Start position tracking here (after splash closes)
+            if (robotStore.getCurrentModel() && !robotStore.isPositionTrackingActive()) {
+                robotStore.startPositionTracking();
+                logger.info('Position tracking started after splash screen closure');
+            }
         }
     });
 
     /**
-     * Get the robot model name from the controller store
-     * The controller store should handle config parsing and provide the robot model name
-     */
-    function getRobotModelName(): RobotModelType {
-        const defaultModel: RobotModelType = 'ARC1000';
-        
-        // Basic extraction for now - this should be moved to controller store
-        const config = $controller.configuration;
-        if (config?.model && robotLoader.isModelSupported(config.model)) {
-            return config.model as RobotModelType;
-        }
-        
-        return defaultModel;
-    }
-
-    /**
-     * Initializes the 3D simulation environment
-     * - Creates the renderer
-     * - Loads the robot model
-     * - Initializes the store
+     * ✅ Simplified initialization using controller store
      */
     async function initializeSimulation() {
         if (!container) return;
@@ -104,21 +82,22 @@
                 cameraTarget: [0, 0, 0]
             });
 
-            // Get the model name - this should come from controller store
-            const modelName = getRobotModelName();
+            // ✅ Get model name from controller store
+            const modelName = controller.getRobotModelName();
             
             logger.info(`Initializing 3D simulation with model: ${modelName}`);
             
             try {
-                // Initialize the model via the store - this now returns the RobotModel directly
-                robotModel = await robotStore.loadModel(modelName);
+                // Initialize the model via the store
+                await robotStore.loadModel(modelName);
                 
-                if (!robotModel) {
+                const model = robotStore.getCurrentModel();
+                if (!model) {
                     throw new Error(`Failed to initialize model: ${modelName}`);
                 }
                 
-                // Add the robot to the scene
-                renderer.setRobotModel(robotModel);
+                // ✅ One-time setup only (no model dependency in renderer)
+                renderer.setupRobotVisuals(model);
                 
                 isInitialized = true;
                 logger.info('Sim3d initialized successfully');
@@ -130,15 +109,15 @@
                 try {
                     const defaultModel: RobotModelType = 'ARC1000';
                     
-                    // Initialize with default model via the store
-                    robotModel = await robotStore.loadModel(defaultModel);
+                    await robotStore.loadModel(defaultModel);
                     
-                    if (!robotModel) {
+                    const model = robotStore.getCurrentModel();
+                    if (!model) {
                         throw new Error(`Failed to initialize default model: ${defaultModel}`);
                     }
                     
-                    // Add the robot to the scene
-                    renderer.setRobotModel(robotModel);
+                    // ✅ One-time setup with fallback model
+                    renderer.setupRobotVisuals(model);
                     
                     isInitialized = true;
                     logger.info('Sim3d initialized with default model');
@@ -155,7 +134,10 @@
     }
 
     onMount(() => {
-        // Initialization will be handled by the effect when showSplashScreen becomes false
+        // ✅ Initialize immediately when component mounts
+        if (container) {
+            initializeSimulation();
+        }
     });
 
     onDestroy(() => {
@@ -165,12 +147,8 @@
             renderer = null;
         }
         
-        // Clean up robot model if loaded
-        const modelName = robotStore.getModelName();
-        if (modelName && robotLoader.isModelSupported(modelName)) {
-            robotLoader.disposeModel(modelName as RobotModelType);
-            robotModel = null;
-        }
+        // Store handles all model cleanup
+        robotStore.reset();
         
         // Ensure updates are stopped
         serverStore.set3DSimRunning(false);

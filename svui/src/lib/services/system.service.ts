@@ -1,7 +1,7 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import type { Controller } from '../types/controller.types';
 import { getServerInstance } from '../api/server';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import type { SwVersionResponse } from '../api/types';
 import type { SlaveCountResponse } from '../api/types';
 

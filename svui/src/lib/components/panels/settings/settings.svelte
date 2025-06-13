@@ -7,7 +7,7 @@
   import { controller } from "$lib/stores/controller";
   import { systemService } from "$lib/services/system.service";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
-  import { logger } from "$lib/logger";
+  import { logger } from "$lib/utils/logger";
   import { initServer, getServerInstance } from "$lib/api/server";
   import { serverStore, isSimulation } from "$lib/stores/server";
   import { onMount, onDestroy } from "svelte";

@@ -1,8 +1,5 @@
 <script lang="ts">
-    import Share from "lucide-svelte/icons/share";
-    import Settings2 from "lucide-svelte/icons/settings-2";
-    import Sun from "lucide-svelte/icons/sun";
-    import Moon from "lucide-svelte/icons/moon";
+    import { Share, Settings2, Sun, Moon } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
     
     import { Button } from "$lib/components/ui/button/index.js";

@@ -4,10 +4,12 @@ import { CfgType as CfgTypeEnum } from '../types/controller.types';
 import { loadConfiguration, writeConfiguration } from '../api/config';
 import { validateConfig } from '../utils/validation';
 import defaultConfig from '../data/default_config.json';
-import { logger } from '../logger';
+import { logger } from '$lib/utils/logger';
 import { serverStore } from './server';
 import { derived } from 'svelte/store';
 import type { Readable } from 'svelte/store';
+import type { RobotModelType } from '$lib/services/robot_loader';
+import { robotLoader } from '$lib/services/robot_loader';
 
 interface ControllerState {
     configuration: Controller | null;
@@ -297,6 +299,22 @@ const createControllerStore = () => {
                 configurationError: null,
                 configurationErrorDetails: null
             }));
+        },
+
+        // Get robot model name from configuration
+        getRobotModelName: (): RobotModelType => {
+            let modelName: RobotModelType = 'ARC1000'; // Default
+            
+            // Get current state synchronously
+            let unsubscribe: (() => void) | undefined;
+            unsubscribe = subscribe(state => {
+                if (state.configuration?.model && robotLoader.isModelSupported(state.configuration.model)) {
+                    modelName = state.configuration.model as RobotModelType;
+                }
+            });
+            if (unsubscribe) unsubscribe();
+            
+            return modelName;
         },
 
         // Reset store to initial state

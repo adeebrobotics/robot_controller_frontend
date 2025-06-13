@@ -2,7 +2,7 @@ import type { Writable } from 'svelte/store';
 import { writable, derived } from 'svelte/store';
 import { systemService } from '$lib/services/system.service';
 import { getServerInstance } from '$lib/api/server';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import type { SwVersionResponse } from '$lib/api/types';
 import { controller } from './controller';
 

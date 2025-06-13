@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 import type { ConsoleMessage, MessageType, MessageSource } from '../types/console.types';
-import { logger } from '../logger';
+import { logger } from '$lib/utils/logger';
 
 /**
  * Maximum number of messages to keep in the console log

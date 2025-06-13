@@ -37,7 +37,7 @@ import type {
 } from './types';
 
 import { BaseApi } from './base';
-import { logger } from '../logger';
+import { logger } from '$lib/utils/logger';
 import { get } from 'svelte/store';
 import { isSimulation } from '../stores/server';
 

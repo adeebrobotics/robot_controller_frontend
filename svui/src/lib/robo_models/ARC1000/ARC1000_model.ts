@@ -1,6 +1,6 @@
 import { Vector3, Quaternion, Group, Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotState } from '$lib/robo_models/interfaces/robot_model';
 import type { ARC1000Position, RobotPosition } from '$lib/robo_models/interfaces/robot_position';
 import type { ARC1000PartOrientations } from './ARC1000_types';

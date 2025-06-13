@@ -16,6 +16,24 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 
 /**
+ * Transform data for 3D visualization
+ */
+interface Transform3D {
+  position: Vector3;
+  rotation: Quaternion;
+  scale?: Vector3;
+}
+
+/**
+ * Pre-calculated part orientations update for data-driven rendering
+ */
+interface PartOrientationsUpdate {
+  parts: Record<string, Transform3D>;
+  timestamp: number;
+  modelId: string;
+}
+
+/**
  * Configuration options for the Sim3dRenderer
  */
 export interface Sim3dRendererConfig {
@@ -94,11 +112,13 @@ export class Sim3dRenderer {
     private renderer: WebGLRenderer;
     private controls: OrbitControls;
     private animationFrameId: number | null = null;
-    private robotModel: RobotModel | null = null;
     private config: Required<Sim3dRendererConfig>;
     private rootGroup: Group;
     private needsUpdate: boolean = false;
     private controlsNeedUpdate: boolean = false;
+    
+    // ✅ Pure visualization mapping (no model dependency)
+    private partMeshes = new Map<string, Group>();
 
     // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
     // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
@@ -254,31 +274,43 @@ export class Sim3dRenderer {
     }
 
     /**
-     * Set the robot model to be rendered
+     * ✅ Set up robot visuals (one-time setup during model loading)
      */
-    public setRobotModel(model: RobotModel): void {
-        // Remove existing model if any
-        if (this.robotModel) {
-            this.rootGroup.remove(this.robotModel.getObject3D());
-        }
-
-        this.robotModel = model;
-        this.rootGroup.add(model.getObject3D());
+    public setupRobotVisuals(model: RobotModel): void {
+        const object3D = model.getObject3D();
+        this.rootGroup.add(object3D);
+        
+        // ✅ Map part names to their meshes for direct access
+        this.mapPartMeshes(object3D);
         this.needsUpdate = true;
     }
     
     /**
-     * Request that robot visuals be updated on the next render frame
+     * ✅ Pure transform application - no model access needed
      */
-    public updateRobotVisuals(): void {
+    public updateRobotVisuals(partOrientations: PartOrientationsUpdate): void {
+        // ✅ Apply pre-calculated transforms directly
+        Object.entries(partOrientations.parts).forEach(([partName, transform]) => {
+            const partMesh = this.partMeshes.get(partName);
+            if (partMesh) {
+                partMesh.position.copy(transform.position);
+                partMesh.quaternion.copy(transform.rotation);
+                if (transform.scale) partMesh.scale.copy(transform.scale);
+            }
+        });
         this.needsUpdate = true;
     }
 
     /**
-     * Get the current robot model
+     * ✅ Helper method to map part names to their mesh groups
      */
-    public getRobotModel(): RobotModel | null {
-        return this.robotModel;
+    private mapPartMeshes(object3D: Group): void {
+        // Map each child group by name for direct access
+        object3D.traverse((child) => {
+            if (child instanceof Group && child.name) {
+                this.partMeshes.set(child.name, child);
+            }
+        });
     }
 
     /**
@@ -370,9 +402,7 @@ export class Sim3dRenderer {
         // Clean up controls
         this.controls.dispose();
 
-        // Clean up robot model if present
-        if (this.robotModel) {
-            this.robotModel.dispose();
-        }
+        // Clear part meshes mapping
+        this.partMeshes.clear();
     }
 }

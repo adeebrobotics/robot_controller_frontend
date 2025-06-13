@@ -1,5 +1,5 @@
 import { writable, derived, get } from 'svelte/store';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 
 // Re-export the unified robot model interfaces
 export type { RobotModel, RobotState } from '$lib/robo_models/interfaces/robot_model';

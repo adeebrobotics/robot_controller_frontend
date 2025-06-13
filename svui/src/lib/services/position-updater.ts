@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
 import { robotStore } from '$lib/stores/sim3d';
 import { motionService } from '$lib/services/motion.service';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_position';
 

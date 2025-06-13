@@ -1,13 +1,33 @@
 import { writable, derived, get } from 'svelte/store';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import { arc1000Model } from '$lib/robo_models/ARC1000/ARC1000_model';
 import { motionService } from '$lib/services/motion.service';
 import type { RobotPosition, ARC1000Position } from '$lib/robo_models/interfaces/robot_position';
-import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
+import type { RobotModel, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
+import type { Orientation } from '$lib/robo_models/interfaces/orientation';
 import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModelType } from '$lib/services/robot_loader';
+import { Vector3, Quaternion } from 'three';
 
 const UPDATE_INTERVAL = 1000; // Update interval in milliseconds
+
+/**
+ * Transform data for 3D visualization
+ */
+interface Transform3D {
+  position: Vector3;
+  rotation: Quaternion;
+  scale?: Vector3;
+}
+
+/**
+ * Pre-calculated part orientations update for data-driven rendering
+ */
+interface PartOrientationsUpdate {
+  parts: Record<string, Transform3D>;
+  timestamp: number;
+  modelId: string;
+}
 
 /**
  * Simplified Robot Store Interface
@@ -20,15 +40,14 @@ interface RobotStore {
   getModelName(): string | null;
   
   // Position management - accepts any position format
-  updatePosition(position: any, update3DModel?: boolean): void;
+  updatePosition(position: any): void;
   getCurrentPosition(): any | null;
   startPositionTracking(): void;
   stopPositionTracking(): void;
   isPositionTrackingActive(): boolean;
   
-  // Visual update flags for targeted reactivity
-  hasVisualUpdates(): boolean;
-  clearVisualUpdates(): void;
+  // Part orientations (Pattern 1 - Data-Driven)
+  getPartOrientations(): PartOrientationsUpdate | null;
   
   // Configuration
   setSelectedGroupIndex(index: number): void;
@@ -39,9 +58,9 @@ interface RobotStore {
 }
 
 /**
- * Internal store state - simplified and focused
+ * Robot store state - data-driven pattern
  */
-interface UnifiedStoreState {
+interface RobotStoreState {
   // Model state
   currentModel: RobotModel | null;
   modelName: string | null;
@@ -55,31 +74,86 @@ interface UnifiedStoreState {
   // System state
   isActive: boolean;
   
-  // Visual update flag for targeted reactivity
-  hasVisualUpdates: boolean;
+  // Pre-calculated part orientations (Pattern 1)
+  lastPartOrientations: PartOrientationsUpdate | null;
 }
 
 // Default initial state
-const initialState: UnifiedStoreState = {
+const initialState: RobotStoreState = {
   currentModel: null,
   modelName: null,
   currentPosition: null,
   selectedGroupIndex: 0,
   isActive: false,
-  hasVisualUpdates: false
+  lastPartOrientations: null
 };
 
 // Position tracking interval
 let positionTrackingInterval: number | null = null;
 
 // Create the underlying writable store for derived stores
-const internalStore = writable<UnifiedStoreState>(initialState);
+const internalStore = writable<RobotStoreState>(initialState);
+
+/**
+ * Helper function to convert RobotPartOrientations to Transform3D map
+ */
+function createTransformMap(orientations: RobotPartOrientations): Record<string, Transform3D> {
+  const transformMap: Record<string, Transform3D> = {};
+  
+  // Convert each part orientation to Transform3D
+  Object.entries(orientations.parts).forEach(([partName, orientation]) => {
+    if (Array.isArray(orientation)) {
+      // Handle array of orientations (e.g., multiple arms)
+      orientation.forEach((orient, index) => {
+        transformMap[`${partName}${index + 1}`] = {
+          position: orient.o.clone(),
+          rotation: orient.R.clone()
+        };
+      });
+    } else {
+      // Handle single orientation
+      transformMap[partName] = {
+        position: orientation.o.clone(),
+        rotation: orientation.R.clone()
+      };
+    }
+  });
+  
+  return transformMap;
+}
 
 /**
  * Create the robot store implementation
  */
 function createRobotStore(): RobotStore & { subscribe: any } {
   const { subscribe, set, update } = internalStore;
+
+  // Helper function to calculate part orientations
+  const calculatePartOrientations = () => {
+    const state = get({ subscribe });
+    if (!state.currentModel || !state.currentPosition) return;
+    
+    try {
+      // Get orientations from model
+      const orientations = state.currentModel.getPartOrientations(state.currentPosition);
+      
+      // Convert to transform data for renderer
+      const partOrientationsUpdate: PartOrientationsUpdate = {
+        parts: createTransformMap(orientations),
+        timestamp: Date.now(),
+        modelId: state.currentModel.modelId
+      };
+      
+      // Update state with calculated orientations
+      update(state => ({
+        ...state,
+        lastPartOrientations: partOrientationsUpdate
+      }));
+      
+    } catch (error) {
+      logger.error('Failed to calculate part orientations:', error);
+    }
+  };
   
   const store: RobotStore & { subscribe: any } = {
     subscribe,
@@ -140,14 +214,16 @@ function createRobotStore(): RobotStore & { subscribe: any } {
     // ========== Position Management ==========
     
     /**
-     * Update the current robot position and mark visuals as needing update
+     * Update the current robot position and calculate part orientations
      */
-    updatePosition(position: any, update3DModel?: boolean): void {
+    updatePosition(position: any): void {
       update(state => ({
         ...state,
-        currentPosition: position,
-        hasVisualUpdates: update3DModel ?? true
+        currentPosition: position
       }));
+      
+      // Calculate part orientations after state update
+      calculatePartOrientations();
     },
     
     /**
@@ -208,24 +284,14 @@ function createRobotStore(): RobotStore & { subscribe: any } {
       return positionTrackingInterval !== null;
     },
     
-    // ========== Visual Update Flags ==========
+        // ========== Part Orientations (Pattern 1 - Data-Driven) ==========
     
     /**
-     * Check if visuals need updating
+     * Get pre-calculated part orientations for rendering
      */
-    hasVisualUpdates(): boolean {
+    getPartOrientations(): PartOrientationsUpdate | null {
       const state = get({ subscribe });
-      return state.hasVisualUpdates;
-    },
-    
-    /**
-     * Clear the visual update flag
-     */
-    clearVisualUpdates(): void {
-      update(state => ({
-        ...state,
-        hasVisualUpdates: false
-      }));
+      return state.lastPartOrientations;
     },
     
     /**

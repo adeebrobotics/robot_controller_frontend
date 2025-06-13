@@ -2,8 +2,7 @@
     import { Badge } from "$lib/components/ui/badge/index.js";
     import { Button } from "$lib/components/ui/button/index.js";
     import { Textarea } from "$lib/components/ui/textarea/index.js";
-    import Play from "lucide-svelte/icons/play";
-    import Save from "lucide-svelte/icons/save";
+    import { Play, Save } from '@lucide/svelte';
     import { onMount, onDestroy } from 'svelte';
     // import { useConsoleStore } from '$lib/stores/console';
 

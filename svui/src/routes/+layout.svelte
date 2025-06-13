@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import '$lib/logger';  // Initialize logger first
+	import '$lib/utils/logger';  // Initialize logger first
 	import { ModeWatcher } from "mode-watcher";
 	import Nav from "$lib/components/panels/nav/nav.svelte";
 	import Header from "$lib/components/panels/header/header.svelte";

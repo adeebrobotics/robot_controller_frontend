@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance, AxiosError, type AxiosRequestConfig } from 'axios';
-import { logger } from '$lib/logger';
+import { logger } from '$lib/utils/logger';
 import type {
   ApiConfig,
   ApiResponse,

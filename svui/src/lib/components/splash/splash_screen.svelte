@@ -7,10 +7,10 @@
     import { serverStore, isSimulation, isConnected } from '$lib/stores/server';
     import { writable, get } from 'svelte/store';
     import { systemService } from '$lib/services/system.service';
-    import { AlertCircle, CheckCircle, XCircle, AlertTriangle } from 'lucide-svelte';
+    import { AlertCircle, CheckCircle, XCircle, AlertTriangle } from '@lucide/svelte';
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { initServer } from '$lib/api/server';
-    import { logger } from '$lib/logger';
+    import { logger } from '$lib/utils/logger';
     import { controller } from '$lib/stores/controller';
     import { robotStore } from '$lib/stores/sim3d';
 

@@ -1,12 +1,5 @@
 <script lang="ts">
-    import Triangle from "lucide-svelte/icons/triangle";
-    import SquareTerminal from "lucide-svelte/icons/square-terminal";
-    import Settings from "lucide-svelte/icons/settings";
-    import LifeBuoy from "lucide-svelte/icons/life-buoy";
-    import Book from "lucide-svelte/icons/book";
-    import SquareUser from "lucide-svelte/icons/square-user";
-    import Joystick from "lucide-svelte/icons/joystick";
-    import FileCode2 from "lucide-svelte/icons/file-code-2";
+    import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 } from '@lucide/svelte';
   
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -21,6 +14,7 @@
     }
 </script>
   
+<Tooltip.Provider>
 <aside class="inset-y fixed left-0 z-20 flex h-full flex-col border-r">
     <div class="border-b p-2">
       <Button variant="outline" size="icon" aria-label="Home">
@@ -29,65 +23,45 @@
     </div>
     <nav class="grid gap-1 p-2">      
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="rounded-lg bg-muted={$activePanel === 'settings'}"
-            aria-label="Settings"
-            builders={[builder]}
-            on:click={() => setActivePanel('settings')}
-          >
-            <Settings class="size-5" />
-          </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'settings' ? 'bg-muted' : ''}"
+          aria-label="Settings"
+          on:click={() => setActivePanel('settings')}
+        >
+          <Settings class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Settings</Tooltip.Content>
       </Tooltip.Root>
       
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="rounded-lg bg-muted={$activePanel === 'scripting'}"
-            aria-label="Scripting"
-            builders={[builder]}
-            on:click={() => setActivePanel('scripting')}
-          >
-            <FileCode2 class="size-5" />
-          </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'scripting' ? 'bg-muted' : ''}"
+          aria-label="Scripting"
+          on:click={() => setActivePanel('scripting')}
+        >
+          <FileCode2 class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Scripting</Tooltip.Content>
       </Tooltip.Root>
       
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="rounded-lg bg-muted={$activePanel === 'jog'}"
-            aria-label="Jog Control"
-            builders={[builder]}
-            on:click={() => setActivePanel('jog')}
-          >
-            <Joystick class="size-5" />
-          </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'jog' ? 'bg-muted' : ''}"
+          aria-label="Jog Control"
+          on:click={() => setActivePanel('jog')}
+        >
+          <Joystick class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Jog Control</Tooltip.Content>
       </Tooltip.Root>
     
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="rounded-lg bg-muted={$activePanel === 'server_state'}"
-                aria-label="Server State"
-                builders={[builder]}
-                on:click={() => setActivePanel('server_state')}
-            >
-                <SquareTerminal class="size-5" />
-            </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'server_state' ? 'bg-muted' : ''}"
+          aria-label="Server State"
+          on:click={() => setActivePanel('server_state')}
+        >
+          <SquareTerminal class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Server State</Tooltip.Content>
       </Tooltip.Root>
@@ -96,48 +70,34 @@
     <nav class="mt-auto grid gap-1 p-2">
             
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="rounded-lg bg-muted={$activePanel === 'documentation'}"
-            aria-label="Documentation"
-            builders={[builder]}
-            on:click={() => setActivePanel('documentation')}
-          >
-            <Book class="size-5" />
-          </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'documentation' ? 'bg-muted' : ''}"
+          aria-label="Documentation"
+          on:click={() => setActivePanel('documentation')}
+        >
+          <Book class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Documentation</Tooltip.Content>
       </Tooltip.Root>
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="mt-auto rounded-lg bg-muted={$activePanel === 'help'}"
-            aria-label="Help"
-            builders={[builder]}
-            on:click={() => setActivePanel('help')}
-          >
-            <LifeBuoy class="size-5" />
-          </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 mt-auto {$activePanel === 'help' ? 'bg-muted' : ''}"
+          aria-label="Help"
+          on:click={() => setActivePanel('help')}
+        >
+          <LifeBuoy class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Help</Tooltip.Content>
       </Tooltip.Root>
       <Tooltip.Root>
-        <Tooltip.Trigger asChild let:builder>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="mt-auto rounded-lg"
-            aria-label="Account"
-            builders={[builder]}
-          >
-            <SquareUser class="size-5" />
-          </Button>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 mt-auto"
+          aria-label="Account"
+        >
+          <SquareUser class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Account</Tooltip.Content>
       </Tooltip.Root>
     </nav>
   </aside>
+</Tooltip.Provider>

@@ -1,8 +1,6 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button/index.js";
-    import CornerDownLeft from "lucide-svelte/icons/corner-down-left";
-    import X from "lucide-svelte/icons/x";
-    import Terminal from "lucide-svelte/icons/terminal";
+    import { CornerDownLeft, X, Terminal } from '@lucide/svelte';
     import { Textarea } from "$lib/components/ui/textarea/index.js";
     import { console } from "$lib/stores/console";
     import type { ConsoleMessage } from "$lib/types/console.types";
