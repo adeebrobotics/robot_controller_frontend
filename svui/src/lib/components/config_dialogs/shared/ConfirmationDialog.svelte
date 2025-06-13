@@ -23,8 +23,8 @@
     </div>
     
     <Dialog.Footer>
-      <Button variant="outline" on:click={onCancel}>{cancelText}</Button>
-      <Button variant={confirmVariant} on:click={onConfirm}>{confirmText}</Button>
+      <Button variant="outline" onclick={onCancel}>{cancelText}</Button>
+      <Button variant={confirmVariant} onclick={onConfirm}>{confirmText}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

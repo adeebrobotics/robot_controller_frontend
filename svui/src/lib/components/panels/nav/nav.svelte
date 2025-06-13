@@ -26,7 +26,7 @@
         <Tooltip.Trigger 
           class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'settings' ? 'bg-muted' : ''}"
           aria-label="Settings"
-          on:click={() => setActivePanel('settings')}
+          onclick={() => setActivePanel('settings')}
         >
           <Settings class="size-5" />
         </Tooltip.Trigger>
@@ -37,7 +37,7 @@
         <Tooltip.Trigger 
           class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'scripting' ? 'bg-muted' : ''}"
           aria-label="Scripting"
-          on:click={() => setActivePanel('scripting')}
+          onclick={() => setActivePanel('scripting')}
         >
           <FileCode2 class="size-5" />
         </Tooltip.Trigger>
@@ -48,7 +48,7 @@
         <Tooltip.Trigger 
           class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'jog' ? 'bg-muted' : ''}"
           aria-label="Jog Control"
-          on:click={() => setActivePanel('jog')}
+          onclick={() => setActivePanel('jog')}
         >
           <Joystick class="size-5" />
         </Tooltip.Trigger>
@@ -59,7 +59,7 @@
         <Tooltip.Trigger 
           class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'server_state' ? 'bg-muted' : ''}"
           aria-label="Server State"
-          on:click={() => setActivePanel('server_state')}
+          onclick={() => setActivePanel('server_state')}
         >
           <SquareTerminal class="size-5" />
         </Tooltip.Trigger>
@@ -73,7 +73,7 @@
         <Tooltip.Trigger 
           class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {$activePanel === 'documentation' ? 'bg-muted' : ''}"
           aria-label="Documentation"
-          on:click={() => setActivePanel('documentation')}
+          onclick={() => setActivePanel('documentation')}
         >
           <Book class="size-5" />
         </Tooltip.Trigger>
@@ -83,7 +83,7 @@
         <Tooltip.Trigger 
           class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 mt-auto {$activePanel === 'help' ? 'bg-muted' : ''}"
           aria-label="Help"
-          on:click={() => setActivePanel('help')}
+          onclick={() => setActivePanel('help')}
         >
           <LifeBuoy class="size-5" />
         </Tooltip.Trigger>

@@ -203,14 +203,14 @@
     <div class="grid gap-2">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-medium">Configured Cameras</h3>
-        <Button size="sm" variant="outline" on:click={addNewCamera}>Add Camera</Button>
+        <Button size="sm" variant="outline" onclick={addNewCamera}>Add Camera</Button>
       </div>
       
       {#each cameras as camera}
         <div 
           class="border rounded-md p-3 grid gap-2 cursor-pointer hover:bg-muted/50" 
-          on:click={() => showCameraConfig(camera)}
-          on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showCameraConfig(camera); }}
+          onclick={() => showCameraConfig(camera)}
+          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showCameraConfig(camera); }}
           tabindex="0"
           role="button"
           aria-label="Configure {camera.name}"
@@ -218,8 +218,8 @@
           <div class="flex justify-between items-center">
             <h4 class="font-medium">{camera.name}</h4>
             <div class="flex gap-2">
-              <Button size="sm" variant="outline" on:click={(e) => { e.stopPropagation(); showCameraConfig(camera); }}>Edit</Button>
-              <Button size="sm" variant="destructive" on:click={(e) => { e.stopPropagation(); confirmRemoveCamera(camera.id); }}>Remove</Button>
+              <Button size="sm" variant="outline" onclick={(e) => { e.stopPropagation(); showCameraConfig(camera); }}>Edit</Button>
+              <Button size="sm" variant="destructive" onclick={(e) => { e.stopPropagation(); confirmRemoveCamera(camera.id); }}>Remove</Button>
             </div>
           </div>
           <div class="text-sm text-muted-foreground line-clamp-2">
@@ -238,13 +238,13 @@
   <div class="grid gap-4 py-4">
     <!-- Back Button -->
     <div class="flex justify-between items-center">
-      <Button size="sm" variant="outline" on:click={returnToList}>← Back to List</Button>
+      <Button size="sm" variant="outline" onclick={returnToList}>← Back to List</Button>
       <div class="flex gap-2">
-        <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+        <Button size="sm" variant={editMode ? 'outline' : 'default'} onclick={toggleEditMode}>
           {editMode ? 'Save' : 'Edit'}
         </Button>
         {#if editMode}
-          <Button size="sm" variant="outline" on:click={resetCameraConfig}>Reset</Button>
+          <Button size="sm" variant="outline" onclick={resetCameraConfig}>Reset</Button>
         {/if}
       </div>
     </div>
@@ -329,8 +329,8 @@
       <h3 class="text-lg font-medium mb-4">Remove Camera</h3>
       <p class="text-muted-foreground mb-6">Are you sure you want to remove this camera? This action cannot be undone.</p>
       <div class="flex justify-end gap-2">
-        <Button size="sm" variant="outline" on:click={cancelRemove}>Cancel</Button>
-        <Button size="sm" variant="destructive" on:click={removeCamera}>Remove</Button>
+        <Button size="sm" variant="outline" onclick={cancelRemove}>Cancel</Button>
+        <Button size="sm" variant="destructive" onclick={removeCamera}>Remove</Button>
       </div>
     </div>
   </div>

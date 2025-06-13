@@ -139,11 +139,11 @@
   <div class="flex justify-between items-center">
     <h3 class="text-lg font-medium">EtherCAT Settings</h3>
     <div class="flex gap-2">
-      <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+      <Button size="sm" variant={editMode ? 'outline' : 'default'} onclick={toggleEditMode}>
         {editMode ? 'Save' : 'Edit'}
       </Button>
       {#if editMode}
-        <Button size="sm" variant="outline" on:click={cancelEdit}>Cancel</Button>
+        <Button size="sm" variant="outline" onclick={cancelEdit}>Cancel</Button>
       {/if}
     </div>
   </div>
@@ -152,8 +152,8 @@
   <div class="rounded-md border overflow-hidden">
     <div 
       class="bg-muted p-3 flex justify-between items-center cursor-pointer"
-      on:click={() => toggleSection('ethernet')}
-      on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleSection('ethernet'); }}
+      onclick={() => toggleSection('ethernet')}
+      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleSection('ethernet'); }}
       tabindex="0"
       role="button"
       aria-expanded={activeSection === 'ethernet'}
@@ -226,8 +226,8 @@
   <div class="rounded-md border overflow-hidden">
     <div 
       class="bg-muted p-3 flex justify-between items-center cursor-pointer"
-      on:click={() => toggleSection('ethercat')}
-      on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleSection('ethercat'); }}
+      onclick={() => toggleSection('ethercat')}
+      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleSection('ethercat'); }}
       tabindex="0"
       role="button"
       aria-expanded={activeSection === 'ethercat'}

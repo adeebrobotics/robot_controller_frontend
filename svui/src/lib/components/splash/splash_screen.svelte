@@ -143,6 +143,7 @@
 
     // Function to read configuration
     async function readConfiguration() {
+        console.log("readConfiguration called");
         currentError = null;
         configError = null;
         isLoadingConfig = true;
@@ -249,9 +250,11 @@
     <div class="fixed top-4 right-4 bg-black/80 text-white p-2 rounded text-xs z-50 max-w-xs">
         connected: {connected}<br>
         simulationMode: {simulationMode}<br>
+        isLoadingConfig: {isLoadingConfig}<br>
         canConnect: {canConnect}<br>
         canLoadConfig: {canLoadConfig}<br>
         configLoaded: {configLoaded}<br>
+        Button disabled: {!canLoadConfig}<br>
         serverSystemStatus: {get(serverStore).serverSystemStatus}
     </div>
     
@@ -309,7 +312,7 @@
                     <Button
                         class="w-full"
                         disabled={!canConnect}
-                        on:click={connectToServer}
+                        onclick={connectToServer}
                     >
                         {#if isConnecting}
                             <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
@@ -339,7 +342,10 @@
                             variant="outline"
                             class="w-full justify-between"
                             disabled={!canLoadConfig}
-                            on:click={readConfiguration}
+                            onclick={() => {
+                                console.log("Button clicked! canLoadConfig:", canLoadConfig, "simulationMode:", simulationMode, "connected:", connected, "isLoadingConfig:", isLoadingConfig);
+                                readConfiguration();
+                            }}
                         >
                             <span>{simulationMode ? 'Load Default Configuration' : 'Read Configuration'}</span>
                             
@@ -377,7 +383,7 @@
                                 variant="outline"
                                 class="w-full justify-between"
                                 disabled={!canInitNetwork}
-                                on:click={initializeNetwork}
+                                onclick={initializeNetwork}
                             >
                                 <span>Initialize Network</span>
                                 
@@ -401,7 +407,7 @@
                                 variant="outline"
                                 class="w-full justify-between"
                                 disabled={!canInitAxes}
-                                on:click={initializeAxes}
+                                onclick={initializeAxes}
                             >
                                 <span>Initialize Axes</span>
                                 
@@ -435,7 +441,7 @@
             <Button 
                 class="w-full" 
                 variant={canClose ? "default" : "outline"}
-                on:click={closeSplashScreen}
+                onclick={closeSplashScreen}
             >
             {#if simulationMode}
                 Start Simulation

@@ -236,22 +236,22 @@
             <Button 
               variant={jogService.stepSize === 'small' ? 'default' : 'outline'} 
               size="sm"
-              on:click={() => setStepSize('small')}
-            >
+                                  onclick={() => setStepSize('small')}
+                >
               Small
             </Button>
             <Button 
               variant={jogService.stepSize === 'medium' ? 'default' : 'outline'} 
               size="sm"
-              on:click={() => setStepSize('medium')}
-            >
+                                  onclick={() => setStepSize('medium')}
+                >
               Medium
             </Button>
             <Button 
               variant={jogService.stepSize === 'large' ? 'default' : 'outline'} 
               size="sm"
-              on:click={() => setStepSize('large')}
-            >
+                                  onclick={() => setStepSize('large')}
+                >
               Large
             </Button>
           </div>
@@ -274,7 +274,7 @@
       {/if}
       
       <div class="flex gap-4 mt-4">
-        <Button variant="outline" on:click={resetAxes}>Reset to Center</Button>
+                    <Button variant="outline" onclick={resetAxes}>Reset to Center</Button>
       </div>
       
       <div class="text-sm text-muted-foreground mt-2">

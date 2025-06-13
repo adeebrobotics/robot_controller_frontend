@@ -329,14 +329,14 @@
     <div class="grid gap-2">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-medium">Configured Groups</h3>
-        <Button size="sm" variant="outline" on:click={addNewGroup}>Add Group</Button>
+        <Button size="sm" variant="outline" onclick={addNewGroup}>Add Group</Button>
       </div>
       
       {#each groups as group}
         <div 
           class="border rounded-md p-3 grid gap-2 cursor-pointer hover:bg-muted/50" 
-          on:click={() => showGroupConfig(group)}
-          on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showGroupConfig(group); }}
+          onclick={() => showGroupConfig(group)}
+          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showGroupConfig(group); }}
           tabindex="0"
           role="button"
           aria-label="Configure {group.name}"
@@ -344,7 +344,7 @@
           <div class="flex justify-between items-center">
             <h4 class="font-medium">{group.name}</h4>
             <div class="flex gap-2">
-              <Button size="sm" variant="outline" on:click={(e) => { 
+              <Button size="sm" variant="outline" onclick={(e) => { 
                 e.stopPropagation(); 
                 e.preventDefault();
                 editGroupConfig(group, e); 
@@ -353,7 +353,7 @@
               <Button 
                 size="sm" 
                 variant="destructive" 
-                on:click={(e) => { 
+                onclick={(e) => { 
                   e.stopPropagation(); 
                   e.preventDefault();
                   confirmRemoveGroup(group.id, e);
@@ -390,13 +390,13 @@
   <div class="grid gap-4 py-4 overflow-y-auto max-h-[70vh]">
     <!-- Back Button - Sticky at the top -->
     <div class="flex justify-between items-center sticky top-0 bg-white z-10 py-2">
-      <Button size="sm" variant="outline" on:click={returnToList}>← Back to List</Button>
+      <Button size="sm" variant="outline" onclick={returnToList}>← Back to List</Button>
       <div class="flex gap-2">
-        <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+        <Button size="sm" variant={editMode ? 'outline' : 'default'} onclick={toggleEditMode}>
           {editMode ? 'Save' : 'Edit'}
         </Button>
         {#if editMode}
-          <Button size="sm" variant="outline" on:click={resetGroupConfig}>Reset</Button>
+          <Button size="sm" variant="outline" onclick={resetGroupConfig}>Reset</Button>
         {/if}
       </div>
     </div>
@@ -484,14 +484,14 @@
               <Button 
                 size="sm" 
                 variant={hasCylindricalLimits(editingGroup) ? 'default' : 'outline'} 
-                on:click={() => switchWorldLimitsType('CylindricalZ')}
+                onclick={() => switchWorldLimitsType('CylindricalZ')}
               >
                 Cylindrical
               </Button>
               <Button 
                 size="sm" 
                 variant={hasCuboidLimits(editingGroup) ? 'default' : 'outline'} 
-                on:click={() => switchWorldLimitsType('Cuboid')}
+                onclick={() => switchWorldLimitsType('Cuboid')}
               >
                 Cuboid
               </Button>
@@ -604,14 +604,14 @@
               <Button 
                 size="sm" 
                 variant={isDeltaGroup(editingGroup) ? 'default' : 'outline'} 
-                on:click={() => switchGroupType('Delta')}
+                onclick={() => switchGroupType('Delta')}
               >
                 Delta Robot
               </Button>
               <Button 
                 size="sm" 
                 variant={isGantryGroup(editingGroup) ? 'default' : 'outline'} 
-                on:click={() => switchGroupType('Gantry')}
+                onclick={() => switchGroupType('Gantry')}
               >
                 Gantry
               </Button>
@@ -807,7 +807,7 @@
           <Button size="sm" variant="outline">Cancel</Button>
         </AlertDialog.Cancel>
         <AlertDialog.Action asChild>
-          <Button size="sm" variant="destructive" on:click={removeGroup}>Remove</Button>
+          <Button size="sm" variant="destructive" onclick={removeGroup}>Remove</Button>
         </AlertDialog.Action>
       </AlertDialog.Footer>
     </AlertDialog.Content>

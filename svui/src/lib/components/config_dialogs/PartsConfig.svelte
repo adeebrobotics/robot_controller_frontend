@@ -242,14 +242,14 @@
     <div class="grid gap-2">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-medium">Configured Parts</h3>
-        <Button size="sm" variant="outline" on:click={addNewPart}>Add Part</Button>
+        <Button size="sm" variant="outline" onclick={addNewPart}>Add Part</Button>
       </div>
       
       {#each parts as part}
         <div 
           class="border rounded-md p-3 grid gap-2 cursor-pointer hover:bg-muted/50" 
-          on:click={() => showPartConfig(part)}
-          on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showPartConfig(part); }}
+          onclick={() => showPartConfig(part)}
+          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showPartConfig(part); }}
           tabindex="0"
           role="button"
           aria-label="Configure {part.name}"
@@ -257,7 +257,7 @@
           <div class="flex justify-between items-center">
             <h4 class="font-medium">{part.name}</h4>
             <div class="flex gap-2">
-              <Button size="sm" variant="outline" on:click={(e) => { 
+              <Button size="sm" variant="outline" onclick={(e) => { 
                 e.stopPropagation(); 
                 e.preventDefault();
                 editPartConfig(part, e); 
@@ -266,7 +266,7 @@
               <Button 
                 size="sm" 
                 variant="destructive" 
-                on:click={(e) => { 
+                onclick={(e) => { 
                   e.stopPropagation(); 
                   e.preventDefault();
                   confirmRemovePart(part.id, e);
@@ -294,13 +294,13 @@
   <div class="grid gap-4 py-4">
     <!-- Back Button -->
     <div class="flex justify-between items-center">
-      <Button size="sm" variant="outline" on:click={returnToList}>← Back to List</Button>
+      <Button size="sm" variant="outline" onclick={returnToList}>← Back to List</Button>
       <div class="flex gap-2">
-        <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+        <Button size="sm" variant={editMode ? 'outline' : 'default'} onclick={toggleEditMode}>
           {editMode ? 'Save' : 'Edit'}
         </Button>
         {#if editMode}
-          <Button size="sm" variant="outline" on:click={resetPartConfig}>Reset</Button>
+          <Button size="sm" variant="outline" onclick={resetPartConfig}>Reset</Button>
         {/if}
       </div>
     </div>
@@ -399,7 +399,7 @@
           <Button size="sm" variant="outline">Cancel</Button>
         </AlertDialog.Cancel>
         <AlertDialog.Action asChild>
-          <Button size="sm" variant="destructive" on:click={removePart}>Remove</Button>
+          <Button size="sm" variant="destructive" onclick={removePart}>Remove</Button>
         </AlertDialog.Action>
       </AlertDialog.Footer>
     </AlertDialog.Content>

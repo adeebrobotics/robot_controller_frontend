@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the complete user flow and initialization process for the 3D simulation display in the robot controller frontend. The system supports two distinct operating modes: **Simulation Mode** (offline development/testing) and **Connected Mode** (live robot control), each with different initialization sequences and store management patterns.
+This document describes the complete user flow and initialization process for the 3D simulation display in the robot controller frontend. After a comprehensive code analysis, this document reveals the **actual initialization flow** including critical issues that prevent proper 3D simulation startup and position tracking.
 
 ## Architecture Overview
 
@@ -11,470 +11,466 @@ This document describes the complete user flow and initialization process for th
 │                    Main Application                         │
 │  ┌─────────────────┐  ┌─────────────────┐                  │
 │  │  Splash Screen  │  │   3D Sim Panel  │                  │
-│  │   (Skippable)   │  │                 │                  │
+│  │   (Optional)    │  │ (Always Shown)  │                  │
 │  └─────────────────┘  └─────────────────┘                  │
 ├─────────────────────────────────────────────────────────────┤
 │                    Store Layer                              │
 │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐           │
-│  │ServerStore  │ │ Controller  │ │  Sim3DStore │           │
-│  │             │ │   Store     │ │             │           │
+│  │ServerStore  │ │ Controller  │ │ RobotStore  │           │
+│  │             │ │   Store     │ │ (Sim3D)     │           │
 │  └─────────────┘ └─────────────┘ └─────────────┘           │
 ├─────────────────────────────────────────────────────────────┤
 │                   Services Layer                            │
 │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐           │
-│  │ Position    │ │ Robot       │ │ System      │           │
-│  │ Updater     │ │ Loader      │ │ Service     │           │
+│  │ Motion      │ │ Robot       │ │ System      │           │
+│  │ Service     │ │ Loader      │ │ Service     │           │
 │  └─────────────┘ └─────────────┘ └─────────────┘           │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## User Flow States
+## 🚨 **CRITICAL INITIALIZATION ISSUES DISCOVERED**
 
-### Initial Application State
+### **Issue 1: Circular Dependency with `is3DSimRunning` Flag**
 
-When the application starts:
+The most critical issue is a circular dependency that completely breaks the initialization flow:
+
+**The Dependency Chain:**
+```typescript
+// 1. Effects in sim3d.svelte require isRunning = true
+$effect(() => {
+    if (!isInitialized || !isRunning) return; // ⚠️ BLOCKS HERE
+    // Position tracking and orientation updates...
+});
+
+// 2. isRunning is derived from serverStore
+let isRunning = $derived($serverStore.is3DSimRunning);
+
+// 3. is3DSimRunning is only set to true in splash screen closure
+function closeSplashScreen() {
+    serverStore.set3DSimRunning(true); // ⚠️ ONLY PLACE THIS HAPPENS
+}
+
+// 4. BUT if showSplashScreen defaults to false, closure never happens!
+```
+
+**Root Cause:** The `is3DSimRunning` flag acts as a gatekeeper for all 3D functionality, but it's only set during splash screen closure. If the splash screen is not shown or skipped, the flag never gets set, creating a deadlock.
+
+### **Issue 2: Position Tracking Never Starts**
+
+**Current Broken Flow:**
+```typescript
+// In sim3d.svelte Effect 2
+$effect(() => {
+    if (!showSplashScreen && isInitialized && renderer && isRunning) {
+        // This condition can never be met if isRunning = false
+        if (robotStore.getCurrentModel() && !robotStore.isPositionTrackingActive()) {
+            robotStore.startPositionTracking(); // Never executes
+        }
+    }
+});
+```
+
+**Result:** The kinematics `getOrientations()` function never gets called because:
+1. Position tracking never starts
+2. `robotStore.updatePosition()` never gets called
+3. `calculatePartOrientations()` never gets called
+4. `model.getPartOrientations()` never gets called
+5. No visual updates to the 3D model
+
+### **Issue 3: Effect Dependencies Block All Updates**
+
+**Effect 1 (Orientation Updates):**
+```typescript
+$effect(() => {
+    if (!isInitialized || !isRunning) return; // ⚠️ ALWAYS BLOCKS
+    
+    const currentPartOrientations = robotStore.getPartOrientations();
+    // This code path is never reached when isRunning = false
+});
+```
+
+**Effect 2 (Rendering Start):**
+```typescript
+$effect(() => {
+    if (!showSplashScreen && isInitialized && renderer && isRunning) {
+        // ⚠️ Multiple blocking conditions prevent execution
+        renderer.startRendering();
+    }
+});
+```
+
+## **REAL** Application Startup Sequence
+
+### **Phase 1: Component Mounting** (routes/+page.svelte)
 
 ```typescript
-// Default store states
+// Application starts with splash screen visible
+let showSplashScreen = $state(true);
+
+// Renders both components simultaneously
+<Sim3D showSplashScreen={showSplashScreen} />
+<SplashScreen visible={showSplashScreen} onclose={() => showSplashScreen = false} />
+```
+
+**Store Initial States:**
+```typescript
 serverStore: {
-  isSimulation: false,           // Default to server mode
-  isConnected: false,
-  is3DSimRunning: false,
-  hasValidRobotModel: false,
-  serverSystemStatus: 'unknown'
+    isSimulation: false,
+    isConnected: false,
+    is3DSimRunning: false,        // ⚠️ CRITICAL: Starts false
+    hasValidRobotModel: false,
+    serverSystemStatus: 'unknown'
 }
 
 controller: {
-  configuration: null,
-  configVersion: null,
-  configurationError: null
+    configuration: null,
+    configVersion: null,
+    configurationError: null
 }
 
-sim3dStore: {
-  modelName: null,
-  robotModel: null,
-  selectedGroupIndex: 0
-}
-```
-
-### Splash Screen Flow
-
-The splash screen (`src/lib/components/splash/splash_screen.svelte`) orchestrates the initialization process:
-
-#### 1. Mode Selection
-- **Default**: Server mode (`isSimulation: false`)
-- **User Toggle**: Can switch to simulation mode (`isSimulation: true`)
-
-#### 2. Initialization Sequence
-
-The splash screen manages several reactive states that control button availability:
-
-```typescript
-// Derived states control UI flow
-const canConnect = $derived(!simulationMode && !isConnecting);
-const canLoadConfig = $derived((simulationMode || connected) && !isLoadingConfig);
-const canInitNetwork = $derived(connected && configLoaded && !networkInitialized && !isInitializingNetwork);
-const canInitAxes = $derived(connected && networkInitialized && !axesInitialized && !isInitializingAxes);
-const canClose = $derived((simulationMode && configLoaded) || serverReady);
-```
-
-## Simulation Mode Flow
-
-### Step 1: Mode Selection
-```typescript
-// User toggles simulation mode
-toggleSimulationMode(true) → serverStore.setSimulationMode(true)
-```
-
-**Store Updates:**
-- `serverStore.isSimulation = true`
-- Connection-related states reset
-- Connect button becomes disabled
-
-### Step 2: Configuration Loading
-```typescript
-// Load default configuration
-readConfiguration() → controller.loadDefaultConfig()
-```
-
-**Process:**
-1. Loads `src/lib/data/default_config.json`
-2. Validates configuration structure
-3. Updates controller store
-
-**Store Updates:**
-```typescript
-controller: {
-  configuration: defaultConfig,
-  configVersion: 'default',
-  configurationError: null
+robotStore: {
+    currentModel: null,
+    currentPosition: null,
+    lastPartOrientations: null
 }
 ```
 
-### Step 3: Splash Screen Closure
+### **Phase 2: 3D Panel Immediate Initialization**
+
+**The 3D panel mounts and immediately initializes:**
 ```typescript
-closeSplashScreen() {
-  serverStore.set3DSimRunning(true);
-  initPositionUpdater();
-  visible = false;
+onMount(() => {
+    // ✅ This ALWAYS runs regardless of splash screen state
+    if (container) {
+        initializeSimulation();
+    }
+});
+
+async function initializeSimulation() {
+    // 1. Create renderer
+    renderer = new Sim3dRenderer(container, config);
+    
+    // 2. Get model name from controller (defaults to 'ARC1000')
+    const modelName = controller.getRobotModelName();
+    
+    // 3. Load robot model
+    await robotStore.loadModel(modelName);
+    
+    // 4. Set up 3D visuals
+    renderer.setupRobotVisuals(model);
+    
+    // 5. Mark as initialized
+    isInitialized = true; // ✅ This succeeds
 }
 ```
 
-**Store Updates:**
-- `serverStore.is3DSimRunning = true`
-- Position updater service initialized
-- Splash screen hidden
+**At this point:**
+- ✅ 3D model is loaded and displayed
+- ✅ Renderer is set up
+- ✅ `isInitialized = true`
+- ❌ `isRunning = false` (blocks all effects)
+- ❌ No position tracking
+- ❌ No model movement
 
-### Step 4: 3D Simulation Initialization
+### **Phase 3: The Critical Bottleneck**
 
-When the splash screen closes, the 3D simulation panel (`src/lib/components/panels/sim3d/sim3d.svelte`) initializes:
-
-```typescript
-// Triggered by showSplashScreen = false
-initializeSimulation() {
-  // 1. Create renderer
-  renderer = new Sim3dRenderer(container, config);
-  
-  // 2. Get model name from configuration
-  const modelName = getModelNameFromConfig(); // Defaults to 'ARC1000'
-  
-  // 3. Initialize model via store
-  robotModel = await sim3dStore.initializeModel(modelName);
-  
-  // 4. Set up renderer
-  renderer.setRobotModel(robotModel);
-  
-  // 5. Start rendering
-  renderer.startRendering();
-}
-```
-
-**Store Updates:**
-```typescript
-sim3dStore: {
-  modelName: 'ARC1000',
-  robotModel: RobotModelInstance,
-  modelParams: { ...defaultParams }
-}
-
-serverStore: {
-  hasValidRobotModel: true,
-  robotModelName: 'ARC1000'
-}
-```
-
-### Step 5: Position Updates (Simulation)
-
-The position updater service starts automatically when:
-- `serverStore.is3DSimRunning = true`
-- `serverStore.hasValidRobotModel = true`
+**All effects are blocked by the `isRunning` check:**
 
 ```typescript
-// Position updater in simulation mode
-updateFromSimulation() {
-  const robotModel = await getModelInstance();
-  const samplePos = robotModel.getNextSamplePosition();
-  
-  // Update robotState store with simulated position
-  robotState.updatePosition(robotPos);
-}
+// Derived state that controls everything
+let isRunning = $derived($serverStore.is3DSimRunning); // = false
+
+// Effect 1: BLOCKED
+$effect(() => {
+    if (!isInitialized || !isRunning) return; // ⚠️ Returns here
+    // Orientation update logic never runs
+});
+
+// Effect 2: BLOCKED  
+$effect(() => {
+    if (!showSplashScreen && isInitialized && renderer && isRunning) {
+        // ⚠️ isRunning = false, so condition fails
+        renderer.startRendering();
+        robotStore.startPositionTracking();
+    }
+});
 ```
 
-## Connected Mode Flow
+## **BROKEN** Initialization Scenarios
 
-### Step 1: Server Connection
-```typescript
-connectToServer() {
-  // Initialize API with server details
-  initServer({
-    baseUrl: `http://${serverAddress}:${serverPort}`,
-    timeout: 5000,
-    simulationMode: false
-  });
-  
-  // Attempt connection
-  await serverStore.checkConnection();
-}
-```
-
-**Store Updates:**
-```typescript
-serverStore: {
-  isConnected: true,
-  softwareVersion: "x.x.x",
-  serverAddress: "localhost",
-  serverPort: "5000",
-  serverSystemStatus: 'idle'
-}
-```
-
-### Step 2: Configuration Loading
-```typescript
-readConfiguration() → controller.loadFromServer()
-```
-
-**Process:**
-1. Fetches configuration from robot controller
-2. Validates received data
-3. Updates controller store
-
-**Store Updates:**
-```typescript
-controller: {
-  configuration: serverConfig,
-  configVersion: serverVersion,
-  configurationError: null
-}
-```
-
-### Step 3: System Initialization
-
-#### Network Initialization
-```typescript
-initializeNetwork() {
-  const response = await systemService.initNetwork();
-  serverStore.setNetworkInitialized(true);
-}
-```
-
-#### Axes Initialization
-```typescript
-initializeAxes() {
-  const response = await systemService.initAxes();
-  serverStore.setAxesInitialized(true);
-}
-```
-
-**Store Updates:**
-```typescript
-serverStore: {
-  isNetworkInitialized: true,
-  isAxesInitialized: true,
-  serverSystemStatus: 'ready'  // Derived from initialization states
-}
-```
-
-### Step 4: 3D Simulation Initialization
-
-Same process as simulation mode, but with live robot model:
-
-```typescript
-// Model name comes from server configuration
-const modelName = getModelNameFromConfig(); // From server config
-robotModel = await sim3dStore.initializeModel(modelName);
-```
-
-### Step 5: Position Updates (Connected)
-
-```typescript
-// Position updater in connected mode
-updateFromLiveController() {
-  const posResult = await motionService.groupGetPosition(groupIndex);
-  
-  // Update robotState store with live position data
-  robotState.updatePosition(robotPos);
-  
-  // Update server heartbeat
-  serverStore.updateHeartbeat();
-}
-```
-
-## Store Initialization Dependencies
-
-### Critical Store Dependencies for 3D Display
+### **Scenario A: Default Splash Screen Flow (Currently Broken)**
 
 ```mermaid
 graph TD
-    A[Application Start] --> B[ServerStore Init]
-    B --> C{Mode Selection}
-    C -->|Simulation| D[Load Default Config]
-    C -->|Connected| E[Connect to Server]
-    E --> F[Load Server Config]
-    E --> G[Init Network]
-    G --> H[Init Axes]
-    D --> I[Close Splash Screen]
-    F --> I
-    H --> I
-    I --> J[Set 3DSimRunning = true]
-    J --> K[Initialize 3D Panel]
-    K --> L[Load Robot Model]
-    L --> M[Set hasValidRobotModel = true]
-    M --> N[Start Position Updater]
-    N --> O[3D Simulation Active]
+    A[App Starts] --> B[showSplashScreen = true]
+    B --> C[Splash Screen Visible]
+    B --> D[3D Panel Mounts]
+    D --> E[initializeSimulation Success]
+    E --> F[isInitialized = true]
+    F --> G[Effects Check isRunning]
+    G --> H[isRunning = false]
+    H --> I[🚨 ALL EFFECTS BLOCKED]
+    
+    C --> J[User Must Configure & Close Splash]
+    J --> K[closeSplashScreen called]
+    K --> L[set3DSimRunning true]
+    L --> M[isRunning becomes true]
+    M --> N[Effects Finally Execute]
+    N --> O[Position Tracking Starts]
+    O --> P[Model Updates Begin]
 ```
 
-### Store State Flow
+### **Scenario B: Splash Screen Skipped (Completely Broken)**
 
-#### ServerStore State Transitions
-```typescript
-// Initial → Simulation Mode
-'unknown' → setSimulationMode(true) → 'unknown' (but isSimulation = true)
-
-// Initial → Connected Mode
-'unknown' → checkConnection() → 'idle' → initNetwork() → 'idle' → initAxes() → 'ready'
+```mermaid
+graph TD
+    A[App Starts] --> B[showSplashScreen = false]
+    B --> C[Splash Screen Hidden]
+    B --> D[3D Panel Mounts]
+    D --> E[initializeSimulation Success]
+    E --> F[isInitialized = true]
+    F --> G[Effects Check Conditions]
+    G --> H[isRunning = false]
+    H --> I[🚨 PERMANENT DEADLOCK]
+    I --> J[Static 3D Model Only]
+    J --> K[No Position Updates]
+    K --> L[No Kinematics Calculations]
+    L --> M[getOrientations Never Called]
 ```
 
-#### Controller Store Dependencies
-```typescript
-// Required for 3D model selection
-configuration.model || configuration.groups[0].model_name → determines robot model type
-```
+### **Scenario C: Manual Recovery (Workaround)**
 
-#### Sim3DStore Initialization
 ```typescript
-// Triggered after splash screen closure
-initializeModel(modelName) → {
-  robotModel: RobotModelInstance,
-  modelName: string,
-  modelParams: Record<string, any>
+// User can manually toggle via toolbar
+function toggleSimulation() {
+    serverStore.update(state => ({
+        ...state,
+        is3DSimRunning: !state.is3DSimRunning // Manual override
+    }));
 }
 ```
 
-## Position Updater Service Integration
+## **ACTUAL** Component Analysis
 
-### Initialization Trigger
+### **Splash Screen (`splash_screen.svelte`)**
+
+**Critical Responsibility:** The splash screen is the **ONLY** component that sets `is3DSimRunning = true`:
+
 ```typescript
-// Called from splash screen closure
-initPositionUpdater() {
-  // Sets up subscription to serverStore
-  serverStore.subscribe((state) => {
-    if (state.is3DSimRunning && state.hasValidRobotModel) {
-      startPositionUpdater();
-    } else {
-      stopPositionUpdater();
+function closeSplashScreen() {
+    // Start position tracking (redundant with Effect 2)
+    if (robotStore.getCurrentModel()) {
+        robotStore.startPositionTracking();
+        logger.info('Position tracking started');
     }
-  });
+    
+    // ⚠️ CRITICAL: Only place this flag gets set to true
+    serverStore.set3DSimRunning(true);
+    
+    // Hide splash screen
+    onclose?.();
 }
 ```
 
-### Update Cycle
+**UI Control Logic:**
 ```typescript
-// Runs every 100ms when active
-updatePosition() {
-  if (isSimulation) {
-    updateFromSimulation();  // Uses robotModel.getNextSamplePosition()
-  } else if (isConnected) {
-    updateFromLiveController();  // Uses motionService.groupGetPosition()
-  }
-}
+// Splash can only be closed when these conditions are met
+const canClose = $derived((simulationMode && configLoaded) || serverReady);
+
+// Where:
+// - simulationMode = user toggles simulation mode
+// - configLoaded = configuration loaded (default or server)
+// - serverReady = connected + network + axes initialized
 ```
 
-## Skippable Splash Screen Behavior
+### **3D Panel (`sim3d.svelte`)**
 
-### Skip Conditions
-The splash screen can be closed when:
-
-**Simulation Mode:**
-- `simulationMode = true`
-- `configLoaded = true`
-
-**Connected Mode:**
-- `connected = true`
-- `configLoaded = true`
-- `networkInitialized = true`
-- `axesInitialized = true`
-- `serverSystemStatus = 'ready'`
-
-### Direct 3D Initialization
-When splash screen is skipped or closed:
-
-1. **Immediate 3D Panel Load**: The 3D simulation panel initializes regardless of splash screen state
-2. **Conditional Rendering**: Rendering only starts when `showSplashScreen = false`
-3. **Store Validation**: 3D panel validates required store states before initialization
-
+**Mount Behavior:**
 ```typescript
-// 3D panel effect
-$effect(() => {
-  if (!showSplashScreen && isInitialized) {
-    if (renderer) {
-      renderer.startRendering();
+onMount(() => {
+    // ✅ Always runs immediately when component mounts
+    if (container) {
+        initializeSimulation();
     }
-  }
 });
 ```
 
-## Error Handling & Recovery
-
-### Configuration Errors
+**Effect Dependencies (All Broken):**
 ```typescript
-// Controller store error states
-configurationError: string | null
-configurationErrorDetails: {
-  type: 'validation' | 'network' | 'parse' | 'unknown',
-  field?: string,
-  expected?: string,
-  message: string
-}
-```
-
-### 3D Initialization Errors
-```typescript
-// 3D panel error handling
-try {
-  robotModel = await sim3dStore.initializeModel(modelName);
-} catch (modelError) {
-  // Fallback to default model
-  robotModel = await sim3dStore.initializeModel('ARC1000');
-}
-```
-
-### Connection Errors
-```typescript
-// Server store error states
-connectionError: string | null
-serverSystemError: string | null
-```
-
-## Performance Considerations
-
-### Lazy Initialization
-- 3D renderer only created when panel is visible
-- Robot models loaded on-demand
-- Position updates only active when `is3DSimRunning = true`
-
-### Resource Management
-```typescript
-// Cleanup on component destroy
-onDestroy(() => {
-  if (renderer) {
-    renderer.dispose();
-  }
-  if (robotModel) {
-    robotLoader.disposeModel(modelName);
-  }
-  serverStore.set3DSimRunning(false);
-});
-```
-
-### Update Optimization
-- Position updates: 100ms interval
-- Visual updates: Only when position changes
-- Rendering: 60fps via requestAnimationFrame
-
-## Key Integration Points
-
-### Store → Service Communication
-```typescript
-// Services read store state for validation
-const config = get(controller);
-if (!config.configuration) {
-  throw new Error('Configuration not available');
-}
-```
-
-### Service → Store Updates
-```typescript
-// Services update stores directly
-serverStore.setNetworkInitialized(true);
-controller.loadFromServer();
-sim3dStore.initializeModel(modelName);
-```
-
-### Reactive UI Updates
-```typescript
-// UI components react to store changes
+// Derived state that blocks everything
 let isRunning = $derived($serverStore.is3DSimRunning);
-let connected = $derived($serverStore.isConnected);
+
+// Effect 1: Orientation updates
+$effect(() => {
+    if (!isInitialized || !isRunning) return; // ⚠️ BLOCKED
+    
+    const currentPartOrientations = robotStore.getPartOrientations();
+    
+    if (hasChanged && currentPartOrientations && renderer) {
+        renderer.updateRobotVisuals(currentPartOrientations);
+    }
+});
+
+// Effect 2: Position tracking start
+$effect(() => {
+    if (!showSplashScreen && isInitialized && renderer && isRunning) {
+        renderer.startRendering();
+        
+        // ⚠️ This is where position tracking SHOULD start
+        if (robotStore.getCurrentModel() && !robotStore.isPositionTrackingActive()) {
+            robotStore.startPositionTracking();
+        }
+    }
+});
 ```
 
-This architecture ensures a smooth user experience with proper error handling, resource management, and clear separation of concerns between simulation and connected modes. 
+### **Robot Store (`stores/sim3d.ts`)**
+
+**Position Tracking Implementation:**
+```typescript
+startPositionTracking(): void {
+    if (positionTrackingInterval) return; // Prevent duplicates
+    
+    positionTrackingInterval = setInterval(async () => {
+        try {
+            const response = await motionService.groupGetPosition(selectedGroupIndex);
+            if (response.success && response.data) {
+                // ✅ This triggers orientation calculation
+                store.updatePosition(response.data);
+            }
+        } catch (error) {
+            logger.error('Failed to get position:', error);
+        }
+    }, UPDATE_INTERVAL); // 1000ms
+}
+
+updatePosition(position: any): void {
+    // Update current position
+    update(state => ({ ...state, currentPosition: position }));
+    
+    // ✅ This calls the kinematics
+    calculatePartOrientations();
+}
+
+calculatePartOrientations = () => {
+    const state = get({ subscribe });
+    if (!state.currentModel || !state.currentPosition) return;
+    
+    try {
+        // ✅ This is where kinematics.getOrientations() gets called
+        const orientations = state.currentModel.getPartOrientations(state.currentPosition);
+        
+        const partOrientationsUpdate = {
+            parts: createTransformMap(orientations),
+            timestamp: Date.now(),
+            modelId: state.currentModel.modelId
+        };
+        
+        update(state => ({ ...state, lastPartOrientations: partOrientationsUpdate }));
+    } catch (error) {
+        logger.error('Failed to calculate part orientations:', error);
+    }
+};
+```
+
+## **WHY** the Kinematics Don't Get Called
+
+**The Complete Broken Chain:**
+
+1. **No Position Tracking Start:** Effect 2 blocked by `isRunning = false`
+2. **No Position Updates:** `startPositionTracking()` never called
+3. **No updatePosition Calls:** No interval running
+4. **No calculatePartOrientations:** No position updates to trigger it
+5. **No model.getPartOrientations:** No orientation calculations
+6. **No kinematics.getOrientations:** The actual math never happens
+7. **No Visual Updates:** Effect 1 blocked by `isRunning = false`
+
+## **REQUIRED** Fixes
+
+### **Fix 1: Remove Circular Dependency**
+
+**Current Broken Logic:**
+```typescript
+// Effect depends on isRunning, but isRunning never gets set to true
+$effect(() => {
+    if (!showSplashScreen && isInitialized && renderer && isRunning) {
+        // Never executes
+    }
+});
+```
+
+**Fixed Logic:**
+```typescript
+// Remove isRunning dependency from Effect 2
+$effect(() => {
+    if (!showSplashScreen && isInitialized && renderer) {
+        renderer.startRendering();
+        
+        if (robotStore.getCurrentModel() && !robotStore.isPositionTrackingActive()) {
+            robotStore.startPositionTracking();
+            // Set flag here instead
+            serverStore.set3DSimRunning(true);
+        }
+    }
+});
+```
+
+### **Fix 2: Make Effect 1 Data-Driven**
+
+**Current Broken Logic:**
+```typescript
+// Blocked by isRunning flag
+$effect(() => {
+    if (!isInitialized || !isRunning) return;
+    // ...
+});
+```
+
+**Fixed Logic:**
+```typescript
+// React to actual data changes
+$effect(() => {
+    if (!isInitialized) return;
+    
+    const currentPartOrientations = robotStore.getPartOrientations();
+    
+    if (currentPartOrientations && renderer) {
+        renderer.updateRobotVisuals(currentPartOrientations);
+    }
+});
+```
+
+### **Fix 3: Default State Improvement**
+
+**For Development Environment:**
+```typescript
+// In server store initial state
+const initialState = {
+    // ... other states
+    is3DSimRunning: true, // Default to true for development
+}
+
+// Or conditionally:
+is3DSimRunning: import.meta.env.DEV ? true : false,
+```
+
+## **SUMMARY**: Why Position Tracking Fails
+
+| Issue | Description | Impact |
+|-------|-------------|---------|
+| **Circular Dependency** | `isRunning` flag blocks effects, but flag never gets set | Complete deadlock |
+| **Effect 2 Blocking** | Position tracking start blocked by `isRunning = false` | No position updates |
+| **Effect 1 Blocking** | Orientation updates blocked by `isRunning = false` | No visual updates |
+| **Single Point of Failure** | Only splash closure sets `is3DSimRunning = true` | Fragile initialization |
+| **Broken Chain** | `motionService → updatePosition → calculatePartOrientations → getOrientations` | Kinematics never called |
+
+**The fix requires removing the `isRunning` dependency from the critical initialization effects and making the system self-starting rather than dependent on splash screen closure.**
+
+## File Locations for Reference
+
+- **Main Page**: `src/routes/+page.svelte` - Sets `showSplashScreen` state
+- **Splash Screen**: `src/lib/components/splash/splash_screen.svelte` - Only sets `is3DSimRunning = true`
+- **3D Panel**: `src/lib/components/panels/sim3d/sim3d.svelte` - Contains blocked effects
+- **Server Store**: `src/lib/stores/server.ts` - Manages `is3DSimRunning` flag
+- **Robot Store**: `src/lib/stores/sim3d.ts` - Position tracking and orientation calculations
+- **Kinematics**: `src/lib/robo_models/ARC1000/ARC1000_kinematics.ts` - `getOrientations()` method 

@@ -95,7 +95,7 @@
                                 variant="ghost" 
                                 size="icon"
                                 class="h-8 w-8"
-                                on:click={toggleExpansion}
+                                onclick={toggleExpansion}
                             >
                                 {#if isExpanded}
                                     <ChevronUp class="h-4 w-4" />
@@ -108,7 +108,7 @@
                             variant="outline" 
                             size="sm"
                             disabled={isLoading || isDisabled}
-                            on:click={() => onRunClick(endpoint)}
+                            onclick={() => onRunClick(endpoint)}
                         >
                             {#if isLoading && isActive}
                                 <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin mr-2"></div>

@@ -78,14 +78,14 @@
 <div 
     class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 flex gap-2 cursor-move"
     style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10;"
-    on:mousedown={startDrag}
+    onmousedown={startDrag}
 >
     <!-- Quick Stop button -->
     <Button 
         variant="destructive" 
         size="icon" 
         class="aspect-square h-8"
-        on:click={quickStop}
+        onclick={quickStop}
         title="Emergency Stop"
     >
         <Square class="h-4 w-4" />
@@ -96,7 +96,7 @@
         variant={isRunning ? "default" : "outline"} 
         size="icon" 
         class="h-8 aspect-square"
-        on:click={toggleSimulation}
+        onclick={toggleSimulation}
         title={isRunning ? "Pause Simulation" : "Start Simulation"}
     >
         {#if isRunning}

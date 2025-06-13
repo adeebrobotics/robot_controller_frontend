@@ -234,7 +234,7 @@
           {/if}
           <Button
             variant={isConnected ? "destructive" : "default"}
-            on:click={toggleConnection}
+            onclick={toggleConnection}
           >
             {isConnected ? "Disconnect" : "Connect"}
           </Button>
@@ -257,7 +257,7 @@
           <Button
             variant="default"
             size="sm"
-            on:click={loadFromServer}
+            onclick={loadFromServer}
             disabled={loading || saving || !isConnected}
           >
             {loading ? "Loading..." : "Load Config"}
@@ -265,7 +265,7 @@
           <Button
             variant="default"
             size="sm"
-            on:click={writeToServer}
+            onclick={writeToServer}
             disabled={loading || saving || !hasChanges || !isConnected}
           >
             {saving ? "Saving..." : "Save Config"}
@@ -273,7 +273,7 @@
           <Button
             variant="secondary"
             size="sm"
-            on:click={resetConfig}
+            onclick={resetConfig}
             disabled={loading || saving || !hasChanges}
           >
             Reset Config
@@ -286,7 +286,7 @@
           <Button
             variant="outline"
             class="justify-start gap-2"
-            on:click={() => handleConfigSection(section)}
+            onclick={() => handleConfigSection(section)}
             disabled={!isConnected && !$isSimulation}
           >
             <span>{section.icon}</span>

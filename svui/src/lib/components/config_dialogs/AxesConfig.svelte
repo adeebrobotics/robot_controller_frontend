@@ -246,14 +246,14 @@
     <div class="grid gap-2">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-medium">Configured Axes</h3>
-        <Button size="sm" variant="outline" on:click={addNewAxis}>Add Axis</Button>
+        <Button size="sm" variant="outline" onclick={addNewAxis}>Add Axis</Button>
       </div>
       
       {#each axes as axis, index}
         <div 
           class="border rounded-md p-3 grid gap-2 cursor-pointer hover:bg-muted/50" 
-          on:click={() => showAxisConfig(axis)}
-          on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showAxisConfig(axis); }}
+          onclick={() => showAxisConfig(axis)}
+          onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') showAxisConfig(axis); }}
           tabindex="0"
           role="button"
           aria-label="Configure {axis.name}"
@@ -261,7 +261,7 @@
           <div class="flex justify-between items-center">
             <h4 class="font-medium">{axis.name}</h4>
             <div class="flex gap-2">
-              <Button size="sm" variant="outline" on:click={(e) => { 
+              <Button size="sm" variant="outline" onclick={(e) => { 
                 e.stopPropagation(); 
                 e.preventDefault();
                 editAxisConfig(axis, e); 
@@ -273,7 +273,7 @@
                     <Button 
                       size="sm" 
                       variant="destructive" 
-                      on:click={(e) => { 
+                      onclick={(e) => { 
                         e.stopPropagation(); 
                         e.preventDefault();
                         confirmRemoveAxis(axis.id, e);
@@ -299,7 +299,7 @@
                           <Button size="sm" variant="outline">Keep Axis</Button>
                         </AlertDialog.Cancel>
                         <AlertDialog.Action asChild>
-                          <Button size="sm" variant="destructive" on:click={removeAxis}>Remove Axis</Button>
+                          <Button size="sm" variant="destructive" onclick={removeAxis}>Remove Axis</Button>
                         </AlertDialog.Action>
                       </AlertDialog.Footer>
                     </AlertDialog.Content>
@@ -325,13 +325,13 @@
   <div class="grid gap-4 py-4">
     <!-- Back Button -->
     <div class="flex justify-between items-center">
-      <Button size="sm" variant="outline" on:click={returnToList}>← Back to List</Button>
+      <Button size="sm" variant="outline" onclick={returnToList}>← Back to List</Button>
       <div class="flex gap-2">
-        <Button size="sm" variant={editMode ? 'outline' : 'default'} on:click={toggleEditMode}>
+        <Button size="sm" variant={editMode ? 'outline' : 'default'} onclick={toggleEditMode}>
           {editMode ? 'Save' : 'Edit'}
         </Button>
         {#if editMode}
-          <Button size="sm" variant="outline" on:click={resetAxisConfig}>Reset</Button>
+          <Button size="sm" variant="outline" onclick={resetAxisConfig}>Reset</Button>
         {/if}
       </div>
     </div>
