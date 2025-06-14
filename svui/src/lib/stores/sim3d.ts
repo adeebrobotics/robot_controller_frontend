@@ -24,30 +24,54 @@ interface Transform3D {
  * Pre-calculated part orientations update for data-driven rendering
  */
 interface PartOrientationsUpdate {
-  parts: Record<string, Transform3D>;
+  parts: RobotPartOrientations;
   timestamp: number;
   modelId: string;
 }
 
 /**
- * Simplified Robot Store Interface
- * Clean separation of model management, position management, and UI orchestration
+ * Robot store state - writable store pattern like server.ts
  */
-interface RobotStore {
+interface RobotStoreState {
+  // Model state
+  currentModel: RobotModel | null;
+  modelName: string | null;
+  
+  // Position state - accepts any format, models handle validation
+  currentPosition: any | null;
+  positionUpdateFlag: number; // Timestamp for reactivity
+  
+  // Configuration state
+  selectedGroupIndex: number;
+  
+  // System state
+  isActive: boolean;
+  
+  // Pre-calculated part orientations
+  lastPartOrientations: RobotPartOrientations | null;
+}
+
+/**
+ * Robot store interface - extends writable like server.ts
+ */
+export interface RobotStore {
+  subscribe: any;
+  set: any;
+  update: any;
+  
   // Model management
   loadModel(modelName: string): Promise<RobotModel>;
   getCurrentModel(): RobotModel | null;
   getModelName(): string | null;
   
-  // Position management - accepts any position format
+  // Position management
   updatePosition(position: any): void;
-  getCurrentPosition(): any | null;
   startPositionTracking(): void;
   stopPositionTracking(): void;
   isPositionTrackingActive(): boolean;
   
-  // Part orientations (Pattern 1 - Data-Driven)
-  getPartOrientations(): PartOrientationsUpdate | null;
+  // Part orientations
+  getPartOrientations(): RobotPartOrientations | null;
   
   // Configuration
   setSelectedGroupIndex(index: number): void;
@@ -57,32 +81,12 @@ interface RobotStore {
   reset(): void;
 }
 
-/**
- * Robot store state - data-driven pattern
- */
-interface RobotStoreState {
-  // Model state
-  currentModel: RobotModel | null;
-  modelName: string | null;
-  
-  // Position state - accepts any format, models handle validation
-  currentPosition: any | null;
-  
-  // Configuration state
-  selectedGroupIndex: number;
-  
-  // System state
-  isActive: boolean;
-  
-  // Pre-calculated part orientations (Pattern 1)
-  lastPartOrientations: RobotPartOrientations | null;
-}
-
 // Default initial state
 const initialState: RobotStoreState = {
   currentModel: null,
   modelName: null,
   currentPosition: null,
+  positionUpdateFlag: 0,
   selectedGroupIndex: 0,
   isActive: false,
   lastPartOrientations: null
@@ -91,38 +95,40 @@ const initialState: RobotStoreState = {
 // Position tracking interval
 let positionTrackingInterval: number | null = null;
 
-// Create the underlying writable store for derived stores
-const internalStore = writable<RobotStoreState>(initialState);
+// Create the underlying writable store
+const robotStoreInternal = writable<RobotStoreState>(initialState);
+
+// Helper function to calculate part orientations
+const calculatePartOrientations = () => {
+  const state = get(robotStoreInternal);
+  if (!state.currentModel || !state.currentPosition) return;
+  
+  try {
+    // Get orientations from model
+    const orientations = state.currentModel.getPartOrientations(state.currentPosition);
+    
+    // Update state with calculated orientations
+    robotStoreInternal.update(state => ({
+      ...state,
+      lastPartOrientations: orientations
+    }));
+
+    console.log('Part orientations calculated:', orientations);
+  } catch (error) {
+    logger.error('Failed to calculate part orientations:', error);
+  }
+};
 
 /**
- * Create the robot store implementation
+ * Create the robot store implementation - pattern like server.ts
  */
-function createRobotStore(): RobotStore & { subscribe: any } {
-  const { subscribe, set, update } = internalStore;
+function createRobotStore(): RobotStore {
+  const { subscribe, set, update } = robotStoreInternal;
 
-  // Helper function to calculate part orientations
-  const calculatePartOrientations = () => {
-    const state = get({ subscribe });
-    if (!state.currentModel || !state.currentPosition) return;
-    
-    try {
-      // Get orientations from model
-      const orientations = state.currentModel.getPartOrientations(state.currentPosition);
-      
-      
-      // Update state with calculated orientations
-      update(state => ({
-        ...state,
-        lastPartOrientations: orientations
-      }));
-      
-    } catch (error) {
-      logger.error('Failed to calculate part orientations:', error);
-    }
-  };
-  
-  const store: RobotStore & { subscribe: any } = {
+  return {
     subscribe,
+    set,
+    update,
     
     // ========== Model Management ==========
     
@@ -154,7 +160,7 @@ function createRobotStore(): RobotStore & { subscribe: any } {
         
         // ✅ Apply default position immediately for visual display
         const defaultPosition = robotModel.getDefaultPosition();
-        store.updatePosition(defaultPosition);
+        robotStore.updatePosition(defaultPosition);
         logger.debug('Applied model default position:', defaultPosition);
         
         logger.info(`Robot model loaded successfully: ${modelName}`);
@@ -170,7 +176,7 @@ function createRobotStore(): RobotStore & { subscribe: any } {
      * Get the current robot model
      */
     getCurrentModel(): RobotModel | null {
-      const state = get({ subscribe });
+      const state = get(robotStoreInternal);
       return state.currentModel;
     },
     
@@ -178,7 +184,7 @@ function createRobotStore(): RobotStore & { subscribe: any } {
      * Get the current model name
      */
     getModelName(): string | null {
-      const state = get({ subscribe });
+      const state = get(robotStoreInternal);
       return state.modelName;
     },
     
@@ -190,23 +196,16 @@ function createRobotStore(): RobotStore & { subscribe: any } {
     updatePosition(position: any): void {
       update(state => ({
         ...state,
-        currentPosition: position
+        currentPosition: position,
+        positionUpdateFlag: Date.now()
       }));
-      
+      console.log('updatePosition', position, 'flag:', get(robotStoreInternal).positionUpdateFlag);
       // Calculate part orientations after state update
       calculatePartOrientations();
     },
     
     /**
-     * Get the current robot position
-     */
-    getCurrentPosition(): any | null {
-      const state = get({ subscribe });
-      return state.currentPosition;
-    },
-    
-    /**
-     * Start position tracking - directly calls motion service
+     * Start position tracking - uses robot model sample position
      */
     startPositionTracking(): void {
       if (positionTrackingInterval) {
@@ -216,21 +215,17 @@ function createRobotStore(): RobotStore & { subscribe: any } {
       
       positionTrackingInterval = setInterval(async () => {
         try {
-          const state = get({ subscribe });
-          const response = await motionService.groupGetPosition(state.selectedGroupIndex);
+          const state = get(robotStoreInternal);
+          const currentModel = state.currentModel;
           
-          if (response.success && response.data) {
-            // Pass motion service data directly - no validation here
-            // Add timestamp and let model handle format conversion
-            const rawPositionData = {
-              ...response.data,
-              timestamp: Date.now()
-            };
-            
-            store.updatePosition(rawPositionData as any);
+          if (currentModel) {
+            const samplePosition = currentModel.getNextSamplePosition();
+            if (samplePosition) {
+              robotStore.updatePosition(samplePosition);
+            }
           }
         } catch (error) {
-          logger.error('Failed to get position from motion service:', error);
+          logger.error('Failed to update position:', error);
         }
       }, UPDATE_INTERVAL);
       
@@ -255,13 +250,13 @@ function createRobotStore(): RobotStore & { subscribe: any } {
       return positionTrackingInterval !== null;
     },
     
-        // ========== Part Orientations (Pattern 1 - Data-Driven) ==========
+    // ========== Part Orientations ==========
     
     /**
      * Get pre-calculated part orientations for rendering
      */
-    getPartOrientations(): PartOrientationsUpdate | null {
-      const state = get({ subscribe });
+    getPartOrientations(): RobotPartOrientations | null {
+      const state = get(robotStoreInternal);
       return state.lastPartOrientations;
     },
     
@@ -269,7 +264,7 @@ function createRobotStore(): RobotStore & { subscribe: any } {
      * Get the selected group index
      */
     getSelectedGroupIndex(): number {
-      const state = get({ subscribe });
+      const state = get(robotStoreInternal);
       return state.selectedGroupIndex;
     },
     
@@ -292,10 +287,10 @@ function createRobotStore(): RobotStore & { subscribe: any } {
      */
     reset(): void {
       // Stop position tracking
-      store.stopPositionTracking();
+      robotStore.stopPositionTracking();
       
       // Dispose of current model
-      const currentModel = store.getCurrentModel();
+      const currentModel = robotStore.getCurrentModel();
       if (currentModel) {
         currentModel.dispose();
         currentModel.reset();
@@ -307,11 +302,13 @@ function createRobotStore(): RobotStore & { subscribe: any } {
       logger.info('Robot store reset');
     }
   };
-  
-  return store;
 }
 
 /**
  * Main robot store instance
  */
 export const robotStore = createRobotStore();
+
+// Derived stores for common properties - like server.ts pattern
+export const positionUpdateFlag = derived(robotStoreInternal, $store => $store.positionUpdateFlag);
+export const currentPosition = derived(robotStoreInternal, $store => $store.currentPosition);

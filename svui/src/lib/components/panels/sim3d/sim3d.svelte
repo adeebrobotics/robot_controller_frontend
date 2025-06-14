@@ -5,7 +5,9 @@
     import { robotLoader } from "$lib/services/robot_loader";
     import type { RobotModelType } from "$lib/services/robot_loader";
     import {
-        robotStore
+        robotStore,
+        positionUpdateFlag,
+        currentPosition
     } from "$lib/stores/sim3d";
     import { serverStore, isConnected, isSimulation } from "$lib/stores/server";
     import Sim3dToolbar from "./sim3d-toolbar.svelte";
@@ -19,28 +21,26 @@
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
 
-    // Derived flags for targeted reactivity
+    // Reactive values for clean state handling
     let isRunning = $derived($serverStore.is3DSimRunning);
     let selectedGroupIndex = $derived(robotStore.getSelectedGroupIndex());
+    let positionFlag = $derived($positionUpdateFlag);
 
-    // ✅ Track actual data changes, not manual flags
-    let lastPartOrientations = $state<any>(null);
-
-    // Effect 1: Handle part orientations updates (data-driven)
+    // Effect 1: Update robot visuals when position changes
     $effect(() => {
-        if (!isInitialized || !isRunning) return;
+        console.log('positionFlag', positionFlag);
+        if (!isInitialized || !isRunning || !renderer || !positionFlag) return;
         
-        const currentPartOrientations = robotStore.getPartOrientations();
+        // Get current position when flag changes
+        console.log('Position updated:', $currentPosition);
+        if (!$currentPosition) return;
         
-        // Only update if part orientations actually changed
-        const hasChanged = JSON.stringify(currentPartOrientations) !== JSON.stringify(lastPartOrientations);
+        const partOrientations = robotStore.getPartOrientations();
         
-        if (hasChanged && currentPartOrientations && renderer) {
+        if (partOrientations) {
             try {
-                // ✅ Apply pre-calculated transforms directly
-                renderer.updateRobotVisuals(currentPartOrientations);
-                lastPartOrientations = currentPartOrientations;
-                logger.debug('Part orientations update completed');
+                renderer.updateRobotVisuals(partOrientations);
+                logger.debug('Robot visuals updated from position change');
             } catch (error) {
                 logger.error('Error updating robot visuals:', error);
             }

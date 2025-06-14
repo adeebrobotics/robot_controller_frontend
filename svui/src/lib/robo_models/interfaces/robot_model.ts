@@ -1,7 +1,15 @@
-import { Group, Vector3, Quaternion } from 'three';
+import { Group } from 'three';
 import type { RobotConfig } from './robot_config';
 import type { Orientation } from './orientation';
-import type { RobotPosition } from './robot_position';
+
+/**
+ * Base robot position interface
+ */
+export interface RobotPosition {
+  worldPos: [number, number, number];  // [x, y, z] in mm
+  jointAngles: number[];               // Joint angles in degrees
+  timestamp: number;                  // Optional Z-axis rotation in degrees (for models that support it)
+}
 
 /**
  * Simplified robot state for tracking current robot status
@@ -38,7 +46,7 @@ export interface RobotModel {
     
     // ========== Simulation ==========
     getDefaultPosition(): RobotPosition;
-    getNextSamplePosition(delta?: number): Record<string, any> | null;
+    getNextSamplePosition(): Record<string, any> | null;
     
     // ========== Lifecycle ==========
     dispose(): void;
