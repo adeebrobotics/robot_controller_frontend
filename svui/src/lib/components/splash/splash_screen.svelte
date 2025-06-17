@@ -54,24 +54,20 @@
     onMount(() => {
         // Subscribe to store changes and update local state
         unsubscribeSimulationMode = isSimulation.subscribe(value => {
-            console.log("isSimulation changed:", value);
             simulationMode = value;
         });
         
         unsubscribeConnected = isConnected.subscribe(value => {
-            console.log("isConnected changed:", value);
             connected = value;
         });
         
         unsubscribeController = controller.subscribe(value => {
-            console.log("controller changed", value);
             configLoaded = value.configuration !== null;
             // Store the error message for display
             configError = value.configurationError;
         });
         
         unsubscribeServerStore = serverStore.subscribe(value => {
-            console.log("serverStore changed:", value);
             networkInitialized = value.isNetworkInitialized;
             axesInitialized = value.isAxesInitialized;
             serverReady = value.serverSystemStatus === 'ready';
@@ -126,7 +122,6 @@
             await serverStore.checkConnection();
             
             if (!get(isConnected)) {
-                console.log('Connection error from store:', get(serverStore).connectionError);
                 throw new Error(get(serverStore).connectionError || 'Failed to connect to server');
             }
             

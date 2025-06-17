@@ -301,20 +301,15 @@ export class Sim3dRenderer {
      */
     public updateRobotVisuals(partOrientations: RobotPartOrientations): void {
         // ✅ Apply orientations directly - now all individual parts
-        console.log('updateRobotVisuals', partOrientations);
-        console.log('Available partMeshes:', Array.from(this.partMeshes.keys()));
         
         Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
-            console.log(`Processing part: ${partName}`, orientation);
             
             // All parts are now individual orientations (no arrays)
             if (orientation?.o && orientation?.R) {
                 const partMesh = this.partMeshes.get(partName);
-                console.log(`Looking for mesh: ${partName}, found:`, !!partMesh);
                 if (partMesh) {
                     partMesh.position.copy(orientation.o);
                     partMesh.quaternion.copy(orientation.R);
-                    console.log(`Applied orientation to ${partName}`);
                 }
             }
         });

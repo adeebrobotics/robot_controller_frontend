@@ -225,7 +225,6 @@ export class ARC1000Kinematics {
             lowerRz: rzOrientations.lower
         };
         
-        console.log('getOrientations',orientations);
         return orientations;
     }
 

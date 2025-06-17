@@ -28,11 +28,9 @@
 
     // Effect 1: Update robot visuals when position changes
     $effect(() => {
-        console.log('positionFlag', positionFlag);
         if (!isInitialized || !isRunning || !renderer || !positionFlag) return;
         
         // Get current position when flag changes
-        console.log('Position updated:', $currentPosition);
         if (!$currentPosition) return;
         
         const partOrientations = robotStore.getPartOrientations();

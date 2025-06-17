@@ -112,8 +112,6 @@ const calculatePartOrientations = () => {
       ...state,
       lastPartOrientations: orientations
     }));
-
-    console.log('Part orientations calculated:', orientations);
   } catch (error) {
     logger.error('Failed to calculate part orientations:', error);
   }
@@ -199,7 +197,6 @@ function createRobotStore(): RobotStore {
         currentPosition: position,
         positionUpdateFlag: Date.now()
       }));
-      console.log('updatePosition', position, 'flag:', get(robotStoreInternal).positionUpdateFlag);
       // Calculate part orientations after state update
       calculatePartOrientations();
     },
