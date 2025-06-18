@@ -20,6 +20,15 @@ The following points were raised by the user, guiding this architectural plan:
 > 4. We should probably create a seperate store/service for simulation. When in sim mode, all calls to server (ex: motion.service) simply gets handled by the simulation section.
 > You are a senior architect. Create a high level plan evaluating current application architecture with your professional expertise.
 
+And,
+
+> 1. We want to use a main app store/service that init/manages the global state. It can also expose the correct service/store depending on sim/connected settings. Check the current implemetation and understand what can be considered part of the global app state or service. 
+
+> 2. Use the global/system service to provide other services (motion.service vs simulationService) depending on sim/server state. Maybe the other stores can subscribe to the main app store. (Use something like option A). 
+
+> 3. The simulation store will only have a very little functionality for now compared to motion.service (and other server API calls). We will make the interface the same later, but for now we can implement only the position related functions in the sim service. All other function calls will throw a not implemented error.
+
+
 ## 3. Core Architectural Principles
 
 This refactoring will adhere to the following software engineering principles:
