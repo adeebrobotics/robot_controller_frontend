@@ -1,10 +1,6 @@
 import { writable, derived, get } from 'svelte/store';
 import { logger } from '$lib/utils/logger';
-import { arc1000Model } from '$lib/robo_models/ARC1000/ARC1000_model';
-import { motionService } from '$lib/services/motion.service';
-import type { RobotPosition, ARC1000Position } from '$lib/robo_models/interfaces/robot_position';
 import type { RobotModel, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
-import type { Orientation } from '$lib/robo_models/interfaces/orientation';
 import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModelType } from '$lib/services/robot_loader';
 import { Vector3, Quaternion } from 'three';
