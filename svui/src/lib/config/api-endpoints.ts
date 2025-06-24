@@ -1,7 +1,7 @@
 import { systemService } from '$lib/services/system.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
-import { serverStore } from '$lib/stores/server';
+import { systemStore } from '$lib/stores/system';
 import { get } from 'svelte/store';
 
 // TODO: This needs to be refactored. The config parts should stay, but the code should move.
@@ -19,11 +19,12 @@ export const apiEndpoints = [
         name: 'Connect to Server',
         group: 'System',
         handler: async () => {
-            await serverStore.checkConnection();
+            await systemStore.checkConnection();
+            const state = get(systemStore);
             return {
-                success: get(serverStore).isConnected,
-                data: get(serverStore).softwareVersion,
-                error: get(serverStore).error
+                success: state.isConnected,
+                data: state.softwareVersion,
+                error: state.connectionError
             };
         },
         payload: null // No payload for this operation

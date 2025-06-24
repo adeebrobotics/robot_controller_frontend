@@ -3,6 +3,7 @@ import { getServerInstance } from '../api/server';
 import { controller } from '../stores/controller';
 import { get } from 'svelte/store';
 import { logger } from '$lib/utils/logger';
+import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 
 export class MotionService extends BaseService {
     private static instance: MotionService;
@@ -327,7 +328,7 @@ export class MotionService extends BaseService {
         );
     }
 
-    public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<{ jointPos: number[]; worldPos: number[]; rz: number }>> {
+    public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<RobotPosition>> {
         this.validateConfiguration();
 
         return this.handleResponse(
@@ -339,9 +340,9 @@ export class MotionService extends BaseService {
                 }
 
                 return {
-                    jointPos: response.data.joint_pos,
-                    worldPos: response.data.world_pos,
-                    rz: response.data.rz || 0  // Default to 0 if not provided
+                    jointAngles: response.data.joint_pos,
+                    worldPos: response.data.world_pos as [number, number, number],
+                    timestamp: Date.now()  // Add current timestamp
                 };
             })
         );

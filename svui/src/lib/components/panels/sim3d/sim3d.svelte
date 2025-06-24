@@ -9,7 +9,7 @@
         positionUpdateFlag,
         currentPosition
     } from "$lib/stores/sim3d";
-    import { serverStore, isConnected, isSimulation } from "$lib/stores/server";
+    import { systemStore, isSimulationRunning, isConnected } from '$lib/stores/system';
     import Sim3dToolbar from "./sim3d-toolbar.svelte";
     import { controller } from "$lib/stores/controller";
     import { logger } from '$lib/utils/logger';
@@ -22,7 +22,7 @@
     let isInitialized = $state(false);
 
     // Reactive values for clean state handling
-    let isRunning = $derived($serverStore.is3DSimRunning);
+    let isRunning = $derived(isSimulationRunning);
     let selectedGroupIndex = $derived(robotStore.getSelectedGroupIndex());
     let positionFlag = $derived($positionUpdateFlag);
 
@@ -146,7 +146,7 @@
         robotStore.reset();
         
         // Ensure updates are stopped
-        serverStore.set3DSimRunning(false);
+        systemStore.update(state => ({ ...state, is3DSimRunning: false }));
         isInitialized = false;
     });
 </script>
@@ -155,8 +155,8 @@
     <Badge variant="outline" class="absolute right-3 top-3">
         {#if loadError}
             <span class="text-destructive">Error: {loadError}</span>
-        {:else if $isConnected}
-            {$isSimulation ? '3D Simulation' : '3D View'}
+        {:else if $systemStore.isConnected}
+            {$systemStore.isSimulationMode ? '3D Simulation' : '3D View'}
         {:else}
             Disconnected
         {/if}

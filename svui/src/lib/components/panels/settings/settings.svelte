@@ -1,33 +1,42 @@
 <script lang="ts">
-  import { Switch } from "$lib/components/ui/switch";
-  import { Label } from "$lib/components/ui/label";
-  import { Input } from "$lib/components/ui/input";
-  import { Button } from "$lib/components/ui/button";
-  import { Separator } from "$lib/components/ui/separator";
+  import { systemStore, isSimulationMode, isConnected, hasValidConnection, isNetworkReady } from '$lib/stores/system';
+  import { motionService } from '$lib/services/motion.service';
+  import { simulationService } from '$lib/services/simulation.service';
+  import { logger } from '$lib/utils/logger';
+  import { getServerInstance } from '$lib/api/server';
+  import { Button } from '$lib/components/ui/button';
+  import { Switch } from '$lib/components/ui/switch';
+  import { Badge } from '$lib/components/ui/badge';
+  import { Accordion } from '$lib/components/ui/accordion';
+  import { Alert, AlertTitle, AlertDescription } from '$lib/components/ui/alert';
+  import { AlertCircle } from '@lucide/svelte';
+  import { Input } from '$lib/components/ui/input';
+  import { Label } from '$lib/components/ui/label';
+  import { Textarea } from '$lib/components/ui/textarea';
+  import { Separator } from '$lib/components/ui/separator';
   import { controller } from "$lib/stores/controller";
   import { systemService } from "$lib/services/system.service";
   import ConfigDialogManager from "$lib/components/config_dialogs/ConfigDialogManager.svelte";
-  import { logger } from "$lib/utils/logger";
-  import { initServer, getServerInstance } from "$lib/api/server";
-  import { serverStore, isSimulation } from "$lib/stores/server";
+  import { initServer } from "$lib/api/server";
   import { onMount, onDestroy } from "svelte";
   import { get } from "svelte/store";
+
+  let accordionValues = $state<string[]>([]);
   
-  let serverAddress = "localhost";
-  let serverPort = "5000";
-  let isConnected = false;
-  let configDialogOpen = false;
-  let selectedComponentType = "";
-  let connectionError = "";
-  let loading = false;
-  let saving = false;
-  let serverStatus = { connected: false, error: undefined } as { connected: boolean; error: string | undefined };
-  let hasChanges = false;
+  // Local reactive state variables
+  let connectionError = $state("");
+  let serverAddress = $state($systemStore.serverAddress);
+  let serverPort = $state($systemStore.serverPort);
+  let configDialogOpen = $state(false);
+  let selectedComponentType = $state("");
+  let loading = $state(false);
+  let saving = $state(false);
+  let serverStatus = $state({ connected: false, error: undefined as string | undefined });
+  let hasChanges = $state(false);
 
   // Subscribe to the controller store to update hasChanges when controller data changes
   const unsubscribeController = controller.subscribe(() => {
-    // Update hasChanges state whenever the controller store changes
-    hasChanges = controller.hasChanges();
+    hasChanges = true;
   });
 
   // Clean up subscription when component is destroyed
@@ -44,12 +53,10 @@
     { id: "part", name: "Parts", icon: "📦" }
   ];
 
-  // Initialize from server store on mount
+  // Initialize from system store on mount
   onMount(async () => {
-    isConnected = $serverStore.isConnected;
-    
     // Initialize server address and port from current settings if connected
-    if (isConnected) {
+    if ($systemStore.isConnected) {
       try {
         const server = getServerInstance();
         // Access baseUrl from the config property
@@ -64,18 +71,18 @@
   });
 
   async function toggleConnection() {
-    if (!isConnected) {
+    if (!$systemStore.isConnected) {
       connectionError = "";
       try {
         // Mark connection as initiated
-        serverStore.setConnectionInitiated(serverAddress, serverPort);
+        systemStore.setConnectionDetails(serverAddress, serverPort);
         
         // Initialize server with the provided configuration
         const serverUrl = `http://${serverAddress}:${serverPort}`;
         initServer({
           baseUrl: serverUrl,
           timeout: 5000,
-          simulationMode: get(isSimulation)
+          simulationMode: $systemStore.isSimulationMode
         });
         
         // Initialize the network connection
@@ -94,10 +101,14 @@
         
         if (version.success && version.data) {
           logger.debug('Connected to server', { version: version.data });
-          isConnected = true;
+          // Update system store to mark as connected
+          systemStore.update(state => ({
+            ...state,
+            isConnected: true
+          }));
           
-          // Update server store
-          await serverStore.checkConnection();
+          // Update system store
+          await systemStore.checkConnection();
           await updateStatus();
         } else {
           throw new Error(`Version check failed: ${version.error || 'Unknown error'}`);
@@ -108,37 +119,36 @@
         console.error('Failed to connect:', error);
       }
     } else {
-      isConnected = false;
+      // Update system store to mark as disconnected
+      systemStore.update(state => ({
+        ...state,
+        isConnected: false
+      }));
       logger.debug('Disconnected from server');
       
-      // Reset server store
-      serverStore.reset();
+      // Reset system store
+      systemStore.reset();
     }
   }
 
   function toggleSimulationMode(checked: boolean) {
-    // Update the simulation mode in the server store
-    serverStore.setSimulationMode(checked);
+    // Update the simulation mode in the system store
+    systemStore.setSimulationMode(checked);
     
     // If we're connected, we need to reinitialize the server
-    if (isConnected) {
-      // Disconnect first
-      isConnected = false;
-      serverStore.reset();
+    if ($systemStore.isConnected) {
+      // Disconnect first by resetting the system store
+      systemStore.reset();
     }
   }
 
-  function handleConfigSection(section: {id: string; name: string; icon: string}) {
-    selectedComponentType = section.id;
+  function openConfigDialog(type: string) {
+    selectedComponentType = type;
     configDialogOpen = true;
-    // Make sure we have the current status when opening a dialog
-    updateStatus();
   }
 
-  function handleConfigClose() {
+  function closeConfigDialog() {
     configDialogOpen = false;
-    // Update status to reflect any changes made in the configuration dialog
-    updateStatus();
   }
 
   // Server operations
@@ -146,13 +156,12 @@
     loading = true;
     try {
       await controller.loadFromServer();
-      logger.info("Configuration loaded from server");
-    } catch (error) {
-      logger.error("Failed to load configuration:", error);
-      connectionError = error instanceof Error ? error.message : String(error);
+      hasChanges = false;
+      toast.success("Configuration loaded successfully");
+    } catch (e) {
+      toast.error(`Failed to load configuration: ${e.message}`);
     } finally {
       loading = false;
-      await updateStatus();
     }
   }
 
@@ -160,13 +169,12 @@
     saving = true;
     try {
       await controller.writeToServer();
-      logger.info("Configuration saved to server");
-    } catch (error) {
-      logger.error("Failed to save configuration:", error);
-      connectionError = error instanceof Error ? error.message : String(error);
+      hasChanges = false;
+      toast.success("Configuration saved successfully");
+    } catch (e) {
+      toast.error(`Failed to save configuration: ${e.message}`);
     } finally {
       saving = false;
-      await updateStatus();
     }
   }
 
@@ -198,7 +206,7 @@
         </Label>
         <Switch
           id="simulation-mode"
-          checked={$isSimulation}
+          checked={$systemStore.isSimulationMode}
           onCheckedChange={toggleSimulationMode}
         />
       </div>
@@ -206,25 +214,23 @@
       <Separator class="my-2" />
 
       <!-- Server Connection -->
-      {#if !$isSimulation}
+      {#if !$systemStore.isSimulationMode}
         <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
-              <Label for="server-address">Server Address</Label>
-              <Input
+              <Input 
                 id="server-address"
                 bind:value={serverAddress}
                 placeholder="localhost"
-                disabled={isConnected}
+                disabled={$systemStore.isConnected}
               />
             </div>
             <div class="grid gap-2">
-              <Label for="server-port">Port</Label>
-              <Input
+              <Input 
                 id="server-port"
                 bind:value={serverPort}
                 placeholder="5000"
-                disabled={isConnected}
+                disabled={$systemStore.isConnected}
                 class="w-24"
               />
             </div>
@@ -233,10 +239,12 @@
             <div class="text-sm text-red-500">{connectionError}</div>
           {/if}
           <Button
-            variant={isConnected ? "destructive" : "default"}
+            variant="outline"
+            class="w-full"
             onclick={toggleConnection}
+            disabled={loading || !serverAddress || !serverPort}
           >
-            {isConnected ? "Disconnect" : "Connect"}
+            {$systemStore.isConnected ? "Disconnect" : "Connect"}
           </Button>
         </div>
       {/if}
@@ -245,7 +253,6 @@
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">
       <legend class="-ml-1 px-1 text-sm font-medium">Configuration 
-        <!-- Add an emoticon to show if there are changes -->
         {#if hasChanges}  
           <span class="ml-1 cursor-help" title="Unsaved configuration changes">⚠️</span>
         {/if}
@@ -254,11 +261,19 @@
       <!-- Server Operations -->
       <div class="flex items-center gap-4 mb-4">
         <div class="flex items-center gap-2">
+          <Badge variant={$systemStore.isConnected ? "default" : "outline"}>
+            {$systemStore.isConnected ? "Connected" : "Disconnected"}
+          </Badge>
+          {#if $systemStore.isConnected && !$systemStore.connectionError}
+            <Badge variant="outline" class="bg-green-50">
+              Ready
+            </Badge>
+          {/if}
           <Button
             variant="default"
             size="sm"
             onclick={loadFromServer}
-            disabled={loading || saving || !isConnected}
+            disabled={loading || saving || !$systemStore.isConnected}
           >
             {loading ? "Loading..." : "Load Config"}
           </Button>
@@ -266,7 +281,7 @@
             variant="default"
             size="sm"
             onclick={writeToServer}
-            disabled={loading || saving || !hasChanges || !isConnected}
+            disabled={loading || saving || !hasChanges || !$systemStore.isConnected}
           >
             {saving ? "Saving..." : "Save Config"}
           </Button>
@@ -286,8 +301,8 @@
           <Button
             variant="outline"
             class="justify-start gap-2"
-            onclick={() => handleConfigSection(section)}
-            disabled={!isConnected && !$isSimulation}
+            onclick={() => openConfigDialog(section.id)}
+            disabled={!isConnected && !$systemStore.isSimulationMode}
           >
             <span>{section.icon}</span>
             <span>{section.name}</span>

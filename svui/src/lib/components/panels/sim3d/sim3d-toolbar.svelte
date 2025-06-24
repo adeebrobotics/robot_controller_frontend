@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
-    import { serverStore, isSimulation } from '$lib/stores/server';
-    import { robotStore } from '$lib/stores/sim3d';
+    import { systemStore, isSimulationRunning } from '$lib/stores/system';
     import { motionService } from '$lib/services/motion.service';
     import { Square, Play, Pause } from '@lucide/svelte';
     
@@ -17,11 +16,12 @@
     let initialMousePosition = { x: 0, y: 0 };
     
     // State from the store
-    let isRunning = $derived($serverStore.is3DSimRunning); 
+    let isRunning = $derived(isSimulationRunning); 
 
     // Handle toggle simulation
     function toggleSimulation() {
-        serverStore.update(state => ({
+        console.log('toggleSimulation called');
+        systemStore.update(state => ({
             ...state,
             is3DSimRunning: !state.is3DSimRunning
         }));
@@ -29,9 +29,9 @@
     
     // Handle quick stop
     async function quickStop() {
-        if ($isSimulation) {
+        if ($systemStore.isSimulationMode) {
             // In simulation mode, just pause
-            serverStore.update(state => ({
+            systemStore.update(state => ({
                 ...state,
                 is3DSimRunning: false
             }));
@@ -79,6 +79,9 @@
     class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 flex gap-2 cursor-move"
     style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10;"
     onmousedown={startDrag}
+    role="toolbar"
+    aria-label="3D Simulation Controls"
+    tabindex="0"
 >
     <!-- Quick Stop button -->
     <Button 

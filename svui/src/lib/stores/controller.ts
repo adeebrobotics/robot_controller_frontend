@@ -5,7 +5,7 @@ import { loadConfiguration, writeConfiguration } from '../api/config';
 import { validateConfig } from '../utils/validation';
 import defaultConfig from '../data/default_config.json';
 import { logger } from '$lib/utils/logger';
-import { serverStore } from './server';
+import { systemStore } from './system';
 import { derived } from 'svelte/store';
 import type { Readable } from 'svelte/store';
 import type { RobotModelType } from '$lib/services/robot_loader';
@@ -260,10 +260,10 @@ const createControllerStore = () => {
         async checkConnection() {
             try {
                 // This would typically check if the server is reachable
-                // For now, we'll use the serverStore's connection status
+                // For now, we'll use the systemStore's connection status
                 const serverState = await new Promise<any>((resolve) => {
                     let unsubscribe: (() => void) | undefined;
-                    unsubscribe = serverStore.subscribe(value => {
+                    unsubscribe = systemStore.subscribe((value: any) => {
                         if (unsubscribe) unsubscribe();
                         resolve(value);
                     });

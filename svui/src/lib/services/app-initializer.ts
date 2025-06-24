@@ -1,5 +1,5 @@
 import { logger } from '$lib/utils/logger';
-import { isSimulation, isConnected, serverStore } from '$lib/stores/server';
+import { systemStore } from '$lib/stores/system';
 import { robotLoader } from '$lib/services/robot_loader';
 import { systemService } from './system.service';
 import { controller } from '$lib/stores/controller';
@@ -67,20 +67,25 @@ export async function initializeApplication(config?: InitializationConfig): Prom
     
     // Set simulation mode if specified
     if (config?.simulationMode !== undefined) {
-      serverStore.setSimulationMode(config.simulationMode);
+      systemStore.update(state => ({ ...state, isSimulationMode: Boolean(config.simulationMode) }));
     }
     
     // If we're not in simulation mode, we need to connect to the server
-    if (!get(isSimulation)) {
+    const isSimulationMode = get(systemStore).isSimulationMode;
+    if (!isSimulationMode) {
       // Set connection details if provided
       if (config?.serverUrl && config?.serverPort) {
-        serverStore.setConnectionInitiated(config.serverUrl, config.serverPort);
+        systemStore.update(state => ({
+          ...state,
+          serverAddress: config.serverUrl || state.serverAddress,
+          serverPort: config.serverPort || state.serverPort
+        }));
       }
       
       // Check connection to server
-      await serverStore.checkConnection();
+      await systemStore.checkConnection();
       
-      if (!get(isConnected)) {
+      if (!get(systemStore).isConnected) {
         throw new Error('Failed to connect to server');
       }
       
@@ -93,7 +98,7 @@ export async function initializeApplication(config?: InitializationConfig): Prom
     currentStatus = InitStatus.LoadingConfiguration;
     logger.debug('Loading configuration...');
     
-    if (!get(isSimulation)) {
+    if (!get(systemStore).isSimulationMode) {
       // Load configuration from server
       await controller.loadFromServer();
       logger.info('Configuration loaded from server');

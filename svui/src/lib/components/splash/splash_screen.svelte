@@ -4,7 +4,7 @@
     import { Input } from '$lib/components/ui/input';
     import { Label } from '$lib/components/ui/label';
     import { Switch } from '$lib/components/ui/switch';
-    import { serverStore, isSimulation, isConnected } from '$lib/stores/server';
+    import { systemStore } from '$lib/stores/system';
     import { writable, get } from 'svelte/store';
     import { systemService } from '$lib/services/system.service';
     import { AlertCircle, CheckCircle, XCircle, AlertTriangle } from '@lucide/svelte';
@@ -53,13 +53,11 @@
 
     onMount(() => {
         // Subscribe to store changes and update local state
-        unsubscribeSimulationMode = isSimulation.subscribe(value => {
-            simulationMode = value;
-        });
+        // Simulation mode is now managed by systemStore
+        simulationMode = get(systemStore).isSimulationMode;
         
-        unsubscribeConnected = isConnected.subscribe(value => {
-            connected = value;
-        });
+        // Subscribe to systemStore for connection status
+        connected = get(systemStore).isConnected;
         
         unsubscribeController = controller.subscribe(value => {
             configLoaded = value.configuration !== null;
@@ -67,10 +65,11 @@
             configError = value.configurationError;
         });
         
-        unsubscribeServerStore = serverStore.subscribe(value => {
+        unsubscribeServerStore = systemStore.subscribe(value => {
             networkInitialized = value.isNetworkInitialized;
             axesInitialized = value.isAxesInitialized;
-            serverReady = value.serverSystemStatus === 'ready';
+            serverReady = value.isNetworkInitialized && value.isAxesInitialized;
+            simulationMode = value.isSimulationMode;
             softwareVersion = value.softwareVersion;
             
             // Update currentError if there's a connection error in the store
@@ -82,8 +81,7 @@
     
     onDestroy(() => {
         // Clean up subscriptions
-        if (unsubscribeSimulationMode) unsubscribeSimulationMode();
-        if (unsubscribeConnected) unsubscribeConnected();
+        // No need to unsubscribe from simulation mode and connected as we're not subscribing anymore
         if (unsubscribeController) unsubscribeController();
         if (unsubscribeServerStore) unsubscribeServerStore();
     });
@@ -112,17 +110,21 @@
             initServer({
                 baseUrl: serverUrl,
                 timeout: 5000,
-                simulationMode: simulationMode
+                simulationMode: get(systemStore).isSimulationMode
             });
             
             logger.debug('Attempting to connect to server at:', serverUrl);
             
-            // Set connection details in serverStore and handle connection
-            serverStore.setConnectionInitiated(serverAddress, serverPort);
-            await serverStore.checkConnection();
+            // Set connection details in systemStore and handle connection
+            systemStore.update(state => ({
+                ...state,
+                serverAddress,
+                serverPort
+            }));
+            await systemStore.checkConnection();
             
-            if (!get(isConnected)) {
-                throw new Error(get(serverStore).connectionError || 'Failed to connect to server');
+            if (!get(systemStore).isConnected) {
+                throw new Error(get(systemStore).connectionError || 'Failed to connect to server');
             }
             
             // Connection successful
@@ -177,13 +179,13 @@
             }
             
             // Update server store with network initialization status
-            serverStore.setNetworkInitialized(true);
+            systemStore.update(state => ({ ...state, isNetworkInitialized: true }));
             logger.info('Network initialized successfully');
         } catch (error: any) {
             const errorMsg = error.message || 'Failed to initialize network';
             networkError = errorMsg;
             currentError = errorMsg;
-            serverStore.setServerSystemError(errorMsg);
+            systemStore.update(state => ({ ...state, serverSystemError: errorMsg }));
             logger.error('Network initialization error:', error);
         } finally {
             isInitializingNetwork = false;
@@ -204,13 +206,13 @@
             }
             
             // Update server store with axes initialization status
-            serverStore.setAxesInitialized(true);
+            systemStore.update(state => ({ ...state, isAxesInitialized: true }));
             logger.info('Axes initialized successfully');
         } catch (error: any) {
             const errorMsg = error.message || 'Failed to initialize axes';
             axesError = errorMsg;
             currentError = errorMsg;
-            serverStore.setServerSystemError(errorMsg);
+            systemStore.update(state => ({ ...state, serverSystemError: errorMsg }));
             logger.error('Axes initialization error:', error);
         } finally {
             isInitializingAxes = false;
@@ -225,7 +227,7 @@
             logger.info('Position tracking started');
         }
         // Set 3D simulation running flag
-        serverStore.set3DSimRunning(true);
+        // 3D sim running is now managed by robotStore directly
         // Call the close callback
         onclose?.();
     }
@@ -234,7 +236,7 @@
     function toggleSimulationMode(active: boolean) {
         // Clear any current error when changing modes
         currentError = null;
-        serverStore.setSimulationMode(active);
+        systemStore.update(state => ({ ...state, isSimulationMode: active }));
         console.log("toggleSimulationMode called with:", active);
     }
 </script>
@@ -250,7 +252,7 @@
         canLoadConfig: {canLoadConfig}<br>
         configLoaded: {configLoaded}<br>
         Button disabled: {!canLoadConfig}<br>
-        serverSystemStatus: {get(serverStore).serverSystemStatus}
+        serverSystemStatus: {get(systemStore).isNetworkInitialized && get(systemStore).isAxesInitialized ? 'ready' : get(systemStore).serverSystemError ? 'error' : 'idle'}
     </div>
     
     <Card.Root class="w-full max-w-2xl">

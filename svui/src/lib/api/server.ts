@@ -39,7 +39,7 @@ import type {
 import { BaseApi } from './base';
 import { logger } from '$lib/utils/logger';
 import { get } from 'svelte/store';
-import { isSimulation } from '../stores/server';
+import { systemStore } from '../stores/system';
 
 /**
  * Server API implementation
@@ -445,11 +445,11 @@ function getServer(): ServerApi {
  * This will throw an error if the server has not been initialized
  * 
  * This function acts as a factory method that returns either a live or simulated server
- * based on the isSimulation store's value
+ * based on the systemStore's isSimulationMode value
  */
 export function getServerInstance() {
   // Check if simulation mode is active from the store
-  const simulationActive = get(isSimulation);
+  const simulationActive = get(systemStore).isSimulationMode;
   
   // Get the server instance
   const server = getServer();
@@ -468,7 +468,7 @@ export function getServerInstance() {
  * based on the isSimulation store's value
  */
 function getServerConfig(): ServerConfig {
-    const simulationActive = get(isSimulation);
+    const simulationActive = get(systemStore).isSimulationMode;
     return {
         baseUrl: DEFAULT_CONFIG.baseUrl,
         timeout: DEFAULT_CONFIG.timeout,
