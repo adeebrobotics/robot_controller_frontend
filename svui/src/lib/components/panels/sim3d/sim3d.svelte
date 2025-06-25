@@ -4,12 +4,14 @@
     import { Sim3dRenderer } from "$lib/painters/sim3d_renderer";
     import { robotLoader } from "$lib/services/robot_loader";
     import type { RobotModelType } from "$lib/services/robot_loader";
-    import {
-        robotStore,
-        positionUpdateFlag,
-        currentPosition
-    } from "$lib/stores/sim3d";
-    import { systemStore, isSimulationRunning, isConnected } from '$lib/stores/system';
+    import { 
+        currentModel, 
+        modelName, 
+        partOrientations, 
+        selectedGroupIndex,
+        robotModelStore
+    } from "$lib/stores/robotModel";
+    import { systemStore, isRunning, isConnected } from '$lib/stores/system/index.svelte/index.svelte';
     import Sim3dToolbar from "./sim3d-toolbar.svelte";
     import { controller } from "$lib/stores/controller";
     import { logger } from '$lib/utils/logger';
@@ -21,39 +23,39 @@
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
 
-    // Reactive values for clean state handling
-    let isRunning = $derived(isSimulationRunning);
-    let selectedGroupIndex = $derived(robotStore.getSelectedGroupIndex());
-    let positionFlag = $derived($positionUpdateFlag);
-
-    // Effect 1: Update robot visuals when position changes
+    // Effect: Update robot visuals when position or part orientations change
     $effect(() => {
-        if (!isInitialized || !isRunning || !renderer || !positionFlag) return;
+        if (!isInitialized || !$isRunning || !renderer || !$partOrientations) return;
         
-        // Get current position when flag changes
-        if (!$currentPosition) return;
-        
-        const partOrientations = robotStore.getPartOrientations();
-        
-        if (partOrientations) {
-            try {
-                renderer.updateRobotVisuals(partOrientations);
-                logger.debug('Robot visuals updated from position change');
-            } catch (error) {
-                logger.error('Error updating robot visuals:', error);
-            }
+        try {
+            renderer.updateRobotVisuals($partOrientations);
+            logger.debug('Robot visuals updated from position change');
+        } catch (error) {
+            logger.error('Error updating robot visuals:', error);
         }
     });
 
-    // Effect 2: Start rendering and position tracking when splash closes
+    // Effect: Start/stop rendering and position tracking based on simulation state
     $effect(() => {
-        if (!showSplashScreen && isInitialized && renderer && isRunning) {
+        if (!isInitialized || !renderer) return;
+        
+        if (!showSplashScreen && $isRunning) {
+            // Start rendering and position tracking when simulation is running
             renderer.startRendering();
-            // ✅ Start position tracking here (after splash closes)
-            if (robotStore.getCurrentModel() && !robotStore.isPositionTrackingActive()) {
-                robotStore.startPositionTracking();
-                logger.info('Position tracking started after splash screen closure');
-            }
+            robotModelStore.startPositionTracking();
+            logger.info('Simulation started: rendering and position tracking enabled');
+        } else {
+            // Stop position tracking when simulation is stopped
+            robotModelStore.stopPositionTracking();
+            logger.info('Simulation stopped: position tracking disabled');
+        }
+    });
+    
+    // Effect: Update renderer when model or part orientations change
+    $effect(() => {
+        if (isInitialized && renderer && $currentModel && $partOrientations) {
+            renderer.updateRobotVisuals($partOrientations);
+            logger.debug('Renderer updated with new model or orientations');
         }
     });
 
@@ -84,15 +86,14 @@
             
             try {
                 // Initialize the model via the store
-                await robotStore.loadModel(modelName);
+                await robotModelStore.loadModel(modelName);
                 
-                const model = robotStore.getCurrentModel();
-                if (!model) {
+                if (!$currentModel) {
                     throw new Error(`Failed to initialize model: ${modelName}`);
                 }
                 
                 // ✅ One-time setup only (no model dependency in renderer)
-                renderer.setupRobotVisuals(model);
+                renderer.setupRobotVisuals($currentModel);
                 
                 isInitialized = true;
                 logger.info('Sim3d initialized successfully');
@@ -104,15 +105,14 @@
                 try {
                     const defaultModel: RobotModelType = 'ARC1000';
                     
-                    await robotStore.loadModel(defaultModel);
+                    await robotModelStore.loadModel(defaultModel);
                     
-                    const model = robotStore.getCurrentModel();
-                    if (!model) {
+                    if (!$currentModel) {
                         throw new Error(`Failed to initialize default model: ${defaultModel}`);
                     }
                     
                     // ✅ One-time setup with fallback model
-                    renderer.setupRobotVisuals(model);
+                    renderer.setupRobotVisuals($currentModel);
                     
                     isInitialized = true;
                     logger.info('Sim3d initialized with default model');
@@ -143,7 +143,7 @@
         }
         
         // Store handles all model cleanup
-        robotStore.reset();
+        robotModelStore.reset();
         
         // Ensure updates are stopped
         systemStore.update(state => ({ ...state, is3DSimRunning: false }));
@@ -153,6 +153,7 @@
 
 <div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl">
     <Badge variant="outline" class="absolute right-3 top-3">
+        run: {$isRunning}
         {#if loadError}
             <span class="text-destructive">Error: {loadError}</span>
         {:else if $systemStore.isConnected}
@@ -170,7 +171,7 @@
         
         <!-- Toolbar -->
         {#if isInitialized && !loadError}
-            <Sim3dToolbar selectedGroupIndex={selectedGroupIndex} />
+            <Sim3dToolbar />
         {/if}
     </div>
 

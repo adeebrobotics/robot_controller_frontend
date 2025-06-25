@@ -1,13 +1,10 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
-    import { systemStore, isSimulationRunning } from '$lib/stores/system';
-    import { motionService } from '$lib/services/motion.service';
+    import { systemStore, isRunning } from '$lib/stores/system/index.svelte/index.svelte';
+    import { robotModelStore, selectedGroupIndex } from '$lib/stores/robotModel';
     import { Square, Play, Pause } from '@lucide/svelte';
     
-    // Props
-    const {
-        selectedGroupIndex = 0
-    } = $props();
+    // selectedGroupIndex is now imported directly from the store
     
     // Component state
     let isDragging = $state(false);
@@ -16,29 +13,23 @@
     let initialMousePosition = { x: 0, y: 0 };
     
     // State from the store
-    let isRunning = $derived(isSimulationRunning); 
+    const motionService = systemStore.getMotionService();
 
     // Handle toggle simulation
     function toggleSimulation() {
         console.log('toggleSimulation called');
-        systemStore.update(state => ({
-            ...state,
-            is3DSimRunning: !state.is3DSimRunning
-        }));
+        systemStore.toggleRunning();
     }
     
     // Handle quick stop
     async function quickStop() {
         if ($systemStore.isSimulationMode) {
             // In simulation mode, just pause
-            systemStore.update(state => ({
-                ...state,
-                is3DSimRunning: false
-            }));
+            systemStore.setRunning(false);
         } else {
             // In connected mode, send quick stop command
             try {
-                await motionService.groupQuickStop(selectedGroupIndex);
+                await motionService.groupQuickStop($selectedGroupIndex);
             } catch (error) {
                 console.error('Failed to send quick stop command:', error);
             }
@@ -87,25 +78,25 @@
     <Button 
         variant="destructive" 
         size="icon" 
-        class="aspect-square h-8"
+        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
         onclick={quickStop}
         title="Emergency Stop"
     >
-        <Square class="h-4 w-4" />
+        <Square class="h-6 w-6" />
     </Button>
     
     <!-- Toggle Simulation button -->
     <Button 
         variant={isRunning ? "default" : "outline"} 
         size="icon" 
-        class="h-8 aspect-square"
+        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
         onclick={toggleSimulation}
         title={isRunning ? "Pause Simulation" : "Start Simulation"}
     >
         {#if isRunning}
-            <Pause class="h-4 w-4" />
+            <Pause class="h-6 w-6" />
         {:else}
-            <Play class="h-4 w-4" />
+            <Play class="h-6 w-6" />
         {/if}
     </Button>
 </div> 

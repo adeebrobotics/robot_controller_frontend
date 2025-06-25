@@ -34,7 +34,6 @@ export interface MotnCmdData extends BaseResponse {
 export interface ServerConfig {
   baseUrl: string;
   timeout: number;
-  simulationMode: boolean;
 }
 
 /**
@@ -43,7 +42,6 @@ export interface ServerConfig {
 export interface ApiConfig {
   baseUrl: string;
   timeout: number;
-  simulationMode: boolean;
 }
 
 /**

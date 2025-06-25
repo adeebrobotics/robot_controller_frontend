@@ -2,7 +2,7 @@
     import * as Accordion from '$lib/components/ui/accordion';
     import { Alert, AlertDescription } from '$lib/components/ui/alert';
     import { writable, get } from 'svelte/store';
-    import { systemStore } from '$lib/stores/system';
+    import { systemStore } from '$lib/stores/system/index.svelte';
     import { onMount } from 'svelte';
     import { AlertCircle } from '@lucide/svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';

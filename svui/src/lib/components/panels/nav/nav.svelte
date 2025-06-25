@@ -1,15 +1,17 @@
 <script lang="ts">
     import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 } from '@lucide/svelte';
-  
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
-    import { activePanel } from "$lib/stores/navigation.js";
+
+    import { activePanel } from "$lib/stores/navigation.svelte";
+
+    let _activePanel = activePanel;
     
-    function setActivePanel(panel) {
-      if ($activePanel === panel) {
-        activePanel.set(null);
+    function setActivePanel(panel: string) {
+      if (_activePanel === panel) {
+        _activePanel = null;
       } else {
-        activePanel.set(panel);
+        _activePanel = panel;
       }
     }
 </script>

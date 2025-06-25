@@ -3,8 +3,6 @@
     import { toggleMode } from "mode-watcher";
     
     import { Button } from "$lib/components/ui/button/index.js";
-    import * as Drawer from "$lib/components/ui/drawer/index.js";
-    // import SettingsPanel from "$lib/components/panels/settings/settings.svelte";
 </script>
 
 <header

@@ -1,5 +1,5 @@
 import { logger } from '$lib/utils/logger';
-import { systemStore } from '$lib/stores/system';
+import { systemStore } from '$lib/stores/system/index.svelte/index.svelte';
 import { robotLoader } from '$lib/services/robot_loader';
 import { systemService } from './system.service';
 import { controller } from '$lib/stores/controller';

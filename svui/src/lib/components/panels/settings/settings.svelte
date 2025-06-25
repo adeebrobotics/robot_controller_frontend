@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { systemStore, isSimulationMode, isConnected, hasValidConnection, isNetworkReady } from '$lib/stores/system';
+  import { systemStore, isSimulationMode, isConnected, isNetworkReady } from '$lib/stores/system/index.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { simulationService } from '$lib/services/simulation.service';
   import { logger } from '$lib/utils/logger';

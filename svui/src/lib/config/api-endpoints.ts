@@ -1,7 +1,7 @@
 import { systemService } from '$lib/services/system.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
-import { systemStore } from '$lib/stores/system';
+import { systemStore } from '$lib/stores/system/index.svelte/index.svelte';
 import { get } from 'svelte/store';
 
 // TODO: This needs to be refactored. The config parts should stay, but the code should move.

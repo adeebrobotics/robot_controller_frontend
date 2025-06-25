@@ -39,7 +39,6 @@ import type {
 import { BaseApi } from './base';
 import { logger } from '$lib/utils/logger';
 import { get } from 'svelte/store';
-import { systemStore } from '../stores/system';
 
 /**
  * Server API implementation
@@ -49,9 +48,12 @@ class ServerApi extends BaseApi {
   constructor(config: {
     baseUrl: string;
     timeout: number;
-    simulationMode: boolean;
   }) {
-    super(config);
+    // Add simulationMode: false to match ApiConfig interface
+    super({
+      ...config,
+      simulationMode: false
+    });
   }
 
   // System Information
@@ -415,10 +417,10 @@ class ServerApi extends BaseApi {
 let serverInstance: ServerApi | null = null;
 
 // Default server configuration (moved from server-init.ts)
+// TODO: Move this to a config file
 const DEFAULT_CONFIG = {
   baseUrl: 'http://localhost:5000',
-  timeout: 5000,
-  simulationMode: false
+  timeout: 5000
 };
 
 /**
@@ -443,36 +445,18 @@ function getServer(): ServerApi {
 /**
  * Get the server instance
  * This will throw an error if the server has not been initialized
- * 
- * This function acts as a factory method that returns either a live or simulated server
- * based on the systemStore's isSimulationMode value
  */
-export function getServerInstance() {
-  // Check if simulation mode is active from the store
-  const simulationActive = get(systemStore).isSimulationMode;
-  
-  // Get the server instance
-  const server = getServer();
-  
-  // Update the server's simulation mode to match the current store value
-  if (server.simulationMode !== simulationActive) {
-    logger.info(`Updating server simulation mode to: ${simulationActive}`);
-    server.simulationMode = simulationActive;
-  }
-  
-  return server;
-}
+// TODO: we don't need to check simulation mode here
+export function getServerInstance() { return getServer(); }
 
 /**
  * Get the current server instance configuration
  * based on the isSimulation store's value
  */
 function getServerConfig(): ServerConfig {
-    const simulationActive = get(systemStore).isSimulationMode;
     return {
         baseUrl: DEFAULT_CONFIG.baseUrl,
         timeout: DEFAULT_CONFIG.timeout,
-        simulationMode: simulationActive
     };
 }
 
