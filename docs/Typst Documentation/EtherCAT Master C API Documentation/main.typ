@@ -64,9 +64,11 @@ Last Updated: 2025-05-26
 
 = Getting Started with Adeeb Robotics EtherCAT Master Library
 
-Thank you for evaluating the EtherCAT Master C Library by Adeeb Robotics LLC.
+Thank you for evaluating the Adeeb Robotics EtherCAT Master library.
 
-This library is designed to provide real-time control for EtherCAT-based systems and supports motion control applications using the CiA 402 device profile.
+This library provides support for PDO and SDO EtherCAT communication via easy to use C api's.
+
+Library also supports DC (Distributed Clocks) sync, EtherCAT state transitions, and CoE object reads & writes.
 
 == Requirements
 
@@ -89,7 +91,7 @@ Before using this library, ensure the following:
 
 + Update the `interface_name` field in the `ethernet` section of the `app_config.yml` file to match the Ethernet adapter used for EtherCAT communication.
 
-Note: If you're unsure of the interface name, simply run the library—it will display a list of available network interfaces.
+Note: If you're unsure of the interface name, simply run the library and it will display a list of available network interfaces.
 
 === Cycle Time Configuration
 
@@ -149,7 +151,7 @@ sudo -s
 
 - Sample Application: \
 
-The `main.c` file demonstrates a basic application that powers on a servo drive and moves a single axis at a constant speed. It serves as a reference for using the EtherCAT API.
+The `main.c` file contains a basic application that powers on a servo motor and jogs it at a slow constant speed. It serves as a reference for using the EtherCAT API.
 
 ⚠️ Caution ⚠️: The sample application will immediately power on the first motor and move it slowly. Ensure your hardware is safe and ready before running.
 
@@ -166,7 +168,7 @@ This library includes several OS- and system-level optimizations to help achieve
   columns: 3,
   [Field],[Type],[Description],
   [interface_name],[String],[Ethernet interface name],
-  [prioritize_usr_space_eth_drv],[Boolean],[If true, prioritize obtaining slave configuration from ESI file; otherwise use slave EEPROM SSI data],
+  [prioritize_usr_space_eth_drv],[Boolean],[If true, use ethernet driver optimization if possible. Only supported on select hardware running Linux, See Appendix B: Ethernet Driver Optimization],
 )
 == EtherCAT
 #table(
@@ -285,3 +287,12 @@ Note: All the API's below are blocking except for #highlight[`get_number_of_slav
   [0x0010],[EtherCAT command mismatch],
   [0x0FFF],[Unspecified EtherCAT error],
 )
+
+#align(
+  left,
+  text(14pt, rgb(21,76,140), weight:"bold")[
+  Appendix B: Ethernet Driver Optimization
+])
+Maximum possible update rate of 4000 Hz (i.e 250 us cycle time) only supported on PC's with realtime ethernet driver support.
+Specifically, this would be a PC with Linux OS and Intel ethernet LAN adapter using the igc Intel driver i.e one of the following 
+ethernet PCIe cards from Intel (I225_LM, I225_V, I225_I, I220_V, I225_K, I225_K2, I226_K, I225_LMVP, I226_LMVP, I225_IT, I226_LM, I226_V, I226_IT, I221_V)
