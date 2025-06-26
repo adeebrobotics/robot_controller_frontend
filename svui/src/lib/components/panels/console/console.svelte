@@ -2,16 +2,17 @@
     import { Button } from "$lib/components/ui/button/index.js";
     import { CornerDownLeft, X, Terminal } from '@lucide/svelte';
     import { Textarea } from "$lib/components/ui/textarea/index.js";
-    import { console } from "$lib/stores/console";
+    import { console } from "$lib/stores/console.svelte";
     import type { ConsoleMessage } from "$lib/types/console.types";
     
     // Subscribe to console messages from the store
-    $: consoleMessages = $console;
+    // TODO: Implement this
+    const consoleMessages = [{} as ConsoleMessage] //$derived(console.messages);
     
     // Flag to control command input visibility
-    let showCommandInput = false;
+    let showCommandInput = $state(false);
     
-    let command = '';
+    let command = $state('');
     
     function executeCommand() {
         if (command.trim()) {

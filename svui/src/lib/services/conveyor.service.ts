@@ -1,6 +1,6 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from '../api/server';
-import { controller } from '../stores/controller.ts.bak';
+import { controllerStore as controller } from '../stores/controller/index.svelte';
 import { get } from 'svelte/store';
 import { logger } from '$lib/utils/logger';
 

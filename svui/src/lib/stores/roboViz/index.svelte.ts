@@ -5,7 +5,7 @@
  */
 import { logger } from '$lib/utils/logger';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
-import type { PositionData, RoboVizStore } from './types';
+import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
 import { position } from './position.svelte';
 

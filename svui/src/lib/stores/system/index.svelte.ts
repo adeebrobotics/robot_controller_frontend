@@ -1,4 +1,3 @@
-import { isSimulationMode } from './simulation.svelte';
 export { 
     connectionStatus,
     connection,

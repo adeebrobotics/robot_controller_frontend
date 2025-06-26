@@ -9,8 +9,8 @@ export function createConnectionStore() {
   // Private reactive state
   let _isInitDone = $state(false);
   let _isConnected = $state(false);
-  let _serverAddress = $state('localhost');
-  let _serverPort = $state('5000');
+  let _serverAddress = $state('');
+  let _serverPort = $state('');
   let _softwareVersion = $state<string | null>(null);
   let _connectionError = $state<string | null>(null);
   let _lastHeartbeatTstamp = $state<number | null>(null);
@@ -34,6 +34,10 @@ export function createConnectionStore() {
   async function checkConnection() {
     if (isSimulationMode()) return;
     
+    if (!_serverAddress || !_serverPort) {
+      _connectionError = 'Server address and port are not set';
+      return;
+    }
     logger.debug('Checking server connection...');
     _connectionError = null;
     
@@ -62,6 +66,10 @@ export function createConnectionStore() {
   
   // Start periodic connection check
   async function startConnectionCheck() {
+    if (!_serverAddress || !_serverPort) {
+      _connectionError = 'Server address and port are not set. Connection check not started.';
+      return;
+    }
     if (connectionCheckInterval) return;
     
     await checkConnection();
