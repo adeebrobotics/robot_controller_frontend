@@ -29,6 +29,10 @@ export function createConnectionStore() {
       timeout: 5000
     });
   }
+
+  function getServer() {
+    return getServerInstance();
+  }
   
   // Check connection to server
   async function checkConnection() {
@@ -42,7 +46,7 @@ export function createConnectionStore() {
     _connectionError = null;
     
     try {
-      const server = getServerInstance();
+      const server = getServer();
       const response = await server.getSoftwareVersion();
       
       if (response.success) {
@@ -138,6 +142,7 @@ export function createConnectionStore() {
 
     // Methods
     initConnection,
+    getServer,
     checkConnection,
     startConnectionCheck,
     stopConnectionCheck,

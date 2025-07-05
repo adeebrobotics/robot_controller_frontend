@@ -2,11 +2,11 @@
     import * as Resizable from "$lib/components/ui/resizable";
 
     
-    // import ServerState from "$lib/components/panels/server_state/server_state.svelte";
-    // import Settings from "$lib/components/panels/settings/settings.svelte";
-    // import Scripting from "$lib/components/panels/scripting/scripting.svelte";
+    import ServerState from "$lib/components/panels/server_state/server_state.svelte";
+    import Settings from "$lib/components/panels/settings/settings.svelte";
+    import Scripting from "$lib/components/panels/scripting/scripting.svelte";
     // import Documentation from "$lib/components/panels/documentation/documentation.svelte";
-    // import Sim3D from "$lib/components/panels/sim3d/sim3d.svelte";
+    // import Viz3D from "$lib/components/panels/viz3d/viz3d.svelte";
     // import Jog from "$lib/components/panels/jog/jog.svelte";
     import Console from "$lib/components/panels/console/console.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
@@ -26,28 +26,28 @@
     <Resizable.PaneGroup direction="horizontal" class="w-full h-full">
         <!-- Left sidebar pane - collapsible based on activePanel -->
         <!-- https://next.paneforge.com/docs/examples/conditional-panes -->
-        {#if activePanel}
+        {#if activePanel()}
             <Resizable.Pane 
                 defaultSize={leftPaneSize}
                 collapsible={true}
                 collapsedSize={0}
                 order={0}
             >
-                <!-- <div class="left-sp p-2 h-full overflow-auto">
+                <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex">
-                        {#if $activePanel === 'settings'}
-                            <Settings />
-                        {:else if $activePanel === 'scripting'}
+                         {#if activePanel() === 'settings'}
+                          <Settings />
+                        {:else if activePanel() === 'scripting'}
                             <Scripting />
-                        {:else if $activePanel === 'jog'}
-                            <Jog />
-                        {:else if $activePanel === 'documentation'} 
-                            <Documentation />
-                        {:else if $activePanel === 'server_state'}
+                        {:else if activePanel() === 'jog'}
+                            <!-- <Jog /> -->
+                        {:else if activePanel() === 'documentation'} 
+                            <!-- <Documentation /> -->
+                        {:else if activePanel() === 'server_state'} 
                             <ServerState />
                         {/if}
                     </div>
-                </div> -->
+                </div>
             </Resizable.Pane>
             <Resizable.Handle withHandle />
         {/if}

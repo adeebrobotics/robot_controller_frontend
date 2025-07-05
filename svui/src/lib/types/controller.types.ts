@@ -68,8 +68,6 @@ export interface Camera {
 }
 
 export interface Conveyor {
-    /** Unique conveyor identifier */
-    id: string;
     /** Conveyor width in millimeters */
     width: number;
     /** Conveyor length in millimeters */
@@ -85,8 +83,6 @@ export interface Conveyor {
 }
 
 export interface Part {
-    /** Unique part identifier */
-    id: string;
     /** Part width in millimeters */
     width: number;
     /** Part length in millimeters */

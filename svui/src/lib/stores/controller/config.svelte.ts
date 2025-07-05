@@ -152,6 +152,193 @@ export function createConfigStore() {
     _configurationErrorDetails = null;
   }
 
+  // Update configuration without saving to server
+  function updateConfiguration(newConfig: Partial<Controller>) {
+    if (!_configuration) {
+      logger.error('Cannot update configuration: No configuration loaded');
+      return false;
+    }
+    
+    try {
+      // Create a new configuration by merging current with updates
+      const updatedConfig = {
+        ..._configuration,
+        ...newConfig
+      };
+      
+      // Validate the updated configuration
+      const isValid = validation.validateConfiguration(updatedConfig);
+      
+      if (!isValid) {
+        const error = validation.validationError() || 'Invalid configuration update';
+        logger.error(error);
+        _configurationError = error;
+        _configurationErrorDetails = validation.validationErrorDetails();
+        return false;
+      }
+      
+      // Update the configuration
+      _configuration = updatedConfig as Controller;
+      _configurationError = null;
+      _configurationErrorDetails = null;
+      
+      logger.debug('Configuration updated');
+      return true;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error('Failed to update configuration:', errorMessage);
+      
+      _configurationError = errorMessage;
+      _configurationErrorDetails = createErrorDetails(error);
+      
+      return false;
+    }
+  }
+
+  // Add a component to a configuration array (e.g., cameras, axes)
+  function addComponent(type: string, component: any) {
+    if (!_configuration) {
+      logger.error(`Cannot add ${type}: No configuration loaded`);
+      return false;
+    }
+    
+    try {
+      // Check if the type exists in the configuration
+      if (!(type in _configuration)) {
+        logger.error(`Cannot add ${type}: Type does not exist in configuration`);
+        return false;
+      }
+      
+      // Get the current array of components
+      const configValue = _configuration[type as keyof Controller];
+      if (!Array.isArray(configValue)) {
+        logger.error(`Cannot add to ${type}: Not an array type`);
+        return false;
+      }
+      
+      const components = [...configValue];
+      
+      // Add the new component
+      components.push(component);
+      
+      // Create an update object
+      const update = {} as Partial<Controller>;
+      (update as any)[type] = components;
+      
+      // Update the configuration
+      const success = updateConfiguration(update);
+      if (success) {
+        logger.debug(`Added ${type} component`);
+      }
+      
+      return success;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error(`Failed to add ${type} component:`, errorMessage);
+      return false;
+    }
+  }
+  
+  // Update a component in a configuration array by index
+  function updateComponent(type: string, index: number, updates: any) {
+    if (!_configuration) {
+      logger.error(`Cannot update ${type}: No configuration loaded`);
+      return false;
+    }
+    
+    try {
+      // Check if the type exists in the configuration
+      if (!(type in _configuration)) {
+        logger.error(`Cannot update ${type}: Type does not exist in configuration`);
+        return false;
+      }
+      
+      // Get the current array of components
+      const configValue = _configuration[type as keyof Controller];
+      if (!Array.isArray(configValue)) {
+        logger.error(`Cannot update ${type}: Not an array type`);
+        return false;
+      }
+      
+      const components = [...configValue];
+      
+      // Check if index is valid
+      if (index < 0 || index >= components.length) {
+        logger.error(`Cannot update ${type}: Index ${index} out of range`);
+        return false;
+      }
+      
+      // Update the component at the specified index
+      components[index] = { ...components[index], ...updates };
+      
+      // Create an update object
+      const update = {} as Partial<Controller>;
+      (update as any)[type] = components;
+      
+      // Update the configuration
+      const success = updateConfiguration(update);
+      if (success) {
+        logger.debug(`Updated ${type} component at index ${index}`);
+      }
+      
+      return success;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error(`Failed to update ${type} component:`, errorMessage);
+      return false;
+    }
+  }
+  
+  // Remove the last component from a configuration array
+  function removeLastComponent(type: string) {
+    if (!_configuration) {
+      logger.error(`Cannot remove ${type}: No configuration loaded`);
+      return false;
+    }
+    
+    try {
+      // Check if the type exists in the configuration
+      if (!(type in _configuration)) {
+        logger.error(`Cannot remove ${type}: Type does not exist in configuration`);
+        return false;
+      }
+      
+      // Get the current array of components
+      const configValue = _configuration[type as keyof Controller];
+      if (!Array.isArray(configValue)) {
+        logger.error(`Cannot remove ${type}: Not an array type`);
+        return false;
+      }
+      
+      const components = [...configValue];
+      
+      // Check if there are any components to remove
+      if (components.length === 0) {
+        logger.error(`Cannot remove ${type}: No components to remove`);
+        return false;
+      }
+      
+      // Remove the last component
+      components.pop();
+      
+      // Create an update object
+      const update = {} as Partial<Controller>;
+      (update as any)[type] = components;
+      
+      // Update the configuration
+      const success = updateConfiguration(update);
+      if (success) {
+        logger.debug(`Removed last ${type} component`);
+      }
+      
+      return success;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error(`Failed to remove ${type} component:`, errorMessage);
+      return false;
+    }
+  }
+
   // Reset store to initial state
   function reset() {
     _configuration = null;
@@ -178,9 +365,15 @@ export function createConfigStore() {
     loadFromServer,
     writeToServer,
     resetConfig,
+    updateConfiguration,
     getRobotModelName,
     clearError,
-    reset
+    reset,
+    
+    // Component manipulation methods
+    addComponent,
+    updateComponent,
+    removeLastComponent
   };
 }
 

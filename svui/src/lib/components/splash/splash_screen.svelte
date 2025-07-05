@@ -1,14 +1,13 @@
 <script lang="ts">
+    import { logger } from '$lib/utils/logger';
     import { isSimulationMode, setSimulationMode } from '$lib/stores/system/index.svelte';
     import { connection } from '$lib/stores/system/index.svelte';
-    import { logger } from '$lib/utils/logger';
     
-    import AdeebLogo from '$lib/assets/Adeeb.png';
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
     import { roboVizStore as roboViz } from '$lib/stores/roboViz/index.svelte';
-
     
+    import AdeebLogo from '$lib/assets/Adeeb.png';
     import { AlertCircle, CheckCircle, XCircle, AlertTriangle } from '@lucide/svelte';
     import * as Card from '$lib/components/ui/card';
     import { Button } from '$lib/components/ui/button';
