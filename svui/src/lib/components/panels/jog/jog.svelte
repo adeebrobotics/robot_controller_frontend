@@ -3,6 +3,7 @@
     import { Button } from "$lib/components/ui/button";
     import { onMount, onDestroy } from "svelte";
     import { AxisFactory, AxesManager, type HandleConfig, type AxisChangeEvent, type LinearAxisParams, type TiltedCircleAxisParams } from "$lib/painters/axes";
+    import { jogService } from "$lib/services/jog.service";
   
     // Canvas dimensions
     let canvasWidth = 500;
@@ -14,15 +15,37 @@
     let axesManager: AxesManager;
     
     // Current axis values (using -1 to 1 range with 0 as center)
-    let axisValues = {
+    let axisValues: Record<string, number> = {
       x: 0,
       y: 0,
-      z: 0
+      z: 0,
+      rz: 0
     };
+
+    // Add jog service state
+    let isMoving = false;
+    let errorMessage = '';
+    let unsubscribe: (() => void) | undefined;
+
+    // Subscribe to jog service state
+    onMount(() => {
+      unsubscribe = jogService.store.subscribe(state => {
+        isMoving = state.isMoving;
+        errorMessage = state.lastError || '';
+      });
+    });
+
+    onDestroy(() => {
+      if (unsubscribe) unsubscribe();
+    });
   
     // Handle axis change events
     function handleAxisChange(event: AxisChangeEvent) {
       axisValues[event.axisName] = event.value;
+      console.log('axisValues', event.axisName, event.value);
+      
+      // Queue the movement in the jog service
+      jogService.queueAxisMovement(event.axisName, event.value);
     }
   
     // Reset all axes to center position
@@ -33,18 +56,21 @@
         axis.setValue(0);
       });
       
-      axisValues = { x: 0, y: 0, z: 0 };
+      axisValues = { x: 0, y: 0, z: 0, rz: 0 };
+    }
+
+    // Set step size
+    function setStepSize(size: 'small' | 'medium' | 'large') {
+      jogService.setStepSize(size);
     }
 
     interface AxesCoords {
-      x: [[number, number], [number, number]];
-      y: [[number, number], [number, number]];
-      z: [[number, number], [number, number]];
+      x: [number, number][];
+      y: [number, number][];
+      z: [number, number][];
     }
 
-
-    function getAxesCoords(hAngle: number, center: [number, number], axisLength: number):
-     AxesCoords {
+    function getAxesCoords(hAngle: number, center: [number, number], axisLength: number): AxesCoords {
       /**
        * Returns the coordinates of the axes
        * @param hAngle - The angle of the horizontal axis
@@ -136,42 +162,6 @@
         handleAxisChange
       );
       
-      // Create tilted circle axis for RX
-      // const tiltedAxisRxParams: TiltedCircleAxisParams = {
-      //   type: 'tiltedCircle',
-      //   center: [centerX, centerY + 80],
-      //   radius: 120,
-      //   tiltAngle: 60,
-      //   startAngle: 30,
-      //   endAngle: 150
-      // };
-      // const tiltedAxisRx = AxisFactory.createAxis(
-      //   'rx',
-      //   'RX',
-      //   '#9333ea', // Purple
-      //   tiltedAxisRxParams,
-      //   { ...defaultHandleConfig, color: '#9333ea' },
-      //   handleAxisChange
-      // );
-
-      // // Create tilted circle axis for RY
-      // const tiltedAxisRyParams: TiltedCircleAxisParams = {
-      //   type: 'tiltedCircle',
-      //   center: [centerX + 60, centerY - 80],
-      //   radius: 120,
-      //   tiltAngle: 45,
-      //   startAngle: 30,
-      //   endAngle: 150
-      // };
-      // const tiltedAxisRy = AxisFactory.createAxis(
-      //   'ry',
-      //   'RY',
-      //   '#9333ea', // Purple
-      //   tiltedAxisRyParams,
-      //   { ...defaultHandleConfig, color: '#9333ea' },
-      //   handleAxisChange
-      // );
-
       // Create tilted circle axis for RZ
       const tiltedAxisRzParams: TiltedCircleAxisParams = {
         type: 'tiltedCircle',
@@ -194,10 +184,7 @@
       axesManager.addAxis(xAxis);
       axesManager.addAxis(yAxis);
       axesManager.addAxis(zAxis);
-      // axesManager.addAxis(tiltedAxisRx);
-      // axesManager.addAxis(tiltedAxisRy);
       axesManager.addAxis(tiltedAxisRz);
-      
       
       // Initialize manager
       axesManager.initialize();
@@ -241,8 +228,53 @@
         </div>
       </div>
       
+      <!-- Add step size controls -->
+      <div class="w-full max-w-md mt-2">
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-medium">Step Size</h3>
+          <div class="flex gap-2">
+            <Button 
+              variant={jogService.stepSize === 'small' ? 'default' : 'outline'} 
+              size="sm"
+                                  onclick={() => setStepSize('small')}
+                >
+              Small
+            </Button>
+            <Button 
+              variant={jogService.stepSize === 'medium' ? 'default' : 'outline'} 
+              size="sm"
+                                  onclick={() => setStepSize('medium')}
+                >
+              Medium
+            </Button>
+            <Button 
+              variant={jogService.stepSize === 'large' ? 'default' : 'outline'} 
+              size="sm"
+                                  onclick={() => setStepSize('large')}
+                >
+              Large
+            </Button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Display loading state -->
+      {#if isMoving}
+        <div class="mt-2 flex items-center gap-2">
+          <div class="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full"></div>
+          <span>Moving robot...</span>
+        </div>
+      {/if}
+      
+      <!-- Display error message -->
+      {#if errorMessage}
+        <div class="mt-2 p-3 bg-destructive/10 border border-destructive rounded-md text-destructive">
+          {errorMessage}
+        </div>
+      {/if}
+      
       <div class="flex gap-4 mt-4">
-        <Button variant="outline" on:click={resetAxes}>Reset to Center</Button>
+                    <Button variant="outline" onclick={resetAxes}>Reset to Center</Button>
       </div>
       
       <div class="text-sm text-muted-foreground mt-2">

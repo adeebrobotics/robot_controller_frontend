@@ -1,19 +1,18 @@
 <script lang="ts">
     import { Button } from "$lib/components/ui/button/index.js";
-    import CornerDownLeft from "lucide-svelte/icons/corner-down-left";
-    import X from "lucide-svelte/icons/x";
-    import Terminal from "lucide-svelte/icons/terminal";
+    import { CornerDownLeft, X, Terminal } from '@lucide/svelte';
     import { Textarea } from "$lib/components/ui/textarea/index.js";
-    import { console } from "$lib/stores/console";
+    import { console } from "$lib/stores/console.svelte";
     import type { ConsoleMessage } from "$lib/types/console.types";
     
     // Subscribe to console messages from the store
-    $: consoleMessages = $console;
+    // TODO: Implement this
+    const consoleMessages = [{} as ConsoleMessage] //$derived(console.messages);
     
     // Flag to control command input visibility
-    let showCommandInput = false;
+    let showCommandInput = $state(false);
     
-    let command = '';
+    let command = $state('');
     
     function executeCommand() {
         if (command.trim()) {
@@ -49,11 +48,11 @@
             <span class="text-sm font-medium">System Messages</span>
         </div>
         <div class="flex items-center gap-1">
-            <Button variant="ghost" size="icon" class="h-7 w-7" on:click={toggleCommandInput} title={showCommandInput ? "Hide command input" : "Show command input"}>
+            <Button variant="ghost" size="icon" class="h-7 w-7" onclick={toggleCommandInput} title={showCommandInput ? "Hide command input" : "Show command input"}>
                 <Terminal class="size-4" />
                 <span class="sr-only">{showCommandInput ? "Hide command input" : "Show command input"}</span>
             </Button>
-            <Button variant="ghost" size="icon" class="h-7 w-7" on:click={clearConsole} title="Clear console">
+            <Button variant="ghost" size="icon" class="h-7 w-7" onclick={clearConsole} title="Clear console">
                 <X class="size-4" />
                 <span class="sr-only">Clear Console</span>
             </Button>
@@ -82,9 +81,9 @@
                 bind:value={command}
                 placeholder="Enter command..."
                 class="min-h-8 resize-none border-0 p-2 shadow-none focus-visible:ring-0"
-                on:keydown={(e) => e.key === 'Enter' && !e.shiftKey && (executeCommand(), e.preventDefault())}
+                onkeydown={(e) => e.key === 'Enter' && !e.shiftKey && (executeCommand(), e.preventDefault())}
             />
-            <Button type="button" size="sm" class="ml-2" on:click={executeCommand}>
+            <Button type="button" size="sm" class="ml-2" onclick={executeCommand}>
                 <CornerDownLeft class="size-3.5 mr-1" />
                 Run
             </Button>

@@ -15,6 +15,9 @@ const DEFAULT_JOINT_ANGLES = [0, 0, 0];
 const DEFAULT_RZ_ANGLE = 0;
 
 /**
+ * RobotConfig: High-level robot metadata and basic parameters
+ * Used for: UI display, basic validation, model identification
+ * 
  * Configuration for the ARC1000 Delta Robot
  */
 export const ARC1000Config: RobotConfig = {
@@ -50,30 +53,33 @@ export const ARC1000Config: RobotConfig = {
 };
 
 /**
+ * ARC1000Params: Detailed kinematics parameters for calculations
+ * Used for: Mathematical calculations, 3D visualization, physics
+ * 
  * Type definition for ARC1000-specific parameters
  * Includes both base robot parameters and ARC1000-specific ones
  */
 export interface ARC1000Params {
-    // Base robot parameters
-    maxReach: number;
-    maxPayload: number;
-    dof: number;
-    jointLimits: [number, number][];
+    // Base robot parameters - used for general robot operation
+    maxReach: number;        // Maximum reach distance in meters
+    maxPayload: number;      // Maximum payload capacity in kg
+    dof: number;            // Degrees of freedom
+    jointLimits: [number, number][];  // Joint angle limits in degrees
 
-    // ARC1000-specific parameters
-    baseRadius: number;
-    baseHeight: number;
-    platformRadius: number;
-    platformOffset: number;
-    motorAngles: number[];      // in radians
-    upperArmLength: number;
-    lowerArmLength: number;
-    lowerArmOffset: number;
-    upperArmAnglesX: number[];  // in radians
-    jointAngles: number[];
-    rzAngle: number;
+    // ARC1000-specific parameters - used for delta robot kinematics calculations
+    baseRadius: number;      // Distance from center to motor positions
+    baseHeight: number;      // Height of the base plate
+    platformRadius: number;  // Radius of the moving platform
+    platformOffset: number;  // Z-offset of the platform
+    motorAngles: number[];   // Motor positions around base (in radians)
+    upperArmLength: number;  // Length of upper arms
+    lowerArmLength: number;  // Length of lower arms
+    lowerArmOffset: number;  // Offset between paired lower arms
+    upperArmAnglesX: number[]; // Initial X-axis angles for upper arms (in radians)
+    jointAngles: number[];   // Current joint angles
+    rzAngle: number;         // Z-axis rotation angle
 
-    // Allow additional properties
+    // Allow additional properties for extensibility
     [key: string]: any;
 }
 

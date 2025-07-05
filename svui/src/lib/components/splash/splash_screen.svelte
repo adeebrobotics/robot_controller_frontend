@@ -1,189 +1,222 @@
 <script lang="ts">
+    import { logger } from '$lib/utils/logger';
+    import { isSimulationMode, setSimulationMode } from '$lib/stores/system/index.svelte';
+    import { connection } from '$lib/stores/system/index.svelte';
+    
+    import { systemService as system } from '$lib/services/system.service';
+    import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
+    import { roboVizStore as roboViz } from '$lib/stores/roboViz/index.svelte';
+    
+    import AdeebLogo from '$lib/assets/Adeeb.png';
+    import { AlertCircle, CheckCircle, XCircle, AlertTriangle } from '@lucide/svelte';
     import * as Card from '$lib/components/ui/card';
     import { Button } from '$lib/components/ui/button';
     import { Input } from '$lib/components/ui/input';
     import { Label } from '$lib/components/ui/label';
     import { Switch } from '$lib/components/ui/switch';
-    import { serverStore } from '$lib/stores/server';
-    import { simulationStore } from '$lib/stores/simulation';
-    import { writable, get } from 'svelte/store';
-    import { networkService } from '$lib/services/network.service';
-    import { systemService } from '$lib/services/system.service';
-    import { AlertCircle, CheckCircle, XCircle } from 'lucide-svelte';
-    import AdeebLogo from '$lib/assets/Adeeb.png';
-    import { initServer, getServerInstance } from '$lib/api/server-init';
-    import { logger } from '$lib/logger';
-    import { controller } from '$lib/stores/controller';
-    import defaultConfig from '$lib/data/default_config.json';
 
-    // State for the splash screen
-    const serverAddress = writable('localhost');
-    const serverPort = writable('5000');
+    // Props
+    let { visible = true, onclose } = $props();
     
-    // New consolidated state for initialization phases
-    const initializationPhase = writable<'idle' | 'connecting' | 'loadingConfig' | 'initializingNetwork' | 'initializingAxes' | 'ready' | 'error'>('idle');
-    const initializationError = writable<string | null>(null);
+    // State for the splash screen using Svelte 5 runes
+    let serverAddress = $state('localhost');
+    let serverPort = $state('5000');
+    
+    // Operation states
+    let isConnecting = $state(false);
+    let isLoadingConfig = $state(false);
+    let isInitializingNetwork = $state(false);
+    let isInitializingAxes = $state(false);
+    let currentError = $state<string | null>(null);
+    let networkError = $state<string | null>(null);
+    let axesError = $state<string | null>(null);
+    
+    // Local state for configuration
+    let configLoaded = $state(false);
+    let configError = $state<string | null>(null);
+    
+    import { onMount } from 'svelte';
 
-    // Visibility state
-    export let visible = true;
+    onMount(() => {
+        // Initialize error state from connection store
+        currentError = connection.connectionError();
+    });
+
+    // Derived UI states using Svelte 5 runes
+    const canConnect = $derived(!isSimulationMode() && !connection.isConnected() && !isConnecting);
+    const canLoadConfig = $derived((isSimulationMode() || connection.isConnected()) && !isLoadingConfig);
+    
+    // System initialization states
+    let networkInitialized = $state(false);
+    let axesInitialized = $state(false);
+    let serverReady = $derived(networkInitialized && axesInitialized);
+    
+    const canInitNetwork = $derived(connection.isConnected() && configLoaded && !networkInitialized && !isInitializingNetwork);
+    const canInitAxes = $derived(connection.isConnected() && networkInitialized && !axesInitialized && !isInitializingAxes);
+    const canClose = $derived((isSimulationMode() && configLoaded) || serverReady);
+    
+    const connectButtonText = $derived(isConnecting 
+        ? 'Connecting...' 
+        : connection.isConnected() 
+            ? `Connected (Server v${connection.softwareVersion()})` 
+            : 'Connect');
 
     // Function to connect to server
     async function connectToServer() {
-        $initializationPhase = 'connecting';
-        $initializationError = null;
+        connection.resetError();
+        currentError = null;
+        isConnecting = true;
         
         try {
             // Initialize server with the provided configuration
-            const serverUrl = `http://${$serverAddress}:${$serverPort}`;
-            initServer({
-                baseUrl: serverUrl,
-                timeout: 5000,
-                simulationMode: $simulationStore
-            });
+            const serverUrl = `http://${serverAddress}:${serverPort}`;
+            connection.initConnection(serverAddress, serverPort);
             
             logger.debug('Attempting to connect to server at:', serverUrl);
+            await connection.checkConnection();
             
-            // Check connection by getting software version
-            const versionResponse = await systemService.getSoftwareVersion();
-            
-            if (!versionResponse.success) {
-                throw new Error(versionResponse.error ? versionResponse.error.message || String(versionResponse.error) : 'Failed to connect to server');
-            }
-            
-            // Update server store to reflect connection
-            await serverStore.checkConnection();
-            
-            if (!get(serverStore).isConnected) {
-                throw new Error(get(serverStore).error || 'Failed to connect to server');
+            if (!connection.isConnected()) {
+                throw new Error(connection.connectionError() || 'Failed to connect to server');
             }
             
             // Connection successful
             logger.info('Connected to server successfully');
         } catch (error: any) {
-            $initializationError = error.message || 'Failed to connect to server';
-            $initializationPhase = 'error';
+            currentError = error.message || 'Failed to connect to server';
             logger.error('Connection error:', error);
-            return false;
+        } finally {
+            isConnecting = false;
         }
-        
-        return true;
     }
 
     // Function to read configuration
     async function readConfiguration() {
-        $initializationPhase = 'loadingConfig';
-        $initializationError = null;
+        currentError = null;
+        configError = null;
+        isLoadingConfig = true;
         
         try {
-            if ($simulationStore) {
+            if (isSimulationMode()) {
                 // In simulation mode, use the default controller configuration
                 logger.info('Using default configuration in simulation mode');
-                controller.set(defaultConfig);
+                await controller.loadDefaultConfig();
             } else {
                 // In online mode, fetch configuration from the server
                 logger.info('Fetching configuration from server');
-                const response = await systemService.getConfiguration();
-                
-                if (!response.success) {
-                    throw new Error(response.error ? response.error.message || String(response.error) : 'Failed to read configuration');
-                }
-                
-                logger.info('Configuration loaded successfully');
+                await controller.loadFromServer();
             }
+            
+            // Set configLoaded based on controller state
+            configLoaded = controller.configuration() !== null;
+            logger.info('Configuration loaded successfully');
         } catch (error: any) {
-            $initializationError = error.message || 'Failed to read configuration';
-            $initializationPhase = 'error';
+            currentError = error.message || 'Failed to read configuration';
+            configError = controller.configurationError() || error.message || 'Failed to read configuration';
             logger.error('Configuration error:', error);
-            return false;
+        } finally {
+            isLoadingConfig = false;
         }
-        
-        return true;
     }
 
     // Function to initialize network
     async function initializeNetwork() {
-        $initializationPhase = 'initializingNetwork';
-        $initializationError = null;
+        currentError = null;
+        networkError = null;
+        isInitializingNetwork = true;
         
         try {
-            const response = await networkService.initNetwork();
+            const response = await system.initNetwork();
             
             if (!response.success) {
-                throw new Error(response.error ? response.error.message || String(response.error) : 'Failed to initialize network');
+                throw new Error(response.error || 'Failed to initialize network');
             }
             
+            networkInitialized = true;
             logger.info('Network initialized successfully');
         } catch (error: any) {
-            $initializationError = error.message || 'Failed to initialize network';
-            $initializationPhase = 'error';
+            const errorMsg = error.message || 'Failed to initialize network';
+            networkError = errorMsg;
+            currentError = errorMsg;
             logger.error('Network initialization error:', error);
-            return false;
+        } finally {
+            isInitializingNetwork = false;
         }
-        
-        return true;
     }
 
     // Function to initialize axes
     async function initializeAxes() {
-        $initializationPhase = 'initializingAxes';
-        $initializationError = null;
+        currentError = null;
+        axesError = null;
+        isInitializingAxes = true;
         
         try {
-            const response = await networkService.initAxes();
+            const response = await system.initAxes();
             
             if (!response.success) {
-                throw new Error(response.error ? response.error.message || String(response.error) : 'Failed to initialize axes');
+                throw new Error(response.error || 'Failed to initialize axes');
             }
             
+            axesInitialized = true;
             logger.info('Axes initialized successfully');
-            $initializationPhase = 'ready';
         } catch (error: any) {
-            $initializationError = error.message || 'Failed to initialize axes';
-            $initializationPhase = 'error';
+            const errorMsg = error.message || 'Failed to initialize axes';
+            axesError = errorMsg;
+            currentError = errorMsg;
             logger.error('Axes initialization error:', error);
-            return false;
+        } finally {
+            isInitializingAxes = false;
         }
-        
-        return true;
     }
 
     // Function to close the splash screen
-    function closeSplashScreen() {
-        visible = false;
+    function closeSplashScreen() {        
+        // Single point of position tracking initialization
+        if (controller.configuration()) {
+            // Start position tracking if we have a model
+            const modelName = controller.getRobotModelName();
+            if (modelName) {
+                roboViz.startPositionTracking();
+                logger.info('Position tracking started for model:', modelName);
+            }
+        }
+        
+        // Call the close callback
+        onclose?.();
+        logger.info('Splash screen closed');
     }
 
     // Function to toggle simulation mode
-    function toggleSimulationMode() {
-        simulationStore.toggle();
-    }
-
-    // Function to check if configuration is disabled
-    function isConfigDisabled() {
-        return !get(serverStore).isConnected && !$simulationStore;
-    }
-
-    // Function to check if initialization actions are disabled
-    function isInitDisabled() {
-        return (!get(serverStore).isConnected && !$simulationStore) ||
-               !['loadingConfig', 'initializingNetwork', 'initializingAxes', 'ready'].includes($initializationPhase);
-    }
-
-    // Function to check if axes initialization is disabled
-    function isAxesInitDisabled() {
-        return isInitDisabled() ||
-               !['initializingNetwork', 'initializingAxes', 'ready'].includes($initializationPhase);
-    }
-
-    // Function to check if close button should be enabled
-    function isCloseEnabled() {
-        // Enable close if in simulation mode with config loaded or if all initialization steps are complete
-        return ($simulationStore && ['loadingConfig', 'initializingNetwork', 'initializingAxes', 'ready'].includes($initializationPhase)) ||
-               $initializationPhase === 'ready';
+    function toggleSimulationMode(active: boolean) {
+        // Clear any current error when changing modes
+        currentError = null;
+        configError = null;
+        networkError = null;
+        axesError = null;
+        
+        // Reset initialization states when toggling mode
+        networkInitialized = false;
+        axesInitialized = false;
+        configLoaded = false;
+        
+        setSimulationMode(active);
+        logger.info(`Simulation mode ${active ? 'enabled' : 'disabled'}`);
     }
 </script>
 
 {#if visible}
 <div class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <!-- Debug information -->
+    <div class="fixed top-4 right-4 bg-black/80 text-white p-2 rounded text-xs z-50 max-w-xs">
+        connected: {connection.isConnected()}<br>
+        simulationMode: {isSimulationMode()}<br>
+        isLoadingConfig: {isLoadingConfig}<br>
+        canConnect: {canConnect}<br>
+        canLoadConfig: {canLoadConfig}<br>
+        configLoaded: {configLoaded}<br>
+        Button disabled: {!canLoadConfig}<br>
+        serverSystemStatus: {'idle'}
+    </div>
+    
     <Card.Root class="w-full max-w-2xl">
         <Card.Header>
             <div class="flex items-center">
@@ -202,15 +235,25 @@
                 <!-- Server Connection Section -->
                 <div class="space-y-4">
                     <h3 class="text-lg font-medium">Server Connection</h3>
+                                        
+                    <div class="flex items-center space-x-2">
+                        <Switch
+                            id="simulation-mode"    
+                            checked={isSimulationMode()}
+                            onCheckedChange={toggleSimulationMode}
+                            disabled={isConnecting}
+                        />
+                        <Label for="simulation-mode">Simulation Mode</Label>
+                    </div>
                     
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-2">
                             <Label for="server-address">Server Address</Label>
                             <Input 
                                 id="server-address" 
-                                bind:value={$serverAddress} 
+                                bind:value={serverAddress} 
                                 placeholder="localhost" 
-                                disabled={$initializationPhase === 'connecting'}
+                                disabled={isConnecting || isSimulationMode()}
                             />
                         </div>
                         
@@ -218,45 +261,35 @@
                             <Label for="server-port">Port</Label>
                             <Input 
                                 id="server-port" 
-                                bind:value={$serverPort} 
+                                bind:value={serverPort} 
                                 placeholder="5000" 
-                                disabled={$initializationPhase === 'connecting'}
+                                disabled={isConnecting || isSimulationMode()}
                             />
                         </div>
                     </div>
                     
-                    <div class="flex items-center space-x-2">
-                        <Switch
-                            id="simulation-mode"
-                            bind:checked={$simulationStore}
-                            onCheckedChange={toggleSimulationMode}
-                            disabled={$initializationPhase === 'connecting'}
-                        />
-                        <Label for="simulation-mode">Simulation Mode</Label>
-                    </div>
-                    
-                    {#if $initializationPhase === 'error' && $initializationError}
-                        <div class="flex items-center text-destructive text-sm">
-                            <AlertCircle class="h-4 w-4 mr-2" />
-                            {$initializationError}
-                        </div>
-                    {/if}
-                    
                     <Button
                         class="w-full"
-                        disabled={$initializationPhase === 'connecting'}
-                        on:click={connectToServer}
+                        disabled={!canConnect}
+                        onclick={connectToServer}
                     >
-                        {#if $initializationPhase === 'connecting'}
+                        {#if isConnecting}
                             <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
-                            Connecting...
-                        {:else if get(serverStore).isConnected}
+                            {connectButtonText}
+                        {:else if connection.isConnected()}
                             <CheckCircle class="h-4 w-4 mr-2" />
-                            Connected (Server v{get(serverStore).softwareVersion})
+                            {connectButtonText}
                         {:else}
-                            Connect
+                            {connectButtonText}
                         {/if}
                     </Button>
+                    
+                    {#if !connection.isConnected() && currentError && !isConnecting}
+                        <div class="flex items-center text-destructive text-sm">
+                            <AlertCircle class="h-4 w-4 mr-2" />
+                            {currentError}
+                        </div>
+                    {/if}
                 </div>
                 
                 <!-- Configuration Section -->
@@ -267,23 +300,30 @@
                         <Button
                             variant="outline"
                             class="w-full justify-between"
-                            disabled={isConfigDisabled() || $initializationPhase === 'loadingConfig'}
-                            on:click={readConfiguration}
+                            disabled={!canLoadConfig}
+                            onclick={() => { readConfiguration(); }}
                         >
-                            <span>{$simulationStore ? 'Use Default Configuration' : 'Read Configuration'}</span>
-                            {#if $initializationPhase === 'loadingConfig'}
+                            <span>{isSimulationMode() ? 'Load Default Configuration' : 'Read Configuration'}</span>
+                            
+                            {#if isLoadingConfig}
                                 <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                            {:else if ['initializingNetwork', 'initializingAxes', 'ready'].includes($initializationPhase)}
+                            {:else if configLoaded}
+                                <div class="flex items-center">
                                 <CheckCircle class="h-4 w-4 text-success" />
-                            {:else if $initializationPhase === 'error'}
-                                <XCircle class="h-4 w-4 text-destructive" />
+                                    {#if controller.configVersion()}
+                                        <span class="ml-1 text-xs opacity-70">{controller.configVersion()}</span>
+                                    {/if}
+                                </div>
                             {/if}
                         </Button>
                         
-                        {#if $initializationPhase === 'error' && $initializationError}
-                            <div class="flex items-center text-destructive text-sm mt-1">
-                                <AlertCircle class="h-4 w-4 mr-2" />
-                                {$initializationError}
+                        {#if configError && !isLoadingConfig}
+                            <div class="flex items-start text-destructive text-sm mt-2 p-2 bg-destructive/10 rounded border border-destructive/20">
+                                <AlertCircle class="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                                <div>
+                                    <p class="font-medium">Configuration Error:</p>
+                                    <p class="whitespace-pre-wrap break-words">{configError}</p>
+                                </div>
                             </div>
                         {/if}
                     </div>
@@ -298,37 +338,56 @@
                             <Button
                                 variant="outline"
                                 class="w-full justify-between"
-                                disabled={isInitDisabled() || $initializationPhase === 'initializingNetwork'}
-                                on:click={initializeNetwork}
+                                disabled={!canInitNetwork}
+                                onclick={initializeNetwork}
                             >
                                 <span>Initialize Network</span>
-                                {#if $initializationPhase === 'initializingNetwork'}
+                                
+                                {#if isInitializingNetwork}
                                     <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                                {:else if ['initializingAxes', 'ready'].includes($initializationPhase)}
+                                {:else if networkInitialized}
                                     <CheckCircle class="h-4 w-4 text-success" />
-                                {:else if $initializationPhase === 'error'}
-                                    <XCircle class="h-4 w-4 text-destructive" />
                                 {/if}
                             </Button>
+                            
+                            {#if networkError}
+                                <div class="flex items-center text-destructive text-sm mt-1">
+                                    <AlertCircle class="h-4 w-4 mr-2" />
+                                    {networkError}
+                                </div>
+                            {/if}
                         </div>
                         
                         <div>
                             <Button
                                 variant="outline"
                                 class="w-full justify-between"
-                                disabled={isAxesInitDisabled() || $initializationPhase === 'initializingAxes'}
-                                on:click={initializeAxes}
+                                disabled={!canInitAxes}
+                                onclick={initializeAxes}
                             >
                                 <span>Initialize Axes</span>
-                                {#if $initializationPhase === 'initializingAxes'}
+                                
+                                {#if isInitializingAxes}
                                     <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                                {:else if $initializationPhase === 'ready'}
+                                {:else if axesInitialized}
                                     <CheckCircle class="h-4 w-4 text-success" />
-                                {:else if $initializationPhase === 'error'}
-                                    <XCircle class="h-4 w-4 text-destructive" />
                                 {/if}
                             </Button>
+                            
+                            {#if axesError}
+                                <div class="flex items-center text-destructive text-sm mt-1">
+                                    <AlertCircle class="h-4 w-4 mr-2" />
+                                    {axesError}
+                                </div>
+                            {/if}
                         </div>
+                        
+                        {#if serverReady}
+                            <div class="flex items-center text-success text-sm mt-1">
+                                <CheckCircle class="h-4 w-4 mr-2" />
+                                System initialization complete
+                            </div>
+                        {/if}
                     </div>
                 </div>
             </div>
@@ -337,10 +396,16 @@
         <Card.Footer>
             <Button 
                 class="w-full" 
-                variant={isCloseEnabled() ? "default" : "outline"}
-                on:click={closeSplashScreen}
+                variant={canClose ? "default" : "outline"}
+                onclick={closeSplashScreen}
             >
-                {isCloseEnabled() ? 'Start Using Robot Controller' : 'Skip Setup'}
+            {#if isSimulationMode()}
+                Start Simulation
+            {:else if canClose}
+                Start Using Robot Controller
+            {:else}
+                Skip Setup
+            {/if}
             </Button>
         </Card.Footer>
     </Card.Root>

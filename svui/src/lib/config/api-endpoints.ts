@@ -1,8 +1,7 @@
 import { systemService } from '$lib/services/system.service';
-import { networkService } from '$lib/services/network.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
-import { serverStore } from '$lib/stores/server';
+import { connection, connectionStatus } from '$lib/stores/system/index.svelte';
 import { get } from 'svelte/store';
 
 // TODO: This needs to be refactored. The config parts should stay, but the code should move.
@@ -20,11 +19,12 @@ export const apiEndpoints = [
         name: 'Connect to Server',
         group: 'System',
         handler: async () => {
-            await serverStore.checkConnection();
+            await connection.checkConnection();
+            const state = connection;
             return {
-                success: get(serverStore).isConnected,
-                data: get(serverStore).softwareVersion,
-                error: get(serverStore).error
+                success: connection.isConnected,
+                data: connection.softwareVersion,
+                error: connection.connectionError
             };
         },
         payload: null // No payload for this operation
@@ -44,25 +44,25 @@ export const apiEndpoints = [
     {
         name: 'Initialize Network',
         group: 'Network',
-        handler: () => networkService.initNetwork(),
+        handler: () => systemService.initNetwork(),
         payload: {} // Empty payload for POST request
     },
     {
         name: 'Initialize Axes',
         group: 'Network',
-        handler: () => networkService.initAxes(),
+        handler: () => systemService.initAxes(),
         payload: {} // Empty payload for POST request
     },
     {
         name: 'Request Operational Mode',
         group: 'Network',
-        handler: () => networkService.requestOperational(),
+        handler: () => systemService.requestOperational(),
         payload: {} // Empty payload for POST request
     },
     {
         name: 'Get Slave Count',
         group: 'Network',
-        handler: () => networkService.getSlaveCount(),
+        handler: () => systemService.getSlaveCount(),
         payload: null // No payload for this GET request
     },
     {

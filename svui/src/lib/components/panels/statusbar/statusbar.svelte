@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Badge } from "$lib/components/ui/badge/index.js";
+    import { Badge } from "$lib/components/ui/badge";
     import { Separator } from "$lib/components/ui/separator";
     
     // Status information

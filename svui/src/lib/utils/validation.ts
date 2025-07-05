@@ -120,13 +120,7 @@ const validateGantryType = (_gantry: GantryType): void => {
 export const validateGroup = (group: Group): void => {
     validateArray(group.axs_idx_vec, 'axs_idx_vec');
     group.axs_idx_vec.forEach((idx, i) => validateNumber(idx, `axs_idx_vec[${i}]`));
-    
-    validateArray(group.joint_pos_min_vec, 'joint_pos_min_vec');
-    group.joint_pos_min_vec.forEach((pos, i) => validateNumber(pos, `joint_pos_min_vec[${i}]`));
-    
-    validateArray(group.joint_pos_max_vec, 'joint_pos_max_vec');
-    group.joint_pos_max_vec.forEach((pos, i) => validateNumber(pos, `joint_pos_max_vec[${i}]`));
-    
+
     if (!Array.isArray(group.pos) || group.pos.length !== 6) {
         throw new ValidationError('group position must be an array of 6 numbers');
     }
@@ -162,6 +156,7 @@ export const validateController = (controller: Controller): void => {
 };
 
 export const validateConfig = (config: ConfigType, type: CfgType): void => {
+    console.log('Validating configuration:', config);
     switch (type) {
         case CfgType.AXIS:
             if (!isAxis(config)) throw new ValidationError('Invalid Axis configuration');

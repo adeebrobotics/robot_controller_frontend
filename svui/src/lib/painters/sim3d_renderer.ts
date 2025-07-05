@@ -13,7 +13,25 @@ import {
     Euler
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { RobotModel } from '../robo_models/interfaces/robot_model';
+import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
+
+/**
+ * Transform data for 3D visualization
+ */
+interface Transform3D {
+  position: Vector3;
+  rotation: Quaternion;
+  scale?: Vector3;
+}
+
+/**
+ * Pre-calculated part orientations update for data-driven rendering
+ */
+interface PartOrientationsUpdate {
+  parts: any; // RobotPartOrientations.parts
+  timestamp: number;
+  modelId: string;
+}
 
 /**
  * Configuration options for the Sim3dRenderer
@@ -94,10 +112,13 @@ export class Sim3dRenderer {
     private renderer: WebGLRenderer;
     private controls: OrbitControls;
     private animationFrameId: number | null = null;
-    private robotModel: RobotModel | null = null;
     private config: Required<Sim3dRendererConfig>;
     private rootGroup: Group;
     private needsUpdate: boolean = false;
+    private controlsNeedUpdate: boolean = false;
+    
+    // ✅ Pure visualization mapping (no model dependency)
+    private partMeshes = new Map<string, Group>();
 
     // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
     // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
@@ -154,6 +175,11 @@ export class Sim3dRenderer {
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.05;
+        
+        // Listen for control changes to trigger renders
+        this.controls.addEventListener('change', () => {
+            this.controlsNeedUpdate = true;
+        });
 
         // Add lights
         this.setupLights();
@@ -242,36 +268,96 @@ export class Sim3dRenderer {
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
+        
+        // Trigger a render after resize
+        this.needsUpdate = true;
     }
 
     /**
-     * Set the robot model to be rendered
+     * ✅ Set up robot visuals (one-time setup during model loading)
+     * Calculates and applies correct orientations BEFORE adding to scene
      */
-    public setRobotModel(model: RobotModel): void {
-        // Remove existing model if any
-        if (this.robotModel) {
-            this.rootGroup.remove(this.robotModel.getObject3D());
-        }
-
-        this.robotModel = model;
-        this.rootGroup.add(model.getObject3D());
+    public setupRobotVisuals(model: RobotModel): void {
+        const object3D = model.getObject3D();
+        
+        // ✅ Map part names to their meshes for direct access BEFORE adding to scene
+        this.mapPartMeshes(object3D);
+        
+        // ✅ Calculate and apply correct initial orientations using existing logic
+        const defaultPosition = model.getDefaultPosition();
+        const orientations = model.getPartOrientations(defaultPosition);
+        
+       
+        // ✅ Use existing updateRobotVisuals method to apply orientations
+        this.updateRobotVisuals(orientations);
+        
+        // ✅ NOW add the properly oriented object to the scene
+        this.rootGroup.add(object3D);
         this.needsUpdate = true;
     }
     
     /**
-     * Manually trigger a visual update of the robot model
-     * This should be called when the robot's kinematic state has changed
-     * and the visuals need to be updated
+     * ✅ Pure transform application - no model access needed
      */
-    public updateRobotVisuals(): void {
-        if (this.robotModel) {
-            this.robotModel.updateVisuals();
-            this.needsUpdate = true;
-        }
+    public updateRobotVisuals(partOrientations: RobotPartOrientations): void {
+        // ✅ Apply orientations directly - now all individual parts
+        
+        Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
+            
+            // All parts are now individual orientations (no arrays)
+            if (orientation?.o && orientation?.R) {
+                const partMesh = this.partMeshes.get(partName);
+                if (partMesh) {
+                    partMesh.position.copy(orientation.o);
+                    partMesh.quaternion.copy(orientation.R);
+                }
+            }
+        });
+        this.needsUpdate = true;
     }
 
     /**
-     * Start the render loop
+     * ✅ Helper method to map part names to their mesh groups
+     */
+    private mapPartMeshes(object3D: Group): void {
+        // Map each child group by name for direct access
+        object3D.traverse((child) => {
+            if (child instanceof Group && child.name) {
+                this.partMeshes.set(child.name, child);
+            }
+        });
+    }
+
+    // /**
+    //  * ✅ Helper method to convert RobotPartOrientations to Transform3D map
+    //  */
+    // private createTransformMap(orientations: any): Record<string, Transform3D> {
+    //     const transformMap: Record<string, Transform3D> = {};
+        
+    //     // Convert each part orientation to Transform3D
+    //     Object.entries(orientations.parts).forEach(([partName, orientation]: [string, any]) => {
+    //         if (Array.isArray(orientation)) {
+    //             // Handle array of orientations (e.g., multiple arms)
+    //             orientation.forEach((orient, index) => {
+    //                 transformMap[`${partName}${index + 1}`] = {
+    //                     position: orient.o.clone(),
+    //                     rotation: orient.R.clone()
+    //                 };
+    //             });
+    //         } else {
+    //             // Handle single orientation
+    //             transformMap[partName] = {
+    //                 position: orientation.o.clone(),
+    //                 rotation: orientation.R.clone()
+    //             };
+    //         }
+    //     });
+        
+    //     return transformMap;
+    // }
+
+    /**
+     * Start the render loop - now event-driven
      */
     public startRendering(): void {
         // If the render loop is already running, do not start it again
@@ -282,29 +368,32 @@ export class Sim3dRenderer {
         const animate = () => {
             this.animationFrameId = requestAnimationFrame(animate);
             
-            // Update controls
+            // Always update controls for smooth interaction
             this.controls.update();
 
-            // Update robot visuals if present and if an update has been explicitly requested
-            if (this.robotModel && this.needsUpdate) {
-                this.robotModel.updateVisuals();
+            // Only render if something has changed
+            if (this.needsUpdate || this.controlsNeedUpdate) {
+                // Render main scene
+                this.renderer.render(this.scene, this.camera);
+
+                // Update and render axes helper
+                if (this.axesCamera && this.axesRenderer && this.axesScene) {
+                    const radius = 200;
+                    const cameraDir = this.camera.position.clone().normalize();
+                    this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
+                    this.axesCamera.lookAt(new Vector3(0, 0, 0));
+                    this.axesCamera.up.copy(this.camera.up);
+                    this.axesRenderer.render(this.axesScene, this.axesCamera);
+                }
+
+                // Reset flags
                 this.needsUpdate = false;
-            }
-
-            // Render main scene
-            this.renderer.render(this.scene, this.camera);
-
-            // Update and render axes helper
-            if (this.axesCamera && this.axesRenderer && this.axesScene) {
-                const radius = 200;
-                const cameraDir = this.camera.position.clone().normalize();
-                this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
-                this.axesCamera.lookAt(new Vector3(0, 0, 0));
-                this.axesCamera.up.copy(this.camera.up);
-                this.axesRenderer.render(this.axesScene, this.axesCamera);
+                this.controlsNeedUpdate = false;
             }
         };
 
+        // Trigger initial render
+        this.needsUpdate = true;
         animate();
     }
 
@@ -356,9 +445,7 @@ export class Sim3dRenderer {
         // Clean up controls
         this.controls.dispose();
 
-        // Clean up robot model if present
-        if (this.robotModel) {
-            this.robotModel.dispose();
-        }
+        // Clear part meshes mapping
+        this.partMeshes.clear();
     }
 }

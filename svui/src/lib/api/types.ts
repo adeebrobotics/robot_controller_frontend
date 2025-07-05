@@ -8,6 +8,7 @@ export * from './types/common';
 export * from './types/axis';
 export * from './types/group';
 export * from './types/conveyor';
+export * from './types/container';
 export * from './types/coe';
 
 /**
@@ -86,8 +87,14 @@ export interface ApiResult<T> {
  * Software version response type
  * This type is not yet moved to the modular structure
  */
-import type { BaseResponse } from './types/common';
 
 export interface SwVersionResponse extends BaseResponse {
   version: string;
+}
+
+/**
+ * Slave count response type
+ */
+export interface SlaveCountResponse extends BaseResponse {
+  num_slvs: number;
 }
