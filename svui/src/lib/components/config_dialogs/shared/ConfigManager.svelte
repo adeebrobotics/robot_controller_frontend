@@ -41,9 +41,14 @@
   // Debug logs for initialization
   console.log("ConfigManager initialized with:", { itemType, store });
   
-  // Track open state changes
+  // Track open state changes and load data when dialog opens
   $effect(() => {
     console.log(`[ConfigManager] open flag changed: ${open}`);
+    if (open) {
+      // Only load data when dialog is opened
+      console.log(`[ConfigManager] Dialog opened, loading data for ${itemType}`);
+      loadConfigData();
+    }
   });
   
   // State for view management
@@ -169,38 +174,49 @@
     return `${itemType} ${item.id}`;
   }
 
-  function setupConfig(){
+  // Load configuration data based on the current itemType
+  function loadConfigData() {
+    console.log(`Loading config data for itemType: ${itemType}`);
+    
+    // Reset view state first
+    if (itemType !== 'ethercat') {
+      view = 'list';
+      selectedId = null;
+      selectedItem = null;
+    }
+    
+    // Then load the appropriate data
     switch (itemType) {
       case 'axis': 
-        items = store.getAxes?.() || []; break;
+        items = store.getAxes?.() || []; 
+        break;
       case 'part': 
-        items = store.getParts?.() || []; break;
+        items = store.getParts?.() || []; 
+        break;
       case 'camera': 
-        items = store.getCameras?.() || []; break;
+        items = store.getCameras?.() || []; 
+        break;
       case 'conveyor': 
-        items = store.getConveyors?.() || []; break;
+        items = store.getConveyors?.() || []; 
+        break;
       case 'group': 
-        items = store.getGroups?.() || []; break;
+        items = store.getGroups?.() || []; 
+        break;
       case 'ethercat': 
         // For ethercat, we'll use a single item approach
         const config = store.getEthercatConfig?.();
         // call the config dialog with the config
         selectedId = 'ethercat';
         selectedItem = config;
-        view = 'edit';
+        view = 'detail';
         break;
     }
   }
 
-  // Use $effect for initialization and when itemType changes
+  // Track itemType changes to prepare for next dialog open
   $effect(() => {
-    console.log(`Setting up config for itemType: ${itemType}`);
-    setupConfig();
-    
-    // Reset view state when itemType changes
-    view = 'list';
-    selectedId = null;
-    selectedItem = null;
+    console.log(`itemType changed to: ${itemType}`);
+    // We don't load data here anymore - it will be loaded when the dialog opens
   });
 
 </script>
@@ -209,10 +225,17 @@
   bind:open
   onOpenChange={(isOpen) => {
     console.log(`[ConfigManager] onOpenChange called with isOpen=${isOpen}, current open=${open}`);
-    open = isOpen;    // Reset state if dialog is closed unexpectedly
-    if (!isOpen && view !== 'list') {
-      console.log(`[ConfigManager] Dialog closed unexpectedly, resetting view to list`);
-      showList();
+    open = isOpen;
+    
+    // When dialog is closed, reset state appropriately
+    if (!isOpen) {
+      console.log(`[ConfigManager] Dialog closed, resetting state`);
+      // Don't reset the view immediately as it might be jarring if visible
+      // The view will be reset next time the dialog opens with a different itemType
+      
+      // Clear any pending actions
+      pendingAction = null;
+      confirmDialogOpen = false;
     }
   }}
 >
@@ -240,99 +263,101 @@
         title={`${itemType.charAt(0).toUpperCase() + itemType.slice(1)}s`}
         itemName={itemType.charAt(0).toUpperCase() + itemType.slice(1)}
       />
-{:else if selectedItem}
-  <div class="mb-4">
-    <button 
-      class="flex items-center text-sm text-blue-600 hover:text-blue-800"
-      onclick={showList}
-    >
-      ← Back to {itemType}s
-    </button>
-  </div>
+    {:else if selectedItem}
+      {#if itemType !== 'ethercat'}
+        <div class="mb-4">
+          <button 
+            class="flex items-center text-sm text-blue-600 hover:text-blue-800"
+            onclick={showList}
+          >
+            ← Back to {itemType}s
+          </button>
+        </div>
+      {/if}
 
-  <!-- Render the appropriate specialized config dialog based on itemType -->
+      <!-- Render the appropriate specialized config dialog based on itemType -->
 
-  {#if itemType === 'ethercat'}
-  <EthercatConfig
-    editMode={view === 'edit'}
-    onSave={handleSave}
-    onCancel={handleCancel}
-    onEdit={() => showEdit()}
-  />
-  {:else if itemType === 'camera' && selectedItem}
-    <CamerasConfig
-      item={selectedItem}
-      editMode={view === 'edit'}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      onEdit={() => showEdit()}
-    />
-    {:else if itemType === 'axis' && selectedItem}
-    <AxesConfig
-      item={selectedItem}
-      editMode={view === 'edit'}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      onEdit={() => showEdit()}
-    />
-  {:else if itemType === 'group' && selectedItem}
-    <GroupsConfig
-      item={selectedItem}
-      editMode={view === 'edit'}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      onEdit={() => showEdit()}
-    />
-  {:else if itemType === 'conveyor' && selectedItem}
-    <ConveyorsConfig
-      item={selectedItem}
-      editMode={view === 'edit'}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      onEdit={() => showEdit()}
-    />
-  {:else if itemType === 'part' && selectedItem}
-    <PartsConfig
-      item={selectedItem}
-      editMode={view === 'edit'}
-      onSave={handleSave}
-      onCancel={handleCancel}
-      onEdit={() => showEdit()}
-    />
-  <!-- Add other specialized config dialogs as needed -->
-  {:else}
-    <!-- Fallback for types without specialized dialogs -->
-    <div class="p-4 border rounded-md">
-      <h3 class="text-lg font-medium mb-4">{itemType.charAt(0).toUpperCase() + itemType.slice(1)} Configuration</h3>
-      <p class="text-muted-foreground">No specialized configuration dialog available for {itemType}.</p>
-      <pre class="mt-4 p-4 bg-muted rounded-md overflow-auto">{JSON.stringify(selectedItem, null, 2)}</pre>
-      
-      <div class="mt-4 flex justify-end gap-2">
-        {#if view === 'edit'}
-          <button 
-            class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-            onclick={() => handleSave(selectedItem)}
-          >
-            Save
-          </button>
-          <button 
-            class="px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/90"
-            onclick={handleCancel}
-          >
-            Cancel
-          </button>
-        {:else}
-          <button 
-            class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-            onclick={() => showEdit()}
-          >
-            Edit
-          </button>
-        {/if}
-      </div>
-    </div>
-  {/if}
-{/if}
+      {#if itemType === 'ethercat'}
+      <EthercatConfig
+        editMode={view === 'edit'}
+        onSave={handleSave}
+        onCancel={handleCancel}
+        onEdit={() => showEdit()}
+      />
+      {:else if itemType === 'camera' && selectedItem}
+        <CamerasConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+        />
+        {:else if itemType === 'axis' && selectedItem}
+        <AxesConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+        />
+      {:else if itemType === 'group' && selectedItem}
+        <GroupsConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+        />
+      {:else if itemType === 'conveyor' && selectedItem}
+        <ConveyorsConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+        />
+      {:else if itemType === 'part' && selectedItem}
+        <PartsConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+        />
+      <!-- Add other specialized config dialogs as needed -->
+      {:else}
+        <!-- Fallback for types without specialized dialogs -->
+        <div class="p-4 border rounded-md">
+          <h3 class="text-lg font-medium mb-4">{itemType.charAt(0).toUpperCase() + itemType.slice(1)} Configuration</h3>
+          <p class="text-muted-foreground">No specialized configuration dialog available for {itemType}.</p>
+          <pre class="mt-4 p-4 bg-muted rounded-md overflow-auto">{JSON.stringify(selectedItem, null, 2)}</pre>
+          
+          <div class="mt-4 flex justify-end gap-2">
+            {#if view === 'edit'}
+              <button 
+                class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+                onclick={() => handleSave(selectedItem)}
+              >
+                Save
+              </button>
+              <button 
+                class="px-4 py-2 bg-secondary text-secondary-foreground rounded-md hover:bg-secondary/90"
+                onclick={handleCancel}
+              >
+                Cancel
+              </button>
+            {:else}
+              <button 
+                class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+                onclick={() => showEdit()}
+              >
+                Edit
+              </button>
+            {/if}
+          </div>
+        </div>
+      {/if}
+    {/if}
     </div>
     <ConfirmDialog
       open={confirmDialogOpen}

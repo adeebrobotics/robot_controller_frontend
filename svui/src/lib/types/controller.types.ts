@@ -5,14 +5,8 @@
 
 // Network Configuration Types
 export interface Ethernet {
-    /** Network interface name for Linux */
+    /** Network interface name */
     interface_name: string;
-    /** Network interface name for macOS */
-    interface_name_mac: string;
-    /** Network interface name for Windows */
-    interface_name_win: string;
-    /** Network interface name for Windows with Belkin adapter */
-    interface_name_win_belkin: string;
     /** Prioritize user space ethernet driver */
     prioritize_usr_space_eth_drv: boolean;
 }
@@ -34,17 +28,17 @@ export interface Ethercat {
 export interface Axis {
     /** Encoder offset value */
     enco_offst: number;
-    /** Encoder resolution */
-    enco_resol: number;
+    /** Encoder resolution (optional) */
+    enco_resol?: number;
     /** Gear ratio for the axis */
     gear_ratio: number;
     /** Slave index */
-    slv_idx: number;
-    /** Whether the axis is linear */
-    linear: boolean;
-    /** Minimum position limit */
+    slv_idx?: number;
+    /** Whether the axis is linear (optional) */
+    linear?: boolean;
+    /** Minimum position limit (optional) */
     min_pos?: number;
-    /** Maximum position limit */
+    /** Maximum position limit (optional) */
     max_pos?: number;
     /** Optional network index */
     network_idx?: number;
@@ -216,6 +210,8 @@ export type ConfigType =
     | Camera 
     | Conveyor 
     | Part 
+    | Ethernet
+    | Ethercat
     | { ethernet: Ethernet; ethercat: Ethercat }
     | Controller;
 
@@ -260,9 +256,6 @@ export const isEthernet = (config: ConfigType): config is Ethernet => {
         typeof config === 'object' &&
         config !== null &&
         'interface_name' in config &&
-        'interface_name_mac' in config &&
-        'interface_name_win' in config &&
-        'interface_name_win_belkin' in config &&
         'prioritize_usr_space_eth_drv' in config
     );
 };

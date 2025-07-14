@@ -100,12 +100,13 @@
 
   function createNewItem(type: string) {
     // Create new item based on type
+    // TODO: use a (the createNewItem) function from the store instead
     switch (type) {
-      case 'axis': return { id: 0, name: 'New Axis', type: 'linear' };
+      case 'axis': return { enco_offst: 0, enco_resol: 1, gear_ratio: 1, slv_idx: 0, linear: true };
       case 'camera': return { id: `cam${controller.getCameras().length + 1}`, exposure_time: 0.01, pixel_size: 0.0055, focal_length: 16, pos: [0, 0, 0, 0, 0, 0], fixed_image_path: '' };
-      case 'conveyor': return { id: 0, name: 'New Conveyor', length: 1000, width: 400 };
-      case 'part': return { id: 0, name: 'New Part', dimensions: [10, 10, 10] };
-      case 'group': return { id: 0, name: 'New Group', axes: [] };
+      case 'conveyor': return { width: 400, length: 1000, cam_idx_vec: [], pos: [0, 0, 0, 0, 0, 0], descend_dist: 10, end_eff_delay: 0.1 };
+      case 'part': return { label: 'New Part', width: 10, length: 10, height: 10, mass: 0.1, inertia_zz: 0.01, max_linear_error: 1.0 };
+      case 'group': return { axs_idx_vec: [], pos: [0, 0, 0, 0, 0, 0], blending: 'default', group_type: { Delta: { base_radius: 100, base_offset: 20, upper_arm_length: 200, lower_arm_length: 400, platform_offset: 10, platform_radius: 30, motor_angles: [0, 120, 240], upper_arm_mass: 0.5, lower_arm_mass: 0.5, lower_plate_mass: 1.0, upper_arm_cm_radius: 0.1, upper_arm_cm_inertia: 0.01 } } };
       default: return {};
     }
   }

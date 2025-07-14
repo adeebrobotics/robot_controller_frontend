@@ -1,6 +1,8 @@
 // Controller store utilities
+// Controller store utilities
 import { logger } from '$lib/utils/logger';
 import type { ErrorDetails } from './types';
+import { isEqual as lodashIsEqual, cloneDeep as lodashCloneDeep } from 'lodash-es';
 
 /**
  * Helper function to parse validation errors
@@ -39,7 +41,7 @@ export function parseValidationError(error: Error): { field?: string; expected?:
  * Helper function to check if two objects are deeply equal
  */
 export function isEqual(obj1: any, obj2: any): boolean {
-  return JSON.stringify(obj1) === JSON.stringify(obj2);
+  return lodashIsEqual(obj1, obj2);
 }
 
 /**
@@ -80,7 +82,7 @@ export function createErrorDetails(error: unknown, errorType: ErrorDetails['type
  * Deep clone an object
  */
 export function deepClone<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj));
+  return lodashCloneDeep(obj);
 }
 
 logger.debug('Controller utils module loaded');
