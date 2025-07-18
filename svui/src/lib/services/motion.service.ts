@@ -1,7 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from '../api/server';
-import { controllerStore as controller } from '../stores/controller/index.svelte';
-import { get } from 'svelte/store';
 import { logger } from '$lib/utils/logger';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 
@@ -19,22 +17,8 @@ export class MotionService extends BaseService {
         return MotionService.instance;
     }
 
-    /**
-     * Validate that the controller configuration exists and get it
-     * @throws Error if controller configuration is not available
-     */
-    private validateConfiguration() {
-        const store = get(controller);
-        if (!store.configuration) {
-            throw new Error('Controller configuration is not available');
-        }
-        return store.configuration;
-    }
-
     // Axis Control Methods
     public async axisServo(axisIndex: number, on: boolean): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -54,12 +38,10 @@ export class MotionService extends BaseService {
         position: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.axisMovePosPrcn(axisIndex, position, precision);
+                const response = await server.axisMovePos(axisIndex, position);
 
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to move axis ${axisIndex} to position ${position}`);
@@ -73,12 +55,10 @@ export class MotionService extends BaseService {
         velocity: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.axisMoveVelPrcn(axisIndex, velocity, precision);
+                const response = await server.axisMoveVel(axisIndex, velocity);
 
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to move axis ${axisIndex} with velocity ${velocity}`);
@@ -92,12 +72,10 @@ export class MotionService extends BaseService {
         distance: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.axisMoveRelPrcn(axisIndex, distance, precision);
+                const response = await server.axisMoveRel(axisIndex, distance);
 
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to move axis ${axisIndex} by ${distance}`);
@@ -107,8 +85,6 @@ export class MotionService extends BaseService {
     }
 
     public async axisWaitForMotion(axisIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -121,8 +97,6 @@ export class MotionService extends BaseService {
     }
 
     public async axisQuickStop(axisIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -135,8 +109,6 @@ export class MotionService extends BaseService {
     }
 
     public async axisClearAlarms(axisIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -149,8 +121,6 @@ export class MotionService extends BaseService {
     }
 
     public async axisGetAlarms(axisIndex: number): Promise<ServiceResponse<number[]>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -164,8 +134,6 @@ export class MotionService extends BaseService {
     }
 
     public async axisZero(axisIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -178,8 +146,6 @@ export class MotionService extends BaseService {
     }
 
     public async axisGetPosition(axisIndex: number): Promise<ServiceResponse<number>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -194,8 +160,6 @@ export class MotionService extends BaseService {
 
     // Group Control Methods
     public async groupServo(groupIndex: number, on: boolean): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -216,12 +180,10 @@ export class MotionService extends BaseService {
         coordType: string,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupMovePosPrcn(groupIndex, position, coordType, precision);
+                const response = await server.groupMovePos(groupIndex, position, coordType);
 
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to move group ${groupIndex} to position ${position}`);
@@ -236,16 +198,13 @@ export class MotionService extends BaseService {
         coordType: string,
         precision: number
     ): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupMoveRelPrcn(
+                const response = await server.groupMoveRel(
                     groupIndex, 
                     distance, 
                     coordType, 
-                    precision,
                     0,     // rslt - set to 0 (success)
                     false  // done - set to false (not done yet)
                 );
@@ -258,8 +217,6 @@ export class MotionService extends BaseService {
     }
 
     public async groupWaitForMotion(groupIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -272,8 +229,6 @@ export class MotionService extends BaseService {
     }
 
     public async groupQuickStop(groupIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -286,8 +241,6 @@ export class MotionService extends BaseService {
     }
 
     public async groupClearAlarms(groupIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -300,8 +253,6 @@ export class MotionService extends BaseService {
     }
 
     public async groupGetAlarms(groupIndex: number): Promise<ServiceResponse<number[]>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -315,8 +266,6 @@ export class MotionService extends BaseService {
     }
 
     public async groupZero(groupIndex: number): Promise<ServiceResponse<void>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -329,8 +278,6 @@ export class MotionService extends BaseService {
     }
 
     public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<RobotPosition>> {
-        this.validateConfiguration();
-
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();

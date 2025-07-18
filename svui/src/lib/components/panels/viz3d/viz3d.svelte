@@ -4,16 +4,10 @@
     import { Sim3dRenderer } from "$lib/painters/sim3d_renderer";
     import { robotLoader } from "$lib/services/robot_loader";
     import type { RobotModelType } from "$lib/services/robot_loader";
-    import { 
-        currentModel, 
-        modelName, 
-        partOrientations, 
-        selectedGroupIndex,
-        robotModelStore
-    } from "$lib/stores/robotModel";
-    import { systemStore, isRunning, isConnected } from '$lib/stores/system/index.svelte/index.svelte';
-    import Sim3dToolbar from "./sim3d-toolbar.svelte";
-    import { controller } from "$lib/stores/controller";
+    import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
+    import { isRunning, isSimulationMode, connection } from '$lib/stores/system/index.svelte';
+    import Viz3dToolbar from "./viz3d-toolbar.svelte";
+    import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from '$lib/utils/logger';
 
     const { showSplashScreen = false } = $props();
@@ -25,11 +19,14 @@
 
     // Effect: Update robot visuals when position or part orientations change
     $effect(() => {
-        if (!isInitialized || !$isRunning || !renderer || !$partOrientations) return;
+        const orientations = roboVizStore.partOrientations();
+        const model = roboVizStore.currentModel();
+        
+        if (!isInitialized || !renderer || !orientations || !model) return;
         
         try {
-            renderer.updateRobotVisuals($partOrientations);
-            logger.debug('Robot visuals updated from position change');
+            renderer.updateRobotVisuals(orientations);
+            logger.debug('Robot visuals updated');
         } catch (error) {
             logger.error('Error updating robot visuals:', error);
         }
@@ -39,23 +36,15 @@
     $effect(() => {
         if (!isInitialized || !renderer) return;
         
-        if (!showSplashScreen && $isRunning) {
+        if (!showSplashScreen && isRunning.current) {
             // Start rendering and position tracking when simulation is running
             renderer.startRendering();
-            robotModelStore.startPositionTracking();
+            roboVizStore.startPositionTracking();
             logger.info('Simulation started: rendering and position tracking enabled');
         } else {
             // Stop position tracking when simulation is stopped
-            robotModelStore.stopPositionTracking();
+            roboVizStore.stopPositionTracking();
             logger.info('Simulation stopped: position tracking disabled');
-        }
-    });
-    
-    // Effect: Update renderer when model or part orientations change
-    $effect(() => {
-        if (isInitialized && renderer && $currentModel && $partOrientations) {
-            renderer.updateRobotVisuals($partOrientations);
-            logger.debug('Renderer updated with new model or orientations');
         }
     });
 
@@ -86,14 +75,14 @@
             
             try {
                 // Initialize the model via the store
-                await robotModelStore.loadModel(modelName);
+                await roboVizStore.loadModel(modelName);
                 
-                if (!$currentModel) {
+                if (!roboVizStore.currentModel()) {
                     throw new Error(`Failed to initialize model: ${modelName}`);
                 }
                 
                 // ✅ One-time setup only (no model dependency in renderer)
-                renderer.setupRobotVisuals($currentModel);
+                renderer.setupRobotVisuals(roboVizStore.currentModel());
                 
                 isInitialized = true;
                 logger.info('Sim3d initialized successfully');
@@ -105,14 +94,14 @@
                 try {
                     const defaultModel: RobotModelType = 'ARC1000';
                     
-                    await robotModelStore.loadModel(defaultModel);
+                    await roboVizStore.loadModel(defaultModel);
                     
-                    if (!$currentModel) {
+                    if (!roboVizStore.currentModel()) {
                         throw new Error(`Failed to initialize default model: ${defaultModel}`);
                     }
                     
                     // ✅ One-time setup with fallback model
-                    renderer.setupRobotVisuals($currentModel);
+                    renderer.setupRobotVisuals(roboVizStore.currentModel());
                     
                     isInitialized = true;
                     logger.info('Sim3d initialized with default model');
@@ -143,21 +132,20 @@
         }
         
         // Store handles all model cleanup
-        robotModelStore.reset();
+        roboVizStore.reset();
         
-        // Ensure updates are stopped
-        systemStore.update(state => ({ ...state, is3DSimRunning: false }));
+        // No need to update system store as it's handled differently now
         isInitialized = false;
     });
 </script>
 
 <div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl">
     <Badge variant="outline" class="absolute right-3 top-3">
-        run: {$isRunning}
+        run: {isRunning.current}
         {#if loadError}
             <span class="text-destructive">Error: {loadError}</span>
-        {:else if $systemStore.isConnected}
-            {$systemStore.isSimulationMode ? '3D Simulation' : '3D View'}
+        {:else if connection.lastHeartbeatTstamp()}
+            {isSimulationMode() ? '3D Simulation' : '3D View'}
         {:else}
             Disconnected
         {/if}
@@ -171,7 +159,7 @@
         
         <!-- Toolbar -->
         {#if isInitialized && !loadError}
-            <Sim3dToolbar />
+            <Viz3dToolbar />
         {/if}
     </div>
 

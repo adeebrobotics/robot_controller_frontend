@@ -1,7 +1,9 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
-    import { systemStore, isRunning } from '$lib/stores/system/index.svelte/index.svelte';
-    import { robotModelStore, selectedGroupIndex } from '$lib/stores/robotModel';
+    import { isRunning, connection, isSimulationMode } from '$lib/stores/system/index.svelte';
+    import { start, stop } from '$lib/stores/system/runtime.svelte';
+    import { motionService } from '$lib/services/motion.service';
+    import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
     import { Square, Play, Pause } from '@lucide/svelte';
     
     // selectedGroupIndex is now imported directly from the store
@@ -12,24 +14,33 @@
     let initialPosition = { x: 0, y: 0 };
     let initialMousePosition = { x: 0, y: 0 };
     
-    // State from the store
-    const motionService = systemStore.getMotionService();
+    // Get the selected group index from roboVizStore
+    let selectedGroupIndex = $state(0);
+    
+    // Update selectedGroupIndex when the store value changes
+    $effect(() => {
+        selectedGroupIndex = roboVizStore.selectedGroupIndex();
+    });
 
     // Handle toggle simulation
     function toggleSimulation() {
         console.log('toggleSimulation called');
-        systemStore.toggleRunning();
+        if (isRunning.current) {
+            stop();
+        } else {
+            start();
+        }
     }
     
     // Handle quick stop
     async function quickStop() {
-        if ($systemStore.isSimulationMode) {
+        if (isSimulationMode()) {
             // In simulation mode, just pause
-            systemStore.setRunning(false);
+            stop();
         } else {
             // In connected mode, send quick stop command
             try {
-                await motionService.groupQuickStop($selectedGroupIndex);
+                await motionService.groupQuickStop(selectedGroupIndex);
             } catch (error) {
                 console.error('Failed to send quick stop command:', error);
             }
@@ -87,13 +98,13 @@
     
     <!-- Toggle Simulation button -->
     <Button 
-        variant={isRunning ? "default" : "outline"} 
+        variant={isRunning.current ? "default" : "outline"} 
         size="icon" 
         class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
         onclick={toggleSimulation}
-        title={isRunning ? "Pause Simulation" : "Start Simulation"}
+        title={isRunning.current ? "Pause Simulation" : "Start Simulation"}
     >
-        {#if isRunning}
+        {#if isRunning.current}
             <Pause class="h-6 w-6" />
         {:else}
             <Play class="h-6 w-6" />

@@ -1,12 +1,11 @@
 <script lang="ts">
     import * as Resizable from "$lib/components/ui/resizable";
-
     
     import ServerState from "$lib/components/panels/server_state/server_state.svelte";
     import Settings from "$lib/components/panels/settings/settings.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
     // import Documentation from "$lib/components/panels/documentation/documentation.svelte";
-    // import Viz3D from "$lib/components/panels/viz3d/viz3d.svelte";
+    import Viz3D from "$lib/components/panels/viz3d/viz3d.svelte";
     // import Jog from "$lib/components/panels/jog/jog.svelte";
     import Console from "$lib/components/panels/console/console.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
@@ -56,7 +55,7 @@
             <div class="right-sp flex flex-col h-full">
                 <!-- Output section - takes all available height except console -->
                 <div class="p-2 pb-0 flex-1 overflow-auto">
-                    <!-- <Sim3D showSplashScreen={showSplashScreen} /> -->
+                    <Viz3D showSplashScreen={showSplashScreen} />
                 </div>
                 <!-- Console section - fixed at bottom -->
                 <div class="p-2 pt-2">

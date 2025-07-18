@@ -1,15 +1,14 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import { logger } from '$lib/utils/logger';
 import type { IMotionService } from './motion.interface';
-import { robotStore } from '$lib/stores/sim3d';
-import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
+import type { RobotPosition, RobotModel } from '$lib/robo_models/interfaces/robot_model';
 
 /**
  * SimulationService provides a simulated implementation of the IMotionService interface.
  * It simulates robot motion operations for use in simulation mode.
  */
 export class SimulationService extends BaseService implements IMotionService {
-    private static instance: SimulationService;
+    private static instances: Map<string, SimulationService> = new Map();
     
     // Simulated state
     private servoState: Map<number, boolean> = new Map(); // Axis/Group servo state
@@ -17,16 +16,17 @@ export class SimulationService extends BaseService implements IMotionService {
     private groupPositions: Map<number, RobotPosition> = new Map();
     private alarms: Map<number, number[]> = new Map(); // Axis/Group alarms
     
-    private constructor() {
+    private constructor(private robotModel: RobotModel) {
         super();
-        logger.info('SimulationService initialized');
+        logger.info('SimulationService initialized with robot model:', robotModel.modelId);
     }
     
-    public static getInstance(): SimulationService {
-        if (!SimulationService.instance) {
-            SimulationService.instance = new SimulationService();
+    public static getInstance(robotModel: RobotModel): SimulationService {
+        const modelId = robotModel.modelId;
+        if (!SimulationService.instances.has(modelId)) {
+            SimulationService.instances.set(modelId, new SimulationService(robotModel));
         }
-        return SimulationService.instance;
+        return SimulationService.instances.get(modelId)!;
     }
     
     // Helper methods for simulation
@@ -39,26 +39,6 @@ export class SimulationService extends BaseService implements IMotionService {
         return new Promise(resolve => setTimeout(resolve, this.getSimulatedDelay()));
     }
     
-    private getDefaultPosition(groupIndex: number): RobotPosition {
-        // Get current model or use default values
-        const model = robotStore.getCurrentModel();
-        if (model) {
-            const defaultPos = model.getDefaultPosition();
-            return {
-                jointAngles: defaultPos.jointAngles || [0, 0, 0, 0, 0, 0],
-                worldPos: defaultPos.worldPos || [0, 0, 0] as [number, number, number],
-                timestamp: Date.now()
-            };
-        }
-        
-        // Fallback default position
-        return {
-            jointAngles: [0, 0, 0, 0, 0, 0],
-            worldPos: [0, 0, 0] as [number, number, number],
-            timestamp: Date.now()
-        };
-    }
-    
     // IMotionService implementation - Axis methods
     
     public async axisServo(axisIndex: number, on: boolean): Promise<ServiceResponse<void>> {
@@ -69,6 +49,8 @@ export class SimulationService extends BaseService implements IMotionService {
     }
     
     public async axisMoveToPosition(axisIndex: number, position: number, precision: number): Promise<ServiceResponse<void>> {
+        throw new Error('axisMoveToPosition not implemented in SimulationService');
+        
         await this.simulateDelay();
         this.positions.set(axisIndex, position);
         logger.debug(`[SIM] Axis ${axisIndex} moved to position ${position} with precision ${precision}`);
@@ -76,6 +58,8 @@ export class SimulationService extends BaseService implements IMotionService {
     }
     
     public async axisMoveWithVelocity(axisIndex: number, velocity: number, precision: number): Promise<ServiceResponse<void>> {
+        throw new Error('axisMoveWithVelocity not implemented in SimulationService');
+        
         await this.simulateDelay();
         // In simulation, just update position by a small amount based on velocity direction
         const currentPos = this.positions.get(axisIndex) || 0;
@@ -86,6 +70,8 @@ export class SimulationService extends BaseService implements IMotionService {
     }
     
     public async axisMoveRelative(axisIndex: number, distance: number, precision: number): Promise<ServiceResponse<void>> {
+        throw new Error('axisMoveRelative not implemented in SimulationService');
+        
         await this.simulateDelay();
         const currentPos = this.positions.get(axisIndex) || 0;
         const newPos = currentPos + distance;
@@ -150,10 +136,12 @@ export class SimulationService extends BaseService implements IMotionService {
         coordType: string, 
         precision: number
     ): Promise<ServiceResponse<void>> {
+        throw new Error('groupMoveToPosition not implemented in SimulationService');
+        
         await this.simulateDelay();
         
-        // Get current position or default
-        const currentPos = this.groupPositions.get(groupIndex) || this.getDefaultPosition(groupIndex);
+        // Get current position or default from robot model
+        const currentPos = this.groupPositions.get(groupIndex) || { ...this.robotModel.getDefaultPosition() };
         
         // Update based on coordinate type
         if (coordType === 'joint') {
@@ -166,9 +154,6 @@ export class SimulationService extends BaseService implements IMotionService {
         
         this.groupPositions.set(groupIndex, currentPos);
         
-        // Update the robot store with new position for 3D visualization
-        robotStore.updatePosition(currentPos);
-        
         logger.debug(`[SIM] Group ${groupIndex} moved to position ${position} (${coordType})`);
         return { success: true };
     }
@@ -179,10 +164,12 @@ export class SimulationService extends BaseService implements IMotionService {
         coordType: string, 
         precision: number
     ): Promise<ServiceResponse<void>> {
+        throw new Error('groupMoveRelative not implemented in SimulationService');
+        
         await this.simulateDelay();
         
-        // Get current position or default
-        const currentPos = this.groupPositions.get(groupIndex) || this.getDefaultPosition(groupIndex);
+        // Get current position or default from robot model
+        const currentPos = this.groupPositions.get(groupIndex) || { ...this.robotModel.getDefaultPosition() };
         
         // Update based on coordinate type
         if (coordType === 'joint') {
@@ -198,9 +185,6 @@ export class SimulationService extends BaseService implements IMotionService {
         }
         
         this.groupPositions.set(groupIndex, currentPos);
-        
-        // Update the robot store with new position for 3D visualization
-        robotStore.updatePosition(currentPos);
         
         logger.debug(`[SIM] Group ${groupIndex} moved relatively by ${distance} (${coordType})`);
         return { success: true };
@@ -245,9 +229,6 @@ export class SimulationService extends BaseService implements IMotionService {
         
         this.groupPositions.set(groupIndex, zeroPosition);
         
-        // Update the robot store with new position for 3D visualization
-        robotStore.updatePosition(zeroPosition);
-        
         logger.debug(`[SIM] Group ${groupIndex} zeroed`);
         return { success: true };
     }
@@ -255,8 +236,8 @@ export class SimulationService extends BaseService implements IMotionService {
     public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<RobotPosition>> {
         await this.simulateDelay();
         
-        // Get current position or default
-        const currentPos = this.groupPositions.get(groupIndex) || this.getDefaultPosition(groupIndex);
+        // Get current position or default from robot model
+        const currentPos = this.groupPositions.get(groupIndex) || { ...this.robotModel.getDefaultPosition() };
         
         // Return full robot position
         logger.debug(`[SIM] Group ${groupIndex} position requested`);
@@ -273,8 +254,8 @@ export class SimulationService extends BaseService implements IMotionService {
     public async groupGetWorldPosition(groupIndex: number): Promise<ServiceResponse<number[]>> {
         await this.simulateDelay();
         
-        // Get current position or default
-        const currentPos = this.groupPositions.get(groupIndex) || this.getDefaultPosition(groupIndex);
+        // Get current position or default from robot model
+        const currentPos = this.groupPositions.get(groupIndex) || { ...this.robotModel.getDefaultPosition() };
         
         // Return world position
         const worldPos = [...currentPos.worldPos];
@@ -282,7 +263,28 @@ export class SimulationService extends BaseService implements IMotionService {
         logger.debug(`[SIM] Group ${groupIndex} world position requested: ${worldPos}`);
         return { success: true, data: worldPos };
     }
+    
+    // Additional simulation methods using robot model
+    
+    public getNextSamplePosition(): RobotPosition | null {
+        const sampleData = this.robotModel.getNextSamplePosition();
+        if (!sampleData) return null;
+        
+        // Convert sample data to RobotPosition format if needed
+        return sampleData as RobotPosition;
+    }
+    
+    public getDefaultPosition(): RobotPosition {
+        return this.robotModel.getDefaultPosition();
+    }
+
+    // ========== Export Functions ==========
 }
 
-// Export a singleton instance
-export const simulationService = SimulationService.getInstance();
+// Export a factory function to create the singleton with robot model
+export const createSimulationService = (robotModel: RobotModel) => {
+    return SimulationService.getInstance(robotModel);
+};
+
+// Note: simulationService singleton requires a robot model to be initialized
+// Use createSimulationService(robotModel) instead
