@@ -39,6 +39,9 @@ export interface RobotModel {
     // ========== State Management ==========
     reset(): void;
     
+    // ========== Position Validation ==========
+    validatePosition(position: any): boolean;  // Model-specific position validation
+    
     // ========== 3D Visualization ==========
     loadAssets(): Promise<void>;
     getObject3D(): Group;

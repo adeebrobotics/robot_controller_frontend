@@ -106,7 +106,7 @@ export class ARC1000RobotModel implements RobotModel {
 
     return {
       jointAngles: currentSample[0],
-      worldPos: currentSample[1].slice(0, 3),
+      worldPos: currentSample[1].slice(0, 3) as [number, number, number],
       rz: currentSample[1][3],
       timestamp: currentTime
     };
@@ -115,6 +115,46 @@ export class ARC1000RobotModel implements RobotModel {
   reset(): void {
     // Reset is handled by the kinematics internally when new position is provided
     logger.debug('ARC1000 model reset');
+  }
+
+  /**
+   * Validate position data for ARC1000 robot model
+   */
+  validatePosition(position: any): boolean {
+    if (!position) {
+      logger.warn('ARC1000: Invalid position - null or undefined');
+      return false;
+    }
+
+    // Check for required properties
+    if (!position.worldPos || !Array.isArray(position.worldPos) || position.worldPos.length !== 3) {
+      logger.warn('ARC1000: Invalid worldPos - must be array of 3 numbers');
+      return false;
+    }
+
+    if (!position.jointAngles || !Array.isArray(position.jointAngles) || position.jointAngles.length !== 3) {
+      logger.warn('ARC1000: Invalid jointAngles - must be array of 3 numbers');
+      return false;
+    }
+
+    // Check for valid numeric values
+    if (position.worldPos.some((val: any) => typeof val !== 'number' || isNaN(val))) {
+      logger.warn('ARC1000: Invalid worldPos values - must be valid numbers');
+      return false;
+    }
+
+    if (position.jointAngles.some((val: any) => typeof val !== 'number' || isNaN(val))) {
+      logger.warn('ARC1000: Invalid jointAngles values - must be valid numbers');
+      return false;
+    }
+
+    // ARC1000-specific validation: rz is optional but if present must be a number
+    if (position.rz !== undefined && (typeof position.rz !== 'number' || isNaN(position.rz))) {
+      logger.warn('ARC1000: Invalid rz value - must be a valid number if provided');
+      return false;
+    }
+
+    return true;
   }
 
   dispose(): void {

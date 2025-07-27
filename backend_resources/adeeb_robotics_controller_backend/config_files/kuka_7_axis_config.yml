@@ -1,7 +1,3 @@
-server:
-  ip: [127, 0, 0, 1]
-  port: 5000
-
 ethernet:
   interface_name: enp86s0                    # linux nuc
   #interface_name: en7                       # work macbook air
@@ -18,7 +14,8 @@ ethercat:
 
 axes:
   - enco_offst: 350343                        # axis pos [tics] = motor pos [tics] - enco_offst [tics]
-    #enco_resol: 1048576                      # optional, [encoder tics / rev], default 2^20
+    #enco_resol: 20                           # [bits], optional, encoder resolution, tics = 2^bits, default 20 bits, i.e 2^20 tics
+    #rated_trq: 1270                          # [mN.m], optional, motor rated torque, default 1270, i.e 400W servo motor
     gear_ratio: 100                           # rot axis: axis pos [degs] = motor pos [degs] / gear_ratio [motor rev/gear rev]
                                               # lin axis: axis pos [mm]   = motor pos [revs] / gear_ratio [motor rev/screw drive mm]
     #slv_idx: 0                               # zero indexed position of axis within the network, if not set then axis is virtual
@@ -72,28 +69,3 @@ groups:
       d:          [  340   ,     0   ,   400   ,     0   ,   400   ,     0   ,   130   ]
       alpha:      [  -90   ,    90   ,    90   ,   -90   ,   -90   ,    90   ,     0   ]
       joint_type: [Revolute, Revolute, Revolute, Revolute, Revolute, Revolute, Revolute]
-
-cameras:
-  - id: Basler-23095347
-    exposure_time: 50000                     # [us],  camera exposure time
-    pixel_size: 3.45                          # [um],  camera pixel size
-    focal_length: 3.5                         # [mm],  lens focal length
-    pos: [56, 240.0, 100.0, 0.0, 0.0, 179.75] # camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
-    fixed_image_path: demo_stand_test_img.png # demo stand test image for simulation
-
-conveyors:
-  - width: 300.0                                # [mm]
-    length: 1080.0                              # [mm]
-    cam_idx_vec: [0]                            # [camera ind], cameras used for tracking objects on this conveyor
-    pos: [281.0, -547.0, 823.5, 0.0, 0.0, 90.0] #  conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
-    descend_dist: 30.0                          # [mm] descend/ascend distance in z direction in the conv frame during pickup
-    end_eff_delay: 0.1                          # [s] end effector delay to fully engage
-
-parts:
-  - width: 50.0                               # [mm] for alpha_only parts, width is along the direction of text, even if width is greater than length!, width is also along x axis
-    length: 80.0                              # [mm]
-    height: 3.0                               # [mm]
-    mass: 0.100                               # [Kg] relevant for large payloads, used for motor feedforward from dynamics model, model tunrs load on/off depending if end effector is engaged or not
-    inertia_zz: 1.0                           # [Kg.mm^2] inertia about the center of mass in the z direction
-    label: "alphabetic"                       # string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not
-    max_linear_error: 15.0                    # [%] acceptable error in width or length when identifying parts

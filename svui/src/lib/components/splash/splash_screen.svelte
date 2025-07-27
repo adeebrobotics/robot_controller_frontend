@@ -2,6 +2,7 @@
     import { logger } from '$lib/utils/logger';
     import { isSimulationMode, setSimulationMode } from '$lib/stores/system/index.svelte';
     import { connection } from '$lib/stores/system/index.svelte';
+    import { start } from '$lib/stores/system/runtime.svelte';
     
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
@@ -170,13 +171,13 @@
 
     // Function to close the splash screen
     function closeSplashScreen() {        
-        // Single point of position tracking initialization
+        // ✅ Auto-start runtime to trigger position tracking through proper channel
+        // This will cause the viz3d component's effect to start position tracking
         if (controller.configuration()) {
-            // Start position tracking if we have a model
             const modelName = controller.getRobotModelName();
             if (modelName) {
-                roboViz.startPositionTracking();
-                logger.info('Position tracking started for model:', modelName);
+                start(); // Start runtime, which triggers viz3d effect
+                logger.info('Runtime started for model:', modelName);
             }
         }
         

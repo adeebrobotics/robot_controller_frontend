@@ -5,11 +5,14 @@
 import { logger } from '$lib/utils/logger';
 import type { RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
 import type { PositionData } from './types';
-import { calculatePartOrientations, validatePosition } from './utils.svelte';
+import { calculatePartOrientations } from './utils.svelte';
 import { model } from './model.svelte';
+import { get } from 'svelte/store';
+import { motionServiceProvider } from '$lib/stores/system/services';
+import { isSimulationMode } from '$lib/stores/system/simulation.svelte';
 
 // Position tracking interval in milliseconds
-const UPDATE_INTERVAL = 100;
+const UPDATE_INTERVAL = 2000;
 
 /**
  * Create the position store
@@ -31,7 +34,17 @@ export function createPositionStore() {
    * Update the current position
    */
   function updatePosition(position: PositionData): void {
-    if (!validatePosition(position)) return;
+    const currentModel = model.currentModel();
+    
+    if (!currentModel) {
+      logger.warn('Cannot update position: No model loaded');
+      return;
+    }
+    
+    if (!currentModel.validatePosition(position)) {
+      logger.warn('Invalid position data for current model');
+      return;
+    }
     
     _currentPosition = position;
     logger.debug('Position updated');
@@ -47,7 +60,9 @@ export function createPositionStore() {
   
   /**
    * Start position tracking
-   * This will periodically update the position based on the model's next sample position
+   * This will periodically update the position based on the mode:
+   * - Simulation mode: Use model's sample positions
+   * - Connected mode: Get real positions from server via motion service
    */
   function startPositionTracking(): void {
     // Don't start if already tracking
@@ -61,14 +76,26 @@ export function createPositionStore() {
     }
     
     // Start the interval to update position periodically
-    positionTrackingInterval = setInterval(() => {
+    positionTrackingInterval = setInterval(async () => {
       try {
         const currentModel = model.currentModel();
+        if (!currentModel) return;
         
-        if (currentModel) {
+        if (isSimulationMode()) {
+          // ✅ Simulation mode: Use sample positions from model
           const samplePosition = currentModel.getNextSamplePosition();
           if (samplePosition) {
             updatePosition(samplePosition);
+          }
+        } else {
+          // ✅ Connected mode: Get real position from server
+          const motionService = get(motionServiceProvider);
+          const response = await motionService.groupGetPosition(_selectedGroupIndex);
+          
+          if (response.success && response.data) {
+            updatePosition(response.data);
+          } else {
+            logger.warn('Failed to get position from server:', response.error);
           }
         }
       } catch (error) {
@@ -76,7 +103,7 @@ export function createPositionStore() {
       }
     }, UPDATE_INTERVAL);
     
-    logger.info('Position tracking started');
+    logger.info(`Position tracking started - Mode: ${isSimulationMode() ? 'Simulation' : 'Connected'}`);
   }
   
   /**

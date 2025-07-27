@@ -97,7 +97,7 @@
     </Button>
     
     <!-- Toggle Simulation button -->
-    <Button 
+    <!-- <Button 
         variant={isRunning.current ? "default" : "outline"} 
         size="icon" 
         class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
@@ -109,5 +109,5 @@
         {:else}
             <Play class="h-6 w-6" />
         {/if}
-    </Button>
+    </Button> -->
 </div> 

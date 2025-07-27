@@ -1,7 +1,3 @@
-server:
-  ip: [127, 0, 0, 1]
-  port: 5000
-
 ethernet:
   interface_name: enp86s0                    # linux nuc
   #interface_name: en7                       # work macbook air
@@ -18,7 +14,8 @@ ethercat:
 
 axes:
   - enco_offst: 350343                        # axis pos [tics] = motor pos [tics] - enco_offst [tics]
-    #enco_resol: 1048576                      # optional, [encoder tics / rev], default 2^20
+    #enco_resol: 20                           # [bits], optional, encoder resolution, tics = 2^bits, default 20 bits, i.e 2^20 tics
+    #rated_trq: 1270                          # [mN.m], optional, motor rated torque, default 1270, i.e 400W servo motor
     gear_ratio: 1                             # rot axis: axis pos [degs] = motor pos [degs] / gear_ratio [motor rev/gear rev]
                                               # lin axis: axis pos [mm]   = motor pos [revs] / gear_ratio [motor rev/screw drive mm]
     #slv_idx: 0                               # zero indexed position of axis within the network, if not set then axis is virtual

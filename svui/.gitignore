@@ -32,7 +32,6 @@ vite.config.ts.timestamp-*
 .roo/
 
 # Docs
-docs/impl_plans
 docs/git_summeries/
 TODO.md
 arcdocs

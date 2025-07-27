@@ -39,16 +39,4 @@ export function safelyDisposeModel(model: RobotModel | null): void {
   }
 }
 
-/**
- * Validate position data
- */
-export function validatePosition(position: PositionData | null): boolean {
-  if (!position) {
-    logger.warn('Invalid position: null or undefined');
-    return false;
-  }
-  
-  return true;
-}
-
 logger.debug('RoboViz utils module loaded');

@@ -6,7 +6,7 @@
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
     // import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import Viz3D from "$lib/components/panels/viz3d/viz3d.svelte";
-    // import Jog from "$lib/components/panels/jog/jog.svelte";
+    import Jog from "$lib/components/panels/jog/jog.svelte";
     import Console from "$lib/components/panels/console/console.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
     
@@ -39,7 +39,7 @@
                         {:else if activePanel() === 'scripting'}
                             <Scripting />
                         {:else if activePanel() === 'jog'}
-                            <!-- <Jog /> -->
+                            <Jog />
                         {:else if activePanel() === 'documentation'} 
                             <!-- <Documentation /> -->
                         {:else if activePanel() === 'server_state'} 
