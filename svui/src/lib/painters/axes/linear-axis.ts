@@ -153,7 +153,9 @@ export class LinearAxis extends BaseAxis {
             end, 
             this.sectionRanges.section1.max
         );
-        this.drawSectionMarker(ctx, sec1_2BoundaryPos, directionPos);
+        DrawingUtils.drawArrowHead(ctx, sec1_2BoundaryPos, directionPos, this.color);
+        // this.drawSectionMarker(ctx, sec1_2BoundaryPos, directionPos);
+        
         
         // Draw section 2/3 boundary marker (positive side)
         const sec2_3BoundaryPos = VectorUtils.pointAtPosition(
@@ -161,7 +163,8 @@ export class LinearAxis extends BaseAxis {
             end, 
             this.sectionRanges.section2.max
         );
-        this.drawSectionMarker(ctx, sec2_3BoundaryPos, directionPos);
+        // this.drawSectionMarker(ctx, sec2_3BoundaryPos, directionPos);
+        DrawingUtils.drawDoubleArrowHead(ctx, sec2_3BoundaryPos, directionPos, this.color);
         
         // Draw section 1/2 boundary marker (negative side)
         const sec1_2BoundaryNeg = VectorUtils.pointAtPosition(
@@ -169,7 +172,8 @@ export class LinearAxis extends BaseAxis {
             start, 
             this.sectionRanges.section1.max
         );
-        this.drawSectionMarker(ctx, sec1_2BoundaryNeg, directionNeg);
+        DrawingUtils.drawArrowHead(ctx, sec1_2BoundaryNeg, directionNeg, this.color);
+        // this.drawSectionMarker(ctx, sec1_2BoundaryNeg, directionNeg);
         
         // Draw section 2/3 boundary marker (negative side)
         const sec2_3BoundaryNeg = VectorUtils.pointAtPosition(
@@ -177,7 +181,8 @@ export class LinearAxis extends BaseAxis {
             start, 
             this.sectionRanges.section2.max
         );
-        this.drawSectionMarker(ctx, sec2_3BoundaryNeg, directionNeg);
+        DrawingUtils.drawDoubleArrowHead(ctx, sec2_3BoundaryNeg, directionNeg, this.color);
+        // this.drawSectionMarker(ctx, sec2_3BoundaryNeg, directionNeg);
     }
     
     /**

@@ -20,9 +20,9 @@ export abstract class BaseAxis {
     
     // Add section definitions
     protected readonly sectionRanges = {
-        section1: { min: 0, max: 0.25, midValue: 0.125 },
-        section2: { min: 0.25, max: 0.5, midValue: 0.375 },
-        section3: { min: 0.5, max: 1.0 } // Variable positioning
+        section1: { min: 0, max: 0.5, midValue: 0.25 },
+        section2: { min: 0.5, max: 0.75, midValue: 0.625 },
+        section3: { min: 0.75, max: 1.0 } // Variable positioning
     };
     
     /**

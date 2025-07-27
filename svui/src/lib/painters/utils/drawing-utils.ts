@@ -273,6 +273,8 @@ export const DrawingUtils = {
      * Draw a handle at the specified position
      */
     drawHandle: (ctx: CanvasRenderingContext2D, position: [number, number], radius: number, color: string, isDragging: boolean): void => {
+        // TODO: update/refac and draw an arrow/double arrow when the handle is being dragged.
+
         ctx.beginPath();
         ctx.arc(position[0], position[1], radius, 0, Math.PI * 2);
         
@@ -326,6 +328,63 @@ export const DrawingUtils = {
         ctx.moveTo(point[0], point[1]);
         ctx.lineTo(arrowPoint1[0], arrowPoint1[1]);
         ctx.lineTo(arrowPoint2[0], arrowPoint2[1]);
+        ctx.closePath();
+        
+        ctx.fillStyle = color;
+        ctx.fill();
+    },
+
+    /** Draw double arrow head */
+    drawDoubleArrowHead: (ctx: CanvasRenderingContext2D, point: [number, number], direction: [number, number], color: string, size: number = 10): void => {
+        const length = Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1]);
+        if (length === 0) return;
+        
+        const normalized: [number, number] = [direction[0] / length, direction[1] / length];
+        
+        // Calculate perpendicular vector
+        const perpendicular: [number, number] = [-normalized[1], normalized[0]];
+        
+        // Calculate arrow points
+        const arrowPoint1: [number, number] = [
+            point[0] - normalized[0] * size + perpendicular[0] * size * 0.5,
+            point[1] - normalized[1] * size + perpendicular[1] * size * 0.5
+        ];
+        
+        const arrowPoint2: [number, number] = [
+            point[0] - normalized[0] * size - perpendicular[0] * size * 0.5,
+            point[1] - normalized[1] * size - perpendicular[1] * size * 0.5
+        ];
+        
+        // Draw the arrow head
+        ctx.beginPath();
+        ctx.moveTo(point[0], point[1]);
+        ctx.lineTo(arrowPoint1[0], arrowPoint1[1]);
+        ctx.lineTo(arrowPoint2[0], arrowPoint2[1]);
+        ctx.closePath();
+        
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // TODO: sanitize/refac
+        const point2: [number, number] = [
+            point[0] - normalized[0] * size * 0.8,
+            point[1] - normalized[1] * size * 0.8   
+        ]
+        const arrow2Point1: [number, number] = [
+            point2[0] - normalized[0] * size + perpendicular[0] * size * 0.5,
+            point2[1] - normalized[1] * size + perpendicular[1] * size * 0.5
+        ];
+        
+        const arrow2Point2: [number, number] = [
+            point2[0] - normalized[0] * size - perpendicular[0] * size * 0.5,
+            point2[1] - normalized[1] * size - perpendicular[1] * size * 0.5
+        ];
+        
+        // Draw the arrow head
+        ctx.beginPath();
+        ctx.moveTo(point2[0], point2[1]);
+        ctx.lineTo(arrow2Point1[0], arrow2Point1[1]);
+        ctx.lineTo(arrow2Point2[0], arrow2Point2[1]);
         ctx.closePath();
         
         ctx.fillStyle = color;
