@@ -9,6 +9,9 @@
     let canvasWidth = 500;
     let canvasHeight = 500;
     let tiltAngle = 15; // perspective tilt angle in degrees
+
+    // Axis length
+    const axisLength = 200;
     
     // Canvas element reference
     let canvas: HTMLCanvasElement;
@@ -23,9 +26,11 @@
     };
 
     // Add jog service state
-    let isMoving = false;
-    let errorMessage = '';
+    let isMoving = $state(false);
+    let errorMessage = $state('');
     let unsubscribe: (() => void) | undefined;
+
+    let jogStep: 'small' | 'medium' | 'large' = $state('medium')
 
     // Subscribe to jog service state
     onMount(() => {
@@ -61,6 +66,8 @@
 
     // Set step size
     function setStepSize(size: 'small' | 'medium' | 'large') {
+      // TODO: we don't need both a store and the event callback?
+      jogStep = size;
       jogService.setStepSize(size);
     }
 
@@ -102,9 +109,6 @@
       // Center point of the canvas
       const centerX = canvasWidth / 2;
       const centerY = canvasHeight / 2;
-      
-      // Axis length
-      const axisLength = 150;
       
       // Default handle configuration
       const defaultHandleConfig: HandleConfig = {
@@ -165,11 +169,11 @@
       // Create tilted circle axis for RZ
       const tiltedAxisRzParams: TiltedCircleAxisParams = {
         type: 'tiltedCircle',
-        center: [centerX, centerY],
-        radius: 150,
+        center: [centerX, centerY + 100],
+        radius: 50,
         tiltAngle: tiltAngle + 30 - 90,
-        startAngle: 235,
-        endAngle: 305
+        startAngle: 150,
+        endAngle: 390
       };
       const tiltedAxisRz = AxisFactory.createAxis(
         'rz',
@@ -180,11 +184,31 @@
         handleAxisChange
       );
       
+            // Create tilted circle axis for RZ
+      const tiltedAxisXzParams: TiltedCircleAxisParams = {
+        type: 'tiltedCircle',
+        // TODO: calculate the shift correctly @15deg
+        center: [centerX + 85, centerY + 85],
+        radius: 50,
+        tiltAngle: tiltAngle + 30 - 90,
+        startAngle: 150,
+        endAngle: 390
+      };
+      const tiltedAxisXz = AxisFactory.createAxis(
+        'xz',
+        'XZ',
+        '#9333ea', // Purple
+        tiltedAxisXzParams,
+        { ...defaultHandleConfig, color: '#9333ea' },
+        handleAxisChange
+      );
+
       // Add axes to manager
       axesManager.addAxis(xAxis);
       axesManager.addAxis(yAxis);
       axesManager.addAxis(zAxis);
       axesManager.addAxis(tiltedAxisRz);
+      // axesManager.addAxis(tiltedAxisXz);
       
       // Initialize manager
       axesManager.initialize();
@@ -195,11 +219,40 @@
         axesManager.dispose();
       }
     });
+
   </script>
   
   <div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl p-4 gap-4">
-    <Badge variant="outline" class="absolute right-3 top-3">Arbitrary Axes Control</Badge>
-    
+    <!-- <Badge variant="outline" class="absolute right-3 top-3">Arbitrary Axes Control</Badge> -->
+      <!-- Add step size controls -->
+      <div class="w-full max-w-md mt-2">
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-medium">Step Size</h3>
+          <div class="flex gap-2">
+            <Button 
+              variant={jogStep === 'small' ? 'default' : 'outline'} 
+              size="sm"
+                                  onclick={() => setStepSize('small')}
+                >
+              Small
+            </Button>
+            <Button 
+              variant={jogStep === 'medium' ? 'default' : 'outline'} 
+              size="sm"
+                                  onclick={() => setStepSize('medium')}
+                >
+              Medium
+            </Button>
+            <Button 
+              variant={jogStep === 'large' ? 'default' : 'outline'} 
+              size="sm"
+                                  onclick={() => setStepSize('large')}
+                >
+              Large
+            </Button>
+          </div>
+        </div>
+      </div>
     <div class="flex-1 flex flex-col items-center justify-center gap-4">
       <div class="w-full flex justify-center">
         <canvas
@@ -228,36 +281,6 @@
         </div>
       </div>
       
-      <!-- Add step size controls -->
-      <div class="w-full max-w-md mt-2">
-        <div class="flex justify-between items-center">
-          <h3 class="text-lg font-medium">Step Size</h3>
-          <div class="flex gap-2">
-            <Button 
-              variant={jogService.stepSize === 'small' ? 'default' : 'outline'} 
-              size="sm"
-                                  onclick={() => setStepSize('small')}
-                >
-              Small
-            </Button>
-            <Button 
-              variant={jogService.stepSize === 'medium' ? 'default' : 'outline'} 
-              size="sm"
-                                  onclick={() => setStepSize('medium')}
-                >
-              Medium
-            </Button>
-            <Button 
-              variant={jogService.stepSize === 'large' ? 'default' : 'outline'} 
-              size="sm"
-                                  onclick={() => setStepSize('large')}
-                >
-              Large
-            </Button>
-          </div>
-        </div>
-      </div>
-      
       <!-- Display loading state -->
       {#if isMoving}
         <div class="mt-2 flex items-center gap-2">
@@ -273,12 +296,8 @@
         </div>
       {/if}
       
-      <div class="flex gap-4 mt-4">
-                    <Button variant="outline" onclick={resetAxes}>Reset to Center</Button>
-      </div>
-      
       <div class="text-sm text-muted-foreground mt-2">
-        <p>Drag the handles to control axis values. Handles will return to their default positions when released.</p>
+        <!-- <p>Drag t  he handles to control axis values. Handles will return to their default positions when released.</p> -->
       </div>
     </div>
   </div>
