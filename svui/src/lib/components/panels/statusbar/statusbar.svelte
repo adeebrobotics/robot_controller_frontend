@@ -1,12 +1,17 @@
 <script lang="ts">
     import { Badge } from "$lib/components/ui/badge";
     import { Separator } from "$lib/components/ui/separator";
+    import { connection, isSimulationMode, setSimulationMode } from '$lib/stores/system/index.svelte';
     
     // Status information
     let modelStatus = "ARC1000";
-    let connectionStatus = "Connected";
+    let connectionStatus = $state("Not Initialized");
     let cpuUsage = "23%";
     let responseTime = "42ms";
+
+    $effect(() => {
+        if(connection.connectionError != null){ connectionStatus = 'Error'}
+    })
 </script>
 
 <div class="bg-muted/40 border-t flex items-center justify-between h-8 px-4 text-sm text-muted-foreground fixed bottom-0 left-14 right-0 z-10">
@@ -20,6 +25,7 @@
         
         <div class="flex items-center gap-1">
             <span class="font-medium">Status:</span>
+            <!-- TODO: update the colors using classes for error/valid etc -->
             <Badge variant="outline" class="h-4 px-1 py-0 text-[10px] font-normal bg-green-500/10 text-green-600 border-green-600/20">
                 {connectionStatus}
             </Badge>

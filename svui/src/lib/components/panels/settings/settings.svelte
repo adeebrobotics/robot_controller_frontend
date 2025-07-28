@@ -218,9 +218,6 @@
           </Button>
         </div>
       {/if}
-      <Badge variant={connection.isConnected() ? "default" : "outline"}>
-        Server {connection.isConnected() ? "Connected" : "Disconnected"}
-      </Badge>
     </fieldset>
 
     <!-- Config Sections -->
@@ -234,11 +231,12 @@
       <!-- Server Operations -->
       <div class="flex items-center gap-4 mb-4">
         <div class="flex items-center gap-2">
-          {#if connection.isConnected() && !connection.connectionError()}
+          <!-- TODO: Do we need this? -->
+          <!-- {#if connection.isConnected() && !connection.connectionError()}
             <Badge variant="outline" class="bg-green-50">
               Ready
             </Badge>
-          {/if}
+          {/if} -->
           <Button
             variant="default"
             size="sm"

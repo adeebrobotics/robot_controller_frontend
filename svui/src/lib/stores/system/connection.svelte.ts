@@ -9,8 +9,8 @@ export function createConnectionStore() {
   // Private reactive state
   let _isInitDone = $state(false);
   let _isConnected = $state(false);
-  let _serverAddress = $state('');
-  let _serverPort = $state('');
+  let _serverAddress = $state('localhost');
+  let _serverPort = $state('5000');
   let _softwareVersion = $state<string | null>(null);
   let _connectionError = $state<string | null>(null);
   let _lastHeartbeatTstamp = $state<number | null>(null);

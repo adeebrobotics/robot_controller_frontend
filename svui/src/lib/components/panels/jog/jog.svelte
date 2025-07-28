@@ -6,12 +6,12 @@
     import { jogService } from "$lib/services/jog.service";
   
     // Canvas dimensions
-    let canvasWidth = 500;
-    let canvasHeight = 500;
+    let canvasWidth = 400;
+    let canvasHeight = 400;
     let tiltAngle = 15; // perspective tilt angle in degrees
 
     // Axis length
-    const axisLength = 200;
+    const axisLength = 175;
     
     // Canvas element reference
     let canvas: HTMLCanvasElement;
