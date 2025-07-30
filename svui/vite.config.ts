@@ -1,6 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type ViteDevServer } from 'vite';
+import { readFileSync } from 'fs';
+
+const packageJson = JSON.parse(readFileSync('./package.json', 'utf-8'));
 
 
 const staticHeadersPlugin = () => ({
@@ -24,6 +27,9 @@ const staticHeadersPlugin = () => ({
 	},
 });
 export default defineConfig({
+	define: {
+		'import.meta.env.VITE_VERSION': JSON.stringify(packageJson.version)
+	},
 	plugins: [staticHeadersPlugin(), tailwindcss(), sveltekit(),
 		
 	],

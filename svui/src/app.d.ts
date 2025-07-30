@@ -7,6 +7,10 @@ declare global {
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}
+
+		interface ImportMetaEnv {
+			readonly VITE_VERSION: string;
+		}
 	}
 }
 

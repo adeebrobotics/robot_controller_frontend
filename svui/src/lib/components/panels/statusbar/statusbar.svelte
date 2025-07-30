@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Badge } from "$lib/components/ui/badge";
     import { Separator } from "$lib/components/ui/separator";
+    import { systemStore } from '$lib/stores/system/index.svelte';
     
     // Status information
     let modelStatus = "ARC1000";
@@ -11,6 +12,19 @@
 
 <div class="bg-muted/40 border-t flex items-center justify-between h-8 px-4 text-sm text-muted-foreground fixed bottom-0 left-14 right-0 z-10">
     <div class="flex items-center gap-3">
+        <!-- UI Version Information -->
+        <div class="flex items-center gap-1">
+            <span class="font-medium">UI:</span>
+            <span>{systemStore.displayVersion}</span>
+            {#if systemStore.isDevelopment}
+                <Badge variant="secondary" class="h-4 px-1 py-0 text-[10px] font-normal bg-orange-500/10 text-orange-600 border-orange-600/20">
+                    {systemStore.state.environment.mode}
+                </Badge>
+            {/if}
+        </div>
+        
+        <Separator orientation="vertical" />
+        
         <div class="flex items-center gap-1">
             <span class="font-medium">Model:</span>
             <span>{modelStatus}</span>
