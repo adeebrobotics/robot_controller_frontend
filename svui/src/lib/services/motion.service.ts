@@ -286,6 +286,9 @@ export class MotionService extends BaseService {
                     throw new Error(`Failed to get position for group ${groupIndex}`);
                 }
 
+                // Validate the position returned
+                console.log(response.data);
+
                 return {
                     jointAngles: response.data.joint_pos,
                     worldPos: response.data.world_pos as [number, number, number],

@@ -66,7 +66,7 @@ export class JogService {
             x: response.data?.worldPos[0] ?? 0,
             y: response.data?.worldPos[1] ?? 0,
             z: response.data?.worldPos[2] ?? 0,
-            rz: response.data?.worldPos[5] ?? 0, // Assuming rz is at index 5
+            rz: 0, // World position doesn't include rotation - would need separate API call
           },
           lastError: null
         }));

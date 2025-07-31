@@ -139,6 +139,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.initAxes();
+                logger.info('Axes initialization response:', response);
                 if (!response.success || !response.data?.done) {
                     throw new Error('Axes initialization failed');
                 }

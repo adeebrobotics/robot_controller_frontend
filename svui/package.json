@@ -20,6 +20,7 @@
 		"@sveltejs/kit": "^2.16.0",
 		"@sveltejs/vite-plugin-svelte": "^5.0.0",
 		"@types/lodash-es": "^4.17.12",
+		"@types/node": "^24.1.0",
 		"@types/three": "^0.175.0",
 		"bits-ui": "^2.5.0",
 		"clsx": "^2.1.1",
