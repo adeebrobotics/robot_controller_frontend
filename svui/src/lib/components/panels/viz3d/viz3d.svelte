@@ -82,7 +82,7 @@
                 }
                 
                 // ✅ One-time setup only (no model dependency in renderer)
-                renderer.setupRobotVisuals(roboVizStore.currentModel());
+                renderer.setupRobotVisuals(roboVizStore.currentModel()!);
                 
                 isInitialized = true;
                 logger.info('Sim3d initialized successfully');
@@ -101,7 +101,7 @@
                     }
                     
                     // ✅ One-time setup with fallback model
-                    renderer.setupRobotVisuals(roboVizStore.currentModel());
+                    renderer.setupRobotVisuals(roboVizStore.currentModel()!);
                     
                     isInitialized = true;
                     logger.info('Sim3d initialized with default model');
