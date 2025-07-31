@@ -289,9 +289,11 @@ export class MotionService extends BaseService {
                 // Validate the position returned
                 console.log(response.data);
 
+                // Return raw position data in standard format
+                // worldPos contains model-dependent structure (e.g., [x,y,z,rz] for ARC1000)
                 return {
                     jointAngles: response.data.joint_pos,
-                    worldPos: response.data.world_pos as [number, number, number],
+                    worldPos: response.data.world_pos,  // Raw array - model will interpret structure
                     timestamp: Date.now()  // Add current timestamp
                 };
             })

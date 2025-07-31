@@ -1,12 +1,23 @@
-import { get, writable, type Writable } from 'svelte/store';
+import { writable, type Writable } from 'svelte/store';
+import { logger } from '$lib/utils/logger';
 import { motionService } from './motion.service';
+
+type StepSizeKey = 'small' | 'medium' | 'large' | 'xlarge';
+
+const STEP_SIZES: Record<StepSizeKey, number> = {
+  small: 1,    // 1mm
+  medium: 5,   // 5mm
+  large: 10,   // 10mm
+  xlarge: 25   // 25mm
+};
+
+import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
 
 export interface JogPosition {
   x: number;
   y: number;
   z: number;
   rz: number;
-  // Add other axes as needed
 }
 
 export interface JogState {
@@ -15,61 +26,63 @@ export interface JogState {
   lastError: string | null;
 }
 
-type StepSizeKey = 'small' | 'medium' | 'large';
-
 export class JogService {
   private static instance: JogService;
   private state: Writable<JogState>;
-  private groupIndex = 0; // Default group index, could be made configurable
-  private stepSizes: Record<StepSizeKey, number> = {
-    small: 1,
-    medium: 5,
-    large: 20 // This could be configurable
-  };
+  private groupIndex = 0; // Default group
   private currentStepSize: StepSizeKey = 'medium';
+  private stepSizes: Record<StepSizeKey, number> = STEP_SIZES;
   private movementQueue: Array<{ axisName: string, value: number }> = [];
   private isProcessingQueue = false;
-  
+
   private constructor() {
     this.state = writable<JogState>({
       position: { x: 0, y: 0, z: 0, rz: 0 },
       isMoving: false,
       lastError: null
     });
-    
+
     // Initialize by getting the current position
     this.refreshPosition();
   }
-  
+
   public static getInstance(): JogService {
     if (!JogService.instance) {
       JogService.instance = new JogService();
     }
     return JogService.instance;
   }
-  
+
   get store() {
     return { subscribe: this.state.subscribe };
   }
-  
+
   get stepSize() {
     return this.currentStepSize;
   }
-  
+
   public async refreshPosition(): Promise<void> {
     try {
       const response = await motionService.groupGetPosition(this.groupIndex);
       if (response.success && response.data) {
-        this.state.update(state => ({
-          ...state,
-          position: {
-            x: response.data?.worldPos[0] ?? 0,
-            y: response.data?.worldPos[1] ?? 0,
-            z: response.data?.worldPos[2] ?? 0,
-            rz: 0, // World position doesn't include rotation - would need separate API call
-          },
-          lastError: null
-        }));
+        // Get the current robot model to extract coordinates
+        const currentModel = roboVizStore.currentModel();
+        
+        if (currentModel) {
+          // Let the model extract coordinates from worldPos
+          const coordinates = currentModel.getCoordinates(response.data);
+          
+          this.state.update(state => ({
+            ...state,
+            position: {
+              x: coordinates.x,
+              y: coordinates.y,
+              z: coordinates.z,
+              rz: coordinates.rz || 0
+            },
+            lastError: null
+          }));
+        }
       }
     } catch (error) {
       this.state.update(state => ({

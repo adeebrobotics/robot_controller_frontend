@@ -30,6 +30,14 @@ export function createPositionStore() {
     calculatePartOrientations(model.currentModel(), _currentPosition)
   );
   
+  // Computed coordinates from current model
+  const _coordinates = $derived(() => {
+    const currentModel = model.currentModel();
+    if (!currentModel || !_currentPosition) return null;
+    
+    return currentModel.getCoordinates(_currentPosition);
+  });
+  
   /**
    * Update the current position
    */
@@ -137,6 +145,7 @@ export function createPositionStore() {
     currentPosition: () => _currentPosition,
     selectedGroupIndex: () => _selectedGroupIndex,
     partOrientations: () => _partOrientations,
+    coordinates: () => _coordinates,  // Convenience accessor for model-based coordinates
     
     // Methods
     updatePosition,
