@@ -12,7 +12,15 @@
   },
   "tauri": {
     "allowlist": {
-      "all": false
+      "all": false,
+      "http": {
+        "all": true,
+        "request": true,
+        "scope": [
+          "http://localhost:5000/*",
+          "https://*/*"
+        ]
+      }
     },
     "bundle": {
       "active": true,
