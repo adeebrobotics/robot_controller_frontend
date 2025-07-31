@@ -3,6 +3,19 @@ import type { Controller } from '../types/controller.types';
 import { getServerInstance } from '../api/server';
 import { logger } from '$lib/utils/logger';
 import type { SwVersionResponse } from '../api/types';
+import { dev } from '$app/environment';
+
+export interface EnvironmentInfo {
+    mode: 'dev' | 'build' | 'release';
+    isDev: boolean;
+    isProduction: boolean;
+    nodeEnv: string;
+}
+
+export interface VersionInfo {
+    version: string;
+    buildTime: string;
+}
 
 /**
  * SystemService handles system-level operations including:
@@ -10,6 +23,7 @@ import type { SwVersionResponse } from '../api/types';
  * - Software information
  * - Network initialization and control
  * - Slave management
+ * - Environment and version information
  */
 export class SystemService extends BaseService {
     private static instance: SystemService;
@@ -23,6 +37,40 @@ export class SystemService extends BaseService {
             SystemService.instance = new SystemService();
         }
         return SystemService.instance;
+    }
+
+    // Environment and Version Information
+    
+    public getEnvironmentInfo(): EnvironmentInfo {
+        const nodeEnv = (typeof process !== 'undefined' ? process.env.NODE_ENV : '') || 'development';
+        const isRelease = typeof process !== 'undefined' ? process.env.RELEASE_MODE === 'true' : false;
+        const isDev = dev;
+        
+        let mode: 'dev' | 'build' | 'release';
+        if (isRelease) {
+            mode = 'release';
+        } else if (isDev) {
+            mode = 'dev';
+        } else {
+            mode = 'build';
+        }
+
+        return {
+            mode,
+            isDev,
+            isProduction: !isDev,
+            nodeEnv
+        };
+    }
+
+    public getVersionInfo(): VersionInfo {
+        const version = import.meta.env.VITE_VERSION || '0.0.1';
+        const buildTime = new Date().toISOString();
+
+        return {
+            version,
+            buildTime
+        };
     }
 
     // Software Information

@@ -278,6 +278,7 @@
         {/each}
       </div>
     </fieldset>
+
   </form>
   
   <!-- Config Dialog -->

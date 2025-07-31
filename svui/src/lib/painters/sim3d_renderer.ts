@@ -116,6 +116,7 @@ export class Sim3dRenderer {
     private rootGroup: Group;
     private needsUpdate: boolean = false;
     private controlsNeedUpdate: boolean = false;
+    private resizeObserver: ResizeObserver | null = null;
     
     // ✅ Pure visualization mapping (no model dependency)
     private partMeshes = new Map<string, Group>();
@@ -198,8 +199,8 @@ export class Sim3dRenderer {
         // Setup axes helper
         this.setupAxesHelper();
 
-        // Handle window resize
-        window.addEventListener('resize', this.onWindowResize.bind(this));
+        // Setup container resize observer
+        this.setupContainerResizeObserver();
     }
 
     /**
@@ -256,14 +257,28 @@ export class Sim3dRenderer {
     }
 
     /**
-     * Handle window resize events
+     * Setup ResizeObserver to watch container size changes
      */
-    private onWindowResize(): void {
+    private setupContainerResizeObserver(): void {
+        this.resizeObserver = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+                const { width, height } = entry.contentRect;
+                this.handleContainerResize(width, height);
+            }
+        });
+        
         const container = this.renderer.domElement.parentElement;
-        if (!container) return;
+        if (container) {
+            this.resizeObserver.observe(container);
+        }
+    }
 
-        const width = container.clientWidth;
-        const height = container.clientHeight;
+    /**
+     * Handle container resize events (triggered by ResizeObserver)
+     */
+    private handleContainerResize(width: number, height: number): void {
+        // Ignore invalid dimensions
+        if (width <= 0 || height <= 0) return;
 
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
@@ -413,8 +428,11 @@ export class Sim3dRenderer {
     public dispose(): void {
         this.stopRendering();
         
-        // Remove event listeners
-        window.removeEventListener('resize', this.onWindowResize.bind(this));
+        // Clean up ResizeObserver
+        if (this.resizeObserver) {
+            this.resizeObserver.disconnect();
+            this.resizeObserver = null;
+        }
 
         // Dispose of Three.js resources
         this.renderer.dispose();

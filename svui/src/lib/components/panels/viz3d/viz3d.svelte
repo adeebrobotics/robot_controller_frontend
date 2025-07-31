@@ -153,7 +153,7 @@
     
     <div class="flex-1 overflow-hidden">
         <!-- 3D Simulation container -->
-        <div bind:this={container} class="w-full h-full">
+        <div bind:this={container} class="w-full h-full align-left">
             <!-- The 3D scene will be rendered here by Three.js -->
         </div>
         
