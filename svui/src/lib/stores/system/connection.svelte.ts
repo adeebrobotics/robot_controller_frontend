@@ -77,7 +77,7 @@ export function createConnectionStore() {
     if (connectionCheckInterval) return;
     
     await checkConnection();
-    connectionCheckInterval = setInterval(() => checkConnection(), 10000);
+    connectionCheckInterval = setInterval(() => checkConnection(), 10000) as unknown as number;
   }
   
   // Stop periodic connection check

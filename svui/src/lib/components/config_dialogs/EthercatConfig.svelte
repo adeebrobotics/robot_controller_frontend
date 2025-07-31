@@ -156,7 +156,12 @@
         <Input 
           type="text" 
           value={ethercatConfig?.esi_file_path || ''}
-          onchange={(e) => ethercatConfig && (ethercatConfig.esi_file_path = e.target.value)}
+          onchange={(e) => {
+            const target = e.currentTarget as HTMLInputElement;
+            if (ethercatConfig) {
+              ethercatConfig.esi_file_path = target.value;
+            }
+          }}
           disabled={!editMode}
         />
         {#if validationErrors.esi_file_path}

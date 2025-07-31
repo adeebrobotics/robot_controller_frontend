@@ -109,7 +109,7 @@ export function createPositionStore() {
       } catch (error) {
         logger.error('Failed to update position:', error);
       }
-    }, UPDATE_INTERVAL);
+    }, UPDATE_INTERVAL) as unknown as number;
     
     logger.info(`Position tracking started - Mode: ${isSimulationMode() ? 'Simulation' : 'Connected'}`);
   }

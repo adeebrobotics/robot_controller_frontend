@@ -244,7 +244,7 @@
                   if (!editingGroup) return;
                   // Parse comma-separated values
                   const value = e.currentTarget.value;
-                  const indices = value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
+                  const indices = value.split(',').map((v: string) => parseInt(v.trim())).filter((v: number) => !isNaN(v));
                   editingGroup.axs_idx_vec = indices;
                 }}
                 disabled={!editMode}

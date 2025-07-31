@@ -157,10 +157,12 @@
           type="text" 
           value={editingConveyor.cam_idx_vec.join(', ')}
           on:input={(e) => {
-            const target = e.target as HTMLInputElement;
+            const target = e.currentTarget as HTMLInputElement;
             const value = target.value;
             const indices = value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
-            editingConveyor.cam_idx_vec = indices;
+            if (editingConveyor) {
+              editingConveyor.cam_idx_vec = indices;
+            }
           }}
           disabled={!editMode}
         />

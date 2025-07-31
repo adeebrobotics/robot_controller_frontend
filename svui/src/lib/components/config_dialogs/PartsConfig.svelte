@@ -118,8 +118,8 @@
       {#if editMode}
         <Button 
           size="sm" 
-          variant={hasChanges ? "default" : "outline"} 
-          disabled={!hasChanges} 
+          variant={hasChanges() ? "default" : "outline"} 
+          disabled={!hasChanges()} 
           onclick={handleSave}
         >
           Save
@@ -127,7 +127,7 @@
         <Button size="sm" variant="outline" onclick={handleCancel}>
           Cancel
         </Button>
-        {#if hasChanges}
+        {#if hasChanges()}
           <Button size="sm" variant="outline" onclick={resetChanges}>
             Reset
           </Button>

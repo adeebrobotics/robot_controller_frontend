@@ -33,8 +33,8 @@ export function createConfigStore() {
         throw new Error(error);
       }
       
-      _configuration = defaultConfig as Controller;
-      _originalConfiguration = deepClone(defaultConfig) as Controller;
+      _configuration = defaultConfig as unknown as Controller;
+      _originalConfiguration = deepClone(defaultConfig) as unknown as Controller;
       _configVersion = 'default';
       _configurationError = null;
       _configurationErrorDetails = null;
