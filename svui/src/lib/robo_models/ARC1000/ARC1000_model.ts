@@ -157,6 +157,19 @@ export class ARC1000RobotModel implements RobotModel {
     return true;
   }
 
+  /**
+   * Extract coordinates from ARC1000 worldPos format: [x, y, z, rz]
+   * For ARC1000, the API returns worldPos as [x, y, z, rz] where rz is Z-axis rotation
+   */
+  getCoordinates(position: RobotPosition): {
+    x: number; y: number; z: number; rz: number;
+  } {
+    // For ARC1000: worldPos = [x, y, z, rz]
+    const [x = 0, y = 0, z = 0, rz = 0] = position.worldPos;
+    
+    return { x, y, z, rz };
+  }
+
   dispose(): void {
     // Clean up 3D resources
     this.rootGroup.traverse((object: any) => {

@@ -25,6 +25,9 @@
   // Local state for editing - using $state for reactivity
   let editingGroup = $state<GroupConfig | null>(null);
   let originalGroup = $state<GroupConfig | null>(null);
+  
+  // Derived group that's never null - fallback to item when not editing
+  let group = $derived(editingGroup || item);
 
   // Initialize editing state when item changes
   $effect(() => {
@@ -156,6 +159,22 @@
       };
     }
   }
+
+  // Handle axis indices input with proper typing
+  function handleAxisIndicesInput(e: Event & { currentTarget: HTMLInputElement }): void {
+    if (!editingGroup) return;
+    const value = e.currentTarget.value;
+    const indices = value.split(',').map((v: string) => parseInt(v.trim())).filter((v: number) => !isNaN(v));
+    editingGroup.axs_idx_vec = indices;
+  }
+
+  // Handle motor angles input with proper typing
+  function handleMotorAnglesInput(e: Event & { currentTarget: HTMLInputElement }): void {
+    if (!editingGroup?.group_type || !('Delta' in editingGroup.group_type)) return;
+    const value = e.currentTarget.value;
+    const angles = value.split(',').map((v: string) => parseFloat(v.trim())).filter((v: number) => !isNaN(v));
+    editingGroup.group_type.Delta.motor_angles = angles as [number, number, number];
+  }
 </script>
 
 <!-- Group Config Component -->
@@ -211,18 +230,18 @@
   
   <div class="text-sm text-muted-foreground line-clamp-2">
     <span>
-      Type: {isDeltaGroup(editingGroup) ? 'Delta Robot' : isGantryGroup(editingGroup) ? 'Gantry' : 'Unknown'} • 
-      Axes: [{editingGroup?.axs_idx_vec?.join(', ') || ''}] • 
-      Blending: {editingGroup?.blending || ''} •
-      Limits: {hasCylindricalLimits(editingGroup) ? 'Cylindrical' : hasCuboidLimits(editingGroup) ? 'Cuboid' : 'Unknown'}
-      {#if hasCylindricalLimits(editingGroup) && editingGroup.world_limits_type && 'CylindricalZ' in editingGroup.world_limits_type}
-        (Z: {editingGroup.world_limits_type.CylindricalZ.z_min} to {editingGroup.world_limits_type.CylindricalZ.z_max} mm)
+      Type: {isDeltaGroup(group) ? 'Delta Robot' : isGantryGroup(group) ? 'Gantry' : 'Unknown'} • 
+      Axes: [{group.axs_idx_vec.join(', ')}] • 
+      Blending: {group.blending} •
+      Limits: {hasCylindricalLimits(group) ? 'Cylindrical' : hasCuboidLimits(group) ? 'Cuboid' : 'Unknown'}
+      {#if hasCylindricalLimits(group) && group.world_limits_type && 'CylindricalZ' in group.world_limits_type}
+        (Z: {group.world_limits_type.CylindricalZ.z_min} to {group.world_limits_type.CylindricalZ.z_max} mm)
       {/if}
-      {#if isDeltaGroup(editingGroup) && editingGroup.group_type && 'Delta' in editingGroup.group_type} 
-        • Arm: {editingGroup.group_type.Delta.upper_arm_length}/{editingGroup.group_type.Delta.lower_arm_length} mm
+      {#if isDeltaGroup(group) && group.group_type && 'Delta' in group.group_type} 
+        • Arm: {group.group_type.Delta.upper_arm_length}/{group.group_type.Delta.lower_arm_length} mm
       {/if}
-      {#if isGantryGroup(editingGroup) && editingGroup.group_type && 'Gantry' in editingGroup.group_type}
-        • Size: {editingGroup.group_type.Gantry.x_len}×{editingGroup.group_type.Gantry.y_len}×{editingGroup.group_type.Gantry.z_len} mm
+      {#if isGantryGroup(group) && group.group_type && 'Gantry' in group.group_type}
+        • Size: {group.group_type.Gantry.x_len}×{group.group_type.Gantry.y_len}×{group.group_type.Gantry.z_len} mm
       {/if}
     </span>
   </div>
@@ -240,13 +259,7 @@
               <Input 
                 type="text" 
                 value={editingGroup.axs_idx_vec.join(', ')}
-                on:input={(e) => {
-                  if (!editingGroup) return;
-                  // Parse comma-separated values
-                  const value = e.currentTarget.value;
-                  const indices = value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
-                  editingGroup.axs_idx_vec = indices;
-                }}
+                on:input={handleAxisIndicesInput}
                 disabled={!editMode}
               />
             </div>
@@ -474,13 +487,7 @@
                 <Input 
                   type="text" 
                   value={editingGroup.group_type.Delta.motor_angles.join(', ')}
-                  on:input={(e) => {
-                    if (!editingGroup?.group_type?.Delta) return;
-                    // Parse comma-separated values
-                    const value = e.currentTarget.value;
-                    const angles = value.split(',').map(v => parseFloat(v.trim())).filter(v => !isNaN(v));
-                    editingGroup.group_type.Delta.motor_angles = angles;
-                  }}
+                  on:input={handleMotorAnglesInput}
                   disabled={!editMode}
                 />
               </div>

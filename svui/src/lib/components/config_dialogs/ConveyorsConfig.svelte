@@ -75,6 +75,14 @@
     onCancel();
   }
 
+  // Handle camera indices input with proper typing
+  function handleCameraIndicesInput(e: Event & { currentTarget: HTMLInputElement }): void {
+    if (!editingConveyor) return;
+    const value = e.currentTarget.value;
+    const indices = value.split(',').map((v: string) => parseInt(v.trim())).filter((v: number) => !isNaN(v));
+    editingConveyor.cam_idx_vec = indices;
+  }
+
 </script>
 
 <div class="grid gap-4 py-4">
@@ -156,12 +164,7 @@
         <Input 
           type="text" 
           value={editingConveyor.cam_idx_vec.join(', ')}
-          on:input={(e) => {
-            const target = e.target as HTMLInputElement;
-            const value = target.value;
-            const indices = value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
-            editingConveyor.cam_idx_vec = indices;
-          }}
+          on:input={handleCameraIndicesInput}
           disabled={!editMode}
         />
       </div>

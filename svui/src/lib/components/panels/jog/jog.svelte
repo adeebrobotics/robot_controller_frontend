@@ -18,12 +18,12 @@
     let axesManager: AxesManager;
     
     // Current axis values (using -1 to 1 range with 0 as center)
-    let axisValues: Record<string, number> = {
+    let axisValues = $state<Record<string, number>>({
       x: 0,
       y: 0,
       z: 0,
       rz: 0
-    };
+    });
 
     // Add jog service state
     let isMoving = $state(false);
@@ -91,11 +91,11 @@
       const l = axisLength;
       const ct = Math.cos(hAngle);
       const st = Math.sin(hAngle);
-      const xAx = [ [ center[0] - l * ct, center[1] - l * st ],
+      const xAx: [number, number][] = [ [ center[0] - l * ct, center[1] - l * st ],
                     [ center[0] + l * ct, center[1] + l * st ] ];
-      const yAx = [ [ center[0] + l * ct, center[1] - l * st ],
+      const yAx: [number, number][] = [ [ center[0] + l * ct, center[1] - l * st ],
                     [ center[0] - l * ct, center[1] + l * st ] ];
-      const zAx = [ [ center[0], center[1] - l ],
+      const zAx: [number, number][] = [ [ center[0], center[1] - l ],
                     [ center[0], center[1] + l ] ];
       return {x: xAx, y: yAx, z: zAx};
     }

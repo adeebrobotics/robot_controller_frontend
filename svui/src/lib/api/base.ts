@@ -211,6 +211,8 @@ export class BaseApi {
       return postResponse;
     }
 
+    logger.info('POST Response:', postResponse);
+
     // Poll with GET until completion or timeout
     let attempts = 0;
     while (attempts < maxAttempts) {
@@ -220,6 +222,8 @@ export class BaseApi {
       if (!getResponse.success) {
         return getResponse;
       }
+
+      logger.info('GET Response:', getResponse);
 
       if (getResponse.data?.done) {
         return getResponse;

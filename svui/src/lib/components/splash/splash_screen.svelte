@@ -151,8 +151,15 @@
         isInitializingAxes = true;
         
         try {
-            const response = await system.initAxes();
+            // request axis operational mode
+            let response = await system.requestOperational();
+            if (!response.success) {
+                throw new Error(response.error || 'Failed to request pre-operational mode');
+            }
+            logger.info('Axis operational mode requested successfully');
             
+            // initialize axes
+            response = await system.initAxes();
             if (!response.success) {
                 throw new Error(response.error || 'Failed to initialize axes');
             }

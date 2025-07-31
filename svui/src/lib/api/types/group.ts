@@ -70,13 +70,6 @@ export interface GroupSpdPrcnData extends GroupData {
   prcn: number;        // uint8
 }
 
-/**
- * Motion command data for global operations
- */
-export interface MotnCmdData extends BaseResponse {
-  // Only contains base response fields (rslt, done)
-}
-
 // Keep the old interfaces for backward compatibility
 // They will be deprecated in a future release
 /**

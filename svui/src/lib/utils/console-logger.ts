@@ -1,4 +1,4 @@
-import { console } from '../stores/console';
+import { console } from '../stores/console.svelte';
 import type { MessageType, MessageSource } from '../types/console.types';
 
 /**
