@@ -1,7 +1,7 @@
 // Controller configuration store
 import { logger } from '$lib/utils/logger';
 import { loadConfiguration, writeConfiguration } from '$lib/api/config';
-import defaultConfig from '$lib/data/default_config.json';
+import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
