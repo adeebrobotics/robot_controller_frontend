@@ -259,7 +259,7 @@
               <Input 
                 type="text" 
                 value={editingGroup.axs_idx_vec.join(', ')}
-                on:input={handleAxisIndicesInput}
+                oninput={handleAxisIndicesInput}
                 disabled={!editMode}
               />
             </div>
@@ -487,7 +487,7 @@
                 <Input 
                   type="text" 
                   value={editingGroup.group_type.Delta.motor_angles.join(', ')}
-                  on:input={handleMotorAnglesInput}
+                  oninput={handleMotorAnglesInput}
                   disabled={!editMode}
                 />
               </div>

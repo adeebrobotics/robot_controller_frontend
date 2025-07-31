@@ -164,7 +164,7 @@
         <Input 
           type="text" 
           value={editingConveyor.cam_idx_vec.join(', ')}
-          on:input={handleCameraIndicesInput}
+          oninput={handleCameraIndicesInput}
           disabled={!editMode}
         />
       </div>
