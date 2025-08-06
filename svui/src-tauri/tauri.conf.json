@@ -3,7 +3,7 @@
   "build": {
     "beforeBuildCommand": "pnpm build",
     "beforeDevCommand": "pnpm dev",
-    "devPath": "http://localhost:5173",
+    "devPath": "http://127.0.0.1:5173",
     "distDir": "../build"
   },
   "package": {
@@ -17,7 +17,7 @@
         "all": true,
         "request": true,
         "scope": [
-          "http://localhost:5000/*",
+          "http://127.0.0.1:5000/*",
           "https://*/*"
         ]
       }

@@ -441,7 +441,7 @@ let serverInstance: ServerApi | null = null;
 // Default server configuration (moved from server-init.ts)
 // TODO: Move this to a config file
 const DEFAULT_CONFIG = {
-  baseUrl: 'http://localhost:5000',
+  baseUrl: import.meta.env.VITE_BACKEND_URL || 'http://127.0.0.1:5000',
   timeout: 5000
 };
 
