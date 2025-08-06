@@ -155,8 +155,7 @@
         <Label>ESI File Path:</Label>
         <Input 
           type="text" 
-          value={ethercatConfig?.esi_file_path || ''}
-          onchange={(e) => ethercatConfig && (ethercatConfig.esi_file_path = e.target.value)}
+          bind:value={ethercatConfig.esi_file_path}
           disabled={!editMode}
         />
         {#if validationErrors.esi_file_path}
@@ -167,12 +166,7 @@
       <!-- Prioritize ESI Config -->
       <div class="flex items-center gap-2">
         <Switch 
-          checked={ethercatConfig?.prioritize_esi_config || false}
-          onchange={(e) => {
-            if (ethercatConfig) {
-              ethercatConfig.prioritize_esi_config = e.target.checked;
-            }
-          }}
+          bind:checked={ethercatConfig.prioritize_esi_config}
           disabled={!editMode}
         />
         <Label>Prioritize ESI Configuration</Label>
@@ -186,8 +180,7 @@
         <Label>Cycle Time (ns):</Label>
         <Input 
           type="number" 
-          value={ethercatConfig?.cycle_time || 0}
-          onchange={(e) => ethercatConfig && (ethercatConfig.cycle_time = Number(e.target.value))}
+          bind:value={ethercatConfig.cycle_time}
           disabled={!editMode}
         />
         {#if validationErrors.cycle_time}
@@ -200,8 +193,7 @@
         <Label>Shift Time (ns):</Label>
         <Input 
           type="number" 
-          value={ethercatConfig?.shift_time || 0}
-          onchange={(e) => ethercatConfig && (ethercatConfig.shift_time = Number(e.target.value))}
+          bind:value={ethercatConfig.shift_time}
           disabled={!editMode}
         />
         {#if validationErrors.shift_time}
@@ -214,8 +206,7 @@
         <Label>RX Frame Timeout (ns):</Label>
         <Input 
           type="number" 
-          value={ethercatConfig?.rx_frame_timeout || 0}
-          onchange={(e) => ethercatConfig && (ethercatConfig.rx_frame_timeout = Number(e.target.value))}
+          bind:value={ethercatConfig.rx_frame_timeout}
           disabled={!editMode}
         />
         {#if validationErrors.rx_frame_timeout}

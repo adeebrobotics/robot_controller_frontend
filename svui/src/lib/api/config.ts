@@ -1,6 +1,7 @@
 import type { Controller } from '../types/controller.types';
 import type { ApiResponse } from './types';
 import { getServer } from './server';
+import defaultConfig from '$lib/config/default_config.json';
 
 export enum ConfigSource {
     UI = 'ui',
@@ -34,11 +35,8 @@ export async function loadConfiguration(): Promise<Controller> {
     const source = getConfigSource();
     try {
         if (source === ConfigSource.UI) {
-            const response = await fetch('/api/config/controller_config');
-            if (!response.ok) {
-                throw new ConfigError(`Failed to load UI config: ${response.statusText}`, source);
-            }
-            return await response.json();
+            // Return the default config directly instead of fetching from API
+            return defaultConfig as unknown as Controller;
         } else {
             const server = getServer();
             const response = await server.getConfig();
@@ -94,11 +92,8 @@ export async function getConnectionStatus(): Promise<{ connected: boolean; error
     const source = getConfigSource();
     try {
         if (source === ConfigSource.UI) {
-            const response = await fetch('/api/config/controller_config');
-            return {
-                connected: response.ok,
-                error: !response.ok ? response.statusText : undefined
-            };
+            // UI source is always "connected" since we're using static data
+            return { connected: true };
         } else {
             const server = getServer();
             const response = await server.getSoftwareVersion();

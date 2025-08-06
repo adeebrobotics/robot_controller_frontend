@@ -225,6 +225,79 @@ export class ArcAxis extends BaseAxis {
     }
     
     /**
+     * Draw section markers for the arc axis
+     */
+    drawSectionMarkers(ctx: CanvasRenderingContext2D): void {
+        // Only draw markers when the axis is hovered or selected
+        if (!this.isHovered && !this.isSelected) return;
+        
+        const { center, radiusH, radiusV, startAngle, endAngle, rotation } = this.params;
+        
+        // Calculate middle angle
+        const midAngle = (startAngle + endAngle) / 2;
+        
+        // Calculate positive side section markers
+        const sec1_2BoundaryPosAngle = midAngle + (endAngle - midAngle) * this.sectionRanges.section1.max;
+        const sec2_3BoundaryPosAngle = midAngle + (endAngle - midAngle) * this.sectionRanges.section2.max;
+        
+        // Calculate negative side section markers
+        const sec1_2BoundaryNegAngle = midAngle - (midAngle - startAngle) * this.sectionRanges.section1.max;
+        const sec2_3BoundaryNegAngle = midAngle - (midAngle - startAngle) * this.sectionRanges.section2.max;
+        
+        // Draw section markers (positive side)
+        this.drawSectionMarker(ctx, center, radiusH, radiusV, rotation, sec1_2BoundaryPosAngle);
+        this.drawSectionMarker(ctx, center, radiusH, radiusV, rotation, sec2_3BoundaryPosAngle);
+        
+        // Draw section markers (negative side)
+        this.drawSectionMarker(ctx, center, radiusH, radiusV, rotation, sec1_2BoundaryNegAngle);
+        this.drawSectionMarker(ctx, center, radiusH, radiusV, rotation, sec2_3BoundaryNegAngle);
+    }
+    
+    /**
+     * Draw a section marker at the specified angle
+     * TODO: check if this is correct
+     */
+    private drawSectionMarker(
+        ctx: CanvasRenderingContext2D, 
+        center: [number, number], 
+        radiusH: number, 
+        radiusV: number, 
+        rotation: number, 
+        angle: number
+    ): void {
+        // Get point on the elliptical arc
+        const point = DrawingUtils.getPointOnEllipticalArc(center, radiusH, radiusV, angle, rotation);
+        
+        // Calculate normalized vector from center to point
+        const dx = point[0] - center[0];
+        const dy = point[1] - center[1];
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const normalizedDx = dx / distance;
+        const normalizedDy = dy / distance;
+        
+        // Draw small tick perpendicular to the radius
+        const perpDx = -normalizedDy;
+        const perpDy = normalizedDx;
+        
+        const tickLength = 4;
+        const innerPoint: [number, number] = [
+            point[0] - tickLength * perpDx,
+            point[1] - tickLength * perpDy
+        ];
+        const outerPoint: [number, number] = [
+            point[0] + tickLength * perpDx,
+            point[1] + tickLength * perpDy
+        ];
+        
+        ctx.beginPath();
+        ctx.moveTo(innerPoint[0], innerPoint[1]);
+        ctx.lineTo(outerPoint[0], outerPoint[1]);
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    /**
      * Draw axis label
      */
     drawLabel(ctx: CanvasRenderingContext2D): void {

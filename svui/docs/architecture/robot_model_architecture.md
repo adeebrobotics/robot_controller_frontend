@@ -14,7 +14,7 @@ The application supports multiple configuration sources:
 ```typescript
 // Main configuration loaded from:
 // 1. Server-side controller (live mode) - src/lib/data/delta_config.yaml
-// 2. Default configuration (simulation mode) - src/lib/data/default_config.json
+// 2. Default configuration (simulation mode) - src/lib/config/default_config.json
 ```
 
 **Configuration Structure:**

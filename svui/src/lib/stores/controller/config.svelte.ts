@@ -1,7 +1,7 @@
 // Controller configuration store
 import { logger } from '$lib/utils/logger';
 import { loadConfiguration, writeConfiguration } from '$lib/api/config';
-import defaultConfig from '$lib/data/default_config.json';
+import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
@@ -33,8 +33,8 @@ export function createConfigStore() {
         throw new Error(error);
       }
       
-      _configuration = defaultConfig as Controller;
-      _originalConfiguration = deepClone(defaultConfig) as Controller;
+      _configuration = defaultConfig as unknown as Controller;
+      _originalConfiguration = deepClone(defaultConfig) as unknown as Controller;
       _configVersion = 'default';
       _configurationError = null;
       _configurationErrorDetails = null;
