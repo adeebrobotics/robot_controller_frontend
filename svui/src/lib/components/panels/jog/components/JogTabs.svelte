@@ -1,0 +1,69 @@
+<script lang="ts">
+  import * as Card from '$lib/components/ui/card';
+  import { Tabs, TabsList, TabsTrigger, TabsContent } from '$lib/components/ui/tabs';
+  import WorldJogTab from './WorldJogTab.svelte';
+  import AxisJogTab from './AxisJogTab.svelte';
+  import type { JogTabsProps } from '../types/jog-panel.types';
+
+  let { 
+    activeTab, 
+    stepSize, 
+    axisSettings, 
+    isMoving, 
+    lastError,
+    onTabChange, 
+    onStepSizeChange, 
+    onAxisMove,
+    onErrorDismiss
+  }: JogTabsProps = $props();
+</script>
+
+<Card.Root class="w-full h-full">
+    <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as 'world' | 'axis')} class="w-full h-full flex flex-col">
+
+    <Card.Header>
+        <Card.Title>
+            <TabsList class="grid w-full grid-cols-2 mb-3">
+                <TabsTrigger value="world" class="text-sm font-medium">
+                  <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                    World Jog
+                  </div>
+                </TabsTrigger>
+                <TabsTrigger value="axis" class="text-sm font-medium">
+                  <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 rounded-full bg-green-500"></div>
+                    Axis Jog
+                  </div>
+                </TabsTrigger>
+              </TabsList>
+        </Card.Title>
+    </Card.Header>
+  <Card.Content class="p-3 h-full">
+      <div class="flex-1 min-h-0">
+        <TabsContent value="world" class="h-full mt-0">
+          <WorldJogTab 
+            {stepSize}
+            {isMoving}
+            {lastError}
+            {onStepSizeChange}
+            {onAxisMove}
+            {onErrorDismiss}
+          />
+        </TabsContent>
+
+        <TabsContent value="axis" class="h-full mt-0">
+          <AxisJogTab 
+            {stepSize}
+            {axisSettings}
+            {isMoving}
+            {lastError}
+            {onStepSizeChange}
+            {onAxisMove}
+            {onErrorDismiss}
+          />
+        </TabsContent>
+      </div>
+    </Card.Content>
+</Tabs>
+</Card.Root> 

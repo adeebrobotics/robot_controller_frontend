@@ -12,8 +12,7 @@
     
     import { activePanel } from "$lib/stores/navigation.svelte";
 
-    let leftPaneSize = 30; // Default size percentage for the left pane
-    let minLeftPaneSize = 20; // Minimum size percentage for the left pane
+    let leftPaneSize = 39; // Default size percentage for the left pane (increased by 30%)
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
     
     // State for splash screen visibility
@@ -28,6 +27,7 @@
         {#if activePanel()}
             <Resizable.Pane 
                 defaultSize={leftPaneSize}
+                maxSize={maxLeftPaneSize}
                 collapsible={true}
                 collapsedSize={0}
                 order={0}
