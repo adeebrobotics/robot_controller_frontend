@@ -34,9 +34,9 @@ interface PartOrientationsUpdate {
 }
 
 /**
- * Configuration options for the Sim3dRenderer
+ * Configuration options for the Viz3dRenderer
  */
-export interface Sim3dRendererConfig {
+export interface Viz3dRendererConfig {
     /** Background color for the scene */
     backgroundColor?: string;
     
@@ -68,7 +68,7 @@ export interface Sim3dRendererConfig {
 /**
  * Default configuration values
  */
-const DEFAULT_CONFIG: Required<Sim3dRendererConfig> = {
+const DEFAULT_CONFIG: Required<Viz3dRendererConfig> = {
     backgroundColor: '#e5e5e5', // Match original light gray
     showGrid: true,
     gridSize: 10,
@@ -106,13 +106,13 @@ interface LightConfig {
  * - Handling window resize events
  * - Providing camera controls via OrbitControls
  */
-export class Sim3dRenderer {
+export class Viz3dRenderer {
     private scene: Scene;
     private camera: PerspectiveCamera;
     private renderer: WebGLRenderer;
     private controls: OrbitControls;
     private animationFrameId: number | null = null;
-    private config: Required<Sim3dRendererConfig>;
+    private config: Required<Viz3dRendererConfig>;
     private rootGroup: Group;
     private needsUpdate: boolean = false;
     private controlsNeedUpdate: boolean = false;
@@ -143,7 +143,7 @@ export class Sim3dRenderer {
     private axesRenderer: WebGLRenderer | null = null;
     private axesRootGroup: Group | null = null;
 
-    constructor(container: HTMLElement, config: Sim3dRendererConfig = {}) {
+    constructor(container: HTMLElement, config: Viz3dRendererConfig = {}) {
         this.config = { ...DEFAULT_CONFIG, ...config };
         
         // Create scene and root group

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import { Badge } from "$lib/components/ui/badge";
-    import { Sim3dRenderer } from "$lib/painters/sim3d_renderer";
+    import { Viz3dRenderer } from "$lib/painters/viz3d_renderer";
     import { robotLoader } from "$lib/services/robot_loader";
     import type { RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
@@ -13,7 +13,7 @@
     const { showSplashScreen = false } = $props();
 
     let container: HTMLDivElement;
-    let renderer = $state<Sim3dRenderer | null>(null);
+    let renderer = $state<Viz3dRenderer | null>(null);
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
 
@@ -59,7 +59,7 @@
             // Use default configuration values directly
             const backgroundColor = '#e5e5e5';
             
-            renderer = new Sim3dRenderer(container, {
+                            renderer = new Viz3dRenderer(container, {
                 backgroundColor,
                 showGrid: true,
                 gridSize: 2,
