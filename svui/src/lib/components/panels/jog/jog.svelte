@@ -33,6 +33,7 @@
       }
     }, 1000) as unknown as number;
   }
+
   async function handleZeroPosition() {
     if (jogState.isMoving) return;
     
@@ -57,9 +58,28 @@
     }
   }
 
-  function handleMoveToPosition() {
-    console.log('Move to position requested - TBI');
-    // TODO: Implement move to dialog
+  async function handleMoveToPosition(position: typeof jogState.currentPosition) {
+    if (jogState.isMoving) return;
+    
+    console.log('Move to position requested:', position);
+    jogState.isMoving = true;
+    jogState.lastError = null;
+    
+    try {
+      const result = await mockJogService.moveToPosition(position);
+      
+      if (result.success) {
+        jogState.currentPosition = result.position;
+        console.log('Successfully moved to position:', result.position);
+      } else {
+        jogState.lastError = result.error || 'Failed to move to specified position';
+      }
+    } catch (error) {
+      jogState.lastError = 'An error occurred while moving to position';
+      console.error('Move to position error:', error);
+    } finally {
+      jogState.isMoving = false;
+    }
   }
 
   function handleTabChange(tab: 'world' | 'axis') {

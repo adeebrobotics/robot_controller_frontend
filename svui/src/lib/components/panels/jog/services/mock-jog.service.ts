@@ -101,6 +101,35 @@ export class MockJogService {
     this.currentPosition = { ...position };
   }
 
+  async moveToPosition(position: PositionData): Promise<{ success: boolean; position: PositionData; error?: string }> {
+    try {
+      console.log('Mock: Moving to absolute position:', position);
+      await mockApiDelay(2000); // Simulate movement time for absolute positioning
+      
+      // Apply basic limits before setting position
+      const limitedPosition = { ...position };
+      
+      // Apply limits for each axis
+      limitedPosition.x = Math.max(-500, Math.min(500, position.x));
+      limitedPosition.y = Math.max(-500, Math.min(500, position.y));
+      limitedPosition.z = Math.max(-500, Math.min(500, position.z));
+      limitedPosition.rz = Math.max(-180, Math.min(180, position.rz));
+      
+      this.currentPosition = limitedPosition;
+      
+      return {
+        success: true,
+        position: { ...this.currentPosition }
+      };
+    } catch (error) {
+      return {
+        success: false,
+        position: { ...this.currentPosition },
+        error: 'Failed to move to specified position'
+      };
+    }
+  }
+
   async addRandomError(): Promise<{ success: boolean; error: string }> {
     await mockApiDelay(100);
     const errors = [

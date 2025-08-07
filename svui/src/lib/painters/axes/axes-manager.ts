@@ -82,19 +82,31 @@ export class AxesManager {
         
         // Reset selection state for all axes if clicking empty space
         let clickedAxis = false;
+        let needsRedraw = false;
         
         for (let i = 0; i < this.axes.length; i++) {
             if (this.axes[i].isPointOnAxis(coords)) {
                 clickedAxis = true;
+                
+                // Stop any ongoing animation for this axis to make interaction more responsive
+                if (this.axes[i].handleState.animating) {
+                    this.axes[i].handleState.animating = false;
+                    needsRedraw = true;
+                }
                 
                 // If clicking the same axis, toggle selection
                 if (this.selectedAxisIndex === i) {
                     this.axes[i].setSelected(false);
                     this.selectedAxisIndex = -1;
                 } else {
-                    // Clear previous selection
+                    // Clear previous selection and stop any animation
                     if (this.selectedAxisIndex !== -1) {
                         this.axes[this.selectedAxisIndex].setSelected(false);
+                        // Stop animation for previously selected axis
+                        if (this.axes[this.selectedAxisIndex].handleState.animating) {
+                            this.axes[this.selectedAxisIndex].handleState.animating = false;
+                            needsRedraw = true;
+                        }
                     }
                     
                     // Set new selection
@@ -114,6 +126,7 @@ export class AxesManager {
             this.selectedAxisIndex = -1;
         }
         
+        // Always redraw to ensure immediate visual feedback
         this.draw();
     }
     

@@ -29,19 +29,40 @@
   });
 
   function handleAxisChange(event: AxisChangeEvent) {
+    // Always update visual state immediately for responsive feedback
     axisValues[event.axisName] = event.value;
     console.log('World jog axis change:', event.axisName, event.value);
+    
+    // Call onAxisMove which will handle the isMoving check at the parent level
+    // This ensures the canvas is always responsive while respecting server state
     onAxisMove(event.axisName, event.value);
   }
 
   function resetAxes() {
     if (!axesManager) return;
     
+    // Stop any ongoing animations and reset all axes
     axesManager.axes.forEach(axis => {
+      // Stop animation to make reset immediate
+      if (axis.handleState.animating) {
+        axis.handleState.animating = false;
+      }
+      // Stop dragging if any axis is being dragged
+      if (axis.handleState.isDragging) {
+        axis.handleState.isDragging = false;
+      }
       axis.setValue(0);
     });
     
+    // Reset active and selected axes
+    axesManager.activeAxisIndex = -1;
+    axesManager.selectedAxisIndex = -1;
+    
+    // Update visual state
     axisValues = { x: 0, y: 0, z: 0, rz: 0 };
+    
+    // Trigger redraw
+    axesManager.draw();
   }
 
   function getAxesCoords(hAngle: number, center: [number, number], axisLength: number) {
