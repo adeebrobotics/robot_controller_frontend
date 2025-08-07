@@ -1,5 +1,5 @@
 import { BaseAxis } from './base-axis';
-import type { HandleConfig, AxisChangeEvent } from './axis-types';
+import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import { type LinearAxisParams } from './axis-params';
 import { VectorUtils } from '../utils/vector-utils';
 import { DrawingUtils } from '../utils/drawing-utils';
@@ -128,7 +128,7 @@ export class LinearAxis extends BaseAxis {
      * Implement section markers drawing
      */
     drawSectionMarkers(ctx: CanvasRenderingContext2D): void {
-        // Only draw markers when the axis is hovered or selected
+        // Draw traditional arrow markers when hovered or selected
         if (!this.isHovered && !this.isSelected) return;
         
         const { start, end } = this.params;
@@ -154,8 +154,6 @@ export class LinearAxis extends BaseAxis {
             this.sectionRanges.section1.max
         );
         DrawingUtils.drawArrowHead(ctx, sec1_2BoundaryPos, directionPos, this.color);
-        // this.drawSectionMarker(ctx, sec1_2BoundaryPos, directionPos);
-        
         
         // Draw section 2/3 boundary marker (positive side)
         const sec2_3BoundaryPos = VectorUtils.pointAtPosition(
@@ -163,7 +161,6 @@ export class LinearAxis extends BaseAxis {
             end, 
             this.sectionRanges.section2.max
         );
-        // this.drawSectionMarker(ctx, sec2_3BoundaryPos, directionPos);
         DrawingUtils.drawDoubleArrowHead(ctx, sec2_3BoundaryPos, directionPos, this.color);
         
         // Draw section 1/2 boundary marker (negative side)
@@ -173,7 +170,6 @@ export class LinearAxis extends BaseAxis {
             this.sectionRanges.section1.max
         );
         DrawingUtils.drawArrowHead(ctx, sec1_2BoundaryNeg, directionNeg, this.color);
-        // this.drawSectionMarker(ctx, sec1_2BoundaryNeg, directionNeg);
         
         // Draw section 2/3 boundary marker (negative side)
         const sec2_3BoundaryNeg = VectorUtils.pointAtPosition(
@@ -182,7 +178,6 @@ export class LinearAxis extends BaseAxis {
             this.sectionRanges.section2.max
         );
         DrawingUtils.drawDoubleArrowHead(ctx, sec2_3BoundaryNeg, directionNeg, this.color);
-        // this.drawSectionMarker(ctx, sec2_3BoundaryNeg, directionNeg);
     }
     
     /**
@@ -265,7 +260,7 @@ export class LinearAxis extends BaseAxis {
         // Draw section markers
         this.drawSectionMarkers(ctx);
         
-        // Draw handle at the current position
+        // Draw handle at the current position (if in handle mode)
         this.drawHandle(ctx);
         
         // Draw label

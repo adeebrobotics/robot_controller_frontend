@@ -1,5 +1,5 @@
 import { BaseAxis } from './base-axis';
-import type { HandleConfig, AxisChangeEvent } from './axis-types';
+import type { HandleConfig, AxisChangeEvent, MarkerClickEvent } from './axis-types';
 import type { ArcAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
 

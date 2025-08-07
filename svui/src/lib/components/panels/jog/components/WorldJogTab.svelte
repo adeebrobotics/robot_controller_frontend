@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { onMount, onDestroy } from 'svelte';
-  import { AxisFactory, AxesManager, type HandleConfig, type AxisChangeEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
+  import { MarkerAxisFactory } from '$lib/painters/axes/marker-axis-factory';
+  import { AxesManager, type HandleConfig, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
   import type { JogTabsProps } from '../types/jog-panel.types';
 
   interface Props {
@@ -36,6 +37,16 @@
     // Call onAxisMove which will handle the isMoving check at the parent level
     // This ensures the canvas is always responsive while respecting server state
     onAxisMove(event.axisName, event.value);
+  }
+
+  function handleMarkerClick(event: MarkerClickEvent) {
+    console.log('World jog marker click:', event);
+    
+    // Update visual state
+    axisValues[event.axisName] = event.stepValue;
+    
+    // Call the movement API directly with the step value
+    onAxisMove(event.axisName, event.stepValue);
   }
 
   function resetAxes() {
@@ -78,8 +89,7 @@
     return {x: xAx, y: yAx, z: zAx};
   }
 
-  // Canvas initialization (copied from original jog.svelte)
-  onMount(() => {
+  function initializeAxes() {
     if (!canvas) return;
     
     axesManager = new AxesManager(canvas, handleAxisChange);
@@ -104,13 +114,14 @@
       start: axCoords.x[0],
       end: axCoords.x[1]
     };
-    const xAxis = AxisFactory.createAxis(
+    const xAxis = MarkerAxisFactory.createAxis(
       'x',
       'X',
       '#dc2626', // Red
       xAxisParams,
       { ...defaultHandleConfig, color: '#dc2626' },
-      handleAxisChange
+      handleAxisChange,
+      handleMarkerClick
     );
 
     // Create Y axis
@@ -119,13 +130,14 @@
       start: axCoords.y[0],
       end: axCoords.y[1]
     };
-    const yAxis = AxisFactory.createAxis(
+    const yAxis = MarkerAxisFactory.createAxis(
       'y',
       'Y',
       '#16a34a', // Green
       yAxisParams,
       { ...defaultHandleConfig, color: '#16a34a' },
-      handleAxisChange
+      handleAxisChange,
+      handleMarkerClick
     );
     
     // Create Z axis
@@ -134,13 +146,14 @@
       start: axCoords.z[0],
       end: axCoords.z[1]
     };
-    const zAxis = AxisFactory.createAxis(
+    const zAxis = MarkerAxisFactory.createAxis(
       'z',
       'Z',
       '#2563eb', // Blue
       zAxisParams,
       { ...defaultHandleConfig, color: '#2563eb' },
-      handleAxisChange
+      handleAxisChange,
+      handleMarkerClick
     );
     
     // Create tilted circle axis for RZ
@@ -152,13 +165,14 @@
       startAngle: 150,
       endAngle: 390
     };
-    const tiltedAxisRz = AxisFactory.createAxis(
+    const tiltedAxisRz = MarkerAxisFactory.createAxis(
       'rz',
       'RZ',
       '#9333ea', // Purple
       tiltedAxisRzParams,
       { ...defaultHandleConfig, color: '#9333ea' },
-      handleAxisChange
+      handleAxisChange,
+      handleMarkerClick
     );
     
     // Add axes to manager
@@ -169,6 +183,11 @@
     
     // Initialize manager
     axesManager.initialize();
+  }
+
+  // Canvas initialization
+  onMount(() => {
+    initializeAxes();
   });
 
   onDestroy(() => {
@@ -220,7 +239,7 @@
       onclick={resetAxes}
       disabled={isMoving}
     >
-      Reset Handles
+      Reset Markers
     </Button>
   </div>
 
@@ -241,6 +260,6 @@
 
   <!-- Instructions -->
   <div class="text-xs text-muted-foreground p-2 bg-muted/30 rounded">
-    Drag handles to control robot movement. Handles show normalized values (-1 to 1) multiplied by current step size.
+    Click markers to control robot movement. Each marker represents a step in that direction.
   </div>
 </div> 

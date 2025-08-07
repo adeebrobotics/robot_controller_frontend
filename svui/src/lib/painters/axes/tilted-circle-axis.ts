@@ -1,5 +1,5 @@
 import { BaseAxis } from './base-axis';
-import type { HandleConfig, AxisChangeEvent } from './axis-types';
+import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import type { TiltedCircleAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
 
@@ -199,7 +199,7 @@ export class TiltedCircleAxis extends BaseAxis {
      * Draw section markers for the tilted circle axis
      */
     drawSectionMarkers(ctx: CanvasRenderingContext2D): void {
-        // Only draw markers when the axis is hovered or selected
+        // Draw traditional tick markers when hovered or selected
         if (!this.isHovered && !this.isSelected) return;
         
         const { center, radius, tiltAngle, startAngle, endAngle } = this.params;

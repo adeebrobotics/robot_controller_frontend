@@ -1,4 +1,4 @@
-import type { HandleConfig, HandleState, AxisChangeEvent } from './axis-types';
+import type { HandleConfig, HandleState, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import { AnimationUtils } from '../utils/animation-utils';
 import { DrawingUtils } from '../utils/drawing-utils';
 
@@ -13,6 +13,11 @@ export abstract class BaseAxis {
     handleState: HandleState;
     length: number = 0;
     onChange?: (event: AxisChangeEvent) => void;
+    onMarkerClick?: (event: MarkerClickEvent) => void;
+    
+    // Step markers for clickable interaction
+    protected stepMarkers: StepMarker[] = [];
+    protected markerRadius: number = 6;
     
     // Add hover and selection states
     protected isHovered: boolean = false;
@@ -157,6 +162,77 @@ export abstract class BaseAxis {
      * Draw axis label
      */
     abstract drawLabel(ctx: CanvasRenderingContext2D): void;
+    
+    /**
+     * Initialize step markers for the axis (implemented by subclasses that support marker mode)
+     */
+    protected initializeStepMarkers(): void {
+        // Default implementation - can be overridden by subclasses
+        this.stepMarkers = [];
+    }
+    
+    /**
+     * Draw step markers
+     */
+    protected drawStepMarkers(ctx: CanvasRenderingContext2D): void {
+        this.stepMarkers.forEach(marker => {
+            DrawingUtils.drawStepMarker(
+                ctx,
+                marker.position,
+                this.markerRadius,
+                this.color,
+                marker.isClicked
+            );
+        });
+    }
+    
+    /**
+     * Check if a point is within a marker's clickable area
+     */
+    isPointInMarker(point: [number, number], marker: StepMarker): boolean {
+        const dx = point[0] - marker.position[0];
+        const dy = point[1] - marker.position[1];
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        return distance <= this.markerRadius + 2; // Add small buffer for easier clicking
+    }
+    
+    /**
+     * Handle click on the axis (check for marker clicks)
+     */
+    handleClick(point: [number, number]): boolean {
+        for (const marker of this.stepMarkers) {
+            if (this.isPointInMarker(point, marker)) {
+                // Toggle marker clicked state
+                marker.isClicked = true;
+                
+                // Reset all other markers
+                this.stepMarkers.forEach(m => {
+                    if (m !== marker) {
+                        m.isClicked = false;
+                    }
+                });
+                
+                // Emit marker click event
+                if (this.onMarkerClick) {
+                    this.onMarkerClick({
+                        axisName: this.name,
+                        markerId: marker.id,
+                        stepValue: marker.value,
+                        direction: marker.section,
+                        stepLevel: marker.stepLevel
+                    });
+                }
+                
+                // Reset clicked state after a short delay to provide visual feedback
+                setTimeout(() => {
+                    marker.isClicked = false;
+                }, 200);
+                
+                return true; // Click was handled
+            }
+        }
+        return false; // Click was not on any marker
+    };
     
     /**
      * Get the current value (-1 to 1)

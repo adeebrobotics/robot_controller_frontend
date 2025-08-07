@@ -27,3 +27,26 @@ export interface AxisChangeEvent {
     axisName: string;
     value: number;
 }
+
+/**
+ * Information about a step marker
+ */
+export interface StepMarker {
+    id: string;
+    position: [number, number];
+    value: number; // The step value this marker represents
+    isClicked: boolean;
+    section: 'positive' | 'negative';
+    stepLevel: number; // 1, 2, or 3 for different step sizes
+}
+
+/**
+ * Event emitted when a step marker is clicked
+ */
+export interface MarkerClickEvent {
+    axisName: string;
+    markerId: string;
+    stepValue: number;
+    direction: 'positive' | 'negative';
+    stepLevel: number;
+}

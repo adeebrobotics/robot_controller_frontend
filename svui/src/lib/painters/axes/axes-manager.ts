@@ -80,6 +80,15 @@ export class AxesManager {
     handleMouseDown(event: MouseEvent | TouchEvent): void {
         const coords = this.getCanvasCoordinates(event);
         
+        // First check for marker clicks (priority over axis/handle interaction)
+        for (let i = 0; i < this.axes.length; i++) {
+            if (this.axes[i].handleClick && this.axes[i].handleClick(coords)) {
+                // Marker click was handled, no need to process further
+                this.draw();
+                return;
+            }
+        }
+        
         // Reset selection state for all axes if clicking empty space
         let clickedAxis = false;
         let needsRedraw = false;

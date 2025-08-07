@@ -390,4 +390,30 @@ export const DrawingUtils = {
         ctx.fillStyle = color;
         ctx.fill();
     },
+
+    /**
+     * Draw a clickable step marker as a hollow circle
+     */
+    drawStepMarker: (ctx: CanvasRenderingContext2D, position: [number, number], radius: number, color: string, isClicked: boolean = false): void => {
+        ctx.beginPath();
+        ctx.arc(position[0], position[1], radius, 0, Math.PI * 2);
+        
+        if (isClicked) {
+            // Solid color when clicked
+            ctx.fillStyle = color;
+            ctx.fill();
+        } else {
+            // Hollow with border when not clicked
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Optional: add a white background to make it clear it's hollow
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    },
 };
