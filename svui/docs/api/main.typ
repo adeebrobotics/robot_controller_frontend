@@ -168,11 +168,11 @@ This API provides a robust and flexible interface for interacting with motion co
   [`/axis_sleep`],[POST],[Initiates axis sleep request],[AxisSleepData],  
   [`/axis_sleep`],[GET],[Checks axis sleep response],[AxisSleepData],
 
-  [`/axis_set_spd`],[POST],[Initiates setting axis speed request],[AxisSpdData],  
-  [`/axis_set_spd`],[GET],[Get setting axis speed response],[AxisSpdData],
+  [`/axis_set_spd_prcn`],[POST],[Initiates setting axis speed percentage request],[AxisSpdPrcnData],  
+  [`/axis_set_spd_prcn`],[GET],[Get setting axis speed percentage response],[AxisSpdPrcnData],
 
-  [`/axis_get_spd`],[POST],[Initiates getting axis speed request],[AxisSpdData],  
-  [`/axis_get_spd`],[GET],[Checks getting axis speed response],[AxisSpdData],
+  [`/axis_get_spd_prcn`],[POST],[Initiates getting axis speed percentage request],[AxisSpdPrcnData],  
+  [`/axis_get_spd_prcn`],[GET],[Checks getting axis speed percentage response],[AxisSpdPrcnData],
   
 )
 == Group Control
@@ -569,7 +569,8 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 3)[AxisSpdData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  table.cell(rowspan: 3)[AxisSpdPrcnData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
+  [`prcn`], [vel, acc, and jerk limits during motion as % of max], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
@@ -625,7 +626,7 @@ image("delta_diagram.png", width: 70%),
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupSpdPrcnData], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`prcn`], [], [8-bit Unsigned Integer], [],
+  [`prcn`], [vel, acc, and jerk limits during motion as % of max], [8-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 

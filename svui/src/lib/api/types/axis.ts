@@ -60,8 +60,8 @@ export interface AxisSleepData extends AxisData {
 /**
  * Axis speed data
  */
-export interface AxisSpdData extends AxisData {
-  // Extends base AxisData with no additional fields
+export interface AxisSpdPrcnData extends AxisData {
+  prcn: number;  // uint8
 }
 
 // Keep the old interfaces for backward compatibility

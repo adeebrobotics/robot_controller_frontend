@@ -8,6 +8,13 @@ export interface GroupData extends BaseResponse {
 }
 
 /**
+ * Group bool data interface
+ */
+export interface GroupBoolData extends GroupData {
+  val: boolean;
+}
+
+/**
  * Group absolute position movement data
  */
 export interface GroupMovePosData extends GroupData {

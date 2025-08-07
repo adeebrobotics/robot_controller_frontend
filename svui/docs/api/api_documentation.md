@@ -55,8 +55,8 @@ Last Updated: 2025-05-02
 | `/axis_get_alarms` | GET/POST | Get axis alarms | AxisAlarmsData |
 | `/axis_zero` | GET/POST | Zero axis position | AxisData |
 | `/axis_sleep` | GET/POST | Axis sleep | AxisSleepData |
-| `/axis_set_spd` | GET/POST | Set axis speed | AxisSpdData |
-| `/axis_get_spd` | GET/POST | Get axis speed | AxisSpdData |
+| `/axis_set_spd_prcn` | GET/POST | Set axis speed percent | AxisSpdPrcnData |
+| `/axis_get_spd_prcn` | GET/POST | Get axis speed percent | AxisSpdPrcnData |
 
 #### Group Control
 | API Route | Method | Description | Payload Type |
@@ -77,8 +77,8 @@ Last Updated: 2025-05-02
 | `/group_get_alarms` | GET/POST | Get group alarms | GroupAlarmsData |
 | `/group_zero` | GET/POST | Zero group position | GroupData |
 | `/group_sleep` | GET/POST | Group sleep | GroupSleepData |
-| `/group_set_spd_prcn` | GET/POST | Set group speed precision | GroupSpdPrcnData |
-| `/group_get_spd_prcn` | GET/POST | Get group speed precision | GroupSpdPrcnData |
+| `/group_set_spd_prcn` | GET/POST | Set group speed percent | GroupSpdPrcnData |
+| `/group_get_spd_prcn` | GET/POST | Get group speed percent | GroupSpdPrcnData |
 | `/clear_alarms` | GET/POST | Clear all alarms | MotnCmdData |
 | `/emergency_stop` | GET/POST | Emergency stop | MotnCmdData |
 
@@ -189,8 +189,9 @@ Most payloads include these common fields:
 - `rslt`: uint16
 - `done`: Boolean
 
-#### AxisSpdData
+#### AxisSpdPrcnData
 - `axs_idx`: uint
+- `prcn`: uint8
 - `rslt`: uint16
 - `done`: Boolean
 
