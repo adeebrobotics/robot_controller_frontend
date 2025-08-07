@@ -63,11 +63,11 @@
     },
     "windows": [
       {
-        "fullscreen": false,
-        "height": 600,
+        "fullscreen": true,
+        "height": 1080,
         "resizable": true,
         "title": "Adeeb Robot Controller",
-        "width": 800
+        "width": 1920
       }
     ]
   }
