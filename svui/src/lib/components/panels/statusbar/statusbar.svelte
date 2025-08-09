@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Badge } from "$lib/components/ui/badge";
     import { Separator } from "$lib/components/ui/separator";
-    import { systemStore } from '$lib/stores/system/index.svelte';
+    import { systemStore, apiStore, connection } from '$lib/stores/system/index.svelte';
     
     // Status information
     let modelStatus = "ARC1000";
@@ -43,6 +43,15 @@
                 {connectionStatus}
             </Badge>
         </div>
+
+        {#if apiStore.isWaiting}
+            <Separator orientation="vertical" />
+            
+            <div class="flex items-center gap-1">
+                <div class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                <span class="text-blue-600">API</span>
+            </div>
+        {/if}
     </div>
     
     <div class="flex items-center gap-3">

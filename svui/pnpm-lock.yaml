@@ -76,8 +76,8 @@ importers:
         specifier: ^0.175.0
         version: 0.175.0
       bits-ui:
-        specifier: ^2.5.0
-        version: 2.7.0(@internationalized/date@3.8.2)(svelte@5.34.1)
+        specifier: ^2.9.2
+        version: 2.9.2(@internationalized/date@3.8.2)(svelte@5.34.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -738,9 +738,9 @@ packages:
   basic-devtools@0.1.6:
     resolution: {integrity: sha512-g9zJ63GmdUesS3/Fwv0B5SYX6nR56TQXmGr+wE5PRTNCnGQMYWhUx/nZB/mMWnQJVLPPAp89oxDNlasdtNkW5Q==}
 
-  bits-ui@2.7.0:
-    resolution: {integrity: sha512-2kjVSVBDt9SFnjFiA9vD74T5+UtAKWYpfOil9d4+7v0fSawvTNcMgOP05cD3FTJT/rarj78DjhaXdyTWIW6I/g==}
-    engines: {node: '>=20', pnpm: '>=8.7.0'}
+  bits-ui@2.9.2:
+    resolution: {integrity: sha512-GGbyr4oVKtHin//Q0AhlygkasmfWt328VjsnmB3sP+h8Sh+Eyghm+1AQ8o+xQMDCYbdL35JZ9UZGTZYTMar4Uw==}
+    engines: {node: '>=20'}
     peerDependencies:
       '@internationalized/date': ^3.8.1
       svelte: ^5.33.0
@@ -789,9 +789,6 @@ packages:
   cookie@0.6.0:
     resolution: {integrity: sha512-U71cyTamuh1CRNCfpGY6to28lxvNwPG4Guz/EVjgf3Jmzv0vlDp1atT9eS5dDjMYHucpHbWns6Lwf3BKz6svdw==}
     engines: {node: '>= 0.6'}
-
-  css.escape@1.5.1:
-    resolution: {integrity: sha512-YUifsXXuknHlUsmlgyY0PKzgPOr7/FjCePfHNt0jxm83wHZi44VDMQ7/fGNkjY3/jV1MC+1CmZbaHzugyeRtpg==}
 
   cssesc@3.0.0:
     resolution: {integrity: sha512-/Tb/JcjK111nNScGob5MNtsntNM1aCNUDipB/TkwZFhyDrrE47SOx/18wF2bbjgc3ZzCSKW1T5nt5EbFoAz/Vg==}
@@ -1190,6 +1187,11 @@ packages:
     peerDependencies:
       svelte: ^5.7.0
 
+  runed@0.29.2:
+    resolution: {integrity: sha512-0cq6cA6sYGZwl/FvVqjx9YN+1xEBu9sDDyuWdDW1yWX7JF2wmvmVKfH+hVCZs+csW+P3ARH92MjI3H9QTagOQA==}
+    peerDependencies:
+      svelte: ^5.7.0
+
   sade@1.8.1:
     resolution: {integrity: sha512-xal3CZX1Xlo/k4ApwCFrHVACi9fBqJ7V+mwhBsuf/1IOKbBy098Fex+Wa/5QMubw09pSZ/u8EY8PWgevJsXp1A==}
     engines: {node: '>=6'}
@@ -1258,8 +1260,8 @@ packages:
     peerDependencies:
       svelte: ^5.0.0
 
-  svelte-toolbelt@0.9.1:
-    resolution: {integrity: sha512-wBX6MtYw/kpht80j5zLpxJyR9soLizXPIAIWEVd9llAi17SR44ZdG291bldjB7r/K5duC0opDFcuhk2cA1hb8g==}
+  svelte-toolbelt@0.9.3:
+    resolution: {integrity: sha512-HCSWxCtVmv+c6g1ACb8LTwHVbDqLKJvHpo6J8TaqwUme2hj9ATJCpjCPNISR1OCq2Q4U1KT41if9ON0isINQZw==}
     engines: {node: '>=18', pnpm: '>=8.7.0'}
     peerDependencies:
       svelte: ^5.30.2
@@ -1946,16 +1948,15 @@ snapshots:
 
   basic-devtools@0.1.6: {}
 
-  bits-ui@2.7.0(@internationalized/date@3.8.2)(svelte@5.34.1):
+  bits-ui@2.9.2(@internationalized/date@3.8.2)(svelte@5.34.1):
     dependencies:
       '@floating-ui/core': 1.7.1
       '@floating-ui/dom': 1.7.1
       '@internationalized/date': 3.8.2
-      css.escape: 1.5.1
       esm-env: 1.2.2
-      runed: 0.28.0(svelte@5.34.1)
+      runed: 0.29.2(svelte@5.34.1)
       svelte: 5.34.1
-      svelte-toolbelt: 0.9.1(svelte@5.34.1)
+      svelte-toolbelt: 0.9.3(svelte@5.34.1)
       tabbable: 6.2.0
 
   cac@6.7.14: {}
@@ -2002,8 +2003,6 @@ snapshots:
       delayed-stream: 1.0.0
 
   cookie@0.6.0: {}
-
-  css.escape@1.5.1: {}
 
   cssesc@3.0.0: {}
 
@@ -2382,6 +2381,11 @@ snapshots:
       esm-env: 1.2.2
       svelte: 5.34.1
 
+  runed@0.29.2(svelte@5.34.1):
+    dependencies:
+      esm-env: 1.2.2
+      svelte: 5.34.1
+
   sade@1.8.1:
     dependencies:
       mri: 1.2.0
@@ -2446,10 +2450,10 @@ snapshots:
       style-to-object: 1.0.9
       svelte: 5.34.1
 
-  svelte-toolbelt@0.9.1(svelte@5.34.1):
+  svelte-toolbelt@0.9.3(svelte@5.34.1):
     dependencies:
       clsx: 2.1.1
-      runed: 0.28.0(svelte@5.34.1)
+      runed: 0.29.2(svelte@5.34.1)
       style-to-object: 1.0.9
       svelte: 5.34.1
 

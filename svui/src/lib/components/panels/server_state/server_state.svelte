@@ -6,6 +6,7 @@
     import { AlertCircle } from '@lucide/svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
     import ApiTestCard from './api-test-card.svelte';
+    import ApiLogCard from './api-log-card.svelte';
 
     // Store for API responses
     let apiResponse = $state<any>(null);
@@ -119,6 +120,11 @@
             </AlertDescription>
         </Alert>
     {/if}
+
+    <!-- API Activity Log Card -->
+    <div class="mb-4">
+        <ApiLogCard />
+    </div>
 
     <div class={isDisconnected() ? "opacity-50" : ""}>
         <Accordion.Root 
