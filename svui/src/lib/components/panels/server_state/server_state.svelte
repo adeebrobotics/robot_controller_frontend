@@ -5,7 +5,7 @@
     import { onMount } from 'svelte';
     import { AlertCircle } from '@lucide/svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
-    // import ApiTestCard from './api-test-card.svelte';
+    import ApiTestCard from './api-test-card.svelte';
 
     // Store for API responses
     let apiResponse = $state<any>(null);
