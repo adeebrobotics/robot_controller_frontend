@@ -1,19 +1,29 @@
 # Adeeb Robot Controller Frontend
 
-A comprehensive robot control system for industrial Delta robots, featuring a modern web interface and cross-platform desktop application.
+Robot control system with modern web interface and cross-platform desktop application. Supports multiple robot types with extensible architecture.
 
-## 🤖 System Overview
+## System Overview
 
-**High-performance Delta robot controller** with real-time EtherCAT communication, 3D visualization, and integrated scripting environment.
+General-purpose robot controller with real-time control, 3D visualization, and integrated scripting environment.
 
-- **Performance**: Up to 200 PPM, 0.05mm repeatability, 15kg payload
-- **Interface**: Modern Svelte 5 web UI with 3D visualization
-- **Desktop**: Cross-platform native app built with Tauri
-- **Industrial**: Complete turn-key automation solution
+**Key Features:**
+- Open ecosystem compatible with standard commercial hardware
+- Modern API with intuitive defaults
+- Extensible robot model architecture (Delta, SCARA, Cartesian, etc.)
+- S-curve interpolation with torque modeling
+- 6-DOF camera warping for vision applications
+- Up to 4X faster refresh rates
+- Cross-platform support (Windows, macOS, Linux)
 
-## 📁 Repository Structure
+**Example Robot Specifications (ARC1000 Delta):**
+- Up to 200 PPM pick rate
+- 0.05mm repeatability
+- 15kg payload capacity
+- 1000mm diameter workspace
 
-- **[`svui/`](./svui/README.md)** - Main web UI application (Svelte 5 + Tauri desktop app)
+## Repository Structure
+
+- **[`svui/`](./svui/README.md)** - Web UI application (Svelte 5 + Tauri desktop app)
 - **[`backend_resources/`](./backend_resources/)** - Backend setup and testing resources
   - [`docker/`](./backend_resources/docker/README.md) - Docker containerization
   - [`dummy_server/`](./backend_resources/dummy_server/) - Rust mock server for development
@@ -21,7 +31,7 @@ A comprehensive robot control system for industrial Delta robots, featuring a mo
   - [`Typst Documentation/`](./docs/Typst%20Documentation/) - PDF manuals (robot specs, API docs)
   - [`3D_model_specs/`](./docs/3D_model_specs/) - Mechanical specifications
 
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
 cd svui
@@ -31,14 +41,20 @@ pnpm dev  # Web UI at http://localhost:5173
 
 For detailed setup instructions, see [`svui/README.md`](./svui/README.md).
 
-## 📚 Documentation
+## Documentation
 
 - **[Web UI Documentation](./svui/README.md)** - Complete development guide
 - **[Desktop App Setup](./svui/src-tauri/README.md)** - Tauri build instructions  
 - **[Docker Deployment](./backend_resources/docker/README.md)** - Backend containerization
 - **[API Documentation](./svui/docs/api/api_documentation.md)** - Complete API reference
-- **[Technical Manuals](./docs/Typst%20Documentation/)** - Hardware specs and system docs
+- **[Technical Manuals](./docs/Typst%20Documentation/)** - Hardware specs and system documentation
+
+## Solutions Available
+
+- **Turn-Key Pick & Place** - Complete automation solution
+- **Robot Hardware** - Various robot types with open ecosystem compatibility  
+- **Adeeb Robotics Controller** - Motion controller for robots and general automation
 
 ---
 
-**Adeeb Robotics** - Industrial automation solutions with modern interfaces. 
+[Adeeb Robotics](https://www.adeebrobotics.com/) - Open ecosystem industrial automation 
