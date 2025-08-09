@@ -5,6 +5,7 @@ export {
 } from './connection.svelte';
 export { isRunning } from './runtime.svelte';
 export { isSimulationMode, setSimulationMode } from './simulation.svelte';
+export { apiStore } from './api.svelte';
 
 // New system environment and version store
 import { systemService, type EnvironmentInfo, type VersionInfo } from '$lib/services/system.service';

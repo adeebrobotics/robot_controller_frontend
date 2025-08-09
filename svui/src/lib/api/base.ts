@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, AxiosError, type AxiosRequestConfig } from 'axios';
 import { logger } from '$lib/utils/logger';
+import { apiStore } from '$lib/stores/system/api.svelte';
 import type {
   ApiConfig,
   ApiResponse,
@@ -96,9 +97,23 @@ export class BaseApi {
     data?: unknown,
     options: RequestOptions = {}
   ): Promise<ApiResponse<T>> {
+    // Start API request logging
+    const requestId = apiStore.beginRequest(method, endpoint, data);
 
     if (this._config.simulationMode) {
-      return this.handleSimulationMode<T>(method, endpoint, data);
+      const result = await this.handleSimulationMode<T>(method, endpoint, data);
+      
+      // Log simulation result
+      if (result.success) {
+        apiStore.finishRequest(requestId, { status: 200, responseData: result.data });
+      } else {
+        apiStore.failRequest(requestId, { 
+          error: result.error || { code: 'SIMULATION_ERROR', message: 'Simulation mode error' },
+          status: 500 
+        });
+      }
+      
+      return result;
     }
 
     try {
@@ -124,6 +139,12 @@ export class BaseApi {
         data: response.data 
       });
 
+      // Log successful request
+      apiStore.finishRequest(requestId, { 
+        status: response.status, 
+        responseData: response.data 
+      });
+
       return {
         success: true,
         data: response.data,
@@ -134,6 +155,11 @@ export class BaseApi {
         endpoint, 
         error: apiError 
       });
+
+      // Log failed request
+      const status = (error as AxiosError).response?.status;
+      apiStore.failRequest(requestId, { error: apiError, status });
+
       return {
         success: false,
         data: undefined,
@@ -197,6 +223,7 @@ export class BaseApi {
   /**
    * Send a command and wait for its completion
    * This is used for long-running operations that follow the POST/GET pattern
+   * Prevents overlapping calls to the same endpoint
    */
   protected async reqAndWait<T extends BaseResponse>(
     endpoint: string,
@@ -205,41 +232,89 @@ export class BaseApi {
   ): Promise<ApiResponse<T>> {
     const { maxAttempts = 10, waitTime = BaseApi.DEFAULT_WAIT_TIME } = options;
     
-    // Send initial POST request
-    const postResponse = await this.post<T>(endpoint, data, options);
-    logger.info('POST Response for endpoint:', endpoint, postResponse);
-    if (!postResponse.success) {
-      return postResponse;
+    // Check if reqAndWait is already active for this endpoint
+    if (!apiStore.startReqAndWait(endpoint)) {
+      logger.warn('reqAndWait call blocked - already active for endpoint:', endpoint);
+      return {
+        success: false,
+        data: undefined,
+        error: {
+          code: 'OPERATION_IN_PROGRESS',
+          message: `A reqAndWait operation is already in progress for endpoint: ${endpoint}`
+        }
+      };
     }
 
-    // Poll with GET until completion or timeout
-    let attempts = 0;
-    while (attempts < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, waitTime));
-      logger.info('Waiting for response: ', waitTime);
-      const getResponse = await this.get<T>(endpoint, options);
-      logger.info('GET Response for endpoint:', endpoint, getResponse);
-      if (!getResponse.success) {
-        return getResponse;
+    try {
+      // Capture the current wait clear version to detect if waiting is cleared
+      const startVersion = apiStore.waitClearVersion;
+      
+      // Send initial POST request
+      const postResponse = await this.post<T>(endpoint, data, options);
+      logger.info('POST Response for endpoint:', endpoint, postResponse);
+      if (!postResponse.success) {
+        return postResponse;
       }
 
-      if (getResponse.data?.done) {
-        return getResponse;
+      // Poll with GET until completion or timeout
+      let attempts = 0;
+      while (attempts < maxAttempts) {
+        // Check if waiting was cleared
+        if (apiStore.waitClearVersion !== startVersion) {
+          logger.info('Waiting cleared for endpoint:', endpoint);
+          return {
+            success: false,
+            data: undefined,
+            error: {
+              code: 'CANCELLED',
+              message: 'Waiting cleared'
+            }
+          };
+        }
+
+        await new Promise(resolve => setTimeout(resolve, waitTime));
+        logger.info('Waiting for response: ', waitTime);
+        
+        // Check again after timeout in case waiting was cleared during sleep
+        if (apiStore.waitClearVersion !== startVersion) {
+          logger.info('Waiting cleared during sleep for endpoint:', endpoint);
+          return {
+            success: false,
+            data: undefined,
+            error: {
+              code: 'CANCELLED',
+              message: 'Waiting cleared'
+            }
+          };
+        }
+        
+        const getResponse = await this.get<T>(endpoint, options);
+        logger.info('GET Response for endpoint:', endpoint, getResponse);
+        if (!getResponse.success) {
+          return getResponse;
+        }
+
+        if (getResponse.data?.done) {
+          return getResponse;
+        }
+
+        attempts++;
       }
 
-      attempts++;
+      // Timeout
+      return {
+        success: false,
+        data: undefined,
+        error: {
+          code: 'TIMEOUT',
+          message: 'Operation timed out',
+          details: { maxAttempts, waitTime }
+        }
+      };
+    } finally {
+      // Always finish the reqAndWait operation, even on errors
+      apiStore.finishReqAndWait(endpoint);
     }
-
-    // Timeout
-    return {
-      success: false,
-      data: undefined,
-      error: {
-        code: 'TIMEOUT',
-        message: 'Operation timed out',
-        details: { maxAttempts, waitTime }
-      }
-    };
   }
 
   // Configuration getters and setters
