@@ -207,23 +207,21 @@ export class BaseApi {
     
     // Send initial POST request
     const postResponse = await this.post<T>(endpoint, data, options);
+    logger.info('POST Response for endpoint:', endpoint, postResponse);
     if (!postResponse.success) {
       return postResponse;
     }
-
-    logger.info('POST Response:', postResponse);
 
     // Poll with GET until completion or timeout
     let attempts = 0;
     while (attempts < maxAttempts) {
       await new Promise(resolve => setTimeout(resolve, waitTime));
-      
+      logger.info('Waiting for response: ', waitTime);
       const getResponse = await this.get<T>(endpoint, options);
+      logger.info('GET Response for endpoint:', endpoint, getResponse);
       if (!getResponse.success) {
         return getResponse;
       }
-
-      logger.info('GET Response:', getResponse);
 
       if (getResponse.data?.done) {
         return getResponse;
