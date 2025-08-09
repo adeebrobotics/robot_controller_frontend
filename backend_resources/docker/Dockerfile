@@ -55,4 +55,21 @@ COPY ./arc_controller /tmp/soft/arc_backend
 WORKDIR /tmp/soft/arc_backend/src/release/
 
 EXPOSE 5000
-# CMD ["bin/adeeb_robotics_controller", "eth0"]
+
+# Simple runtime checks for executable and config, then run
+RUN printf '%s\n' \
+    '#!/usr/bin/env bash' \
+    'set -euo pipefail' \
+    'if [[ ! -x ./adeeb_robotics_controller ]]; then' \
+    '  echo "Error: executable not found or not executable at $(pwd)/adeeb_robotics_controller" >&2' \
+    '  exit 1' \
+    'fi' \
+    'if [[ ! -f config_files/delta_config.yml ]]; then' \
+    '  echo "Error: config file not found at $(pwd)/config_files/delta_config.yml" >&2' \
+    '  exit 1' \
+    'fi' \
+    'exec ./adeeb_robotics_controller config_files/delta_config.yml' \
+    > /usr/local/bin/entrypoint.sh \
+  && chmod +x /usr/local/bin/entrypoint.sh
+
+CMD ["/usr/local/bin/entrypoint.sh"]
