@@ -77,8 +77,8 @@ Last Updated: 2025-05-22
 
 = Getting Started with Adeeb Robotics Controller
 
-Thank you for evaluating the Adeeb Robotics Controller Software Library.
-To launch the library, open a command prompt or terminal and execute the following command:
+Thank you for using the Adeeb Robotics Controller software library.
+To start using the library, open a command prompt or terminal and execute the following command:
 
 ```bash  
 adeeb_robotics_controller <path_to_config_file>
@@ -87,7 +87,7 @@ adeeb_robotics_controller <path_to_config_file>
 The `config_files` folder contains example configuration files that you may use. For example:
 
 ```bash  
-adeeb_robotics_controller <config_file/delta_config.yml>
+adeeb_robotics_controller config_file/delta_config.yml
 ```
 
 Next, open a separate command prompt or terminal window and run the desired Python motion script: \
