@@ -135,8 +135,8 @@ The Python scripts handle motion control and I/O operations.
   columns: 4,
   [API Route],[Method], [Description],[Payload],
 
-  [`/init_network`], [POST], [Initiates network initialization request],[],
-  [`/init_network`], [GET], [Checks network initialization response], [#link(<cmd_rsp_rslt>)[CmdRspRslt]],
+  [`/init_network`], [POST], [Initiates network initialization request], [],
+  [`/init_network`], [GET], [Checks network initialization response], [#link(<ecat_cmd_data>)[EcatCmdData]],
 )
 === Axis Initialization
 #table(
@@ -145,7 +145,7 @@ The Python scripts handle motion control and I/O operations.
   [API Route],[Method], [Description],[Payload],
   
   [`/init_axes`],[POST],[Initiates axes initialization request], [],
-  [`/init_axes`],[GET],[Checks axes initialization response],[#link(<cmd_rsp_rslt>)[CmdRspRslt]],
+  [`/init_axes`],[GET],[Checks axes initialization response], [#link(<motn_cmd_data>)[MotnCmdData]],
 )
 === Operation Mode Control
 #table(
@@ -153,11 +153,11 @@ The Python scripts handle motion control and I/O operations.
   
   [API Route], [Method], [Description],[Payload],
   
-  [`/req_preop`],[POST],[Initiates pre-operational mode request],[],
-  [`/req_preop`],[GET],[Checks pre-operational mode response],[#link(<cmd_rsp_rslt>)[CmdRspRslt]],
+  [`/req_preop`],[POST],[Initiates pre-operational mode request], [],
+  [`/req_preop`],[GET],[Checks pre-operational mode response], [#link(<ecat_cmd_data>)[EcatCmdData]],
   
-  [`/req_op`], [POST],[Initiates operational mode request],[],
-  [`/req_op`], [GET], [Checks operational mode response], [#link(<cmd_rsp_rslt>)[CmdRspRslt]],
+  [`/req_op`], [POST],[Initiates operational mode request], [],
+  [`/req_op`], [GET], [Checks operational mode response], [#link(<ecat_cmd_data>)[EcatCmdData]],
 )
 = Slave Management
 #table(
@@ -165,8 +165,8 @@ The Python scripts handle motion control and I/O operations.
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/get_number_of_slaves`],[POST],[Initiates slave count request],       [],
-  [`/get_number_of_slaves`],[GET],[Checks slave count response],          [#link(<num_slvs_ecat_data>)[NumSlvsEcatData]],
+  [`/get_number_of_slaves`],[POST],[Initiates slave count request], [],
+  [`/get_number_of_slaves`],[GET],[Checks slave count response], [#link(<num_slvs_ecat_data>)[NumSlvsEcatData]],
 )
 = Motion Control
 == Axis Control
@@ -461,7 +461,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [Field],[Type],[Description],[Unit],
   [enco_offst],[32-bit integer],[Encoder offset],[[Encoder tics]],
   [gear_ratio],[64-bit float],[Gear Ratio],[],
-  [slv_idx],[Unsigned integer],[Salve index: zero indexed position of axis within the network],[],
+  [slv_idx],[Unsigned integer],[Slave index: zero indexed position of axis within the network],[],
   [min_pos],[64-bit float],[Minimum angular position of the rotational motor],[[Degrees]],
   [max_pos],[64-bit float],[Maximum angular position of the rotational motor],[[Degrees]],
 )
@@ -842,43 +842,53 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
-== Low Level Control Payload Details
+== EtherCAT Command Payload Details
+=== EtherCAT Command Payload Details
+#table(
+  columns: 5,
+  
+  [Payload], [Fields], [Description],[Types], [Units],
+
+  table.cell(rowspan: 2)[EcatCmdData<ecat_cmd_data>],
+  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+)
 === COE Payload Details
 #table(
   columns: 5,
   
   [Payload], [Fields], [Description],[Types], [Units],
 
-  table.cell(rowspan: 6)[CoeU8Data<coe_u8_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[CoeU8Data<coe_u8_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [8-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 6)[CoeU16Data<coe_u16_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[CoeU16Data<coe_u16_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [16-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
-  table.cell(rowspan: 6)[CoeU32Data<coe_u32_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 6)[CoeU32Data<coe_u32_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [32-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
-=== Cia402 Payload Details
+=== Cia402 Op mode Payload Details
 #table(
   columns: 5,
   
   [Payload], [Fields], [Description],[Types], [Units],
 
-  table.cell(rowspan: 4)[Cia402OpModeData<cia402p_mode_data>], [`slv_idx`], [Salve index], [Unsigned Integer], [],
+  table.cell(rowspan: 4)[Cia402OpModeData<cia402p_mode_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`op_mode`], [], [8-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 = Appendix B: Motion result error codes
