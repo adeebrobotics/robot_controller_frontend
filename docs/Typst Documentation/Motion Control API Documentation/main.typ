@@ -72,7 +72,7 @@
 
 #pagebreak()
 
-Software Release Version: 0.0.6 \          
+Software Release Version: 0.0.8 \          
 Last Updated: 2025-05-22
 
 = Getting Started with Adeeb Robotics Controller
@@ -214,16 +214,16 @@ The Python scripts handle motion control and I/O operations.
   [`/axis_get_alarms`],[POST],[Initiates getting axis alarms request],[#link(<axis_alarm_data>)[AxisAlarmsData]],  
   [`/axis_get_alarms`],[GET],[Checks getting axis get alarms response],[#link(<axis_alarm_data>)[AxisAlarmsData]],
 
-  [`/axis_zero`],[POST],[Initiates axis zero request],[#link(<axis_data>)[AxisData]],  
+  [`/axis_zero`],[POST],[Initiates axis zero request, this alters the enco_offst entry in the config file, thus a server restart is required for it to take effect],[#link(<axis_data>)[AxisData]],  
   [`/axis_zero`],[GET],[Checks axis zero response],[#link(<axis_data>)[AxisData]],
 
-  [`/axis_sleep`],[POST],[Initiates axis sleep request],[#link(<axis_sleep_data>)[AxisSleepData]],  
+  [`/axis_sleep`],[POST],[Initiates axis sleep request, an axis sleep command is inserted into the motion que.],[#link(<axis_sleep_data>)[AxisSleepData]],  
   [`/axis_sleep`],[GET],[Checks axis sleep response],[#link(<axis_sleep_data>)[AxisSleepData]],
 
-  [`/axis_set_spd_prcn`],[POST],[Initiates setting axis speed request],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
+  [`/axis_set_spd_prcn`],[POST],[Initiates setting axis speed request, speed is the form of a percent of the maximum possible vel, acc, and jerk motion trajectory limits],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
   [`/axis_set_spd_prcn`],[GET],[Get setting axis speed response],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
 
-  [`/axis_get_spd_prcn`],[POST],[Initiates getting axis speed request],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
+  [`/axis_get_spd_prcn`],[POST],[Initiates getting axis speed request, speed is the form of a percent of the maximum possible vel, acc, and jerk motion trajectory limits],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
   [`/axis_get_spd_prcn`],[GET],[Checks getting axis speed response],[#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
   
 )
@@ -379,7 +379,7 @@ The Python scripts handle motion control and I/O operations.
   [`/cont_not_full`],[POST],[Initiates checking container is not full request],[#link(<cont_part_bool_data>)[ContPartBoolData]],
   [`/cont_not_full`],[GET],[Checks container is not full response],[#link(<cont_part_bool_data>)[ContPartBoolData]],
 )
-= Low-level Control
+= EtherCAT Commands
 == COE (CANopen over EtherCAT) Operations
 #table(
   columns: 4,
@@ -404,7 +404,7 @@ The Python scripts handle motion control and I/O operations.
   [`/coe_rd_u32`],[POST],[Initiates U32 read request],[#link(<coe_u32_data>)[CoeU32Data]],
   [`/coe_rd_u32`],[GET],[Checks U32 read response],[#link(<coe_u32_data>)[CoeU32Data]],
 )
-== CIA402 Operations
+== CIA402 Op mode Control
 #table(
   columns: 4,
   
@@ -618,7 +618,7 @@ image("delta_diagram.png", width: 70%),
   [Payload],[Fields],[Description],[Types],[Units],
 
   table.cell(rowspan: 3)[NumSlvsEcatData<num_slvs_ecat_data>], [`num_slaves`], [Number of slaves], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 == Axis Payload Details
@@ -627,57 +627,57 @@ image("delta_diagram.png", width: 70%),
    [Payload],[Fields],[Description],[Types],[Units],
 
   table.cell(rowspan: 3)[AxisData<axis_data>],[`axs_idx`], [Axis index],[Unsigned Integer],[],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer],[],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]],[16-bit Unsigned Integer],[],
   [`done`],[Request response],[Boolean],[],
 
   table.cell(rowspan: 4)[AxisCurrPosData<axis_curr_pos_data>], [`axs_idx`],[Axis index],[Unsigned Integer],[],
   [`curr_pos`],[Current position],[64-bit floating point],[[mm] or [deg]],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error code.]], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]],[16-bit Unsigned Integer \ #emph[See Appendix B: Motion result error codes.]], [],
   [`done`],[Request response],[Boolean],[],
 
   table.cell(rowspan: 4)[AxisMovePosData<axis_move_pos_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`end_pos`], [End position], [64-bit Floating Point], [[mm] or [deg]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisMoveVelData<axis_move_vel_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`end_vel`], [End velocity], [64-bit Floating Point], [[mm/s] or [deg/s]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
   
   table.cell(rowspan: 4)[AxisMoveRelData<axis_move_rel_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`rel_pos`], [Relative position], [64-bit Floating Point], [[mm] or [deg]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[AxisDigData<axis_dig_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [Bit Offset], [8-bit Unsigned Integer], [[Bits]],
   [`val`], [Value], [Boolean], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisBoolData<axis_bool_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`val`], [Value], [Boolean], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisAlarmsData<axis_alarm_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`alarms`], [Alarms], [64-bit Unsigned Vector], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`alarms`], [#emph[See Appendix D: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisSleepData<axis_sleep_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`t_tot`], [Total time], [64-bit Unsigned Vector], [[s]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`t_tot`], [Total time], [64-bit float], [[s]],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[AxisSpdPrcnData<axis_spd_prcn_data>], [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`prcn`], [], [8-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 3)[AxisSpdData], [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 == Group Payload Details
@@ -687,62 +687,62 @@ image("delta_diagram.png", width: 70%),
   [Payload], [Fields], [Description], [Types], [Units],
   
   table.cell(rowspan: 3)[GroupData<group_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupMovePosData<group_move_pos_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`end_pos`], [End position], [64-bit Floating Vector], [[mm] or [deg]],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer],[],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupMoveRelData<group_move_rel_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`rel_pos`], [Relative position], [64-bit Floating Vector], [[mm] or [deg]],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 6)[GroupDigData<group_dig_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [Bit offset], [8-bit Unsigned Integer], [[Bits]],
   [`val`], [value], [Boolean], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupBoolData<group_bool_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`val`], [Value], [Boolean], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupBgnPosData<group_bgn_pos_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`bgn_pos`], [Begin position], [64-bit Floating Vector], [[mm] or [deg]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupCurrPosData<group_curr_pos_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`joint_pos`], [Joint position], [64-bit Floating Vector], [[mm] or [deg]],
   [`world_pos`], [World position], [64-bit Floating Vector], [[mm] or [deg]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupAlarmsData<group_alarms_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`alarms`], [Alarms], [64-bit Unsigned Vector], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`alarms`], [#emph[See Appendix D: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupSleepData<group_sleep_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`t_tot`], [Total time], [64-bit Floating Vector], [[s]],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupSpdPrcnData<group_spd_prcn_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`prcn`], [], [8-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 2)[MotnCmdData<motn_cmd_data>],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
 )
@@ -755,7 +755,7 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 4)[ConvSpdData<conv_spd_data>], [`cnv_idx`], [Conveyor index],[Unsigned Integer], [],
   [`cnv_spd`], [Conveyor speed],[64-bit floating point], [[m/s]],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]],[16-bit Unsigned Integer], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]],[16-bit Unsigned Integer], [],
   [`done`], [Request response],[Boolean], [],
 
   table.cell(rowspan: 8)[GroupConvInterceptData], [`grp_idx`], [Group index], [Unsigned Integer], [],
@@ -764,13 +764,13 @@ image("delta_diagram.png", width: 70%),
   [`label`], [Label], [String], [],
   [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
   [`found`], [Part foound on conveyor], [Boolean], [],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupConvData<group_conv_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
   [`coord_type`], [Coordinate type], [String], [],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
     table.cell(rowspan: 7)[GroupConvPickupData<group_conv_pickup_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
@@ -778,13 +778,13 @@ image("delta_diagram.png", width: 70%),
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
   [`label`], [Label], [String], [],
   [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[GroupConvDropoffData<group_conv_gropoff_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer],[],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer],[],
   [`done`], [Request response], [Boolean], [],
 )
 
@@ -797,14 +797,14 @@ image("delta_diagram.png", width: 70%),
   table.cell(rowspan: 5)[GroupContDropoffData<group_cont_dropoff_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 6)[GroupContPickupData<group_cont_pickup_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`drop_rz`], [`drop_rz` is in group frame and is only applicable to XYZRz groups], [64-bit Floating Point], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 9)[GroupContPickupIdxData<group_cont_pickup_idx_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
@@ -814,32 +814,32 @@ image("delta_diagram.png", width: 70%),
   [`i_idx`], ["i" index], [Unsigned Integer], [],
   [`j_idx`], ["j" index], [Unsigned Integer], [],
   [`k_idx`], ["j" index], [Unsigned Integer], [],
-  [`rslt`],[#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`],[#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[GroupContData<group_cont_data>], [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 3)[ContData<cont_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[ContPartData<cont_part_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer ], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 4)[ContBoolData<cont_bool_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`val`], [], [Boolean], [],  
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 5)[ContPartBoolData<cont_part_bool_data>], [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`val`], [], [Boolean], [],  
-  [`rslt`], [#emph[See Appendix B: Motion result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 == EtherCAT Command Payload Details
@@ -850,7 +850,7 @@ image("delta_diagram.png", width: 70%),
   [Payload], [Fields], [Description],[Types], [Units],
 
   table.cell(rowspan: 2)[EcatCmdData<ecat_cmd_data>],
-  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 === COE Payload Details
@@ -863,21 +863,21 @@ image("delta_diagram.png", width: 70%),
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [8-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 6)[CoeU16Data<coe_u16_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [16-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 
   table.cell(rowspan: 6)[CoeU32Data<coe_u32_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`index`], [COE index value], [16-bit Unsigned Integer], [],
   [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
   [`val`], [Read or write COE object value], [32-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 === Cia402 Op mode Payload Details
@@ -888,7 +888,7 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 4)[Cia402OpModeData<cia402p_mode_data>], [`slv_idx`], [Slave index], [Unsigned Integer], [],
   [`op_mode`], [], [8-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error code.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 = Appendix B: Motion result error codes
@@ -958,3 +958,12 @@ image("delta_diagram.png", width: 70%),
   [0x000E],[Cia operational mode maximum retries reached],
   [0x000F],[Ecat command mismatch],
 )
+
+= Appendix D: Motion alarm codes
+Alarms should normally not occur. If they do occure, they are typically because serial DH chain inverse kinematics either encountered an error 
+or the robot joint pos/vel limits were reached during motion. When an alarm occures, a quick stop motion command is automatically generated, in 
+order to safely stop all motion. Additionally, no motion or io commands may be done before an alarm clear command is made. Note that 
+alarm clear commands clear all queued motion and io commands. Any of the error codes in appendix B, my correspond to an alarm. Alarm codes equal 
+0x1000 plus the value of the corresponding error code. For example, if joint velocity limits are reached, while a 7 axis robotic arm is running 
+motion, motion will stop, and an alarm code 0x200B will be generated. Note that axis and group alarms are treated entirely separately. For example,
+an axis will not necessarily have an alarm, even if it belongs to a group of axes and that group does have an alarm.
