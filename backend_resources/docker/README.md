@@ -76,7 +76,8 @@ Then build/run (script or manual):
 ```bash
 ./arc_build_run.sh -l 0.0.7
 # or
-docker build -t arc_0.0.7 . && docker run --rm -t --network host --privileged -v /sys/class/dmi/id:/sys/class/dmi/id arc_0.0.7
+docker build -t arc_0.0.7 . 
+docker run  -it --network host --privileged -v /sys/class/dmi/id:/sys/class/dmi/id --cap-add=sys_nice --ulimit rtprio=99 --ulimit memlock=-1 arc_tag /bin/bash
 ```
 
 The Docker image expects the working dir `/tmp/soft/arc_backend/src/release` to contain the executable and `config/delta_config.yaml` at runtime.
@@ -87,7 +88,7 @@ The Docker image expects the working dir `/tmp/soft/arc_backend/src/release` to 
 
 ```bash
 docker build -t arc_tag .
-docker run --rm -t --network host --privileged -v /sys/class/dmi/id:/sys/class/dmi/id arc_tag
+docker run --rm -i --network host --privileged -v /sys/class/dmi/id:/sys/class/dmi/id --cap-add=sys_nice --ulimit rtprio=99 --ulimit memlock=-1 arc_tag 
 ```
 
 Inside the running container, the server is at `/tmp/soft/arc_backend/src/release`.
