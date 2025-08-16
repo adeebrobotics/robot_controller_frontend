@@ -964,8 +964,9 @@ dependencies = [
 
 [[package]]
 name = "rustserver"
-version = "0.1.0"
+version = "0.0.8"
 dependencies = [
+ "lazy_static",
  "rocket",
  "serde",
  "serde_yaml",

@@ -42,6 +42,16 @@ RUN apt install -y \
     gettext \
     pciutils
 
+# Minimal Python setup: python3, pip, and required packages
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    python3-requests \
+  && rm -rf /var/lib/apt/lists/*
+
+# Install Python packages used by the client utilities
+# RUN python3 -m pip install --no-cache-dir requests
+
 # TODO: as superuser, NOTE: fix this!
 # RUN chown -R arcuser:users /home/arcuser/soft
 # RUN chown -R arcuser:users /home/arcuser/arc_backend
