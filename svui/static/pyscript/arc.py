@@ -1,178 +1,49 @@
+import requests
 import json
 import time
 from math import pi
-
-# Detect if we're running in PyScript environment
-is_pyscript = False
-try:
-    from pyscript import fetch
-    is_pyscript = True
-except ImportError:
-    import requests
-    # In regular Python environment, use standard enum
-    from enum import Enum
-
-# Simple enum implementation for MicroPython which doesn't have enum module
-class SimpleEnum:
-    @classmethod
-    def __init_subclass__(cls):
-        # Create reverse lookup
-        cls._value_to_name = {}
-        for key in dir(cls):
-            if not key.startswith('_'):
-                value = getattr(cls, key)
-                if not callable(value):
-                    cls._value_to_name[value] = key
-    
-    def __eq__(self, other):
-        if isinstance(other, int):
-            return self.value == other
-        return self is other
-
-# Use appropriate Enum class based on environment
-Enum = SimpleEnum if is_pyscript else Enum
+from enum import Enum
 
 class CoordType(Enum):
     Joint = 0
     World = 1
 
-# TODO: Move this to a class, and init with the address of the server.
 server = "http://127.0.0.1:5000"
 
 def u16_to_str(val):
     return f"{val:#0{6}X}"
 
-def validate_http_response(response):
-    status_messages = {
-        404: "Resource not found.",
-        400: "Bad request, please check your input.",
-        401: "Unauthorized access.",
-        403: "Access forbidden.",
-    }
-    
-    if response.status_code in status_messages:
-        raise ValueError(status_messages[response.status_code])
-    elif response.status_code >= 500:
-        raise ValueError("Server error, please try again later.")
-    else:
-        return response.json()
+def req_and_poll_rsp(path, payload = {}, output_error = True):
 
-async def pyscript_validate_http_response(response):
-    # For PyScript fetch API, response is different from requests
-    if not response.ok:
-        status_code = response.status
-        status_messages = {
-            404: "Resource not found.",
-            400: "Bad request, please check your input.",
-            401: "Unauthorized access.",
-            403: "Access forbidden.",
-        }
-        
-        if status_code in status_messages:
-            raise ValueError(status_messages[status_code])
-        elif status_code >= 405:
-            msg = f"Request error. (Status code: {status_code})"
-            raise ValueError(msg)
-        elif status_code >= 500:
-            msg = f"Server error, please try again later. (Status code: {status_code})"
-            raise ValueError(msg)
-    
-    # NOTE: this does NOT need to be awaited.
-    content_type = response.headers.get('Content-Type', '')
-
-    if content_type == 'None':
-        return None
-    elif content_type == 'application/json':
-        return await response.json()
-    else:
-        return await response.text()
-
-async def async_post(url, json_data=None):
-    if json_data is None:
-        response = await fetch(url, method="POST")
-    else:
-        response = await fetch(url, method="POST", body=json.dumps(json_data), headers={"Content-Type": "application/json"})
-    json_res = await pyscript_validate_http_response(response)
-
-    return json_res
-
-async def async_get(url):
-    response = await fetch(url)
-    json_res = await pyscript_validate_http_response(response)
-    return json_res
-
-async def async_req_and_poll_rsp(path, payload = {}):
     payload["rslt"] = 0xFFFF
     payload["done"] = False
 
     server_path = server + path
-    if not payload:
-        post_res = await async_post(server_path)
-    else:
-        post_res = await async_post(server_path, payload)
+    requests.post(server_path, json=payload)
 
-    while True:
-        print("Waiting for response: ", post_res)
-        response = await async_get(server_path)
+    while 1:
+        time.sleep(0.1)
+        response = json.loads(requests.get(server_path).content)
         if response["done"]:
+            if output_error and response["rslt"] != 0:
+                print("server command: " + path + ", failed with error code: " + u16_to_str(response["rslt"]))
             return response
-        await time.sleep(0.1)  # Note: In PyScript, time.sleep might need to be awaited
-
-def req_and_poll_rsp(path, payload = {}):
-    if is_pyscript:
-        # In PyScript, we need to use the async version
-        # This is a simplified approach - in practice, you'd need proper async handling
-        import asyncio
-        return asyncio.ensure_future(async_req_and_poll_rsp(path, payload))
-    else:
-        # Regular Python environment
-        payload["rslt"] = 0xFFFF
-        payload["done"] = False
-
-        server_path = server + path
-        if payload == {}:
-            requests.post(server_path)
-        else:
-            requests.post(server_path, json=payload)
-
-        while True:
-            time.sleep(0.1)
-            response = validate_http_response(requests.get(server_path))
-            print(path, response)  # Debug output
-            if response["done"]:
-                return response
 
 ######################################################################################################
 
-async def async_get_config():
-    response = await fetch(server + "/get_config")
-    return await response.json()
-
-async def async_set_config(config):
-    await fetch(server + "/set_config", method="POST", body=json.dumps(config), headers={"Content-Type": "application/json"})
-
 def get_config():
-    if is_pyscript:
-        import asyncio
-        return asyncio.ensure_future(async_get_config())
-    else:
-        response = requests.get(server + "/get_config")
-        return json.loads(response.content)
+    response = requests.get(server + "/get_config")
+    return json.loads(response.content)
 
 def set_config(config):
-    if is_pyscript:
-        import asyncio
-        return asyncio.ensure_future(async_set_config(config))
-    else:
-        requests.post(server + "/set_config", json=config)
+    response = requests.post(server + "/set_config", json=config)
+
+config = get_config()
 
 ######################################################################################################
 
 def init_network():
     req_and_poll_rsp("/init_network")
-
-async def async_init_network():
-    await async_req_and_poll_rsp("/init_network")
 
 def init_axes():
     req_and_poll_rsp("/init_axes")
@@ -197,21 +68,31 @@ def set_cia402_op_mode(slv_idx, op_mode):
     cmd["op_mode"] = op_mode
     req_and_poll_rsp("/set_cia402_op_mode", cmd)
 
-def coe_wr_u32(slv_idx, index, sub_index, val):
+def coe_rd_u8(slv_idx, index, sub_index):
+    cmd = {}
+    cmd["slv_idx"]   = slv_idx
+    cmd["index"]     = index
+    cmd["sub_index"] = sub_index
+    cmd["val"]       = 0xFF
+    rsp = req_and_poll_rsp("/coe_rd_u8", cmd)
+    return rsp["val"]
+
+def coe_wr_u8(slv_idx, index, sub_index, val):
     cmd = {}
     cmd["slv_idx"]   = slv_idx
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = val
-    req_and_poll_rsp("/coe_wr_u32", cmd)
+    req_and_poll_rsp("/coe_wr_u8", cmd)
 
 def coe_rd_u16(slv_idx, index, sub_index):
     cmd = {}
     cmd["slv_idx"]   = slv_idx
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
-    cmd["val"]       = 0
-    return req_and_poll_rsp("/coe_rd_u16", cmd)
+    cmd["val"]       = 0xFFFF
+    rsp = req_and_poll_rsp("/coe_rd_u16", cmd)
+    return rsp["val"]
 
 def coe_wr_u16(slv_idx, index, sub_index, val):
     cmd = {}
@@ -220,6 +101,23 @@ def coe_wr_u16(slv_idx, index, sub_index, val):
     cmd["sub_index"] = sub_index
     cmd["val"]       = val
     req_and_poll_rsp("/coe_wr_u16", cmd)
+
+def coe_rd_u32(slv_idx, index, sub_index):
+    cmd = {}
+    cmd["slv_idx"]   = slv_idx
+    cmd["index"]     = index
+    cmd["sub_index"] = sub_index
+    cmd["val"]       = 0xFFFFFFFF
+    rsp = req_and_poll_rsp("/coe_rd_u32", cmd)
+    return rsp["val"]
+
+def coe_wr_u32(slv_idx, index, sub_index, val):
+    cmd = {}
+    cmd["slv_idx"]   = slv_idx
+    cmd["index"]     = index
+    cmd["sub_index"] = sub_index
+    cmd["val"]       = val
+    req_and_poll_rsp("/coe_wr_u32", cmd)
 
 ######################################################################################################
 
@@ -233,26 +131,28 @@ def axis_servo_off(axs_idx):
     cmd["axs_idx"] = axs_idx
     req_and_poll_rsp("/axis_servo_off", cmd)
 
-def axis_move_pos_prcn(axs_idx, end_pos, prcn):
+def axis_move_pos(end_pos, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["end_pos"] = end_pos
-    cmd["prcn"]    = prcn
-    req_and_poll_rsp("/axis_move_pos_prcn", cmd)
+    req_and_poll_rsp("/axis_move_pos", cmd)
 
-def axis_move_vel_prcn(axs_idx, end_vel, prcn):
+def axis_move_vel(end_vel, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["end_vel"] = end_vel
-    cmd["prcn"]    = prcn
-    req_and_poll_rsp("/axis_move_vel_prcn", cmd)
+    req_and_poll_rsp("/axis_move_vel", cmd)
 
-def axis_move_rel_prcn(axs_idx, rel_pos, prcn):
+def axis_move_rel(rel_pos, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["rel_pos"] = rel_pos
-    cmd["prcn"]    = prcn
-    req_and_poll_rsp("/axis_move_rel_prcn", cmd)
+    req_and_poll_rsp("/axis_move_rel", cmd)
+
+def axis_move_home(axs_idx):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    req_and_poll_rsp("/axis_move_home", cmd)
 
 def axis_get_curr_pos(axs_idx):
     cmd = {}
@@ -261,11 +161,27 @@ def axis_get_curr_pos(axs_idx):
     rsp = req_and_poll_rsp("/axis_get_curr_pos", cmd)
     return rsp["curr_pos"]
 
-def axis_wait_motion_done(axs_idx):
+def axis_write_dig_out(axs_idx, bit_off, val):
+    cmd = {}
+    cmd["axs_idx"]  = axs_idx
+    cmd["bit_off"]  = bit_off
+    cmd["val"]      = val
+    req_and_poll_rsp("/axis_write_dig_out", cmd)
+
+def axis_read_dig_in(axs_idx, bit_off):
+    cmd = {}
+    cmd["axs_idx"]  = axs_idx
+    cmd["bit_off"]  = bit_off
+    cmd["val"]      = False
+    rsp = req_and_poll_rsp("/axis_read_dig_in", cmd)
+    return rsp["val"]
+
+def axis_motion_done(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    req_and_poll_rsp("/axis_wait_motion_done", cmd)
-
+    cmd["val"]     = False
+    rsp = req_and_poll_rsp("/axis_motion_done", cmd)
+    return rsp["val"]
 
 def axis_quick_stop(axs_idx):
     cmd = {}
@@ -289,27 +205,80 @@ def axis_zero(axs_idx):
     cmd["axs_idx"] = axs_idx
     req_and_poll_rsp("/axis_zero", cmd)
 
+def axis_sleep(t_tot, axs_idx):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    cmd["t_tot"]   = t_tot
+    req_and_poll_rsp("/axis_sleep", cmd)
+
+def axis_set_spd_prcn(prcn, axs_idx):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    cmd["prcn"]    = prcn
+    req_and_poll_rsp("/axis_set_spd_prcn", cmd)
+
+def axis_get_spd_prcn(axs_idx):
+    cmd = {}
+    cmd["axs_idx"] = axs_idx
+    cmd["prcn"]    = 0
+    rsp = req_and_poll_rsp("/axis_get_spd_prcn", cmd)
+    return rsp["prcn"]
+
 ######################################################################################################
 
-def conv_set_spd(cnv_idx, cnv_spd):
+def conv_set_spd(cnv_spd, cnv_idx = 0):
     cmd = {}
     cmd["cnv_idx"] = cnv_idx
     cmd["cnv_spd"] = cnv_spd
     req_and_poll_rsp("/conv_set_spd", cmd)
 
+def cont_set_empty(cnt_idx = 0):
+    cmd = {}
+    cmd["cnt_idx"] = cnt_idx
+    req_and_poll_rsp("/cont_set_empty", cmd)
+
+def cont_set_full(cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    req_and_poll_rsp("/cont_set_full", cmd)
+
+def cont_not_empty(cnt_idx = 0):
+    cmd = {}
+    cmd["cnt_idx"] = cnt_idx
+    cmd["val"]     = False
+    rsp = req_and_poll_rsp("/cont_not_empty", cmd)
+    return rsp["val"]
+
+def cont_not_full(cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    cmd["val"]     = False
+    rsp = req_and_poll_rsp("/cont_not_full", cmd)
+    return rsp["val"]
+
+def clear_alarms():
+    cmd = {}
+    req_and_poll_rsp("/clear_alarms", cmd)
+
+def emergency_stop():
+    cmd = {}
+    req_and_poll_rsp("/emergency_stop", cmd)
+
 ######################################################################################################
 
-def group_servo_on(grp_idx):
+def group_servo_on(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     req_and_poll_rsp("/group_servo_on", cmd)
 
-def group_servo_off(grp_idx):
+def group_servo_off(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     req_and_poll_rsp("/group_servo_off", cmd)
 
-def group_move_pos_prcn(grp_idx, end_pos, coord_type, prcn):
+def group_move_pos(end_pos, coord_type, grp_idx = 0):
     if coord_type == CoordType.Joint:
         coord_type = "Joint"
     
@@ -320,10 +289,9 @@ def group_move_pos_prcn(grp_idx, end_pos, coord_type, prcn):
     cmd["grp_idx"]    = grp_idx
     cmd["end_pos"]    = end_pos
     cmd["coord_type"] = coord_type
-    cmd["prcn"]       = prcn
-    req_and_poll_rsp("/group_move_pos_prcn", cmd)
+    req_and_poll_rsp("/group_move_pos", cmd)
 
-def group_move_rel_prcn(grp_idx, rel_pos, coord_type, prcn):
+def group_move_rel(rel_pos, coord_type, grp_idx = 0):
     if coord_type == CoordType.Joint:
         coord_type = "Joint"
     
@@ -334,47 +302,182 @@ def group_move_rel_prcn(grp_idx, rel_pos, coord_type, prcn):
     cmd["grp_idx"]    = grp_idx
     cmd["rel_pos"]    = rel_pos
     cmd["coord_type"] = coord_type
-    cmd["prcn"]       = prcn
-    req_and_poll_rsp("/group_move_rel_prcn", cmd)
+    req_and_poll_rsp("/group_move_rel", cmd)
 
-def group_wait_motion_done(grp_idx):
+def group_move_home(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    req_and_poll_rsp("/group_wait_motion_done", cmd)
+    req_and_poll_rsp("/group_move_home", cmd)
 
-# returns true if the part was found and the move was added to the motion que
-def group_conv_intercept_prcn(grp_idx, cnv_idx, prt_idx, label, drop_rz, prcn):
+def group_write_dig_out(axs_idx, bit_off, val, grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"]  = grp_idx
+    cmd["axs_idx"]  = axs_idx
+    cmd["bit_off"]  = bit_off
+    cmd["val"]      = val
+    req_and_poll_rsp("/group_write_dig_out", cmd)
+
+def group_motion_done(grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["val"]     = False
+    rsp = req_and_poll_rsp("/group_motion_done", cmd)
+    return rsp["val"]
+
+def group_end_eff_engage(grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    req_and_poll_rsp("/group_end_eff_engage", cmd)
+
+def group_end_eff_eject(grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    req_and_poll_rsp("/group_end_eff_eject", cmd)
+
+def group_end_eff_clear(grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    req_and_poll_rsp("/group_end_eff_clear", cmd)
+
+#########################################################
+
+def group_conv_intercept_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, output_error = False):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prt_idx"] = prt_idx
     cmd["label"]   = label
     cmd["drop_rz"] = drop_rz
-    cmd["prcn"]    = prcn
-    return req_and_poll_rsp("/group_conv_intercept_prcn", cmd)
+    return req_and_poll_rsp("/group_conv_intercept_pickup", cmd, output_error)
 
-def group_conv_descend_prcn(grp_idx, cnv_idx, prcn):
+def group_conv_intercept_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    cmd["prcn"]    = prcn
-    req_and_poll_rsp("/group_conv_descend_prcn", cmd)
+    cmd["prt_idx"] = prt_idx
+    return req_and_poll_rsp("/group_conv_intercept_dropoff", cmd)
 
-def group_conv_track_prcn(grp_idx, cnv_idx, prcn):
+def group_conv_descend(grp_idx = 0, cnv_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    cmd["prcn"]    = prcn
-    req_and_poll_rsp("/group_conv_track_prcn", cmd)
+    req_and_poll_rsp("/group_conv_descend", cmd)
 
-def group_conv_ascend_prcn(grp_idx, cnv_idx, prcn):
+def group_conv_track_pickup(grp_idx = 0, cnv_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    cmd["prcn"]    = prcn
-    req_and_poll_rsp("/group_conv_ascend_prcn", cmd)
+    req_and_poll_rsp("/group_conv_track_pickup", cmd)
 
-def group_get_bgn_pos(grp_idx, coord_type):
+def group_conv_track_dropoff(grp_idx = 0, cnv_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnv_idx"] = cnv_idx
+    req_and_poll_rsp("/group_conv_track_dropoff", cmd)
+
+def group_conv_ascend(grp_idx = 0, cnv_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnv_idx"] = cnv_idx
+    req_and_poll_rsp("/group_conv_ascend", cmd)
+
+def group_conv_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, output_error = False):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnv_idx"] = cnv_idx
+    cmd["prt_idx"] = prt_idx
+    cmd["label"]   = label
+    cmd["drop_rz"] = drop_rz
+    return req_and_poll_rsp("/group_conv_pickup", cmd, output_error)
+
+def group_conv_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnv_idx"] = cnv_idx
+    cmd["prt_idx"] = prt_idx
+    return req_and_poll_rsp("/group_conv_dropoff", cmd)
+
+#########################################################
+
+def group_cont_intercept_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    return req_and_poll_rsp("/group_cont_intercept_dropoff", cmd)
+
+def group_cont_intercept_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
+    return req_and_poll_rsp("/group_cont_intercept_pickup", cmd)
+
+def group_cont_intercept_pickup_idx(i_idx, j_idx, k_idx, drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
+    cmd["i_idx"]   = i_idx
+    cmd["j_idx"]   = j_idx
+    cmd["k_idx"]   = k_idx
+    return req_and_poll_rsp("/group_cont_intercept_pickup_idx", cmd)
+
+def group_cont_descend(grp_idx = 0, cnt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    req_and_poll_rsp("/group_cont_descend", cmd)
+
+def group_cont_track_dropoff(grp_idx = 0, cnt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    req_and_poll_rsp("/group_cont_track_dropoff", cmd)
+
+def group_cont_track_pickup(grp_idx = 0, cnt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    req_and_poll_rsp("/group_cont_track_pickup", cmd)
+
+def group_cont_ascend(grp_idx = 0, cnt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    req_and_poll_rsp("/group_cont_ascend", cmd)
+
+def group_cont_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    return req_and_poll_rsp("/group_cont_dropoff", cmd)
+
+def group_cont_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
+    return req_and_poll_rsp("/group_cont_pickup", cmd)
+
+def group_cont_pickup_idx(i_idx, j_idx, k_idx, drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
+    cmd["i_idx"]   = i_idx
+    cmd["j_idx"]   = j_idx
+    cmd["k_idx"]   = k_idx
+    return req_and_poll_rsp("/group_cont_pickup_idx", cmd)
+
+#########################################################
+
+def group_get_bgn_pos(coord_type, grp_idx = 0):
     if coord_type == CoordType.Joint:
         coord_type = "Joint"
     
@@ -388,7 +491,7 @@ def group_get_bgn_pos(grp_idx, coord_type):
     rsp = req_and_poll_rsp("/group_get_bgn_pos", cmd)
     return rsp["bgn_pos"]
 
-def group_get_curr_pos(grp_idx):
+def group_get_curr_pos(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"]    = grp_idx
     cmd["joint_pos"]  = []
@@ -396,24 +499,242 @@ def group_get_curr_pos(grp_idx):
     rsp = req_and_poll_rsp("/group_get_curr_pos", cmd)
     return (rsp["joint_pos"], rsp["world_pos"])
 
-def group_quick_stop(grp_idx):
+def group_quick_stop(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     req_and_poll_rsp("/group_quick_stop", cmd)
 
-def group_get_alarms(grp_idx):
+def group_get_alarms(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["alarms"]  = []
     rsp = req_and_poll_rsp("/group_get_alarms", cmd)
     return rsp["alarms"]
 
-def group_clear_alarms(grp_idx):
+def group_clear_alarms(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     req_and_poll_rsp("/group_clear_alarms", cmd)
 
-def group_zero(grp_idx):
+def group_zero(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     req_and_poll_rsp("/group_zero", cmd)
+
+def group_sleep(t_tot, grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["t_tot"] = t_tot
+    req_and_poll_rsp("/group_sleep", cmd)
+
+def group_set_spd_prcn(prcn, grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["prcn"]    = prcn
+    req_and_poll_rsp("/group_set_spd_prcn", cmd)
+
+def group_get_spd_prcn(grp_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["prcn"]    = 0
+    rsp = req_and_poll_rsp("/group_get_spd_prcn", cmd)
+    return rsp["prcn"]
+
+#########################################################
+#########################################################
+#########################################################
+# helper api's
+
+def init_controller():
+    init_network()
+    req_op()       # request op before initializing axes, because as soon as axes are marked initialized, the forward kinematics will run on them
+    init_axes()    # and we don't want the forward kinematics to run on wrong axes values, because it may give false forward kinematics failed errors by the time axes values are valid
+
+def axis_motion_done_wait(axs_idx):
+    while 1:
+        if axis_motion_done(axs_idx):
+            return
+
+def group_motion_done_wait(grp_idx = 0):
+    while 1:
+        if group_motion_done(grp_idx):
+            return
+
+#########################################################
+
+def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 2):
+
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        rsp = group_conv_intercept_pickup(label, drop_rz, grp_idx, cnv_idx, prt_idx)
+        if rsp["rslt"] == 0:
+            return True
+    print("conv pickup failed, prt_idx: " + str(prt_idx) + ", with label: " + label + " not found")
+    return False
+
+def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 2):
+    rslt = group_conv_intercept_pickup_timeout(label, drop_rz, grp_idx, cnv_idx, prt_idx, timeout)
+    if rslt:
+        group_conv_descend(grp_idx, cnv_idx)
+        group_conv_track_pickup(grp_idx, cnv_idx)
+        group_conv_ascend(grp_idx, cnv_idx)
+    return rslt
+
+#########################################################
+
+def conv_set_spd_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    cnv_idx = cycle_config["cnv_idx"]
+    cnv_spd = cycle_config["cnv_spd"]
+
+    if cnv_spd is not None: # this config item is optional
+        conv_set_spd(cnv_spd, cnv_idx)
+
+#########################################################
+
+def group_set_spd_prcn_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    prcn    = cycle_config["prcn"]
+    group_set_spd_prcn(prcn, grp_idx)
+
+def group_servo_on_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    group_servo_on(grp_idx)
+
+def group_move_home_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    group_move_home(grp_idx)
+
+def cont_set_empty_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    cnt_idx = cycle_config["cnt_idx"]
+    cont_set_empty(cnt_idx)
+
+def cont_set_full_cyc(cyc_idx = 0, prt_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    cnt_idx = cycle_config["cnt_idx"]
+    prt_idx = cycle_config["prt_idx"]
+    cont_set_full(cnt_idx, prt_idx)
+
+def cont_not_full_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    cnt_idx = cycle_config["cnt_idx"]
+    return cont_not_full(cnt_idx)
+
+def cont_not_empty_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    cnt_idx = cycle_config["cnt_idx"]
+    return cont_not_empty(cnt_idx)
+
+def group_motion_done_wait_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    group_motion_done_wait(grp_idx)
+
+# waits for a rising edge on the start signal
+def start_signal_wait_cyc(cyc_idx = 0):
+    signal_config = config["cycles"][cyc_idx]["start_signal"]
+    axs_idx = signal_config["axs_idx"]
+    bit_off = signal_config["bit_off"]
+    delay   = signal_config["delay"]
+
+    while axis_read_dig_in(axs_idx, bit_off):
+        time.sleep(delay)
+
+    while not axis_read_dig_in(axs_idx, bit_off):
+        time.sleep(delay)
+    return
+
+# generates a pulse output
+def done_signal_output_cyc(cyc_idx = 0):
+    signal_config = config["cycles"][cyc_idx]["done_signal"]
+    axs_idx = signal_config["axs_idx"]
+    bit_off = signal_config["bit_off"]
+    delay   = signal_config["delay"]
+
+    axis_write_dig_out(axs_idx, bit_off, True)
+    axis_sleep(delay, axs_idx)
+    axis_write_dig_out(axs_idx, bit_off, False)
+
+def group_conv_to_cont_cyc(label = "", cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    cnv_idx = cycle_config["cnv_idx"]
+    cnt_idx = cycle_config["cnt_idx"]
+    prt_idx = cycle_config["prt_idx"]
+    timeout = cycle_config["cnv_pickup_timeout"]
+
+    rz_grp = config["groups"]    [grp_idx]["pos"][5]
+    rz_cnt = config["containers"][cnt_idx]["pos"][5]
+
+    drop_rz = rz_cnt - rz_grp
+    if group_conv_pickup_timeout(label, drop_rz, grp_idx, cnv_idx, prt_idx, timeout):
+        group_cont_dropoff(grp_idx, cnt_idx, prt_idx)
+        group_motion_done_wait(grp_idx)
+
+def group_cont_to_conv_cyc(cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    cnv_idx = cycle_config["cnv_idx"]
+    cnt_idx = cycle_config["cnt_idx"]
+    prt_idx = cycle_config["prt_idx"]
+
+    rz_grp = config["groups"]   [grp_idx]["pos"][5]
+    rz_cnv = config["conveyors"][cnv_idx]["pos"][5]
+
+    drop_rz = rz_cnv - rz_grp
+
+    if group_cont_pickup(drop_rz, grp_idx, cnt_idx, prt_idx):
+        group_conv_dropoff(grp_idx, cnv_idx, prt_idx)
+        group_motion_done_wait(grp_idx)
+
+def group_cont_to_conv_idx_drop_rz_cyc(i_idx, j_idx, k_idx, drop_rz = 0, cyc_idx = 0):
+    cycle_config = config["cycles"][cyc_idx]
+    grp_idx = cycle_config["grp_idx"]
+    cnv_idx = cycle_config["cnv_idx"]
+    cnt_idx = cycle_config["cnt_idx"]
+    prt_idx = cycle_config["prt_idx"]
+
+    if group_cont_pickup_idx(i_idx, j_idx, k_idx, drop_rz, grp_idx, cnt_idx, prt_idx):
+        group_conv_dropoff(grp_idx, cnv_idx, prt_idx)
+        group_motion_done_wait(grp_idx)
+
+#########################################################
+
+def autorun_cyc(cyc_idx = 0):
+
+    cycle_type = config["cycles"][cyc_idx]["cycle_type"]
+
+    init_controller()
+
+    group_set_spd_prcn_cyc(cyc_idx)
+    group_servo_on_cyc(cyc_idx)
+    group_move_home_cyc(cyc_idx)
+    group_motion_done_wait_cyc(cyc_idx)
+
+    conv_set_spd_cyc(cyc_idx)
+
+    while 1:
+        if start_signal_wait_cyc(cyc_idx):
+
+            if cycle_type == "CnvToCnt":
+                cont_set_empty_cyc(cyc_idx)
+                while cont_not_full_cyc(cyc_idx):
+                    group_conv_to_cont_cyc("", cyc_idx)
+
+            elif cycle_type == "CntToCnv":
+                cont_set_full_cyc(cyc_idx)
+                while cont_not_empty_cyc(cyc_idx):
+                    group_cont_to_conv_cyc(cyc_idx)
+
+            done_signal_output_cyc(cyc_idx)
+
+#########################################################
+
+ERROR_ALARM_OFFSET = 0x1000
+
+JOINT_VEL_LIMITS_ERR = 0x100B
+JOINT_VEL_LIMITS_ALM = JOINT_VEL_LIMITS_ERR + ERROR_ALARM_OFFSET
