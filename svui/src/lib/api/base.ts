@@ -142,7 +142,9 @@ export class BaseApi {
       // Log successful request
       apiStore.finishRequest(requestId, { 
         status: response.status, 
-        responseData: response.data 
+        responseData: response.data,
+        method,
+        endpoint
       });
 
       return {
@@ -158,7 +160,7 @@ export class BaseApi {
 
       // Log failed request
       const status = (error as AxiosError).response?.status;
-      apiStore.failRequest(requestId, { error: apiError, status });
+      apiStore.failRequest(requestId, { error: apiError, status, method });
 
       return {
         success: false,
@@ -233,7 +235,8 @@ export class BaseApi {
     const { maxAttempts = 10, waitTime = BaseApi.DEFAULT_WAIT_TIME } = options;
     
     // Check if reqAndWait is already active for this endpoint
-    if (!apiStore.startReqAndWait(endpoint)) {
+    const reqAndWaitEntryId = apiStore.startReqAndWait(endpoint, data);
+    if (!reqAndWaitEntryId) {
       logger.warn('reqAndWait call blocked - already active for endpoint:', endpoint);
       return {
         success: false,
@@ -249,8 +252,8 @@ export class BaseApi {
       // Capture the current wait clear version to detect if waiting is cleared
       const startVersion = apiStore.waitClearVersion;
       
-      // Send initial POST request
-      const postResponse = await this.post<T>(endpoint, data, options);
+      // Send initial POST request (this will be logged as part of the reqAndWait entry)
+      const postResponse = await this.request<T>('POST', endpoint, data, options);
       logger.info('POST Response for endpoint:', endpoint, postResponse);
       if (!postResponse.success) {
         return postResponse;
@@ -288,7 +291,7 @@ export class BaseApi {
           };
         }
         
-        const getResponse = await this.get<T>(endpoint, options);
+        const getResponse = await this.request<T>('GET', endpoint, undefined, options);
         logger.info('GET Response for endpoint:', endpoint, getResponse);
         if (!getResponse.success) {
           return getResponse;
