@@ -3,6 +3,6 @@ packages = [ ]
 interpreter = "/micropython/micropython.mjs"
 
 [files]
-"arc.py" = "./arc.py"
+"arc_web.py" = "./arc_web.py"
 "init.py" = "./init.py"
 "script_events.py" = "./script_events.py"

@@ -22,9 +22,9 @@
   <div id="editor" style="display: flex; flex-direction: column;" class="m-2"></div>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
 
-from arc import *
+from arc_web import *
 
-await async_req_and_poll_rsp("/init_network")
+await req_and_poll_rsp("/init_network")
 
 print("Done")
 
