@@ -69,11 +69,11 @@
         isConnecting = true;
         
         try {
-            // Initialize server with the provided configuration
-            const serverUrl = `http://${serverAddress}:${serverPort}`;
-            connection.initConnection(serverAddress, serverPort);
+            // Initialize server configuration and proxy
+            logger.debug('Configuring server connection:', { address: serverAddress, port: serverPort });
+            await connection.initConnection(serverAddress, serverPort);
             
-            logger.debug('Attempting to connect to server at:', serverUrl);
+            logger.debug('Checking server connection through proxy...');
             await connection.checkConnection();
             
             if (!connection.isConnected()) {

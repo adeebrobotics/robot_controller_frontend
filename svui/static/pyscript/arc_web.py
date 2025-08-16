@@ -3,7 +3,7 @@ import time
 from math import pi
 
 from pyscript import fetch
-from init import custom_print, req_and_poll_rsp, server
+from init import custom_print, req_and_poll_rsp, server, make_api_request
 
 # Import custom_print from init if available, otherwise use regular print
 try:
@@ -21,12 +21,12 @@ def u16_to_str(val):
 ######################################################################################################
 
 async def get_config():
-    response = await fetch(server + "/get_config")
+    response = await make_api_request("get_config", method="GET")
     response_text = await response.text()
     return json.loads(response_text)
 
 async def set_config(config):
-    await fetch(server + "/set_config", method="POST", headers={"Content-Type": "application/json"}, body=json.dumps(config))
+    await make_api_request("set_config", method="POST", data=json.dumps(config))
 
 # config will be loaded asynchronously when needed
 config = {}

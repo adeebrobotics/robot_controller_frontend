@@ -19,13 +19,35 @@ export function createConnectionStore() {
   let connectionCheckInterval: number | null = null;
   
   // Initialize connection with server address and port
-  function initConnection(address: string, port: string) {
+  async function initConnection(address: string, port: string) {
     logger.debug('Initializing connection with', { address, port });
     _serverAddress = address;
     _serverPort = port;
     
+    try {
+      // Send server configuration to the SvelteKit backend
+      const response = await fetch('/api/config/server', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ address, port })
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to configure server');
+      }
+      
+      logger.info('Server configuration updated:', { address, port });
+    } catch (error) {
+      logger.error('Failed to configure server:', error);
+      throw error;
+    }
+    
+    // Always use the proxy for API calls
     initServer({
-      baseUrl: `http://${address}:${port}`,
+      baseUrl: '/api',
       timeout: 5000
     });
   }
