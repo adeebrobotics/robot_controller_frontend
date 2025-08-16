@@ -163,18 +163,24 @@
                 <div class="h-80 overflow-y-auto">
                     <div class="space-y-2">
                         {#each apiStore.log.slice().reverse() as entry (entry.id)}
-                            <div class="border rounded-lg p-3 {entry.success ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}">
+                            <div class="border rounded-lg p-3 {entry.isWaiting ? 'border-yellow-200 dark:border-yellow-800' : entry.success ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-2 flex-1 min-w-0">
                                         <Badge class="{getMethodColor(entry.method)} text-xs px-2 py-0.5">
-                                            {entry.method}
+                                            {entry.isReqAndWait ? 'REQ+WAIT' : entry.method}
                                         </Badge>
                                         <span class="text-sm font-mono truncate">
                                             {entry.endpoint}
                                         </span>
-                                        <Badge class="{getStatusColor(entry)} text-xs px-2 py-0.5">
-                                            {entry.success ? entry.status || 'OK' : entry.error?.code || 'ERROR'}
-                                        </Badge>
+                                        {#if entry.isWaiting}
+                                            <Badge class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 text-xs px-2 py-0.5 animate-pulse">
+                                                WAITING
+                                            </Badge>
+                                        {:else}
+                                            <Badge class="{getStatusColor(entry)} text-xs px-2 py-0.5">
+                                                {entry.success ? entry.status || 'OK' : entry.error?.code || 'ERROR'}
+                                            </Badge>
+                                        {/if}
                                     </div>
                                     <div class="flex items-center space-x-2 text-xs text-muted-foreground">
                                         <span>{formatDuration(entry.duration)}</span>
@@ -209,10 +215,47 @@
 
                                         {#if entry.responseData}
                                             <div>
-                                                <p class="text-xs font-medium mb-1 text-muted-foreground">Response:</p>
+                                                <p class="text-xs font-medium mb-1 text-muted-foreground">
+                                                    {entry.isReqAndWait ? 'Final Response:' : 'Response:'}
+                                                </p>
                                                 <pre class="bg-muted p-2 rounded text-xs overflow-auto max-h-32">
 {JSON.stringify(entry.responseData, null, 2)}
                                                 </pre>
+                                            </div>
+                                        {/if}
+
+                                        {#if entry.isReqAndWait && entry.getResponses && entry.getResponses.length > 0}
+                                            <div>
+                                                <p class="text-xs font-medium mb-1 text-muted-foreground">
+                                                    GET Responses ({entry.getResponses.length}):
+                                                </p>
+                                                <div class="space-y-2 max-h-48 overflow-y-auto">
+                                                    {#each entry.getResponses as getResp, index}
+                                                        <div class="bg-muted/50 p-2 rounded text-xs">
+                                                            <div class="flex justify-between items-center mb-1">
+                                                                <span class="font-medium">GET #{index + 1}</span>
+                                                                <div class="flex items-center space-x-2">
+                                                                    <Badge class="{getResp.success ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'} text-xs px-1 py-0">
+                                                                        {getResp.success ? getResp.status || 'OK' : getResp.error?.code || 'ERROR'}
+                                                                    </Badge>
+                                                                    <span class="text-muted-foreground">
+                                                                        {formatTimestamp(getResp.timestamp)}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            {#if getResp.responseData}
+                                                                <pre class="bg-background p-1 rounded overflow-auto max-h-20">
+{JSON.stringify(getResp.responseData, null, 2)}
+                                                                </pre>
+                                                            {/if}
+                                                            {#if getResp.error}
+                                                                <pre class="bg-destructive/10 border border-destructive/20 p-1 rounded overflow-auto max-h-20 text-destructive">
+{JSON.stringify(getResp.error, null, 2)}
+                                                                </pre>
+                                                            {/if}
+                                                        </div>
+                                                    {/each}
+                                                </div>
                                             </div>
                                         {/if}
 
