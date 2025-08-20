@@ -76,37 +76,160 @@ interface JogState {
 
 ### 4. Console/Messaging Service (`console.svelte.ts`)
 
-**Purpose**: Centralized message logging and display system for user feedback and system monitoring.
+**Purpose**: Centralized message logging and user feedback
+**Type**: Reactive store with service-like functionality
 
-**Features**:
-- **Message Types**: `error`, `warning`, `info`, `debug`
-- **Message Sources**: `system`, `motion`, `network`, `user`
-- **Automatic Logging**: Integration with application logger
-- **Message Limits**: Maintains maximum of 1000 messages for performance
+**Key Responsibilities**:
+- Message collection and categorization
+- Integration with application logger
+- User notification management
+- Message history and limits
 
-**Message Pipeline**:
-1. Services call `console.log(type, message, source)`
-2. Message is timestamped and added to reactive store
-3. UI components subscribe to message updates
-4. Messages are also logged to application logger
+**Key Methods**:
+- `addMessage(message, type, source)` - Add new message
+- `clearMessages()` - Clear message history
+- `getMessages()` - Retrieve message list
+
+**Message Types**: `info`, `warning`, `error`, `success`
+**Message Sources**: `user`, `system`, `robot`
+
+### 5. Robot Loader Service (`robot_loader.ts`)
+
+**Purpose**: Robot model management and loading
+**Type**: Singleton service
+
+**Key Responsibilities**:
+- Robot model instantiation and caching
+- Model type validation and support checking
+- Resource management and cleanup
+- Unified robot model interface provision
+
+**Key Methods**:
+- `loadModel(modelName)` - Load/retrieve robot model instance
+- `disposeModel(modelName)` - Clean up model resources
+- `isModelSupported(modelName)` - Check model support
+- `getSupportedModels()` - List available models
+
+**Supported Models**: `ARC1000` (extensible architecture)
+**Caching**: Models cached after first load for performance
+
+### 6. RoboViz Visualization System
+
+**Purpose**: 3D robot visualization and position tracking
+**Type**: Store + Service + Renderer architecture
+
+#### RoboViz Store (`roboViz/index.svelte.ts`)
+**Unified API** combining model and position management:
+
+```typescript
+// Model management
+currentModel: () => RobotModel | null
+modelName: () => string | null
+loadModel(modelName: string): Promise<RobotModel>
+disposeModel(): void
+
+// Position tracking
+currentPosition: () => RobotPosition | null
+partOrientations: () => RobotPartOrientations | null
+updatePosition(position: RobotPosition): void
+startPositionTracking(): void
+stopPositionTracking(): void
+```
+
+#### Model Store (`roboViz/model.svelte.ts`)
+**Responsibilities**:
+- Robot model loading via `robotLoader` service
+- 3D asset loading and management
+- Model lifecycle management
+- Resource cleanup and disposal
+
+**Key Features**:
+- Singleton pattern for model instances
+- Automatic asset loading for 3D models
+- Safe disposal with resource cleanup
+- Integration with robot loader service
+
+#### Position Store (`roboViz/position.svelte.ts`)
+**Responsibilities**:
+- Real-time position tracking (2-second intervals)
+- Dual-mode operation (simulation/connected)
+- Position coordinate extraction from robot models
+- Part orientation calculation for 3D rendering
+
+**Scheduled Operations**:
+```typescript
+// Position tracking interval
+const UPDATE_INTERVAL = 2000; // 2 seconds
+setInterval(async () => {
+  if (isSimulationMode()) {
+    // Use model sample positions
+    position = currentModel.getSamplePosition();
+  } else {
+    // Query real robot position
+    position = await motionService.groupGetPosition();
+  }
+  updatePartOrientations(position);
+}, UPDATE_INTERVAL);
+```
+
+#### 3D Renderer (`painters/viz3d_renderer.ts`)
+**Purpose**: Three.js-based 3D visualization engine
+
+**Key Responsibilities**:
+- Three.js scene setup and management
+- Robot model 3D rendering
+- Real-time position updates
+- Camera controls and interaction
+- Performance-optimized rendering loop
+
+**Key Features**:
+- **Event-driven rendering** - Only renders when changes occur
+- **Part mesh mapping** - Efficient part-to-mesh lookups
+- **Coordinate system transformation** - Robot model to Three.js conversion
+- **Dual camera system** - Main scene + axes helper overlay
+- **Resource management** - Proper cleanup and disposal
+
+**Rendering Pipeline**:
+```typescript
+// Setup robot visuals (one-time)
+setupRobotVisuals(model: RobotModel): void
+
+// Update robot positions (real-time)
+updateRobotVisuals(partOrientations: RobotPartOrientations): void
+
+// Event-driven render loop
+startRendering(): void // Only renders when needsUpdate = true
+```
+
+**Performance Optimizations**:
+- Low-power WebGL settings
+- Conditional rendering based on change flags
+- ResizeObserver for efficient container resizing
+- Mesh caching and reuse
 
 ## Scheduled/Background Operations
+
+The frontend runs several scheduled operations for real-time monitoring and updates:
 
 ### 1. Connection Monitoring (`connection.svelte.ts`)
 
 **Schedule**: Every 10 seconds
-**Purpose**: Monitor server connectivity and heartbeat
+**Purpose**: Server connectivity and health monitoring
 
 ```typescript
 // Connection check interval
-setInterval(() => checkConnection(), 10000)
+const CHECK_INTERVAL = 10000;
+setInterval(async () => {
+  const isConnected = await checkServerConnection();
+  updateConnectionState(isConnected);
+}, CHECK_INTERVAL);
 ```
 
-**Operations**:
-- Ping server with `getSoftwareVersion()` call
-- Update connection status and software version
-- Handle connection errors and timeouts
-- Maintain heartbeat timestamps
+**Features**:
+- Heartbeat tracking with timestamps
+- Error state management
+- Master timeout integration (35-second limit)
+- Simulation mode awareness
 
 ### 2. Position Tracking (`position.svelte.ts`)
 
@@ -117,13 +240,22 @@ setInterval(() => checkConnection(), 10000)
 // Position update interval
 const UPDATE_INTERVAL = 2000;
 setInterval(async () => {
-  // Get position from motion service or simulation
-}, UPDATE_INTERVAL)
+  if (isSimulationMode()) {
+    // Use model sample positions
+    position = currentModel.getSamplePosition();
+  } else {
+    // Query real robot position
+    position = await motionService.groupGetPosition();
+  }
+  // Update 3D visualization
+  updatePartOrientations(position);
+}, UPDATE_INTERVAL);
 ```
 
 **Dual Mode Operation**:
 - **Simulation Mode**: Uses model sample positions
 - **Connected Mode**: Queries real robot position via `motionService.groupGetPosition()`
+- **3D Integration**: Automatically updates visualization renderer
 
 ### 3. Service Provider Polling (`services.ts`)
 
@@ -151,25 +283,54 @@ setInterval(() => {
 // Position refresh in jog component
 positionUpdateInterval = setInterval(async () => {
   await jogService.refreshPosition();
+  // Triggers position store update → 3D visualization update
 }, 1000);
 ```
 
 ## Service Communication Architecture
 
+The frontend follows a layered communication pattern:
+
+```
+UI Components → Stores → Services → Server Proxy → Robot Backend
+                ↓
+         3D Visualization
+```
+
 ### Request Flow
+1. **UI Component** triggers action
+2. **Store** coordinates state and calls service
+3. **Service** formats request and handles business logic
+4. **Server Proxy** manages HTTP communication and polling
+5. **Robot Backend** processes command and returns result
 
+### Response Flow
+1. **Robot Backend** sends response
+2. **Server Proxy** handles polling and timeout
+3. **Service** processes response and updates state
+4. **Store** emits reactive updates
+5. **UI Components** automatically re-render
+6. **3D Visualization** updates based on position changes
+
+### Visualization Data Flow
 ```
-UI Component → Service → Server Proxy → Backend Robot Controller
-     ↓              ↓           ↓              ↓
-Console Store ← Error Handler ← Response ← Robot Response
+Motion Service → Position Store → RoboViz Store → 3D Renderer
+       ↓              ↓              ↓           ↓
+   Real/Sim      Position       Part         Scene
+   Position      Tracking    Orientations   Update
 ```
 
-### Key Communication Patterns
+**Real-time Updates**:
+- Position tracking (2s) → Part orientation calculation → 3D mesh updates
+- Simulation mode switching → Service provider change → Visualization update
+- Model loading → 3D asset loading → Scene setup → Rendering start
 
-1. **Singleton Services**: All services use singleton pattern for consistent state
-2. **Proxy Pattern**: Server proxy handles backend communication and busy state management
-3. **Reactive Stores**: Svelte stores provide reactive state updates to UI
-4. **Error Propagation**: Consistent error handling through `ServiceResponse<T>` pattern
+### Error Handling
+- **Service Level**: Retry logic and error formatting
+- **Store Level**: Error state management
+- **UI Level**: User-friendly error display
+- **Global Level**: Master timeout and server disable
+- **Visualization Level**: Graceful fallback and resource cleanup
 
 ### Timeout and Retry Logic
 
