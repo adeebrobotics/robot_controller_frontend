@@ -7,6 +7,7 @@
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
     import { roboVizStore as roboViz } from '$lib/stores/roboViz/index.svelte';
+    import { apiStore } from '$lib/stores/system/api.svelte';
     
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { AlertCircle, CheckCircle, XCircle, AlertTriangle } from '@lucide/svelte';
@@ -44,16 +45,16 @@
     });
 
     // Derived UI states using Svelte 5 runes
-    const canConnect = $derived(!isSimulationMode() && !connection.isConnected() && !isConnecting);
-    const canLoadConfig = $derived((isSimulationMode() || connection.isConnected()) && !isLoadingConfig);
+    const canConnect = $derived(!isSimulationMode() && !connection.isConnected() && !isConnecting && apiStore.isServerAvailable);
+    const canLoadConfig = $derived((isSimulationMode() || connection.isConnected()) && !isLoadingConfig && apiStore.isServerAvailable);
     
     // System initialization states
     let networkInitialized = $state(false);
     let axesInitialized = $state(false);
     let serverReady = $derived(networkInitialized && axesInitialized);
     
-    const canInitNetwork = $derived(connection.isConnected() && configLoaded && !networkInitialized && !isInitializingNetwork);
-    const canInitAxes = $derived(connection.isConnected() && networkInitialized && !axesInitialized && !isInitializingAxes);
+    const canInitNetwork = $derived(connection.isConnected() && configLoaded && !networkInitialized && !isInitializingNetwork && apiStore.isServerAvailable);
+    const canInitAxes = $derived(connection.isConnected() && networkInitialized && !axesInitialized && !isInitializingAxes && apiStore.isServerAvailable);
     const canClose = $derived((isSimulationMode() && configLoaded) || serverReady);
     
     const connectButtonText = $derived(isConnecting 
@@ -61,6 +62,16 @@
         : connection.isConnected() 
             ? `Connected (Server v${connection.softwareVersion()})` 
             : 'Connect');
+
+    // Function to reset server state
+    function resetServerState() {
+        apiStore.resetServerState();
+        currentError = null;
+        networkError = null;
+        axesError = null;
+        configError = null;
+        logger.info('Server state reset - page refresh recommended');
+    }
 
     // Function to connect to server
     async function connectToServer() {
@@ -299,6 +310,32 @@
                         </div>
                     {/if}
                 </div>
+                
+                <!-- Master Timeout Error Section -->
+                {#if apiStore.isServerDisabled && apiStore.serverErrorMessage}
+                    <div class="space-y-4 p-4 border border-destructive rounded-lg bg-destructive/5">
+                        <div class="flex items-center text-destructive">
+                            <XCircle class="h-5 w-5 mr-2" />
+                            <h3 class="text-lg font-medium">Server Timeout</h3>
+                        </div>
+                        
+                        <div class="text-destructive text-sm">
+                            {apiStore.serverErrorMessage}
+                        </div>
+                        
+                        <Button
+                            variant="destructive"
+                            class="w-full"
+                            onclick={resetServerState}
+                        >
+                            Reset Server State
+                        </Button>
+                        
+                        <div class="text-muted-foreground text-xs text-center">
+                            After resetting, please refresh the page to continue.
+                        </div>
+                    </div>
+                {/if}
                 
                 <!-- Configuration Section -->
                 <div class="space-y-4">

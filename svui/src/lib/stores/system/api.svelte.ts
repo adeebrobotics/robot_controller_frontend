@@ -34,9 +34,15 @@ interface ApiStoreState {
   waitClearVersion: number;
   activeReqAndWaitEndpoints: Set<string>;
   activeReqAndWaitEntries: Map<string, string>; // endpoint -> entry id mapping
+  // Master timeout mechanism
+  masterTimeoutStartTime: number | null;
+  masterTimeoutId: number | null;
+  isServerDisabled: boolean;
+  serverErrorMessage: string | null;
 }
 
 const MAX_LOG_ENTRIES = 1000;
+const MASTER_TIMEOUT_MS = 35000; // 35 seconds
 
 export function createApiStore() {
   // Private reactive state
@@ -45,15 +51,81 @@ export function createApiStore() {
     log: [],
     waitClearVersion: 0,
     activeReqAndWaitEndpoints: new Set<string>(),
-    activeReqAndWaitEntries: new Map<string, string>()
+    activeReqAndWaitEntries: new Map<string, string>(),
+    // Master timeout state
+    masterTimeoutStartTime: null,
+    masterTimeoutId: null,
+    isServerDisabled: false,
+    serverErrorMessage: null
   });
 
   // Derived state
   const isWaiting = $derived(state.pendingCount > 0);
+  const isServerAvailable = $derived(!state.isServerDisabled);
 
   // Private helper to generate unique request IDs
   function generateRequestId(): string {
     return `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  // Master timeout management
+  function startMasterTimeout(): void {
+    if (state.masterTimeoutStartTime !== null) {
+      return; // Already started
+    }
+    
+    state.masterTimeoutStartTime = Date.now();
+    state.masterTimeoutId = window.setTimeout(() => {
+      logger.error('Master timeout reached - disabling server actions');
+      state.isServerDisabled = true;
+      state.serverErrorMessage = 'No response from the server, please reset, and refresh this page';
+      
+      // Clear all pending requests
+      state.pendingCount = 0;
+      state.activeReqAndWaitEndpoints.clear();
+      state.activeReqAndWaitEntries.clear();
+      
+      // Mark all active entries as failed
+      state.log.forEach(entry => {
+        if (!entry.endTime) {
+          entry.endTime = Date.now();
+          entry.duration = entry.endTime - entry.startTime;
+          entry.success = false;
+          entry.error = {
+            code: 'MASTER_TIMEOUT',
+            message: 'Master timeout reached - server disabled'
+          };
+          if (entry.isWaiting) {
+            entry.isWaiting = false;
+          }
+        }
+      });
+      
+      // Trigger reactivity
+      state.log = [...state.log];
+      
+    }, MASTER_TIMEOUT_MS);
+    
+    logger.debug('Master timeout started', { timeoutMs: MASTER_TIMEOUT_MS });
+  }
+
+  function clearMasterTimeout(): void {
+    if (state.masterTimeoutId !== null) {
+      clearTimeout(state.masterTimeoutId);
+      state.masterTimeoutId = null;
+    }
+    state.masterTimeoutStartTime = null;
+    logger.debug('Master timeout cleared');
+  }
+
+  function resetServerState(): void {
+    clearMasterTimeout();
+    state.isServerDisabled = false;
+    state.serverErrorMessage = null;
+    state.pendingCount = 0;
+    state.activeReqAndWaitEndpoints.clear();
+    state.activeReqAndWaitEntries.clear();
+    logger.debug('Server state reset');
   }
 
   // Private helper to add entry to log with ring buffer behavior
@@ -73,7 +145,18 @@ export function createApiStore() {
 
   // Begin a new API request
   function beginRequest(method: HttpMethod, endpoint: string, requestData?: unknown): string {
+    // Check if server is disabled
+    if (state.isServerDisabled) {
+      logger.warn('Server is disabled - rejecting request', { method, endpoint });
+      throw new Error(state.serverErrorMessage || 'Server is disabled');
+    }
+    
     const requestId = generateRequestId();
+    
+    // Start master timeout if this is the first request
+    if (state.pendingCount === 0 && state.masterTimeoutStartTime === null) {
+      startMasterTimeout();
+    }
     
     // Check if this is part of an active reqAndWait operation
     const activeReqAndWaitEntryId = state.activeReqAndWaitEntries.get(endpoint);
@@ -167,6 +250,11 @@ export function createApiStore() {
 
     // Decrement pending count
     state.pendingCount = Math.max(0, state.pendingCount - 1);
+    
+    // Clear master timeout if no more pending requests
+    if (state.pendingCount === 0) {
+      clearMasterTimeout();
+    }
 
     // Trigger reactivity by creating new log array
     state.log = [...state.log];
@@ -223,6 +311,11 @@ export function createApiStore() {
 
     // Decrement pending count
     state.pendingCount = Math.max(0, state.pendingCount - 1);
+    
+    // Clear master timeout if no more pending requests
+    if (state.pendingCount === 0) {
+      clearMasterTimeout();
+    }
 
     // Trigger reactivity by creating new log array
     state.log = [...state.log];
@@ -248,6 +341,9 @@ export function createApiStore() {
     state.pendingCount = 0; // Force clear pending count
     state.activeReqAndWaitEndpoints.clear(); // Clear all active reqAndWait operations
     state.activeReqAndWaitEntries.clear(); // Clear entry mappings
+    
+    // Clear master timeout
+    clearMasterTimeout();
     
     // Mark all waiting entries as cancelled
     state.log.forEach(entry => {
@@ -329,6 +425,9 @@ export function createApiStore() {
     // Readonly state
     get state() { return state; },
     get isWaiting() { return isWaiting; },
+    get isServerAvailable() { return isServerAvailable; },
+    get isServerDisabled() { return state.isServerDisabled; },
+    get serverErrorMessage() { return state.serverErrorMessage; },
     get log() { return state.log; },
     get pendingCount() { return state.pendingCount; },
     get waitClearVersion() { return state.waitClearVersion; },
@@ -342,7 +441,8 @@ export function createApiStore() {
     clearWaiting,
     isReqAndWaitActive,
     startReqAndWait,
-    finishReqAndWait
+    finishReqAndWait,
+    resetServerState
   };
 }
 
