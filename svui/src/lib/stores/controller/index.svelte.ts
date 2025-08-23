@@ -51,6 +51,7 @@ export const controllerStore = {
   writeToServer: config.writeToServer,
   resetConfig: config.resetConfig,
   getRobotModelName: config.getRobotModelName,
+  setRobotModelName: config.setRobotModelName,
   
   // Axis management
   getAxes: axis.getAxes,

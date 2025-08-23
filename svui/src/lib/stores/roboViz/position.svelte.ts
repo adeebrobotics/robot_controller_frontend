@@ -74,6 +74,7 @@ export function createPositionStore() {
    */
   function startPositionTracking(): void {
     // Don't start if already tracking
+    logger.info("startPositionTracking: Starting position tracking")
     if (positionTrackingInterval) return;
     
     // Only start if we have a model

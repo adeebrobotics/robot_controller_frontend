@@ -213,6 +213,8 @@ export class ARC1000RobotModel implements RobotModel {
         }
 
         try {
+          logger.debug(`Loading part ${partName} from path: ${partModel.path}`);
+          
           // Load the GLB file
           const gltf = await loader.loadAsync(partModel.path);
           const model = gltf.scene.clone();
@@ -239,11 +241,14 @@ export class ARC1000RobotModel implements RobotModel {
           // Add to root group
           this.rootGroup.add(partGroup);
           
-          logger.debug(`Loaded part: ${partName}`);
+          logger.debug(`Successfully loaded part: ${partName}`);
           
         } catch (error) {
-          logger.error(`Failed to load part ${partName} from ${partModel.path}:`, error);
-          // Skip this part and continue with others
+          const errorMsg = error instanceof Error ? error.message : String(error);
+          logger.error(`Failed to load part ${partName} from ${partModel.path}: ${errorMsg}`);
+          logger.error('Full error details:', error);
+          // Re-throw to fail fast and provide better debugging info
+          throw new Error(`Failed to load 3D part '${partName}': ${errorMsg}`);
         }
       });
       
@@ -251,6 +256,11 @@ export class ARC1000RobotModel implements RobotModel {
       await Promise.all(loadPromises);
       
       logger.info(`Successfully loaded ${this.partGroups.size} ARC1000 parts`);
+      
+      // Validate that we loaded at least some parts
+      if (this.partGroups.size === 0) {
+        throw new Error('No 3D parts were successfully loaded for ARC1000 model');
+      }
       
     } catch (error) {
       logger.error('Critical error loading ARC1000 parts:', error);

@@ -196,8 +196,8 @@ export class Viz3dRenderer {
             this.rootGroup.add(grid);
         }
 
-        // Setup axes helper
-        this.setupAxesHelper();
+        // Setup axes helper - DISABLED FOR TESTING
+    // this.setupAxesHelper();
 
         // Setup container resize observer
         this.setupContainerResizeObserver();
@@ -301,7 +301,6 @@ export class Viz3dRenderer {
         // ✅ Calculate and apply correct initial orientations using existing logic
         const defaultPosition = model.getDefaultPosition();
         const orientations = model.getPartOrientations(defaultPosition);
-        
        
         // ✅ Use existing updateRobotVisuals method to apply orientations
         this.updateRobotVisuals(orientations);
@@ -315,6 +314,7 @@ export class Viz3dRenderer {
      * ✅ Pure transform application - no model access needed
      */
     public updateRobotVisuals(partOrientations: RobotPartOrientations): void {
+        console.log('Updating robot visuals with orientations', partOrientations);
         // ✅ Apply orientations directly - now all individual parts
         
         Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
@@ -343,73 +343,57 @@ export class Viz3dRenderer {
         });
     }
 
-    // /**
-    //  * ✅ Helper method to convert RobotPartOrientations to Transform3D map
-    //  */
-    // private createTransformMap(orientations: any): Record<string, Transform3D> {
-    //     const transformMap: Record<string, Transform3D> = {};
-        
-    //     // Convert each part orientation to Transform3D
-    //     Object.entries(orientations.parts).forEach(([partName, orientation]: [string, any]) => {
-    //         if (Array.isArray(orientation)) {
-    //             // Handle array of orientations (e.g., multiple arms)
-    //             orientation.forEach((orient, index) => {
-    //                 transformMap[`${partName}${index + 1}`] = {
-    //                     position: orient.o.clone(),
-    //                     rotation: orient.R.clone()
-    //                 };
-    //             });
-    //         } else {
-    //             // Handle single orientation
-    //             transformMap[partName] = {
-    //                 position: orientation.o.clone(),
-    //                 rotation: orientation.R.clone()
-    //             };
-    //         }
-    //     });
-        
-    //     return transformMap;
-    // }
-
     /**
      * Start the render loop - now event-driven
      */
     public startRendering(): void {
         // If the render loop is already running, do not start it again
         if (this.animationFrameId !== null) {
-            return;
+            console.log('[RENDER] Rendering already active, restarting...');
+            this.stopRendering();
         }
 
-        const animate = () => {
+        console.log('[RENDER] Starting render loop');
+        
+        let lastFrameTime = 0;
+        const targetFPS = 30; // Adjust as needed
+        const frameInterval = 1000 / targetFPS;
+        
+        const animate = (timestamp: number) => {
             this.animationFrameId = requestAnimationFrame(animate);
             
+            // Throttle rendering
+            const delta = timestamp - lastFrameTime;
+            if (delta < frameInterval) return;
+            lastFrameTime = timestamp - (delta % frameInterval);
+
             // Always update controls for smooth interaction
             this.controls.update();
 
             // Only render if something has changed
-            if (this.needsUpdate || this.controlsNeedUpdate) {
+            if (this.needsUpdate) {
+                console.log('[RENDER] Rendering frame - needsUpdate:', this.needsUpdate);
+                
                 // Render main scene
                 this.renderer.render(this.scene, this.camera);
 
-                // Update and render axes helper
-                if (this.axesCamera && this.axesRenderer && this.axesScene) {
-                    const radius = 200;
-                    const cameraDir = this.camera.position.clone().normalize();
-                    this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
-                    this.axesCamera.lookAt(new Vector3(0, 0, 0));
-                    this.axesCamera.up.copy(this.camera.up);
-                    this.axesRenderer.render(this.axesScene, this.axesCamera);
-                }
+                // Update and render axes helper - DISABLED FOR TESTING
+            // if (this.axesCamera && this.axesRenderer && this.axesScene) {
+            //     const radius = 200;
+            //     const cameraDir = this.camera.position.clone().normalize();
+            //     this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
+            //     this.axesCamera.lookAt(new Vector3(0, 0, 0));
+            //     this.axesCamera.up.copy(this.camera.up);
+            //     this.axesRenderer.render(this.axesScene, this.axesCamera);
+            // }    
 
                 // Reset flags
                 this.needsUpdate = false;
-                this.controlsNeedUpdate = false;
             }
         };
 
-        // Trigger initial render
         this.needsUpdate = true;
-        animate();
+        animate(performance.now());
     }
 
     /**

@@ -63,7 +63,6 @@
     ],
     "groups": [
         {
-            "model_name": "ARC1000",
             "axs_idx_vec": [0, 1, 2, 3],
             "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             "blending": "quintic",
@@ -76,6 +75,7 @@
             },
             "group_type": {
                 "Delta": {
+                    "model_name": "ARC1000",
                     "base_radius": 255.0,
                     "base_offset": 60.0,
                     "upper_arm_length": 416.92325433,

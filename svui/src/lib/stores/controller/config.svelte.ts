@@ -135,15 +135,70 @@ export function createConfigStore() {
   }
 
   // Get robot model name from configuration
-  function getRobotModelName(): RobotModelType {
-    const defaultModel: RobotModelType = 'ARC1000';
-    
-    if (!_configuration?.model) {
-      return defaultModel;
+  function getRobotModelName(): RobotModelType | null {
+    if (!_configuration) {
+      return null;
     }
-    
-    return robotLoader.isModelSupported(_configuration.model) ? 
-      _configuration.model as RobotModelType : defaultModel;
+
+    // Prefer model_name from the first group, as per new standard
+    let modelName = _configuration.groups?.[0]?.model_name;
+
+    // Fallback to deprecated top-level model for backward compatibility
+    if (!modelName) {
+      modelName = _configuration.model;
+    }
+
+    if (!modelName) {
+      logger.warn('Robot model not found in configuration');
+      return null;
+    }
+
+    if (!robotLoader.isModelSupported(modelName)) {
+      logger.warn(`Unsupported robot model '${modelName}' in configuration`);
+      return null;
+    }
+
+    return modelName;
+  }
+
+  // Set robot model name in configuration
+  function setRobotModelName(modelName: RobotModelType): boolean {
+    if (!_configuration) {
+      logger.error('Cannot set robot model: No configuration loaded');
+      return false;
+    }
+
+    if (!robotLoader.isModelSupported(modelName)) {
+      logger.error(`Cannot set unsupported robot model: ${modelName}`);
+      return false;
+    }
+
+    try {
+      // Ensure we have at least one group
+      if (!_configuration.groups || _configuration.groups.length === 0) {
+        logger.error('Cannot set robot model: No groups in configuration');
+        return false;
+      }
+
+      // Update the first group's model_name
+      const updatedGroups = [..._configuration.groups];
+      updatedGroups[0] = {
+        ...updatedGroups[0],
+        model_name: modelName
+      };
+
+      // Update the configuration
+      const success = updateConfiguration({ groups: updatedGroups });
+      if (success) {
+        logger.info(`Robot model set to: ${modelName}`);
+      }
+
+      return success;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error('Failed to set robot model:', errorMessage);
+      return false;
+    }
   }
 
   // Clear configuration error
@@ -367,6 +422,7 @@ export function createConfigStore() {
     resetConfig,
     updateConfiguration,
     getRobotModelName,
+    setRobotModelName,
     clearError,
     reset,
     

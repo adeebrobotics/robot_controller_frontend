@@ -26,12 +26,17 @@ export function createModelStore() {
       // Dispose any existing model first
       disposeModel();
       
+      logger.debug(`Creating model instance for: ${modelNameValue}`);
       // Load the new model
       const model = await robotLoader.loadModel(modelNameValue as RobotModelType);
       
+      logger.debug(`Model instance created, loading 3D assets for: ${modelNameValue}`);
       // Load 3D assets if needed
       if (typeof model.loadAssets === 'function') {
         await model.loadAssets();
+        logger.debug(`3D assets loaded successfully for: ${modelNameValue}`);
+      } else {
+        logger.warn(`Model ${modelNameValue} does not have loadAssets method`);
       }
       
       // Update the state with the new model
@@ -41,8 +46,16 @@ export function createModelStore() {
       logger.info(`Model loaded successfully: ${modelNameValue}`);
       return model;
     } catch (error) {
-      logger.error(`Failed to load model ${modelNameValue}:`, error);
-      throw error;
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      logger.error(`Failed to load model ${modelNameValue}: ${errorMsg}`);
+      logger.error('Full error details:', error);
+      
+      // Reset state on failure
+      _currentModel = null;
+      _modelName = null;
+      
+      // Re-throw with more context
+      throw new Error(`Model loading failed for ${modelNameValue}: ${errorMsg}`);
     }
   }
   
