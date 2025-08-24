@@ -190,7 +190,8 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
     }
     
     // Simple mock for group_get_curr_pos route
-    if (endpoint === 'group_get_curr_pos' && request.method === 'POST') {
+    // TODO: do something
+    if (endpoint === 'NOTgroup_get_curr_pos' && request.method === 'POST') {
         console.log(`🎲 Returning random sample position for ${endpoint}`);
         return json(getRandomPosition());
     }

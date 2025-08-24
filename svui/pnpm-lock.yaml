@@ -12,7 +12,7 @@ importers:
         specifier: ^1.25.0
         version: 1.25.0
       '@pyscript/core':
-        specifier: ^0.6.46
+        specifier: ^0.6.55
         version: 0.6.55
       '@tailwindcss/typography':
         specifier: ^0.5.16

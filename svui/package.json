@@ -45,7 +45,7 @@
 	},
 	"dependencies": {
 		"@micropython/micropython-webassembly-pyscript": "^1.25.0",
-		"@pyscript/core": "^0.6.46",
+		"@pyscript/core": "^0.6.55",
 		"@tailwindcss/typography": "^0.5.16",
 		"@tailwindcss/vite": "^4.0.17",
 		"axios": "^1.8.4",

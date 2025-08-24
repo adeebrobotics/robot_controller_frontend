@@ -5,7 +5,8 @@ import random
 from pyscript import window, fetch
 
 DEG_PER_RAD = 180/pi
-server = "http://127.0.0.1:5000"
+server = "http://127.0.0.1:5173"
+# server = "http://127.0.0.1:5000"
 init_done = False
 
 def check_running():
@@ -14,6 +15,9 @@ def check_running():
 # Override the built-in print function to send messages to parent
 import builtins
 original_print = builtins.print
+
+# Store session ID globally in PyScript
+session_id = None
 
 def custom_print(*args, **kwargs):
     # Convert all arguments to strings and join them
@@ -36,73 +40,6 @@ builtins.print = custom_print
 # print(get_config()["groups"][0]["group_type"]['Delta']['upper_arm_length'])
 # set_config(config)
 
-# Store session ID globally in PyScript
-session_id = None
-
-async def make_api_request(endpoint, method='GET', data=None):
-    global session_id
-    
-    headers = {
-        'x-client-type': 'pyscript',
-        'Content-Type': 'application/json'
-    }
-    
-    # Include session ID if we have one
-    if session_id:
-        headers['x-client-session-id'] = session_id
-    
-    response = await pyfetch(f'/api/{endpoint}', 
-                           method=method, 
-                           headers=headers,
-                           body=data)
-    
-    # Store session ID from response for future requests
-    if 'x-session-id' in response.headers:
-        session_id = response.headers['x-session-id']
-    
-    return response
-
-async def req_and_poll_rsp(path, payload = {}, output_error = True, ttl=10):
-    # Remove leading slash if present since make_api_request adds /api/ prefix
-    endpoint = path.lstrip('/')
-    custom_print(f"POSTing to /api/{endpoint} with payload: {payload}")
-    t0 = time.time()
-    
-    payload["rslt"] = 0xFFFF
-    payload["done"] = False
-    
-    try:
-        response = await make_api_request(endpoint, method="POST", data=json.dumps(payload))
-        response_text = await response.text()
-        custom_print(f"Response: {response_text}")
-    except Exception as e:
-        custom_print(f"Error in POST request to {endpoint}: {e}")
-        return {"rslt": 0xFFFF, "done": True, "error": str(e)}
-    
-    custom_print(f"POSTed to /api/{endpoint} with payload: {payload}")
-
-    while 1:
-        if time.time() - t0 > ttl:
-            custom_print(f"Timeout waiting for response from {endpoint}, ttl: {ttl}")
-            return {"rslt": 0xFFFF, "done": True, "error": "Timeout"}
-        if not check_running():
-            custom_print(f"UI asked to stop, stopping request to {endpoint}")
-            return {"rslt": 0xFFFF, "done": True, "error": "UI asked to stop"}
-        time.sleep(0.25)
-        try:
-            response = await make_api_request(endpoint, method="GET")
-            response_text = await response.text()
-            custom_print(f"Raw response text for {endpoint}: {response_text}")
-            response_data = json.loads(response_text)
-            custom_print(f"Parsed response data for {endpoint}: {response_data}")
-            if response_data["done"]:
-                if output_error and response_data["rslt"] != 0:
-                    custom_print("server command: " + endpoint + ", failed with error code: " + u16_to_str(response_data["rslt"]))
-                return response_data
-        except Exception as e:
-            custom_print(f"Error in GET request to {endpoint}: {e}")
-            return {"rslt": 0xFFFF, "done": True, "error": str(e)}
-    
 def get_table_z_decend_accend(i):
     return 30.0 + i*0.13
 
