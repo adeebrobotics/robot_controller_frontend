@@ -135,6 +135,7 @@ cd robot_controller_frontend/svui
 # Install dependencies
 pnpm install
 ```
+Then install pyscript dependencies according to the [pyscript documentation](static/pyscript/README.pyscript.md)
 
 ### Development Workflow
 
