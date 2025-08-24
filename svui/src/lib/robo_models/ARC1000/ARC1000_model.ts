@@ -127,13 +127,13 @@ export class ARC1000RobotModel implements RobotModel {
     }
 
     // Check for required properties
-    if (!position.worldPos || !Array.isArray(position.worldPos) || position.worldPos.length !== 3) {
-      logger.warn('ARC1000: Invalid worldPos - must be array of 3 numbers');
+    if (!position.worldPos || !Array.isArray(position.worldPos) || position.worldPos.length != 4) {
+      logger.warn('ARC1000: Invalid worldPos - must be array of 4 numbers');
       return false;
     }
 
-    if (!position.jointAngles || !Array.isArray(position.jointAngles) || position.jointAngles.length !== 3) {
-      logger.warn('ARC1000: Invalid jointAngles - must be array of 3 numbers');
+    if (!position.jointAngles || !Array.isArray(position.jointAngles) || position.jointAngles.length != 4) {
+      logger.warn('ARC1000: Invalid jointAngles - must be array of 4 numbers');
       return false;
     }
 

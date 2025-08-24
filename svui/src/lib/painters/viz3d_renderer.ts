@@ -197,7 +197,7 @@ export class Viz3dRenderer {
         }
 
         // Setup axes helper - DISABLED FOR TESTING
-    // this.setupAxesHelper();
+        this.setupAxesHelper();
 
         // Setup container resize observer
         this.setupContainerResizeObserver();
@@ -371,24 +371,23 @@ export class Viz3dRenderer {
             this.controls.update();
 
             // Only render if something has changed
-            if (this.needsUpdate) {
-                console.log('[RENDER] Rendering frame - needsUpdate:', this.needsUpdate);
-                
+            if (this.needsUpdate || this.controlsNeedUpdate) {
                 // Render main scene
                 this.renderer.render(this.scene, this.camera);
 
                 // Update and render axes helper - DISABLED FOR TESTING
-            // if (this.axesCamera && this.axesRenderer && this.axesScene) {
-            //     const radius = 200;
-            //     const cameraDir = this.camera.position.clone().normalize();
-            //     this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
-            //     this.axesCamera.lookAt(new Vector3(0, 0, 0));
-            //     this.axesCamera.up.copy(this.camera.up);
-            //     this.axesRenderer.render(this.axesScene, this.axesCamera);
-            // }    
+            if (this.axesCamera && this.axesRenderer && this.axesScene) {
+                const radius = 200;
+                const cameraDir = this.camera.position.clone().normalize();
+                this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
+                this.axesCamera.lookAt(new Vector3(0, 0, 0));
+                this.axesCamera.up.copy(this.camera.up);
+                this.axesRenderer.render(this.axesScene, this.axesCamera);
+            }    
 
                 // Reset flags
                 this.needsUpdate = false;
+                this.controlsNeedUpdate = false;
             }
         };
 

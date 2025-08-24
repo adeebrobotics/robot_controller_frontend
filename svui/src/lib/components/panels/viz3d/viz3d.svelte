@@ -27,7 +27,7 @@
         if (!orientations || !model) return;
         
         try {
-            // renderer.updateRobotVisuals(orientations);
+            renderer.updateRobotVisuals(orientations);
             logger.debug('Robot visuals updated');
         } catch (error) {
             logger.error('Error updating robot visuals:', error);
@@ -35,11 +35,15 @@
     }
 
     function handleSimulationStateChange() {
-        if (!isInitialized || !renderer || showSplashScreen || !isRunning.current) return
+        if (!isInitialized || !renderer || showSplashScreen) return;
 
-        roboVizStore.startPositionTracking();
-        logger.info('Simulation started: rendering and position tracking enabled');
-        
+        if (isRunning.current) {
+            roboVizStore.startPositionTracking();
+            logger.info('Simulation started: rendering and position tracking enabled');
+        } else {
+            roboVizStore.stopPositionTracking();
+            logger.info('Simulation stopped: position tracking disabled');
+        }
     }
 
 
@@ -83,8 +87,8 @@
     // Effect: Only track simulation running state
     $effect(() => {
         const running = isRunning.current;
-        // Only call function when we have the reactive value we care about
-        if (running) handleSimulationStateChange();
+        // Call function for both start and stop cases
+        handleSimulationStateChange();
     });
 
     /**
@@ -107,7 +111,11 @@
             });
 
             // ✅ Get model name from controller store
-            const modelName = "ARC1000"; //controller.getRobotModelName();
+            let modelName = controller.getRobotModelName();
+            if (!modelName) {
+                logger.info('No robot model specified, using default model: ARC1000');
+                modelName = "ARC1000";
+            }
             
             logger.info(`Initializing 3D simulation with model: ${modelName}`);
             

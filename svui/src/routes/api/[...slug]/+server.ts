@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { getRandomPosition } from './sample-positions';
 
 interface ServerConfig {
     address: string;
@@ -186,6 +187,12 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
                 'Retry-After': '1'
             }
         });
+    }
+    
+    // Simple mock for group_get_curr_pos route
+    if (endpoint === 'group_get_curr_pos' && request.method === 'POST') {
+        console.log(`🎲 Returning random sample position for ${endpoint}`);
+        return json(getRandomPosition());
     }
     
     // Get server configuration from session
