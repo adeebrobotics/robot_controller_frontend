@@ -103,7 +103,7 @@
             const backgroundColor = '#e5e5e5';
             renderer = new Viz3dRenderer(container, {
                 backgroundColor,
-                showGrid: true,
+                showGrid: false,
                 gridSize: 2,
                 gridDivisions: 20,
                 cameraPosition: [0, 0, 2],
