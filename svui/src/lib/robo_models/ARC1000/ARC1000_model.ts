@@ -83,7 +83,7 @@ export class ARC1000RobotModel implements RobotModel {
   getDefaultPosition(): ARC1000Position {
     return {
       jointAngles: [0.0, 0.0, 0.0],     // Home joint angles
-      worldPos: [0.0, 0.0, 0.7119],     // Home world position 
+      worldPos: [0.0, 0.0, 711.9],     // Home world position 
       rz: 0.0,                          // Default Z rotation
       timestamp: Date.now()
     };
@@ -297,15 +297,17 @@ export class ARC1000RobotModel implements RobotModel {
    */
   private validateAndConvertPosition(rawPosition: any): ARC1000Position {
     // Handle both raw motion service format and standard RobotPosition format
-    const worldPos: [number, number, number] = rawPosition.worldPos 
-    const jointAngles: number[] = rawPosition.jointAngles;
-    const rz: number = rawPosition.rz
+    console.log('== pos', rawPosition)
+    const worldPos: [number, number, number] = rawPosition.worldPos.slice(0, 3)
+    const jointAngles: number[] = rawPosition.jointAngles.slice(0, 3);
+    const rz: number = rawPosition.worldPos[3]
     const timestamp: number = rawPosition.timestamp || Date.now();
-    
+
+    const degToRad = Math.PI / 180;
     return {
-      worldPos,
-      jointAngles,
-      rz,
+      worldPos: [worldPos[0]*0.001, worldPos[1]*0.001, worldPos[2]*0.001],
+      jointAngles: [jointAngles[0]*degToRad, jointAngles[1]*degToRad, jointAngles[2]*degToRad],
+      rz: rz*degToRad,
       timestamp
     };
   }
