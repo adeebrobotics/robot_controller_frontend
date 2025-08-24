@@ -128,6 +128,7 @@ xcode-select --install
 
 ### Installation
 
+1. Install node application
 ```bash
 # Clone repository and navigate to UI directory
 cd robot_controller_frontend/svui
@@ -135,7 +136,13 @@ cd robot_controller_frontend/svui
 # Install dependencies
 pnpm install
 ```
-Then install pyscript dependencies according to the [pyscript documentation](static/pyscript/README.pyscript.md)
+
+2. Install pyscript dependencies according to the [pyscript documentation](static/pyscript/README.pyscript.md)
+
+3. Copy the Robot Model 3D assets to the static directory
+```bash
+cp -R models/glb_files/ARC1000 src/lib/assets/glb_files/
+```
 
 ### Development Workflow
 
