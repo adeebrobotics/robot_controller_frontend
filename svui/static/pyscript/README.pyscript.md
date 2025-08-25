@@ -1,6 +1,6 @@
 # Setting up and using Pyscript window
 
-1. Install pyscript
+1. Install pyscript 
     ```bash
     > pnpm add @pyscript/core
     > cp -R ./node_modules/@pyscript/core/dist ./static/pyscript

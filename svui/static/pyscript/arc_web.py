@@ -735,6 +735,7 @@ async def axis_motion_done_wait(axs_idx):
 async def group_motion_done_wait(grp_idx = 0):
     while 1:
         if await group_motion_done(grp_idx):
+            time.sleep(0.1)
             return
 
 #########################################################

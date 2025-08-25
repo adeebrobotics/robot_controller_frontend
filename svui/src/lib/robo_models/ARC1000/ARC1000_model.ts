@@ -81,9 +81,10 @@ export class ARC1000RobotModel implements RobotModel {
    * Get the default home position for the ARC1000 robot
    */
   getDefaultPosition(): ARC1000Position {
+    // TODO: these are in mm beacause the API calls respond in mm, and the Rz is the 4th element.
     return {
-      jointAngles: [0.0, 0.0, 0.0],     // Home joint angles
-      worldPos: [0.0, 0.0, 711.9],     // Home world position 
+      jointAngles: [0.0, 0.0, 0.0, 0.0],     // Home joint angles
+      worldPos: [0.0, 0.0, 711.9, 0.0],     // Home world position 
       rz: 0.0,                          // Default Z rotation
       timestamp: Date.now()
     };
@@ -91,6 +92,7 @@ export class ARC1000RobotModel implements RobotModel {
 
   getNextSamplePosition(): ARC1000Position | null {
     // Predefined sample positions [jointAngles, worldPos]
+    // TODO: needs to change? to mm?
     const samples = [
       [[0.0,    0.0,       0.0,  0.0], [ 0.0  ,    0.0, .7119,  0.0]],  // Home position
       [[-1.674, -1.674, -1.674,  0.0], [ 0.0  ,    0.0, .7000,  0.0]],  // Slightly lowered
@@ -127,13 +129,14 @@ export class ARC1000RobotModel implements RobotModel {
     }
 
     // Check for required properties
-    if (!position.worldPos || !Array.isArray(position.worldPos) || position.worldPos.length != 4) {
-      logger.warn('ARC1000: Invalid worldPos - must be array of 4 numbers');
+    if (!position.worldPos || !Array.isArray(position.worldPos) || position.worldPos.length < 3) {
+      console.log(position)
+      logger.warn('ARC1000: Invalid worldPos - must be array of 3+ numbers');
       return false;
     }
 
-    if (!position.jointAngles || !Array.isArray(position.jointAngles) || position.jointAngles.length != 4) {
-      logger.warn('ARC1000: Invalid jointAngles - must be array of 4 numbers');
+    if (!position.jointAngles || !Array.isArray(position.jointAngles) || position.jointAngles.length < 3) {
+      logger.warn('ARC1000: Invalid jointAngles - must be array of 3+ numbers');
       return false;
     }
 
@@ -299,10 +302,13 @@ export class ARC1000RobotModel implements RobotModel {
     // Handle both raw motion service format and standard RobotPosition format
     const worldPos: [number, number, number] = rawPosition.worldPos.slice(0, 3)
     const jointAngles: number[] = rawPosition.jointAngles.slice(0, 3);
-    const rz: number = rawPosition.worldPos[3]
+    const rz: number = rawPosition.rz || rawPosition.worldPos[3]
     const timestamp: number = rawPosition.timestamp || Date.now();
 
-    const degToRad = 1 //Math.PI / 180;
+    console.log(rawPosition)
+
+
+    const degToRad = 1.0 //Math.PI / 180;
     return {
       worldPos: [worldPos[0]*0.001, worldPos[1]*0.001, worldPos[2]*0.001],
       jointAngles: [jointAngles[0]*degToRad, jointAngles[1]*degToRad, jointAngles[2]*degToRad],

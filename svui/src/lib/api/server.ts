@@ -246,7 +246,7 @@ class ServerApi extends BaseApi {
   }
 
   async groupWaitMotionDone(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.post<GroupData>('group_wait_motion_done', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
+    return this.post<GroupData>('group_motion_done', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
   }
 
   async groupGetBgnPos(groupIdx: number, coordType: string): Promise<ApiResponse<GroupBgnPosData>> {
