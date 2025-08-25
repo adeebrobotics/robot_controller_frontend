@@ -183,10 +183,22 @@ export class MotionService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupMovePos(groupIndex, position, coordType);
 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                const servoOnResponse = await server.groupServoOn(groupIndex);
+                if (!servoOnResponse.success || !servoOnResponse.data || servoOnResponse.data.rslt !== 0) {
+                    throw new Error(`Failed to enable servo for group ${groupIndex}`);
+                }
+                
+                // First, send the move command
+                const moveResponse = await server.groupMovePos(groupIndex, position, coordType);
+                if (!moveResponse.success || !moveResponse.data || moveResponse.data.rslt !== 0) {
                     throw new Error(`Failed to move group ${groupIndex} to position ${position}`);
+                }
+                
+                // Then wait for motion to complete
+                const waitResponse = await server.groupWaitMotionDone(groupIndex);
+                if (!waitResponse.success || !waitResponse.data || waitResponse.data.rslt !== 0) {
+                    throw new Error(`Failed to wait for group ${groupIndex} motion completion`);
                 }
             })
         );
@@ -220,7 +232,7 @@ export class MotionService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupMotionDone(groupIndex);
+                const response = await server.groupWaitMotionDone(groupIndex);
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to wait for group ${groupIndex} motion completion`);
                 }

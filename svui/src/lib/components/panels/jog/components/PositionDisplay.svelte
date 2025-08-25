@@ -9,10 +9,10 @@
   let { position }: Props = $props();
 
   // Create axis entries with their configuration
-  const axisEntries = AXIS_CONFIG.map(config => ({
+  const axisEntries = $derived(AXIS_CONFIG.map(config => ({
     ...config,
     value: position[config.key as keyof PositionData]
-  }));
+  })));
 </script>
 
 <div class="grid grid-cols-4 gap-2 w-full">

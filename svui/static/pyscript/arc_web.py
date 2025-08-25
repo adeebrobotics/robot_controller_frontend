@@ -47,12 +47,15 @@ async def make_api_request(endpoint, method='GET', data=None):
         if session_id:
             headers['x-client-session-id'] = session_id
         
-        # Use the correct PyScript fetch API format
-        if data is None or data == '' or data == '{}':
-            data = {}
-        data['rslt'] = 0xFFFF
-        data['done'] = False
-        response = await fetch(f'{server}/api/{endpoint}', method=method, body=json.dumps(data), headers=headers)
+        if method == 'GET':
+            response = await fetch(f'{server}/api/{endpoint}', method=method, headers=headers)
+        else:
+            # Use the correct PyScript fetch API format
+            if data is None or data == '' or data == '{}':
+                data = {}
+            data['rslt'] = 0xFFFF
+            data['done'] = False
+            response = await fetch(f'{server}/api/{endpoint}', method=method, body=json.dumps(data), headers=headers)
         
         # Store session ID from response for future requests
         if 'x-session-id' in response.headers:
@@ -81,6 +84,9 @@ def u16_to_str(val):
 
 ######################################################################################################
 
+# config will be loaded asynchronously when needed
+config = {}
+
 async def get_config():
     response = await make_api_request("get_config", method="GET")
     return response
@@ -88,23 +94,17 @@ async def get_config():
 async def set_config(config):
     await make_api_request("set_config", method="POST", data=json.dumps(config))
 
-# config will be loaded asynchronously when needed
-config = {}
-
 ######################################################################################################
 
 async def init_network():
-    custom_print("init_network --")
     response = await make_api_request("init_network", method="POST", data=json.dumps({}))
     return response
 
 async def init_axes():
-    custom_print("init_axes --")
     response = await make_api_request("init_axes", method="POST", data=json.dumps({}))
     return response
 
 async def req_preop():
-    custom_print("req_preop --")
     response = await make_api_request("req_preop", method="POST", data=json.dumps({}))
     return response
 
@@ -724,6 +724,8 @@ async def init_controller():
     await init_network()
     await req_op()       # request op before initializing axes, because as soon as axes are marked initialized, the forward kinematics will run on them
     await init_axes()    # and we don't want the forward kinematics to run on wrong axes values, because it may give false forward kinematics failed errors by the time axes values are valid
+    global config
+    config = await get_config()
 
 async def axis_motion_done_wait(axs_idx):
     while 1:
@@ -835,7 +837,7 @@ async def done_signal_output_cyc(cyc_idx = 0):
     await axis_write_dig_out(axs_idx, bit_off, False)
 
 async def group_conv_to_cont_cyc(label = "", cyc_idx = 0):
-    custom_print("group_conv_to_cont_cyc", label, cyc_idx)
+    custom_print("group_conv_to_cont_cyc", config)
     cycle_config = config["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]

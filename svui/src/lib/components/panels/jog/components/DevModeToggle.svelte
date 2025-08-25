@@ -2,12 +2,20 @@
   import { Button } from '$lib/components/ui/button';
   import { Badge } from '$lib/components/ui/badge';
 
-  let mockMode = $state(true);
+  interface Props {
+    onModeChange?: (mockMode: boolean) => void;
+  }
+
+  let { onModeChange }: Props = $props();
+  let mockMode = $state(false);
 
   function toggleMode() {
     mockMode = !mockMode;
     console.log(`Development mode: ${mockMode ? 'Mock' : 'Live'}`);
-    // TODO: Connect to jog integration service when implemented
+    // Notify parent component of mode change
+    if (onModeChange) {
+      onModeChange(mockMode);
+    }
   }
 </script>
 
