@@ -297,13 +297,12 @@ export class ARC1000RobotModel implements RobotModel {
    */
   private validateAndConvertPosition(rawPosition: any): ARC1000Position {
     // Handle both raw motion service format and standard RobotPosition format
-    console.log('== pos', rawPosition)
     const worldPos: [number, number, number] = rawPosition.worldPos.slice(0, 3)
     const jointAngles: number[] = rawPosition.jointAngles.slice(0, 3);
     const rz: number = rawPosition.worldPos[3]
     const timestamp: number = rawPosition.timestamp || Date.now();
 
-    const degToRad = Math.PI / 180;
+    const degToRad = 1 //Math.PI / 180;
     return {
       worldPos: [worldPos[0]*0.001, worldPos[1]*0.001, worldPos[2]*0.001],
       jointAngles: [jointAngles[0]*degToRad, jointAngles[1]*degToRad, jointAngles[2]*degToRad],
