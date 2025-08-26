@@ -68,32 +68,34 @@
         ] # list of positions to move to (API call)
     
         async def run_cycle():
+            custom_print("start cycle ...>>> ...")
             pos_response = await group_get_curr_pos()
-            custom_print("---------------------------------pos_response", pos_response)
-    
+            
             for i_idx in range(len(positions)):
+                custom_print("-------------pos", positions[i_idx])
                 # Use world coordinates for the robot positions
                 resp = await group_move_pos(positions[i_idx], CoordType.World)
-                custom_print("group_move_pos", resp)
+                custom_print(i_idx, ": group_move_pos", resp)
                 resp = await group_motion_done_wait()
                 custom_print("group_motion_done_wait", resp)
     
+        idx = 0
         while 1:
-            is_running = check_running()
-            custom_print("check_running()", is_running)
+            custom_print("iteration ", idx)
+            is_running = True #check_running()
             if not is_running:
                 break
             await run_cycle()
-            await time.sleep(10)
+            time.sleep(1)
+            idx += 1
     
-    # Run the main function
-    custom_print("running ", check_running())
+        # Run the main function
+        custom_print("running ", check_running())
     
     try:
         await main()
     except Exception as e:
         custom_print("ERROR: Error running script:", str(e))
-    
     
   </script>
 

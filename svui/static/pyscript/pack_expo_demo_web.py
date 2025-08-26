@@ -40,7 +40,7 @@ async def main():
         await run_cycle()
         if not check_running():
             break
-        await time.sleep(1)
+        time.sleep(1)
 
 # Run the main function
 custom_print("running ", check_running())
