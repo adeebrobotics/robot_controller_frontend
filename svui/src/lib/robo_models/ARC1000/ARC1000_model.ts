@@ -305,9 +305,6 @@ export class ARC1000RobotModel implements RobotModel {
     const rz: number = rawPosition.rz || rawPosition.worldPos[3]
     const timestamp: number = rawPosition.timestamp || Date.now();
 
-    console.log(rawPosition)
-
-
     const degToRad = 1.0 //Math.PI / 180;
     return {
       worldPos: [worldPos[0]*0.001, worldPos[1]*0.001, worldPos[2]*0.001],

@@ -297,10 +297,6 @@ export class MotionService extends BaseService {
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to get position for group ${groupIndex}`);
                 }
-
-                // Validate the position returned
-                console.log(response.data);
-
                 // Return raw position data in standard format
                 // worldPos contains model-dependent structure (e.g., [x,y,z,rz] for ARC1000)
                 return {

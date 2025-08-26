@@ -156,7 +156,6 @@ export const validateController = (controller: Controller): void => {
 };
 
 export const validateConfig = (config: ConfigType, type: CfgType): void => {
-    console.log('Validating configuration:', config);
     switch (type) {
         case CfgType.AXIS:
             if (!isAxis(config)) throw new ValidationError('Invalid Axis configuration');

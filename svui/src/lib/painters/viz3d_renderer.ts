@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
+import { logger } from '$lib/utils/logger';
 
 /**
  * Transform data for 3D visualization
@@ -314,9 +315,7 @@ export class Viz3dRenderer {
      * ✅ Pure transform application - no model access needed
      */
     public updateRobotVisuals(partOrientations: RobotPartOrientations): void {
-        console.log('Updating robot visuals with orientations', partOrientations);
         // ✅ Apply orientations directly - now all individual parts
-        
         Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
             
             // All parts are now individual orientations (no arrays)
@@ -349,12 +348,10 @@ export class Viz3dRenderer {
     public startRendering(): void {
         // If the render loop is already running, do not start it again
         if (this.animationFrameId !== null) {
-            console.log('[RENDER] Rendering already active, restarting...');
+            logger.info('Rendering already active, restarting...');
             this.stopRendering();
         }
 
-        console.log('[RENDER] Starting render loop');
-        
         let lastFrameTime = 0;
         const targetFPS = 30; // Adjust as needed
         const frameInterval = 1000 / targetFPS;
