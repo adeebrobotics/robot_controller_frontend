@@ -16,15 +16,25 @@ export interface CustomLogger {
     setLogLevel?: (env: LogEnvironment) => string;
 }
 
-const defaultLogLevel = 'debug'; // Set default to debug
+const logLevels = {
+    debug: 1,
+    info: 2,
+    warn: 3,
+    error: 4,
+    fatal: 5
+};
+
+const defaultLogLevel = 'error'; // Set default to error
 
 // Helper function to handle the common logging logic
-function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) => void, prefix: string) {
+function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) => void, prefix: string, level: keyof typeof logLevels) {
     return (msg: string, ...args: any[]) => {
-        if (args.length === 1 && typeof args[0] === 'object') {
-            logFn(prefix, msg, args[0]);
-        } else {
-            logFn(prefix, msg, ...args);
+        if (logLevels[level] >= logLevels[customLogger.level as keyof typeof logLevels]) {
+            if (args.length === 1 && typeof args[0] === 'object') {
+                logFn(prefix, msg, args[0]);
+            } else {
+                logFn(prefix, msg, ...args);
+            }
         }
         return customLogger;
     };
@@ -35,12 +45,12 @@ const customLogger: CustomLogger = {
     level: defaultLogLevel,
     
     // Use the helper function to create each log method
-    debug: createLogMethod((prefix, msg, ...args) => console.log(prefix, msg, ...args), '[DEBUG]'),
-    info: createLogMethod((prefix, msg, ...args) => console.info(prefix, msg, ...args), '[INFO]'),
-    warn: createLogMethod((prefix, msg, ...args) => console.warn(prefix, msg, ...args), '[WARN]'),
-    error: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[ERROR]'),
-    fatal: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[FATAL]'),
-    trace: createLogMethod((prefix, msg, ...args) => console.trace(prefix, msg, ...args), '[TRACE]'),
+    debug: createLogMethod((prefix, msg, ...args) => console.log(prefix, msg, ...args), '[DEBUG]', 'debug'),
+    info: createLogMethod((prefix, msg, ...args) => console.info(prefix, msg, ...args), '[INFO]', 'info'),
+    warn: createLogMethod((prefix, msg, ...args) => console.warn(prefix, msg, ...args), '[WARN]', 'warn'),
+    error: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[ERROR]', 'error'),
+    fatal: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[FATAL]', 'fatal'),
+    trace: createLogMethod((prefix, msg, ...args) => console.trace(prefix, msg, ...args), '[TRACE]', 'debug'),
     
     // Silent method doesn't log anything
     silent: (msg: string, ...args: any[]) => {
