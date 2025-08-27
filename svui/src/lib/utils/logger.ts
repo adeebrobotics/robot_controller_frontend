@@ -1,3 +1,6 @@
+import type { MessageSource, MessageType } from '../types/syslog.types';
+import { syslog } from '../services/syslog.service';
+
 export enum LogEnvironment {
     DEV,
     PROD
@@ -14,6 +17,14 @@ export interface CustomLogger {
     trace: (msg: string, ...args: any[]) => CustomLogger;
     silent: (msg: string, ...args: any[]) => CustomLogger;
     setLogLevel?: (env: LogEnvironment) => string;
+    enableSyslog: (enabled: boolean, source?: MessageSource) => CustomLogger;
+}
+
+interface LoggerConfig {
+  level: keyof typeof logLevels;
+  prefix?: string;
+  enableSyslog?: boolean;
+  syslogSource?: MessageSource;
 }
 
 const logLevels = {
@@ -27,13 +38,21 @@ const logLevels = {
 const defaultLogLevel = 'error'; // Set default to error
 
 // Helper function to handle the common logging logic
-function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) => void, prefix: string, level: keyof typeof logLevels) {
+function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) => void, prefix: string, level: keyof typeof logLevels, config: LoggerConfig) {
     return (msg: string, ...args: any[]) => {
-        if (logLevels[level] >= logLevels[customLogger.level as keyof typeof logLevels]) {
+        if (logLevels[level] >= logLevels[config.level as keyof typeof logLevels]) {
             if (args.length === 1 && typeof args[0] === 'object') {
                 logFn(prefix, msg, args[0]);
             } else {
                 logFn(prefix, msg, ...args);
+            }
+            if (config.enableSyslog) {
+                // Map logger levels to syslog message types
+                const syslogType: MessageType = level === 'warn' ? 'warning' : 
+                                                level === 'fatal' ? 'error' : 
+                                                level === 'debug' ? 'info' : 
+                                                level as MessageType;
+                syslog.log(syslogType, `${prefix} ${msg}`, config.syslogSource || 'system');
             }
         }
         return customLogger;
@@ -41,16 +60,24 @@ function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) =>
 }
 
 // Create a custom logger implementation
+const isDev = typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
+const config: LoggerConfig = {
+    level: isDev ? 'debug' : 'info',
+    prefix: '',
+    enableSyslog: false,
+    syslogSource: 'system'
+};
+
 const customLogger: CustomLogger = {
-    level: defaultLogLevel,
+    level: config.level,
     
     // Use the helper function to create each log method
-    debug: createLogMethod((prefix, msg, ...args) => console.log(prefix, msg, ...args), '[DEBUG]', 'debug'),
-    info: createLogMethod((prefix, msg, ...args) => console.info(prefix, msg, ...args), '[INFO]', 'info'),
-    warn: createLogMethod((prefix, msg, ...args) => console.warn(prefix, msg, ...args), '[WARN]', 'warn'),
-    error: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[ERROR]', 'error'),
-    fatal: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[FATAL]', 'fatal'),
-    trace: createLogMethod((prefix, msg, ...args) => console.trace(prefix, msg, ...args), '[TRACE]', 'debug'),
+    debug: createLogMethod((prefix, msg, ...args) => console.log(prefix, msg, ...args), '[DEBUG]', 'debug', config),
+    info: createLogMethod((prefix, msg, ...args) => console.info(prefix, msg, ...args), '[INFO]', 'info', config),
+    warn: createLogMethod((prefix, msg, ...args) => console.warn(prefix, msg, ...args), '[WARN]', 'warn', config),
+    error: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[ERROR]', 'error', config),
+    fatal: createLogMethod((prefix, msg, ...args) => console.error(prefix, msg, ...args), '[FATAL]', 'fatal', config),
+    trace: createLogMethod((prefix, msg, ...args) => console.trace(prefix, msg, ...args), '[TRACE]', 'debug', config),
     
     // Silent method doesn't log anything
     silent: (msg: string, ...args: any[]) => {
@@ -61,6 +88,13 @@ const customLogger: CustomLogger = {
     // Set log level method
     setLogLevel: (env: LogEnvironment) => {
         return env === LogEnvironment.DEV ? 'debug' : 'info';
+    },
+    
+    // Enable/disable syslog integration
+    enableSyslog: (enabled: boolean, source: MessageSource = 'system') => {
+        config.enableSyslog = enabled;
+        config.syslogSource = source;
+        return customLogger;
     }
 };
 

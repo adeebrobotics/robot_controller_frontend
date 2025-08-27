@@ -7,7 +7,7 @@
     // import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import Viz3D from "$lib/components/panels/viz3d/viz3d.svelte";
     import Jog from "$lib/components/panels/jog/jog.svelte";
-    import Console from "$lib/components/panels/console/console.svelte";
+    import SysTray from "$lib/components/panels/systray/systray.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
     
     import { activePanel } from "$lib/stores/navigation.svelte";
@@ -59,7 +59,7 @@
                 </div>
                 <!-- Console section - fixed at bottom -->
                 <div class="p-2 pt-2">
-                    <Console />
+                    <SysTray />
                 </div>
             </div>
         </Resizable.Pane>
