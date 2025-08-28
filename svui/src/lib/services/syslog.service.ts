@@ -15,13 +15,33 @@ function createSyslogStore() {
   const messagesStore = writable<SyslogMessage[]>([]);
   
   /**
+   * Generate a quick hash from a message object
+   * This creates a deterministic ID based on message content
+   */
+  function generateMessageHash(msg: SyslogMessage): string {
+    // Create a string from the message properties
+    const str = `${msg.type}:${msg.source}:${msg.message}:${msg.time?.getTime() || Date.now()}`;
+    
+    // Simple hash function
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32bit integer
+    }
+    
+    // Convert to hex string and ensure positive
+    return 'msg-' + Math.abs(hash).toString(16);
+  }
+
+  /**
    * Add a new message to the system log
    */
   function addMessage(message: SyslogMessage) {
     // Add ID for UI tracking if not present
     const messageWithId = {
       ...message,
-      id: message.id || nanoid()
+      id: message.id || generateMessageHash(message)
     };
     
     // Add new message to the beginning of the array and trim if needed
