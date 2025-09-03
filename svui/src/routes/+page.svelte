@@ -17,6 +17,7 @@
     
     // State for splash screen visibility
     let showSplashScreen = $state(true);
+    
 
 </script>
 
@@ -52,16 +53,30 @@
         {/if}
         <!-- Right content pane - always shown -->
         <Resizable.Pane class="flex-1" order={1}>
-            <div class="right-sp flex flex-col h-full">
-                <!-- Output section - takes all available height except console -->
-                <div class="p-2 pb-0 flex-1 overflow-auto">
-                    <Viz3D showSplashScreen={showSplashScreen} />
-                </div>
-                <!-- Console section - fixed at bottom -->
-                <div class="p-2 pt-2">
-                    <SysTray />
-                </div>
-            </div>
+            <Resizable.PaneGroup direction="vertical" class="h-full">
+                <!-- Viz3D section - takes remaining space -->
+                <Resizable.Pane defaultSize={75} minSize={50} order={0}>
+                    <div class="p-2 pb-0 h-full overflow-auto">
+                        <Viz3D showSplashScreen={showSplashScreen} />
+                    </div>
+                </Resizable.Pane>
+                
+                <Resizable.Handle withHandle />
+                
+                <!-- SysTray section - min 100px, default 200px or 25% -->
+                <Resizable.Pane 
+                    defaultSize={25} 
+                    minSize={15}
+                    maxSize={60}
+                    order={1}
+                    class="min-h-[100px]"
+                    style="min-height: 100px;"
+                >
+                    <div class="p-2 pt-2 h-full">
+                        <SysTray />
+                    </div>
+                </Resizable.Pane>
+            </Resizable.PaneGroup>
         </Resizable.Pane>
     </Resizable.PaneGroup>
 </div>

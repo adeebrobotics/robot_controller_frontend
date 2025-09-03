@@ -1,14 +1,17 @@
 <script lang="ts">
 	import '../app.css';
-	import '$lib/utils/logger';  // Initialize logger first
+    import { logger } from '$lib/utils/logger';
 	import { ModeWatcher } from "mode-watcher";
 
 	import Nav from "$lib/components/panels/nav/nav.svelte";
 	import Header from "$lib/components/panels/header/header.svelte";
 	import StatusBar from "$lib/components/panels/statusbar/statusbar.svelte";
-	
 	import { Toaster } from "$lib/components/ui/sonner";
+	
 	let { children } = $props();
+	logger.enableSyslog(true, 'system');
+	logger.enableSyslog(true, 'ui');
+	logger.info('System and UI log enabled');
 </script>
 
 <ModeWatcher />
