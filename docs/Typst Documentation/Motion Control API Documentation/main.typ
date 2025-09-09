@@ -73,7 +73,7 @@
 #pagebreak()
 
 Software Release Version: 0.0.8 \          
-Last Updated: 2025-05-22
+Last Updated: 2025-08-10
 
 = Getting Started with Adeeb Robotics Controller
 
