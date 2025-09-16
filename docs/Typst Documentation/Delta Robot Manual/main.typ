@@ -16,7 +16,7 @@
 ])
 
 Version: 1.0.0 \          
-Last Updated: 2025-03-06
+Last Updated: 2025-10-09
 
 == Specification
 - Up to 200 ppm
@@ -34,7 +34,7 @@ The inner metal tubes forming the "H" structure have dimensions of 50 mm × 50 m
   align: (center),
   image("metal_stand.png", width: 80%),
 )
-//#pagebreak()
+#pagebreak()
 == End Effector Configuration
 The robot will be equipped with a standard vacuum suction cup apparatus, as shown in the image below.
 #grid(
