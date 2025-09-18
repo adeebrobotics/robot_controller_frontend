@@ -36,11 +36,25 @@ function getServerConfig(cookies: any): ServerConfig {
 }
 
 // Polling configuration
-const POLL_INTERVAL_MS = 500; // 500ms between polls
+const POLL_INTERVAL_MS = 100; // 100ms between polls
 const MAX_POLL_TIMEOUT_MS = 30000; // 30 second timeout
+const GET_REQUEST_TIMEOUT_MS = 250; // 250ms timeout for GET requests
 
-// Global busy state tracker
-let isServerBusy = false;
+// Queue system types
+interface QueuedRequest {
+    id: string;
+    type: 'GET' | 'POST_INITIAL' | 'POST_POLL';
+    url: string;
+    options: RequestInit;
+    resolve: (response: Response) => void;
+    reject: (error: any) => void;
+    timestamp: number;
+    timeout?: number;
+}
+
+// Global queue and processing state
+const requestQueue: QueuedRequest[] = [];
+let isProcessingQueue = false;
 let currentOperationId: string | null = null;
 
 /**
@@ -51,7 +65,80 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Handle POST-GET polling for robot server operations
+ * Add request to queue and return a promise that resolves when processed
+ */
+function queueRequest(
+    type: QueuedRequest['type'],
+    url: string,
+    options: RequestInit,
+    timeout?: number
+): Promise<Response> {
+    return new Promise((resolve, reject) => {
+        const request: QueuedRequest = {
+            id: `${type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            type,
+            url,
+            options,
+            resolve,
+            reject,
+            timestamp: Date.now(),
+            timeout
+        };
+
+        requestQueue.push(request);
+        logger.debug(`Queued ${type} request: ${request.id} (Queue length: ${requestQueue.length})`);
+        
+        // Start processing if not already running
+        if (!isProcessingQueue) {
+            processQueue();
+        }
+    });
+}
+
+/**
+ * Process requests from the queue sequentially
+ */
+async function processQueue(): Promise<void> {
+    if (isProcessingQueue) {
+        return;
+    }
+
+    isProcessingQueue = true;
+    logger.debug('Started processing request queue');
+
+    while (requestQueue.length > 0) {
+        const request = requestQueue.shift()!;
+        
+        // Check if GET request has timed out
+        if (request.type === 'GET' && request.timeout) {
+            const elapsed = Date.now() - request.timestamp;
+            if (elapsed > request.timeout) {
+                logger.warn(`GET request ${request.id} timed out after ${elapsed}ms`);
+                request.reject(new Error(`Request timeout: ${elapsed}ms exceeded ${request.timeout}ms limit`));
+                continue;
+            }
+        }
+
+        try {
+            logger.debug(`Processing ${request.type} request: ${request.id}`);
+            const response = await fetch(request.url, request.options);
+            request.resolve(response);
+            logger.debug(`Completed ${request.type} request: ${request.id}`);
+        } catch (error) {
+            logger.error(`Failed ${request.type} request: ${request.id}`, error);
+            request.reject(error);
+        }
+
+        // Small delay between requests to prevent overwhelming the server
+        await sleep(10);
+    }
+
+    isProcessingQueue = false;
+    logger.debug('Finished processing request queue');
+}
+
+/**
+ * Handle POST-GET polling for robot server operations using the queue system
  */
 async function handlePostWithPolling(
     targetUrl: string, 
@@ -62,88 +149,80 @@ async function handlePostWithPolling(
     // Generate operation ID for tracking
     const operationId = `${endpoint}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     
-    // Set busy state
-    isServerBusy = true;
     currentOperationId = operationId;
-    
     logger.info(`Starting POST-GET polling for ${endpoint} (Operation ID: ${operationId})`);
     
     try {
-        // Step 1: Send POST request to initiate operation
-    const postResponse = await fetch(targetUrl, fetchOptions);
-    
-    if (!postResponse.ok) {
-        logger.error(`POST request failed for ${endpoint}: ${postResponse.status}`);
-        return postResponse;
-    }
-    
-    // Step 2: Parse response to get job/task information
-    let postData;
-    try {
-        const responseText = await postResponse.text();
-        postData = responseText ? JSON.parse(responseText) : {};
-    } catch (error) {
-        logger.error(`Failed to parse POST response for ${endpoint}:`, error);
-        return json({ 
-            error: 'Invalid response from robot server',
-            details: 'Failed to parse POST response'
-        }, { status: 500 });
-    }
-    
-    // Step 3: Extract job ID or use endpoint for polling
-    // The job ID might be in different fields depending on the robot server implementation
-    const jobId = postData.job_id || postData.task_id || postData.id || endpoint;
-    const pollUrl = `${rustServerUrl}/${endpoint}`;
-    
-    logger.debug(`Polling ${pollUrl} for job completion...`);
-    
-    // Step 4: Poll until completion or timeout
-    const startTime = Date.now();
-    
-    while (Date.now() - startTime < MAX_POLL_TIMEOUT_MS) {
-        await sleep(POLL_INTERVAL_MS);
+        // Step 1: Queue the initial POST request
+        const postResponse = await queueRequest('POST_INITIAL', targetUrl, fetchOptions);
         
-        try {
-            // Poll with GET request
-            const pollResponse = await fetch(pollUrl, {
-                method: 'GET',
-                headers: fetchOptions.headers
-            });
-            
-            if (!pollResponse.ok) {
-                logger.warn(`Poll request failed for ${endpoint}: ${pollResponse.status}`);
-                continue;
-            }
-            
-            const pollData = await pollResponse.json();
-            logger.debug(`GET response from robot server for ${endpoint}:`, pollData);
-            
-            // Check if operation is complete
-            // According to API documentation, all responses have 'done' as Boolean
-            const isComplete = pollData.done === true;
-            
-            // According to API documentation, rslt=0 means success, non-zero means error
-            const isFailed = pollData.rslt !== undefined && pollData.rslt !== 0;
-            
-            if (isComplete || isFailed) {
-                logger.info(`Operation ${isComplete ? 'completed' : 'failed'} for ${endpoint}`);
-                // Clear busy state before returning
-                isServerBusy = false;
-                currentOperationId = null;
-                return json(pollData);
-            }
-            
-            // Log progress if available
-            if (pollData.progress !== undefined) {
-                logger.debug(`Operation ${endpoint} progress: ${pollData.progress}%`);
-            }
-            
-        } catch (pollError) {
-            logger.warn(`Poll error for ${endpoint}:`, pollError);
-            // Continue polling on individual poll failures
+        if (!postResponse.ok) {
+            logger.error(`POST request failed for ${endpoint}: ${postResponse.status}`);
+            return postResponse;
         }
-    }
-    
+        
+        // Step 2: Parse response to get job/task information
+        let postData;
+        try {
+            const responseText = await postResponse.text();
+            postData = responseText ? JSON.parse(responseText) : {};
+        } catch (error) {
+            logger.error(`Failed to parse POST response for ${endpoint}:`, error);
+            return json({ 
+                error: 'Invalid response from robot server',
+                details: 'Failed to parse POST response'
+            }, { status: 500 });
+        }
+        
+        // Step 3: Extract job ID or use endpoint for polling
+        const jobId = postData.job_id || postData.task_id || postData.id || endpoint;
+        const pollUrl = `${rustServerUrl}/${endpoint}`;
+        
+        logger.debug(`Polling ${pollUrl} for job completion...`);
+        
+        // Step 4: Poll until completion or timeout using the queue
+        const startTime = Date.now();
+        
+        while (Date.now() - startTime < MAX_POLL_TIMEOUT_MS) {
+            await sleep(POLL_INTERVAL_MS);
+            
+            try {
+                // Queue the poll request
+                const pollOptions = {
+                    method: 'GET',
+                    headers: fetchOptions.headers
+                };
+                
+                const pollResponse = await queueRequest('POST_POLL', pollUrl, pollOptions);
+                
+                if (!pollResponse.ok) {
+                    logger.warn(`Poll request failed for ${endpoint}: ${pollResponse.status}`);
+                    continue;
+                }
+                
+                const pollData = await pollResponse.json();
+                logger.debug(`GET response from robot server for ${endpoint}:`, pollData);
+                
+                // Check if operation is complete
+                const isComplete = pollData.done === true;
+                const isFailed = pollData.rslt !== undefined && pollData.rslt !== 0;
+                
+                if (isComplete || isFailed) {
+                    logger.info(`Operation ${isComplete ? 'completed' : 'failed'} for ${endpoint}`);
+                    return json(pollData);
+                }
+                
+                // Log progress if available
+                if (pollData.progress !== undefined) {
+                    logger.debug(`Operation ${endpoint} progress: ${pollData.progress}%`);
+                }
+                
+            } catch (pollError) {
+                logger.warn(`Poll error for ${endpoint}:`, pollError);
+                // Continue polling on individual poll failures
+            }
+        }
+        
         // Timeout reached
         logger.error(`Polling timeout reached for ${endpoint}`);
         return json({
@@ -160,34 +239,18 @@ async function handlePostWithPolling(
             endpoint
         }, { status: 500 });
     } finally {
-        // Always clear busy state when operation completes
-        isServerBusy = false;
+        // Clear operation ID when done
         currentOperationId = null;
-        logger.debug(`Cleared busy state for operation ${operationId}`);
+        logger.debug(`Cleared operation ID for ${operationId}`);
     }
 }
 
 /**
  * Proxies requests from the SvelteKit frontend to the Rust backend API.
- * POST requests use POST-GET polling, other requests return immediately.
+ * All requests now go through the queue system for proper sequencing.
  */
 const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
     const endpoint = params.slug;
-    // Check if server is busy with another operation
-    if (isServerBusy) {
-        logger.warn(`Server busy - rejecting ${request.method} /${endpoint} (current operation: ${currentOperationId})`);
-        return json({
-            error: 'Server busy',
-            message: 'Robot server is currently processing another operation. Please wait and try again.',
-            currentOperation: currentOperationId,
-            retryAfter: 1 // Suggest retry after 1 second
-        }, { 
-            status: 503, // Service Unavailable
-            headers: {
-                'Retry-After': '1'
-            }
-        });
-    }
     
     // Simple mock for group_get_curr_pos route
     // TODO: do something
@@ -221,17 +284,58 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
             (fetchOptions as any).duplex = 'half';
         }
         
-        // Handle POST requests with polling
+        // Handle POST requests with polling (these will manage their own queue operations)
         if (request.method === 'POST') {
+            // Check if there's already a POST operation in progress
+            if (currentOperationId) {
+                logger.warn(`Server busy - rejecting POST /${endpoint} (current operation: ${currentOperationId})`);
+                return json({
+                    error: 'Server busy',
+                    message: 'Robot server is currently processing another POST operation. Please wait and try again.',
+                    currentOperation: currentOperationId,
+                    retryAfter: 1 // Suggest retry after 1 second
+                }, { 
+                    status: 503, // Service Unavailable
+                    headers: {
+                        'Retry-After': '1'
+                    }
+                });
+            }
+            
             return await handlePostWithPolling(targetUrl, fetchOptions, RUST_SERVER_URL, endpoint);
         }
         
-        // Handle GET and other requests immediately (existing behavior)
-        const response = await fetch(targetUrl, fetchOptions);
+        // Handle GET requests through the queue with timeout
+        if (request.method === 'GET') {
+            try {
+                const response = await queueRequest('GET', targetUrl, fetchOptions, GET_REQUEST_TIMEOUT_MS);
+                
+                logger.debug(`Proxy response from ${RUST_SERVER_URL}/${endpoint}: ${response.status}`);
+                
+                // Return the response directly to preserve the body stream
+                return new Response(response.body, {
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: response.headers
+                });
+            } catch (error) {
+                if (error instanceof Error && error.message.includes('Request timeout')) {
+                    logger.warn(`GET request timeout for ${endpoint}: ${error.message}`);
+                    return json({
+                        error: 'Request timeout',
+                        message: `GET request timed out after ${GET_REQUEST_TIMEOUT_MS}ms`,
+                        endpoint
+                    }, { status: 408 });
+                }
+                throw error;
+            }
+        }
+        
+        // Handle other HTTP methods (PUT, DELETE, PATCH, OPTIONS) - these are rare but should be queued
+        const response = await queueRequest('GET', targetUrl, fetchOptions); // Use 'GET' type for simplicity
         
         logger.debug(`Proxy response from ${RUST_SERVER_URL}/${endpoint}: ${response.status}`);
         
-        // Return the response directly to preserve the body stream
         return new Response(response.body, {
             status: response.status,
             statusText: response.statusText,
