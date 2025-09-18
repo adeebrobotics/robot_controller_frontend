@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getRandomPosition } from './sample-positions';
+import { logger } from '$lib/utils/logger';
 
 interface ServerConfig {
     address: string;
@@ -27,7 +28,7 @@ function getServerConfig(cookies: any): ServerConfig {
                 return parsedConfig;
             }
         } catch (error) {
-            console.warn('Invalid server config cookie, using default:', error);
+            logger.warn('Invalid server config cookie, using default:', error);
         }
     }
     
@@ -65,14 +66,14 @@ async function handlePostWithPolling(
     isServerBusy = true;
     currentOperationId = operationId;
     
-    console.log(`Starting POST-GET polling for ${endpoint} (Operation ID: ${operationId})`);
+    logger.info(`Starting POST-GET polling for ${endpoint} (Operation ID: ${operationId})`);
     
     try {
         // Step 1: Send POST request to initiate operation
     const postResponse = await fetch(targetUrl, fetchOptions);
     
     if (!postResponse.ok) {
-        console.error(`POST request failed for ${endpoint}: ${postResponse.status}`);
+        logger.error(`POST request failed for ${endpoint}: ${postResponse.status}`);
         return postResponse;
     }
     
@@ -82,7 +83,7 @@ async function handlePostWithPolling(
         const responseText = await postResponse.text();
         postData = responseText ? JSON.parse(responseText) : {};
     } catch (error) {
-        console.error(`Failed to parse POST response for ${endpoint}:`, error);
+        logger.error(`Failed to parse POST response for ${endpoint}:`, error);
         return json({ 
             error: 'Invalid response from robot server',
             details: 'Failed to parse POST response'
@@ -94,7 +95,7 @@ async function handlePostWithPolling(
     const jobId = postData.job_id || postData.task_id || postData.id || endpoint;
     const pollUrl = `${rustServerUrl}/${endpoint}`;
     
-    console.log(`Polling ${pollUrl} for job completion...`);
+    logger.debug(`Polling ${pollUrl} for job completion...`);
     
     // Step 4: Poll until completion or timeout
     const startTime = Date.now();
@@ -110,12 +111,12 @@ async function handlePostWithPolling(
             });
             
             if (!pollResponse.ok) {
-                console.warn(`Poll request failed for ${endpoint}: ${pollResponse.status}`);
+                logger.warn(`Poll request failed for ${endpoint}: ${pollResponse.status}`);
                 continue;
             }
             
             const pollData = await pollResponse.json();
-            console.log(`GET response from robot server for ${endpoint}:`, pollData);
+            logger.debug(`GET response from robot server for ${endpoint}:`, pollData);
             
             // Check if operation is complete
             // According to API documentation, all responses have 'done' as Boolean
@@ -125,7 +126,7 @@ async function handlePostWithPolling(
             const isFailed = pollData.rslt !== undefined && pollData.rslt !== 0;
             
             if (isComplete || isFailed) {
-                console.log(`Operation ${isComplete ? 'completed' : 'failed'} for ${endpoint}`);
+                logger.info(`Operation ${isComplete ? 'completed' : 'failed'} for ${endpoint}`);
                 // Clear busy state before returning
                 isServerBusy = false;
                 currentOperationId = null;
@@ -134,17 +135,17 @@ async function handlePostWithPolling(
             
             // Log progress if available
             if (pollData.progress !== undefined) {
-                console.log(`Operation ${endpoint} progress: ${pollData.progress}%`);
+                logger.debug(`Operation ${endpoint} progress: ${pollData.progress}%`);
             }
             
         } catch (pollError) {
-            console.warn(`Poll error for ${endpoint}:`, pollError);
+            logger.warn(`Poll error for ${endpoint}:`, pollError);
             // Continue polling on individual poll failures
         }
     }
     
         // Timeout reached
-        console.error(`Polling timeout reached for ${endpoint}`);
+        logger.error(`Polling timeout reached for ${endpoint}`);
         return json({
             error: 'Operation timeout',
             details: `Operation did not complete within ${MAX_POLL_TIMEOUT_MS / 1000} seconds`,
@@ -152,7 +153,7 @@ async function handlePostWithPolling(
         }, { status: 408 });
         
     } catch (error) {
-        console.error(`Error during POST-GET polling for ${endpoint}:`, error);
+        logger.error(`Error during POST-GET polling for ${endpoint}:`, error);
         return json({
             error: 'Internal server error',
             details: 'Failed to process robot server request',
@@ -162,7 +163,7 @@ async function handlePostWithPolling(
         // Always clear busy state when operation completes
         isServerBusy = false;
         currentOperationId = null;
-        console.log(`Cleared busy state for operation ${operationId}`);
+        logger.debug(`Cleared busy state for operation ${operationId}`);
     }
 }
 
@@ -172,10 +173,9 @@ async function handlePostWithPolling(
  */
 const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
     const endpoint = params.slug;
-    console.log(request, params, isServerBusy)
     // Check if server is busy with another operation
     if (isServerBusy) {
-        console.warn(`Server busy - rejecting ${request.method} /${endpoint} (current operation: ${currentOperationId})`);
+        logger.warn(`Server busy - rejecting ${request.method} /${endpoint} (current operation: ${currentOperationId})`);
         return json({
             error: 'Server busy',
             message: 'Robot server is currently processing another operation. Please wait and try again.',
@@ -192,7 +192,7 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
     // Simple mock for group_get_curr_pos route
     // TODO: do something
     if (endpoint === 'NOTgroup_get_curr_pos' && request.method === 'POST') {
-        console.log(`🎲 Returning random sample position for ${endpoint}`);
+        logger.debug(`🎲 Returning random sample position for ${endpoint}`);
         return json(getRandomPosition());
     }
     
@@ -201,7 +201,7 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
     const RUST_SERVER_URL = `http://${serverConfig.address}:${serverConfig.port}`;
     const targetUrl = `${RUST_SERVER_URL}/${endpoint}`;
     
-    console.log(`Proxying ${request.method} /${endpoint} to ${RUST_SERVER_URL}/${endpoint}`);
+    logger.debug(`Proxying ${request.method} /${endpoint} to ${RUST_SERVER_URL}/${endpoint}`);
     
     // Copy headers from the original request, excluding host
     const headers = new Headers(request.headers);
@@ -229,7 +229,7 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
         // Handle GET and other requests immediately (existing behavior)
         const response = await fetch(targetUrl, fetchOptions);
         
-        console.log(`Proxy response from ${RUST_SERVER_URL}/${endpoint}: ${response.status}`);
+        logger.debug(`Proxy response from ${RUST_SERVER_URL}/${endpoint}: ${response.status}`);
         
         // Return the response directly to preserve the body stream
         return new Response(response.body, {
@@ -239,7 +239,7 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
         });
         
     } catch (error) {
-        console.error(`Proxy error for ${endpoint} to ${RUST_SERVER_URL}:`, error);
+        logger.error(`Proxy error for ${endpoint} to ${RUST_SERVER_URL}:`, error);
         return json({ 
             error: 'Proxy request failed',
             details: error instanceof Error ? error.message : 'Unknown error',

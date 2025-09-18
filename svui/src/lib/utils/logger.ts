@@ -62,7 +62,7 @@ function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) =>
 // Create a custom logger implementation
 const isDev = typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
 const config: LoggerConfig = {
-    level: isDev ? 'debug' : 'info',
+    level: 'error',//isDev ? 'debug' : 'info',
     prefix: '',
     enableSyslog: false,
     syslogSource: 'system'

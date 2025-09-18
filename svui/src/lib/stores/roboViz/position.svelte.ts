@@ -12,8 +12,8 @@ import { motionServiceProvider } from '$lib/stores/system/services';
 import { isSimulationMode } from '$lib/stores/system/simulation.svelte';
 
 // Position tracking interval in milliseconds
-const UPDATE_INTERVAL = 50; // 50ms timer for frequent checks
-const POSITION_UPDATE_THRESHOLD = 200; // Only request updates if last update was within 200ms
+const UPDATE_INTERVAL = 100; // 100ms timer for frequent checks
+const POSITION_UPDATE_THRESHOLD = 250; // Only request updates if last update was within 250ms
 
 /**
  * Create the position store
