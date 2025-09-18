@@ -1,5 +1,6 @@
 import type {
   ApiResponse,
+  BaseResponse,
   CmdRspRslt,
   AxisData,
   AxisCurrPosData,
@@ -10,6 +11,7 @@ import type {
   AxisAlarmsData,
   AxisSleepData,
   AxisSpdPrcnData,
+  AxisBoolData,
   GroupData,
   GroupMovePosData,
   GroupMoveRelData,
@@ -19,6 +21,7 @@ import type {
   GroupAlarmsData,
   GroupSleepData,
   GroupSpdPrcnData,
+  GroupBoolData,
   MotnCmdData,
   ConvSpdData,
   GroupConvInterceptData,
@@ -32,8 +35,13 @@ import type {
   ServerConfig,
   GroupContInterceptData,
   GroupContData,
+  GroupContPickupIdxData,
   ContData,
   ContPartData,
+  ContBoolData,
+  ContPartBoolData,
+  ApiInfo,
+  InterfacesData,
 } from './types';
 
 import { BaseApi } from './base';
@@ -64,6 +72,10 @@ const DEFAULT_PAYLOADS = {
  * Direct mappings to server endpoints with proper payload validation
  */
 class ServerApi extends BaseApi {
+  // Cache for instant queries with timestamps
+  private instantQueryCache = new Map<string, { data: any; timestamp: number }>();
+  private readonly CACHE_EXPIRY_MS = 5000; // 5 seconds cache expiry
+
   constructor(config: {
     baseUrl: string;
     timeout: number;
@@ -75,9 +87,83 @@ class ServerApi extends BaseApi {
     });
   }
 
+  /**
+   * Helper method for cached instant queries
+   * Returns cached data if backend is busy, otherwise fetches fresh data
+   */
+  private async getCachedInstantQuery<T extends BaseResponse>(
+    cacheKey: string,
+    endpoint: string
+  ): Promise<ApiResponse<T>> {
+    const now = Date.now();
+    
+    try {
+      // Try to get fresh data from backend
+      const response = await this.get<T>(endpoint);
+      
+      if (response.success && response.data) {
+        // Cache the successful response with timestamp
+        this.instantQueryCache.set(cacheKey, {
+          data: response.data,
+          timestamp: now
+        });
+        
+        // Add timestamp to the response data
+        const dataWithTimestamp = {
+          ...response.data,
+          timestamp: now,
+          isStale: false
+        };
+        
+        return {
+          success: true,
+          data: dataWithTimestamp as T
+        };
+      } else {
+        // Backend returned error, try to return cached data
+        return this.getCachedData<T>(cacheKey, now);
+      }
+    } catch (error) {
+      // Backend is busy or unreachable, try to return cached data
+      return this.getCachedData<T>(cacheKey, now);
+    }
+  }
+
+  /**
+   * Get cached data if available and not expired
+   */
+  private getCachedData<T extends BaseResponse>(cacheKey: string, now: number): ApiResponse<T> {
+    const cached = this.instantQueryCache.get(cacheKey);
+    
+    if (cached && (now - cached.timestamp) < this.CACHE_EXPIRY_MS) {
+      // Return cached data with stale flag
+      const dataWithTimestamp = {
+        ...cached.data,
+        timestamp: cached.timestamp,
+        isStale: true
+      };
+      
+      return {
+        success: true,
+        data: dataWithTimestamp as T
+      };
+    }
+    
+    // No valid cache available
+    return {
+      success: false,
+      data: undefined,
+      error: 'Backend busy and no recent cache available'
+    };
+  }
+
   // ================================
   // System Information
   // ================================
+  async getApiInfo(): Promise<ApiResponse<ApiInfo>> {
+    return this.get<ApiInfo>('');
+  }
+
   async getSoftwareVersion(): Promise<ApiResponse<SwVersionResponse>> {
     return this.get<SwVersionResponse>('get_sw_release_version');
   }
@@ -110,6 +196,10 @@ class ServerApi extends BaseApi {
 
   async requestOp(): Promise<ApiResponse<CmdRspRslt>> {
     return this.post<CmdRspRslt>('req_op');
+  }
+
+  async getInterfaces(): Promise<ApiResponse<InterfacesData>> {
+    return this.post<InterfacesData>('get_interfaces', DEFAULT_PAYLOADS.motion);
   }
 
   // ================================
@@ -184,6 +274,19 @@ class ServerApi extends BaseApi {
 
   async axisGetSpd(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {
     return this.post<AxisSpdPrcnData>('axis_get_spd', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx });
+  }
+
+  // Missing Axis Routes
+  async axisMoveHome(axisIdx: number): Promise<ApiResponse<AxisData>> {
+    return this.post<AxisData>('axis_move_home', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx });
+  }
+
+  async axisReadDigIn(axisIdx: number, bitOff: number): Promise<ApiResponse<AxisDigOutData>> {
+    return this.post<AxisDigOutData>('axis_read_dig_in', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, bit_off: bitOff, val: false });
+  }
+
+  async axisMotionDone(axisIdx: number): Promise<ApiResponse<AxisBoolData>> {
+    return this.post<AxisBoolData>('axis_motion_done', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, val: false });
   }
 
   // ================================
@@ -305,6 +408,15 @@ class ServerApi extends BaseApi {
     return this.post<GroupSpdPrcnData>('group_get_spd_prcn', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
   }
 
+  // Missing Group Routes
+  async groupMoveHome(groupIdx: number): Promise<ApiResponse<GroupData>> {
+    return this.post<GroupData>('group_move_home', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
+  }
+
+  async groupMotionDone(groupIdx: number): Promise<ApiResponse<GroupBoolData>> {
+    return this.post<GroupBoolData>('group_motion_done', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx, val: false });
+  }
+
   async clearAlarms(): Promise<ApiResponse<MotnCmdData>> {
     return this.post<MotnCmdData>('clear_alarms', DEFAULT_PAYLOADS.motion);
   }
@@ -361,6 +473,36 @@ class ServerApi extends BaseApi {
       prt_idx: prtIdx,
       label,
       drop_rz: dropRz
+    });
+  }
+
+  // Missing Conveyor Routes
+  async groupConvInterceptPickup(groupIdx: number, convIdx: number, prtIdx: number, label: string, dropRz: number): Promise<ApiResponse<GroupConvInterceptData>> {
+    return this.post<GroupConvInterceptData>('group_conv_intercept_pickup', {
+      ...DEFAULT_PAYLOADS.group,
+      grp_idx: groupIdx,
+      cnv_idx: convIdx,
+      prt_idx: prtIdx,
+      label,
+      drop_rz: dropRz
+    });
+  }
+
+  async groupConvInterceptDropoff(groupIdx: number, convIdx: number, prtIdx: number): Promise<ApiResponse<GroupConvInterceptData>> {
+    return this.post<GroupConvInterceptData>('group_conv_intercept_dropoff', {
+      ...DEFAULT_PAYLOADS.group,
+      grp_idx: groupIdx,
+      cnv_idx: convIdx,
+      prt_idx: prtIdx
+    });
+  }
+
+  async groupConvDropoff(groupIdx: number, convIdx: number, prtIdx: number): Promise<ApiResponse<GroupConvInterceptData>> {
+    return this.post<GroupConvInterceptData>('group_conv_dropoff', {
+      ...DEFAULT_PAYLOADS.group,
+      grp_idx: groupIdx,
+      cnv_idx: convIdx,
+      prt_idx: prtIdx
     });
   }
 
@@ -440,6 +582,39 @@ class ServerApi extends BaseApi {
     });
   }
 
+  // Missing Container Routes
+  async groupContInterceptPickupIdx(groupIdx: number, cntIdx: number, prtIdx: number, dropRz: number, iIdx: number, jIdx: number, kIdx: number): Promise<ApiResponse<GroupContPickupIdxData>> {
+    return this.post<GroupContPickupIdxData>('group_cont_intercept_pickup_idx', {
+      grp_idx: groupIdx,
+      cnt_idx: cntIdx,
+      prt_idx: prtIdx,
+      drop_rz: dropRz,
+      i_idx: iIdx,
+      j_idx: jIdx,
+      k_idx: kIdx
+    });
+  }
+
+  async groupContPickupIdx(groupIdx: number, cntIdx: number, prtIdx: number, dropRz: number, iIdx: number, jIdx: number, kIdx: number): Promise<ApiResponse<GroupContPickupIdxData>> {
+    return this.post<GroupContPickupIdxData>('group_cont_pickup_idx', {
+      grp_idx: groupIdx,
+      cnt_idx: cntIdx,
+      prt_idx: prtIdx,
+      drop_rz: dropRz,
+      i_idx: iIdx,
+      j_idx: jIdx,
+      k_idx: kIdx
+    });
+  }
+
+  async contNotEmpty(cntIdx: number): Promise<ApiResponse<ContBoolData>> {
+    return this.post<ContBoolData>('cont_not_empty', { cnt_idx: cntIdx, val: false });
+  }
+
+  async contNotFull(cntIdx: number, prtIdx: number): Promise<ApiResponse<ContPartBoolData>> {
+    return this.post<ContPartBoolData>('cont_not_full', { cnt_idx: cntIdx, prt_idx: prtIdx, val: false });
+  }
+
   // ================================
   // Low-level Control Operations (COE)
   // ================================
@@ -469,6 +644,34 @@ class ServerApi extends BaseApi {
 
   async setCia402OpMode(slvIdx: number, opMode: number): Promise<ApiResponse<Cia402OpModeData>> {
     return this.post<Cia402OpModeData>('set_cia402_op_mode', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, op_mode: opMode });
+  }
+
+  // ================================
+  // Instant Query Routes (GET with path params)
+  // ✅ With caching: returns cached data if backend is busy
+  // ================================
+  async axisGetCurrPosInst(axisIdx: number): Promise<ApiResponse<AxisCurrPosData>> {
+    const cacheKey = `axis_pos_${axisIdx}`;
+    const endpoint = `axis_get_curr_pos_inst/${axisIdx}`;
+    return this.getCachedInstantQuery<AxisCurrPosData>(cacheKey, endpoint);
+  }
+
+  async groupGetCurrPosInst(groupIdx: number): Promise<ApiResponse<GroupCurrPosData>> {
+    const cacheKey = `group_pos_${groupIdx}`;
+    const endpoint = `group_get_curr_pos_inst/${groupIdx}`;
+    return this.getCachedInstantQuery<GroupCurrPosData>(cacheKey, endpoint);
+  }
+
+  async axisGetAlarmsInst(axisIdx: number): Promise<ApiResponse<AxisAlarmsData>> {
+    const cacheKey = `axis_alarms_${axisIdx}`;
+    const endpoint = `axis_get_alarms_inst/${axisIdx}`;
+    return this.getCachedInstantQuery<AxisAlarmsData>(cacheKey, endpoint);
+  }
+
+  async groupGetAlarmsInst(groupIdx: number): Promise<ApiResponse<GroupAlarmsData>> {
+    const cacheKey = `group_alarms_${groupIdx}`;
+    const endpoint = `group_get_alarms_inst/${groupIdx}`;
+    return this.getCachedInstantQuery<GroupAlarmsData>(cacheKey, endpoint);
   }
 }
 

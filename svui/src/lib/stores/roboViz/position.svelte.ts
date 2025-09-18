@@ -12,7 +12,8 @@ import { motionServiceProvider } from '$lib/stores/system/services';
 import { isSimulationMode } from '$lib/stores/system/simulation.svelte';
 
 // Position tracking interval in milliseconds
-const UPDATE_INTERVAL = 2000;
+const UPDATE_INTERVAL = 50; // 50ms timer for frequent checks
+const POSITION_UPDATE_THRESHOLD = 200; // Only request updates if last update was within 200ms
 
 /**
  * Create the position store
@@ -24,6 +25,8 @@ export function createPositionStore() {
   
   // Private variables (not reactive)
   let positionTrackingInterval: number | null = null;
+  let lastPositionUpdateTime = 0; // Track last successful position update
+  let pendingPositionRequest = false; // Prevent duplicate API calls
   
   // Computed state
   const _partOrientations = $derived(
@@ -77,6 +80,10 @@ export function createPositionStore() {
     logger.info("startPositionTracking: Starting position tracking")
     if (positionTrackingInterval) return;
     
+    // Reset tracking state to ensure first update happens immediately
+    lastPositionUpdateTime = 0;
+    pendingPositionRequest = false;
+    
     // Only start if we have a model
     const currentModel = model.currentModel();
     if (!currentModel) {
@@ -95,19 +102,39 @@ export function createPositionStore() {
           const samplePosition = currentModel.getNextSamplePosition();
           if (samplePosition) {
             updatePosition(samplePosition);
+            lastPositionUpdateTime = Date.now();
           }
         } else {
-          // ✅ Connected mode: Get real position from server
-          const motionService = get(motionServiceProvider);
-          const response = await motionService.groupGetPosition(_selectedGroupIndex);
+          // ✅ Connected mode: Smart position updates with timing logic
+          const now = Date.now();
           
-          if (response.success && response.data) {
-            updatePosition(response.data);
-          } else {
-            logger.warn('Failed to get position from server:', response.error);
+          // Only request if within threshold AND no pending request
+          if ((now - lastPositionUpdateTime) > POSITION_UPDATE_THRESHOLD && !pendingPositionRequest) {
+            pendingPositionRequest = true;
+            logger.debug(`Requesting position from server for group ${_selectedGroupIndex}`);
+            try {
+              const motionService = get(motionServiceProvider);
+              const response = await motionService.groupGetPosition(_selectedGroupIndex);
+              
+              if (response.success && response.data) {
+                // Only update if timestamp is newer than current position
+                if (!_currentPosition || response.data.timestamp > _currentPosition.timestamp) {
+                  updatePosition(response.data);
+                  lastPositionUpdateTime = response.data.timestamp;
+                  logger.debug(`Position updated with timestamp: ${response.data.timestamp}`);
+                } else {
+                  logger.debug(`Skipped position update - timestamp not newer: ${response.data.timestamp} <= ${_currentPosition.timestamp}`);
+                }
+              } else {
+                logger.warn('Failed to get position from server:', response.error);
+              }
+            } finally {
+              pendingPositionRequest = false;
+            }
           }
         }
       } catch (error) {
+        pendingPositionRequest = false;
         logger.error('Failed to update position:', error);
       }
     }, UPDATE_INTERVAL) as unknown as number;
@@ -122,6 +149,11 @@ export function createPositionStore() {
     if (positionTrackingInterval) {
       clearInterval(positionTrackingInterval);
       positionTrackingInterval = null;
+      
+      // Reset tracking state
+      lastPositionUpdateTime = 0;
+      pendingPositionRequest = false;
+      
       logger.info('Position tracking stopped');
     }
   }

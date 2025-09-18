@@ -216,9 +216,7 @@ export class MotionService extends BaseService {
                 const response = await server.groupMoveRel(
                     groupIndex, 
                     distance, 
-                    coordType, 
-                    0,     // rslt - set to 0 (success)
-                    false  // done - set to false (not done yet)
+                    coordType
                 );
 
                 if (!response.success || !response.data || response.data.rslt !== 0) {
@@ -293,7 +291,8 @@ export class MotionService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupGetCurrPos(groupIndex);
+                // ✅ Use instant query for faster response (no async polling needed)
+                const response = await server.groupGetCurrPosInst(groupIndex);
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to get position for group ${groupIndex}`);
                 }
@@ -302,7 +301,7 @@ export class MotionService extends BaseService {
                 return {
                     jointAngles: response.data.joint_pos,
                     worldPos: response.data.world_pos,  // Raw array - model will interpret structure
-                    timestamp: Date.now()  // Add current timestamp
+                    timestamp: response.data.timestamp || Date.now()  // Use API timestamp if available
                 };
             })
         );

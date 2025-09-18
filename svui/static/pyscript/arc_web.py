@@ -5,6 +5,10 @@ from pyscript import fetch
 
 from init import server, session_id
 
+# Cache for instant queries with timestamps
+instant_query_cache = {}
+CACHE_EXPIRY_MS = 5000  # 5 seconds cache expiry
+
 async def pyscript_validate_http_response(response):
     # For PyScript fetch API, response is different from requests
     if not response.ok:
@@ -68,6 +72,56 @@ async def make_api_request(endpoint, method='GET', data=None):
         custom_print("ERROR: make_api_request failed: " + str(e))
         return None
 # req_and_poll_rsp function has been removed - replaced with direct make_api_request POST calls
+
+async def cached_instant_query(cache_key, endpoint):
+    """
+    Helper function for cached instant queries
+    Returns cached data if backend is busy, otherwise fetches fresh data
+    """
+    now = int(time.time() * 1000)  # Current time in milliseconds
+    
+    try:
+        # Try to get fresh data from backend
+        response = await make_api_request(endpoint, method="GET")
+        
+        if response:
+            # Cache the successful response with timestamp
+            instant_query_cache[cache_key] = {
+                'data': response,
+                'timestamp': now
+            }
+            
+            # Add timestamp and stale flag to response
+            if isinstance(response, dict):
+                response['timestamp'] = now
+                response['isStale'] = False
+            
+            return response
+        else:
+            # Backend returned error, try to return cached data
+            return get_cached_data(cache_key, now)
+            
+    except Exception as error:
+        # Backend is busy or unreachable, try to return cached data
+        return get_cached_data(cache_key, now)
+
+def get_cached_data(cache_key, now):
+    """Get cached data if available and not expired"""
+    if cache_key in instant_query_cache:
+        cached = instant_query_cache[cache_key]
+        
+        if (now - cached['timestamp']) < CACHE_EXPIRY_MS:
+            # Return cached data with stale flag
+            cached_data = cached['data'].copy() if isinstance(cached['data'], dict) else cached['data']
+            
+            if isinstance(cached_data, dict):
+                cached_data['timestamp'] = cached['timestamp']
+                cached_data['isStale'] = True
+            
+            return cached_data
+    
+    # No valid cache available
+    raise Exception("Backend busy and no recent cache available")
     
 # Import custom_print from init if available, otherwise use regular print
 try:
@@ -223,10 +277,10 @@ async def axis_move_home(axs_idx):
     return response
 
 async def axis_get_curr_pos(axs_idx):
-    cmd = {}
-    cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_get_curr_pos", method="POST", data=cmd)
-    return response
+    # ✅ Use cached instant GET query - returns cached data if backend is busy
+    cache_key = f"axis_pos_{axs_idx}"
+    endpoint = f"axis_get_curr_pos_inst/{axs_idx}"
+    return await cached_instant_query(cache_key, endpoint)
 
 async def axis_write_dig_out(axs_idx, bit_off, val):
     cmd = {}
@@ -258,11 +312,10 @@ async def axis_quick_stop(axs_idx):
     return response
 
 async def axis_get_alarms(axs_idx):
-    cmd = {}
-    cmd["axs_idx"] = axs_idx
-    cmd["alarms"]  = []
-    response = await make_api_request("axis_get_alarms", method="POST", data=cmd)
-    return response
+    # ✅ Use cached instant GET query - returns cached data if backend is busy
+    cache_key = f"axis_alarms_{axs_idx}"
+    endpoint = f"axis_get_alarms_inst/{axs_idx}"
+    return await cached_instant_query(cache_key, endpoint)
 
 async def axis_clear_alarms(axs_idx):
     cmd = {}
@@ -606,13 +659,10 @@ async def group_get_bgn_pos(coord_type, grp_idx = 0):
     return response
 
 async def group_get_curr_pos(grp_idx = 0):
-    cmd = {}
-    cmd["grp_idx"] = grp_idx
-    cmd["curr_pos"] = [0, 0, 0, 0, 0, 0]
-    cmd['joint_pos'] = [0, 0, 0, 0, 0, 0]
-    cmd['world_pos'] = [0, 0, 0, 0, 0, 0]
-    response = await make_api_request("group_get_curr_pos", method="POST", data=cmd)
-    return response
+    # ✅ Use cached instant GET query - returns cached data if backend is busy
+    cache_key = f"group_pos_{grp_idx}"
+    endpoint = f"group_get_curr_pos_inst/{grp_idx}"
+    return await cached_instant_query(cache_key, endpoint)
 
 async def group_quick_stop(grp_idx = 0):
     cmd = {}
@@ -621,11 +671,10 @@ async def group_quick_stop(grp_idx = 0):
     return response
 
 async def group_get_alarms(grp_idx = 0):
-    cmd = {}
-    cmd["grp_idx"] = grp_idx
-    cmd["alarms"]  = []
-    response = await make_api_request("group_get_alarms", method="POST", data=cmd)
-    return response
+    # ✅ Use cached instant GET query - returns cached data if backend is busy
+    cache_key = f"group_alarms_{grp_idx}"
+    endpoint = f"group_get_alarms_inst/{grp_idx}"
+    return await cached_instant_query(cache_key, endpoint)
 
 async def group_clear_alarms(grp_idx = 0):
     cmd = {}

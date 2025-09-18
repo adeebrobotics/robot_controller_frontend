@@ -64,6 +64,13 @@ export interface AxisSpdPrcnData extends AxisData {
   prcn: number;  // uint8
 }
 
+/**
+ * Axis boolean data (for motion done, etc.)
+ */
+export interface AxisBoolData extends AxisData {
+  val: boolean;
+}
+
 // Keep the old interfaces for backward compatibility
 // They will be deprecated in a future release
 /**

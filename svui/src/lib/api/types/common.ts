@@ -12,6 +12,9 @@
 export interface BaseResponse {
   rslt: number;  // uint16 result/error code
   done: boolean;
+  // Caching properties for instant queries
+  timestamp?: number;  // Unix timestamp when data was fetched
+  isStale?: boolean;   // True if data is from cache due to backend being busy
 }
 
 /**
@@ -74,4 +77,18 @@ export interface RequestOptions {
   timeout?: number;
   headers?: Record<string, string>;
   params?: Record<string, string>;
+}
+
+/**
+ * API info response for root endpoint
+ */
+export interface ApiInfo extends BaseResponse {
+  message: string;
+}
+
+/**
+ * Network interfaces response
+ */
+export interface InterfacesData extends BaseResponse {
+  interfaces: string[];
 }

@@ -28,4 +28,30 @@ export interface ContData extends BaseResponse {
  */
 export interface ContPartData extends ContData {
   prt_idx: number;
+}
+
+/**
+ * Container boolean data
+ */
+export interface ContBoolData extends ContData {
+  val: boolean;
+}
+
+/**
+ * Container part boolean data
+ */
+export interface ContPartBoolData extends ContPartData {
+  val: boolean;
+}
+
+/**
+ * Group container pickup with indexing data
+ */
+export interface GroupContPickupIdxData extends GroupData {
+  cnt_idx: number;
+  prt_idx: number;
+  drop_rz: number;
+  i_idx: number;
+  j_idx: number;
+  k_idx: number;
 } 
