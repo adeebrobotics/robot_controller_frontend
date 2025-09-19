@@ -35,10 +35,14 @@
             >
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex">
-                         {#if activePanel() === 'settings'}
-                          <Settings />
-                        {:else if activePanel() === 'scripting'}
+                        <!-- Always mount Scripting panel to keep PyScript iframe alive -->
+                        <div style:display={activePanel() === 'scripting' ? 'block' : 'none'}>
                             <Scripting />
+                        </div>
+                        
+                        <!-- Conditional rendering for other panels -->
+                        {#if activePanel() === 'settings'}
+                            <Settings />
                         {:else if activePanel() === 'jog'}
                             <Jog />
                         {:else if activePanel() === 'documentation'} 

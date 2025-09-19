@@ -82,7 +82,7 @@
         idx = 0
         while 1:
             custom_print("iteration ", idx)
-            is_running = True #check_running()
+            is_running = check_running()
             if not is_running:
                 break
             await run_cycle()
