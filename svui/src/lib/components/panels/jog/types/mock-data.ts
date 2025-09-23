@@ -58,31 +58,31 @@ export const mockJogMove = async (axis: string, value: number): Promise<{ succes
   };
 };
 
-// Color class mappings for consistent styling
+// Color class mappings for consistent styling with dark mode support
 export const COLOR_CLASSES = {
   red: {
-    text: 'text-red-600',
-    bg: 'bg-red-50',
-    border: 'border-red-200',
-    button: 'border-red-300 hover:bg-red-100 text-red-700'
+    text: 'text-red-600 dark:text-red-400',
+    bg: 'bg-red-50 dark:bg-red-900/20',
+    border: 'border-red-200 dark:border-red-800',
+    button: 'border-red-300 hover:bg-red-100 text-red-700 dark:border-red-700 dark:hover:bg-red-800/20 dark:text-red-300'
   },
   green: {
-    text: 'text-green-600',
-    bg: 'bg-green-50',
-    border: 'border-green-200',
-    button: 'border-green-300 hover:bg-green-100 text-green-700'
+    text: 'text-green-600 dark:text-green-400',
+    bg: 'bg-green-50 dark:bg-green-900/20',
+    border: 'border-green-200 dark:border-green-800',
+    button: 'border-green-300 hover:bg-green-100 text-green-700 dark:border-green-700 dark:hover:bg-green-800/20 dark:text-green-300'
   },
   blue: {
-    text: 'text-blue-600',
-    bg: 'bg-blue-50',
-    border: 'border-blue-200',
-    button: 'border-blue-300 hover:bg-blue-100 text-blue-700'
+    text: 'text-blue-600 dark:text-blue-400',
+    bg: 'bg-blue-50 dark:bg-blue-900/20',
+    border: 'border-blue-200 dark:border-blue-800',
+    button: 'border-blue-300 hover:bg-blue-100 text-blue-700 dark:border-blue-700 dark:hover:bg-blue-800/20 dark:text-blue-300'
   },
   purple: {
-    text: 'text-purple-600',
-    bg: 'bg-purple-50',
-    border: 'border-purple-200',
-    button: 'border-purple-300 hover:bg-purple-100 text-purple-700'
+    text: 'text-purple-600 dark:text-purple-400',
+    bg: 'bg-purple-50 dark:bg-purple-900/20',
+    border: 'border-purple-200 dark:border-purple-800',
+    button: 'border-purple-300 hover:bg-purple-100 text-purple-700 dark:border-purple-700 dark:hover:bg-purple-800/20 dark:text-purple-300'
   }
 };
 

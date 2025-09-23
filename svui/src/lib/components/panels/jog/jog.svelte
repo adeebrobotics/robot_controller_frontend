@@ -389,6 +389,7 @@
   <PositionCard 
     position={jogState.currentPosition}
     isMoving={jogState.isMoving}
+    onMoveTo={handleMoveToPosition}
   />
   
   <!-- Jog Controls - Bottom Section (flex-1 to take remaining space) -->
@@ -411,7 +412,6 @@
   <ActionCard 
     isMoving={jogState.isMoving}
     onZero={handleZeroPosition}
-    onMoveTo={handleMoveToPosition}
   />
   
 </div>

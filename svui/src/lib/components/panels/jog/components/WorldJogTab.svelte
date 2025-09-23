@@ -49,32 +49,6 @@
     onAxisMove(event.axisName, event.stepValue);
   }
 
-  function resetAxes() {
-    if (!axesManager) return;
-    
-    // Stop any ongoing animations and reset all axes
-    axesManager.axes.forEach(axis => {
-      // Stop animation to make reset immediate
-      if (axis.handleState.animating) {
-        axis.handleState.animating = false;
-      }
-      // Stop dragging if any axis is being dragged
-      if (axis.handleState.isDragging) {
-        axis.handleState.isDragging = false;
-      }
-      axis.setValue(0);
-    });
-    
-    // Reset active and selected axes
-    axesManager.activeAxisIndex = -1;
-    axesManager.selectedAxisIndex = -1;
-    
-    // Update visual state
-    axisValues = { x: 0, y: 0, z: 0, rz: 0 };
-    
-    // Trigger redraw
-    axesManager.draw();
-  }
 
   function getAxesCoords(hAngle: number, center: [number, number], axisLength: number) {
     const l = axisLength;
@@ -208,39 +182,7 @@
         class="border border-muted-foreground/20 rounded-lg bg-white"
       ></canvas>
     </div>
-    
-    <!-- Current Handle Positions Display -->
-    <div class="w-full max-w-md">
-      <h4 class="text-sm font-medium mb-2">Handle Positions</h4>
-      <div class="grid grid-cols-4 gap-2">
-        <div class="text-center p-2 bg-red-50 rounded border border-red-200">
-          <div class="text-xs text-red-600 font-medium">X</div>
-          <div class="font-mono text-sm">{axisValues.x.toFixed(2)}</div>
-        </div>
-        <div class="text-center p-2 bg-green-50 rounded border border-green-200">
-          <div class="text-xs text-green-600 font-medium">Y</div>
-          <div class="font-mono text-sm">{axisValues.y.toFixed(2)}</div>
-        </div>
-        <div class="text-center p-2 bg-blue-50 rounded border border-blue-200">
-          <div class="text-xs text-blue-600 font-medium">Z</div>
-          <div class="font-mono text-sm">{axisValues.z.toFixed(2)}</div>
-        </div>
-        <div class="text-center p-2 bg-purple-50 rounded border border-purple-200">
-          <div class="text-xs text-purple-600 font-medium">RZ</div>
-          <div class="font-mono text-sm">{axisValues.rz.toFixed(2)}</div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Reset Button -->
-    <Button 
-      variant="outline" 
-      size="sm" 
-      onclick={resetAxes}
-      disabled={isMoving}
-    >
-      Reset Markers
-    </Button>
   </div>
 
   <!-- Error Display -->
