@@ -5,10 +5,25 @@ import { motionService } from './motion.service';
 type StepSizeKey = 'small' | 'medium' | 'large' | 'xlarge';
 
 const STEP_SIZES: Record<StepSizeKey, number> = {
+  small: 1,    // 1mm/0.1°
+  medium: 10,  // 10mm/1°
+  large: 100,  // 100mm/10°
+  xlarge: 25   // 25mm (unused)
+};
+
+// Separate step sizes for linear and angular axes
+const LINEAR_STEP_SIZES: Record<StepSizeKey, number> = {
   small: 1,    // 1mm
-  medium: 5,   // 5mm
-  large: 10,   // 10mm
-  xlarge: 25   // 25mm
+  medium: 10,  // 10mm
+  large: 100,  // 100mm
+  xlarge: 25   // 25mm (unused)
+};
+
+const ANGULAR_STEP_SIZES: Record<StepSizeKey, number> = {
+  small: 0.1,  // 0.1°
+  medium: 1,   // 1°
+  large: 10,   // 10°
+  xlarge: 25   // 25° (unused)
 };
 
 import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
@@ -96,10 +111,21 @@ export class JogService {
     this.currentStepSize = size;
   }
   
-  public getStepValue(axisValue: number): number {
+  public getStepValue(axisValue: number, axisName?: string): number {
     // Calculate step value based on the current step size setting
     // and the normalized axis value (-1 to 1)
-    const stepSize = this.stepSizes[this.currentStepSize];
+    let stepSize: number;
+    
+    if (axisName) {
+      // Determine if this is an angular axis (rz)
+      const isAngular = axisName === 'rz';
+      const stepSizes = isAngular ? ANGULAR_STEP_SIZES : LINEAR_STEP_SIZES;
+      stepSize = stepSizes[this.currentStepSize];
+    } else {
+      // Fallback to default step sizes for backward compatibility
+      stepSize = this.stepSizes[this.currentStepSize];
+    }
+    
     return axisValue * stepSize;
   }
 
@@ -155,7 +181,7 @@ export class JogService {
     
     try {
       // Calculate the movement step
-      const step = this.getStepValue(value);
+      const step = this.getStepValue(value, axisName);
       
       // Create the relative movement array (initially zeros)
       const relativeMove = [0, 0, 0, 0, 0, 0]; // 6 DOF
@@ -183,7 +209,7 @@ export class JogService {
       const response = await motionService.groupMoveRelative(
         this.groupIndex,
         relativeMove,
-        'world', // Use world coordinate system
+        'World', // Use world coordinate system (capitalized)
         100 // Precision value (may need adjustment)
       );
       

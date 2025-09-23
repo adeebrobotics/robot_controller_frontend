@@ -8,10 +8,25 @@ export const MOCK_POSITION: PositionData = {
 };
 
 export const STEP_SIZES: StepSizeConfig = {
+  small: 1,    // 1mm/0.1°
+  medium: 10,  // 10mm/1°
+  large: 100,  // 100mm/10°
+  xlarge: 25   // 25mm (unused for axis jog)
+};
+
+// Separate step sizes for linear and angular axes
+export const LINEAR_STEP_SIZES: StepSizeConfig = {
   small: 1,    // 1mm
-  medium: 5,   // 5mm
-  large: 10,   // 10mm
-  xlarge: 25   // 25mm
+  medium: 10,  // 10mm
+  large: 100,  // 100mm
+  xlarge: 25   // 25mm (unused)
+};
+
+export const ANGULAR_STEP_SIZES: StepSizeConfig = {
+  small: 0.1,  // 0.1°
+  medium: 1,   // 1°
+  large: 10,   // 10°
+  xlarge: 25   // 25° (unused)
 };
 
 export const INITIAL_STATE: JogPanelState = {
@@ -86,4 +101,18 @@ export const COLOR_CLASSES = {
   }
 };
 
-export const STEP_SIZE_OPTIONS: Array<JogPanelState['stepSize']> = ['small', 'medium', 'large', 'xlarge']; 
+export const STEP_SIZE_OPTIONS: Array<JogPanelState['stepSize']> = ['small', 'medium', 'large', 'xlarge'];
+
+// Helper function to get step size based on axis type
+export function getStepSizeForAxis(stepSizeKey: JogPanelState['stepSize'], unit: string): number {
+  const isAngular = unit === '°';
+  const stepSizes = isAngular ? ANGULAR_STEP_SIZES : LINEAR_STEP_SIZES;
+  return stepSizes[stepSizeKey];
+}
+
+// Helper function to get display text for step size button
+export function getStepSizeDisplayText(stepSizeKey: JogPanelState['stepSize']): string {
+  const linearValue = LINEAR_STEP_SIZES[stepSizeKey];
+  const angularValue = ANGULAR_STEP_SIZES[stepSizeKey];
+  return `${linearValue}mm/${angularValue}°`;
+} 

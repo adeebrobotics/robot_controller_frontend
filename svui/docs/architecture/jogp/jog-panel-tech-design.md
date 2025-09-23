@@ -31,6 +31,7 @@ Rust Backend
 - Orchestrates communication between subcomponents
 - Handles error states and loading indicators
 - Maintains position display synchronization
+- Coordinates Move To functionality between PositionCard and motion services
 
 **State Structure**:
 ```typescript
@@ -104,7 +105,21 @@ User Input (arrow/button)
     → UI State Update
 ```
 
-### 2. Position Synchronization
+### 2. Move To Flow (Updated)
+
+```
+User Clicks "Move To" Button
+    → PositionCard toggles edit mode
+    → Position values become editable inputs (defaulting to current position)
+    → User edits values directly in position display
+    → User clicks "Move" or "Reset"
+    → Motion Service (groupMoveToPosition)
+    → Backend Execution
+    → Position Refresh
+    → Edit mode closes
+```
+
+### 3. Position Synchronization
 
 **Real-time Updates**:
 - Position queries use `groupGetCurrPosInst` for immediate feedback
@@ -115,6 +130,13 @@ User Input (arrow/button)
 ```typescript
 // Backend response → UI state
 worldPos: [x, y, z, rx, ry, rz] → { x, y, z, rz }
+```
+
+**Precision Formatting**:
+```typescript
+// Display formatting with hardware-appropriate precision
+distances: Math.round(value) // 1mm precision
+angles: value.toFixed(1)     // 0.1° precision
 ```
 
 ## Key Technical Decisions
@@ -240,6 +262,50 @@ worldPos: [x, y, z, rx, ry, rz] → { x, y, z, rz }
 **Issue**: Panel stuck in error state after transient failures
 **Prevention**: Implement proper error cleanup and state reset mechanisms
 
+## Recent Architecture Updates (September 2025)
+
+### Major UI/UX Improvements
+
+1. **Unified Position Display & Move To Interface**:
+   - Position display boxes become editable inputs when "Move To" is clicked
+   - Eliminated separate input form for cleaner UX
+   - Default values set to current position for intuitive editing
+
+2. **Enhanced Position Display**:
+   - Labels moved inside colored boxes for better visual integration
+   - Theme-aware colors with full dark mode support
+   - Hardware-appropriate precision formatting (1mm distances, 0.1° angles)
+
+3. **Simplified Action Interface**:
+   - Removed handle positions display (no longer needed)
+   - Removed reset markers functionality (will be reimplemented with draggable handles)
+   - ActionCard simplified to contain only Zero button
+
+4. **Improved User Guidance**:
+   - Added contextual edit prompt: "Edit the values below and click Move"
+   - Reset button restores to current position (not zeros)
+
+### Component Architecture Changes
+
+**PositionCard** (Enhanced):
+- Now contains integrated Move To functionality
+- Supports editable mode for position values
+- Manages Move To state and form submission
+
+**PositionDisplay** (Major Update):
+- Supports both display and editable modes
+- Implements precision formatting rules
+- Theme-aware styling with dark mode support
+
+**ActionCard** (Simplified):
+- Reduced to Zero button only
+- Move To functionality moved to PositionCard
+
+**WorldJogTab** (Cleaned):
+- Handle positions display removed
+- Reset markers functionality removed
+- Simplified to core jog canvas functionality
+
 ## File Reference Quick Guide
 
 ```
@@ -247,7 +313,12 @@ src/lib/components/panels/jog/
 ├── jog.svelte                 # Main panel container
 ├── types/
 │   └── jog-panel.types.ts     # Type definitions
-└── components/                # Subcomponents (PositionCard, JogTabs, etc.)
+└── components/                # Subcomponents
+    ├── PositionCard.svelte    # Position display + Move To (integrated)
+    ├── PositionDisplay.svelte # Editable position values with precision formatting
+    ├── ActionCard.svelte      # Simplified (Zero button only)
+    ├── JogTabs.svelte         # World/Axis jog controls
+    └── WorldJogTab.svelte     # Canvas jog interface (simplified)
 
 src/lib/services/
 ├── jog.service.ts            # Command queuing and coordination
@@ -259,6 +330,9 @@ src/lib/api/
 
 src/routes/api/[...slug]/
 └── +server.ts                # SvelteKit backend proxy
+
+docs/impl_plans/
+└── precision_formatting_rules.md # Precision standards documentation
 ```
 
 ## Related Documentation
@@ -267,7 +341,9 @@ src/routes/api/[...slug]/
 - **Backend API Routing**: `docs/architecture/backend_api_routing_architecture.md` 
 - **Robot Model Architecture**: `docs/architecture/robot_model_architecture.md`
 - **Frontend Services Overview**: `docs/architecture/frontend-services.md`
+- **Precision Formatting Rules**: `docs/impl_plans/precision_formatting_rules.md`
+- **Jog Panel UI Improvements**: `docs/impl_plans/jog_panel_ui_improvements.md`
 
 ---
 
-*This document should be updated when making significant changes to the jog panel architecture or adding new functionality.*
+*This document was last updated September 2025 to reflect major UI/UX improvements and component architecture changes.*

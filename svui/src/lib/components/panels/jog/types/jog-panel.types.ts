@@ -45,6 +45,7 @@ export interface JogTabsProps {
   activeTab: JogPanelState['activeTab'];
   stepSize: JogPanelState['stepSize'];
   axisSettings: JogPanelState['axisSettings'];
+  currentPosition: JogPanelState['currentPosition'];
   isMoving: boolean;
   lastError: string | null;
   onTabChange: (tab: 'world' | 'axis') => void;
@@ -59,6 +60,7 @@ export interface AxisSliderProps {
   color: 'red' | 'green' | 'blue' | 'purple';
   unit: string;
   stepSize: number;
+  currentValue: number;
   settings: { enabled: boolean; min: number; max: number };
   disabled: boolean;
   onMove: (axis: string, value: number) => void;

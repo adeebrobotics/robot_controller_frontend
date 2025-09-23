@@ -9,6 +9,7 @@
     activeTab, 
     stepSize, 
     axisSettings, 
+    currentPosition,
     isMoving, 
     lastError,
     onTabChange, 
@@ -56,6 +57,7 @@
           <AxisJogTab 
             {stepSize}
             {axisSettings}
+            {currentPosition}
             {isMoving}
             {lastError}
             {onStepSizeChange}

@@ -2,11 +2,12 @@
   import { Button } from '$lib/components/ui/button';
   import AxisSlider from './AxisSlider.svelte';
   import type { JogTabsProps } from '../types/jog-panel.types';
-  import { STEP_SIZES, AXIS_CONFIG, STEP_SIZE_OPTIONS } from '../types/mock-data';
+  import { STEP_SIZES, AXIS_CONFIG, STEP_SIZE_OPTIONS, getStepSizeForAxis, getStepSizeDisplayText } from '../types/mock-data';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
     axisSettings: JogTabsProps['axisSettings'];
+    currentPosition: JogTabsProps['currentPosition'];
     isMoving: boolean;
     lastError: string | null;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
@@ -14,7 +15,7 @@
     onErrorDismiss?: () => void;
   }
 
-  let { stepSize, axisSettings, isMoving, lastError, onStepSizeChange, onAxisMove, onErrorDismiss }: Props = $props();
+  let { stepSize, axisSettings, currentPosition, isMoving, lastError, onStepSizeChange, onAxisMove, onErrorDismiss }: Props = $props();
 
   // Step size options for this tab
   const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];
@@ -27,18 +28,20 @@
 
 <div class="flex flex-col h-full gap-4">
   <!-- Step Size Controls -->
-  <div class="w-full flex justify-between items-center px-4">
-    <h3 class="font-medium">Axis Step Size</h3>
-    <div class="flex gap-2">
-      {#each stepSizeOptions as size}
-        <Button 
-          variant={stepSize === size ? 'default' : 'outline'} 
-          disabled={isMoving}
-          onclick={() => onStepSizeChange(size)}
-        >
-          <span class="text-xs ml-1">({STEP_SIZES[size]}mm/°)</span>
-        </Button>
-      {/each}
+  <div class="w-full px-4">
+    <div class="flex flex-col items-end">
+      <div class="text-xs text-muted-foreground mb-2 font-medium">Axis Step Size</div>
+      <div class="flex gap-2">
+        {#each stepSizeOptions as size}
+          <Button 
+            variant={stepSize === size ? 'default' : 'outline'} 
+            disabled={isMoving}
+            onclick={() => onStepSizeChange(size)}
+          >
+            <span class="text-xs ml-1">({getStepSizeDisplayText(size)})</span>
+          </Button>
+        {/each}
+      </div>
     </div>
   </div>
 
@@ -50,7 +53,8 @@
         label={axis.label}
         color={axis.color}
         unit={axis.unit}
-        stepSize={STEP_SIZES[stepSize]}
+        stepSize={getStepSizeForAxis(stepSize, axis.unit)}
+        currentValue={currentPosition[axis.key as keyof typeof currentPosition]}
         settings={axisSettings[axis.key as keyof typeof axisSettings]}
         disabled={isMoving || !axisSettings[axis.key as keyof typeof axisSettings].enabled}
         onMove={handleSliderMove}

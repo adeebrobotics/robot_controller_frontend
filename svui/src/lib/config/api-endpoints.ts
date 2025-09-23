@@ -92,8 +92,8 @@ export const apiEndpoints = [
     {
         name: 'Move Group (Group 0)',
         group: 'Motion',
-        handler: () => motionService.groupMoveToPosition(0, [0, 0, 700, 0], 'world', 8),
-        payload: { grp_idx: 0, end_pos: [0, 0, 700, 0], coord_type: 'world', prcn: 8 }
+        handler: () => motionService.groupMoveToPosition(0, [0, 0, 700, 0], 'World', 8),
+        payload: { grp_idx: 0, end_pos: [0, 0, 700, 0], coord_type: 'World', prcn: 8 }
     },
     {
         name: 'Get Group Position (Group 0)',

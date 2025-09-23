@@ -398,6 +398,7 @@
       activeTab={jogState.activeTab}
       stepSize={jogState.stepSize}
       axisSettings={jogState.axisSettings}
+      currentPosition={jogState.currentPosition}
       isMoving={jogState.isMoving}
       lastError={jogState.lastError}
       onTabChange={handleTabChange}

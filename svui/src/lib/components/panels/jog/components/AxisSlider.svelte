@@ -4,18 +4,24 @@
   import type { AxisSliderProps } from '../types/jog-panel.types';
   import { COLOR_CLASSES } from '../types/mock-data';
 
-  let { axisKey, label, color, unit, stepSize, settings, disabled, onMove }: AxisSliderProps = $props();
+  let { axisKey, label, color, unit, stepSize, currentValue, settings, disabled, onMove }: AxisSliderProps = $props();
 
-  let currentValue = $state(0);
-  let inputValue = $state('0');
+  // Format display value with proper precision
+  function formatValue(value: number): string {
+    if (unit === '°') {
+      return value.toFixed(1); // 0.1° precision for angles
+    } else {
+      return Math.round(value).toString(); // 1mm precision for distances
+    }
+  }
+
+  let inputValue = $state(formatValue(currentValue));
 
   function moveNegative() {
     if (disabled) return;
     const newValue = currentValue - stepSize;
     if (newValue >= settings.min) {
-      currentValue = newValue;
-      inputValue = newValue.toString();
-      onMove(axisKey, -stepSize);
+      onMove(axisKey, -1); // Pass normalized direction value
     }
   }
 
@@ -23,9 +29,7 @@
     if (disabled) return;
     const newValue = currentValue + stepSize;
     if (newValue <= settings.max) {
-      currentValue = newValue;
-      inputValue = newValue.toString();
-      onMove(axisKey, stepSize);
+      onMove(axisKey, 1); // Pass normalized direction value
     }
   }
 
@@ -33,20 +37,26 @@
     const value = parseFloat(inputValue);
     if (!isNaN(value) && value >= settings.min && value <= settings.max) {
       const movement = value - currentValue;
-      currentValue = value;
-      onMove(axisKey, movement);
+      // Convert absolute movement to normalized value for jog service
+      const normalizedMovement = movement / stepSize;
+      onMove(axisKey, normalizedMovement);
     } else {
       // Reset to current value if invalid
-      inputValue = currentValue.toString();
+      inputValue = formatValue(currentValue);
     }
   }
 
   function resetAxis() {
     const movement = -currentValue;
-    currentValue = 0;
-    inputValue = '0';
-    onMove(axisKey, movement);
+    // Convert absolute movement to normalized value for jog service
+    const normalizedMovement = movement / stepSize;
+    onMove(axisKey, normalizedMovement);
   }
+
+  // Update input value when currentValue changes (from position updates)
+  $effect(() => {
+    inputValue = formatValue(currentValue);
+  });
 </script>
 
 <div class="border rounded-lg p-3 {COLOR_CLASSES[color].border} {COLOR_CLASSES[color].bg} {disabled ? 'opacity-50' : ''}">
