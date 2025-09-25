@@ -50,15 +50,15 @@
 
   <!-- Axis Sliders -->
   <div class="flex-1 space-y-3">
-    {#each axisConfig as axis}
-      {@const axisSettingsForAxis = axisSettings[axis.key as keyof typeof axisSettings]}
+    {#each axisConfig as axis, index}
+      {@const axisSettingsForAxis = axisSettings[index]}
       <AxisSlider
         axisKey={axis.key}
         label={axis.label}
         color={axis.color}
         isLinear={axis.isLinear}
         stepSize={getStepSizeForAxis(stepSize, axis.isLinear)}
-        currentValue={currentPosition[axis.key as keyof typeof currentPosition]}
+        currentValue={currentPosition[index] ?? 0}
         settings={axisSettingsForAxis}
         disabled={isMoving || !axisSettingsForAxis?.enabled}
         onMove={handleSliderMove}

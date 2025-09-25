@@ -1,6 +1,5 @@
 <script lang="ts">
   import PositionCard from './components/PositionCard.svelte';
-  import ActionCard from './components/ActionCard.svelte';
   import JogTabs from './components/JogTabs.svelte';
   import { getAxisConfig, getAxisSettings } from './types/jog-data';
   import { jogService } from '$lib/services/jog.service';
@@ -31,23 +30,11 @@
     rz: storePosition?.worldPos?.[3] ?? 0
   });
 
-  // Extract joint positions for AxisJogTab
-  const jointPosition = $derived({
-    axis0: storePosition?.jointAngles?.[0] ?? 0,
-    axis1: storePosition?.jointAngles?.[1] ?? 0,
-    axis2: storePosition?.jointAngles?.[2] ?? 0,
-    axis3: storePosition?.jointAngles?.[3] ?? 0,
-    axis4: storePosition?.jointAngles?.[4] ?? 0
-  });
+  // Extract joint positions for AxisJogTab - dynamic array
+  const jointPosition = $derived(storePosition?.jointAngles ?? []);
 
-  // Generate axis settings
-  const dynamicAxisSettings = $derived(getAxisSettings([
-    jointPosition.axis0,
-    jointPosition.axis1,
-    jointPosition.axis2,
-    jointPosition.axis3,
-    jointPosition.axis4
-  ]));
+  // Generate axis settings - dynamic based on actual number of axes
+  const dynamicAxisSettings = $derived(getAxisSettings(jointPosition));
 
   onMount(() => {
     console.log('Jog Panel - onMount');
@@ -88,30 +75,6 @@
   }
 
 
-  async function handleZeroPosition() {
-    if (jogState.isMoving) return;
-    
-    console.log('Zero position requested');
-    jogState.isMoving = true;
-    jogState.lastError = null;
-    
-    try {
-      // Use backend API to calibrate worldpos zero
-      const motionService = get(motionServiceProvider);
-      const result = await motionService.groupZero(0); // Group 0 for main robot group
-      
-      if (result.success) {
-        console.log('Successfully zeroed position');
-      } else {
-        jogState.lastError = result.error || 'Failed to zero position';
-      }
-    } catch (error) {
-      jogState.lastError = 'An error occurred while zeroing position';
-      console.error('Zero position error:', error);
-    } finally {
-      jogState.isMoving = false;
-    }
-  }
 
   async function handleMoveToPosition(position: { x: number; y: number; z: number; rz: number }) {
     if (jogState.isMoving) return;
@@ -212,12 +175,5 @@
       onErrorDismiss={handleErrorDismiss}
     />
   </div>
-
-    
-  <!-- Action Card - Below Position -->
-  <ActionCard 
-    isMoving={jogState.isMoving}
-    onZero={handleZeroPosition}
-  />
   
 </div>

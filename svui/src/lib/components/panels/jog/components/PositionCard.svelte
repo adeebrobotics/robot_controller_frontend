@@ -82,13 +82,13 @@
                     {#if moveToOpen}
                         <input 
                             type="number" 
-                            step="0.1" 
+                            step="1" 
                             bind:value={moveToPosition.x}
                             class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
                             disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-blue-700">{position.x.toFixed(1)}</span>
+                        <span class="text-sm font-mono font-semibold text-blue-700">{Math.round(position.x)}</span>
                     {/if}
                     <span class="text-xs opacity-60">mm</span>
                 </div>
@@ -99,13 +99,13 @@
                     {#if moveToOpen}
                         <input 
                             type="number" 
-                            step="0.1" 
+                            step="1" 
                             bind:value={moveToPosition.y}
                             class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
                             disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-green-700">{position.y.toFixed(1)}</span>
+                        <span class="text-sm font-mono font-semibold text-green-700">{Math.round(position.y)}</span>
                     {/if}
                     <span class="text-xs opacity-60">mm</span>
                 </div>
@@ -116,13 +116,13 @@
                     {#if moveToOpen}
                         <input 
                             type="number" 
-                            step="0.1" 
+                            step="1" 
                             bind:value={moveToPosition.z}
                             class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
                             disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-red-700">{position.z.toFixed(1)}</span>
+                        <span class="text-sm font-mono font-semibold text-red-700">{Math.round(position.z)}</span>
                     {/if}
                     <span class="text-xs opacity-60">mm</span>
                 </div>

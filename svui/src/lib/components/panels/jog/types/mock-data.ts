@@ -1,19 +1,24 @@
-import type { PositionData, JogPanelState, StepSizeConfig, AxisConfig } from './jog-panel.types';
+import type { JogPanelState, StepSizeConfig, AxisConfig } from './jog-panel.types';
 import { controllerStore } from '$lib/stores/controller/index.svelte';
 
-export const MOCK_POSITION: PositionData = {
-  axis0: 15.0,  // Joint 1 angle in degrees
-  axis1: -25.0, // Joint 2 angle in degrees  
-  axis2: 30.0,  // Joint 3 angle in degrees
-  axis3: 0.0,   // Joint 4 angle in degrees
-  axis4: 100.0  // Linear axis position in mm
-};
+// Generate initial position data structure from controller configuration
+function getInitialPositionData(): number[] {
+  const axes = controllerStore.getAxes();
+  return new Array(axes.length).fill(0); // Initialize all positions to 0
+}
+
+export const MOCK_POSITION: number[] = [
+  15.0,   // Joint 1 angle in degrees
+  -25.0,  // Joint 2 angle in degrees  
+  30.0,   // Joint 3 angle in degrees
+  0.0,    // Joint 4 angle in degrees
+  100.0   // Linear axis position in mm
+];
 
 export const STEP_SIZES: StepSizeConfig = {
   small: 0.1,  // 0.1° for angular / 1mm for linear
   medium: 1,   // 1° for angular / 10mm for linear
   large: 10,   // 10° for angular / 100mm for linear
-  xlarge: 25   // 25° (unused)
 };
 
 // Separate step sizes for linear and angular axes
@@ -21,14 +26,12 @@ export const LINEAR_STEP_SIZES: StepSizeConfig = {
   small: 1,    // 1mm
   medium: 10,  // 10mm
   large: 100,  // 100mm
-  xlarge: 25   // 25mm (unused)
 };
 
 export const ANGULAR_STEP_SIZES: StepSizeConfig = {
   small: 0.1,  // 0.1°
   medium: 1,   // 1°
   large: 10,   // 10°
-  xlarge: 25   // 25° (unused)
 };
 
 export const INITIAL_STATE: JogPanelState = {
@@ -93,17 +96,6 @@ export function getAxisSettings(currentJointPositions?: number[]): JogPanelState
   return settings;
 }
 
-// Generate initial position data structure from controller configuration
-export function getInitialPositionData(): PositionData {
-  const axes = controllerStore.getAxes();
-  const position: any = {};
-  
-  axes.forEach((axis, index) => {
-    position[`axis${index}`] = 0; // Start all axes at 0
-  });
-  
-  return position as PositionData;
-}
 
 // Static axis config for backwards compatibility (will be replaced by dynamic version)
 export const AXIS_CONFIG: AxisConfig[] = [
@@ -114,28 +106,6 @@ export const AXIS_CONFIG: AxisConfig[] = [
   { key: 'axis4', label: 'Conveyor', color: 'orange', isLinear: true, enco_offst: 0, gear_ratio: 1 }
 ];
 
-// Mock API utilities
-export const mockApiDelay = (ms: number = 500) => 
-  new Promise(resolve => setTimeout(resolve, ms));
-
-export const mockMoveToZero = async (): Promise<{ success: boolean; position: PositionData }> => {
-  await mockApiDelay(1000);
-  return {
-    success: true,
-    position: { axis0: 0, axis1: 0, axis2: 0, axis3: 0, axis4: 0 }
-  };
-};
-
-export const mockJogMove = async (axis: string, value: number): Promise<{ success: boolean; newPosition: PositionData }> => {
-  await mockApiDelay(300);
-  // Simulate position change
-  const newPosition = { ...MOCK_POSITION };
-  (newPosition as any)[axis] += value;
-  return {
-    success: true,
-    newPosition
-  };
-};
 
 // Color class mappings for consistent styling with dark mode support
 export const COLOR_CLASSES: Record<string, { text: string; bg: string; border: string; button: string }> = {

@@ -1,27 +1,27 @@
 <script lang="ts">
-  import type { PositionData } from '../types/jog-panel.types';
   import { COLOR_CLASSES, getAxisConfig } from '../types/mock-data';
   import { Input } from '$lib/components/ui/input';
 
   interface Props {
-    position: PositionData;
+    position: number[];
     isEditable?: boolean;
-    editablePosition?: PositionData;
+    editablePosition?: number[];
     isMoving?: boolean;
-    onPositionChange?: (position: PositionData) => void;
+    onPositionChange?: (position: number[]) => void;
   }
 
   let { position, isEditable = false, editablePosition, isMoving = false, onPositionChange }: Props = $props();
 
   // Create axis entries with their configuration
-  const axisEntries = $derived(getAxisConfig().map(config => ({
+  const axisEntries = $derived(getAxisConfig().map((config, index) => ({
     ...config,
-    value: isEditable ? (editablePosition?.[config.key as keyof PositionData] ?? 0) : (position[config.key as keyof PositionData] ?? 0)
+    value: isEditable ? (editablePosition?.[index] ?? 0) : (position[index] ?? 0)
   })));
 
-  function handleInputChange(key: string, value: number) {
+  function handleInputChange(index: number, value: number) {
     if (onPositionChange && editablePosition) {
-      const updated = { ...editablePosition, [key]: value };
+      const updated = [...editablePosition];
+      updated[index] = value;
       onPositionChange(updated);
     }
   }
@@ -42,8 +42,8 @@
   }
 </script>
 
-<div class="grid grid-cols-4 gap-2 w-full">
-  {#each axisEntries as axis}
+<div class="grid gap-2 w-full" style="grid-template-columns: repeat({axisEntries.length}, 1fr);">
+  {#each axisEntries as axis, index}
     <div class="text-center">
       <div class="p-2 {COLOR_CLASSES[axis.color].bg} rounded border {COLOR_CLASSES[axis.color].border} w-full">
         <div class="text-xs {COLOR_CLASSES[axis.color].text} font-medium mb-1">
@@ -54,7 +54,7 @@
             type="number"
             step={axis.isLinear ? '1' : '0.1'}
             value={axis.value}
-            oninput={(e) => handleInputChange(axis.key, parseFloat(e.currentTarget.value) || 0)}
+            oninput={(e) => handleInputChange(index, parseFloat(e.currentTarget.value) || 0)}
             class="h-8 text-center text-lg font-mono bg-transparent border-0 p-0 focus:ring-1 focus:ring-primary"
             disabled={isMoving}
           />

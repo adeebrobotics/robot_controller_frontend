@@ -1,23 +1,16 @@
 export interface JogPanelState {
-  currentPosition: [];
+  currentPosition: number[]; // Array of joint angles
   activeTab: 'world' | 'axis';
   stepSize: 'small' | 'medium' | 'large';
   isMoving: boolean;
   lastError: string | null;
-  axisSettings: {
-    axis0: { enabled: boolean; min: number; max: number };
-    axis1: { enabled: boolean; min: number; max: number };
-    axis2: { enabled: boolean; min: number; max: number };
-    axis3: { enabled: boolean; min: number; max: number };
-    axis4: { enabled: boolean; min: number; max: number };
-  };
+  axisSettings: Array<{ enabled: boolean; min: number; max: number }>; // Dynamic array based on number of axes
 }
 
 export interface StepSizeConfig {
   small: number;
   medium: number;
   large: number;
-  xlarge: number;
 }
 
 export interface MovementCommand {

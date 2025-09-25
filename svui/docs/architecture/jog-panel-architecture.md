@@ -30,12 +30,12 @@ The jog panel follows a modular, component-based architecture built with SvelteK
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    Service Layer                            │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │ MockJogService  │ │   JogService    │ │ MotionService │ │
-│  │                 │ │                 │ │               │ │
-│  │ - Dev/Testing   │ │ - Production    │ │ - Robot API   │ │
-│  │ - Simulation    │ │ - Queue Mgmt    │ │ - Commands    │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
+│  ┌─────────────────┐ ┌───────────────┐ │
+│  │   JogService    │ │ MotionService │ │
+│  │                 │ │               │ │
+│  │ - Production    │ │ - Robot API   │ │
+│  │ - Queue Mgmt    │ │ - Commands    │ │
+│  └─────────────────┘ └───────────────┘ │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -201,22 +201,6 @@ positionUpdateInterval = setInterval(async () => {
 
 ## Service Layer Architecture
 
-### MockJogService (`mock-jog.service.ts`)
-**Purpose**: Development and testing environment simulation
-
-**Key Features:**
-- Singleton pattern implementation
-- Simulated API delays for realistic testing
-- Position state management
-- Error simulation capabilities
-- Movement validation and limits
-
-**Methods:**
-- `getCurrentPosition()`: Returns current robot position
-- `moveToZero()`: Simulates zero position movement
-- `jogMove(axis, value)`: Simulates axis movement
-- `moveToPosition(position)`: Simulates absolute positioning
-
 ### JogService (`jog.service.ts`)
 **Purpose**: Production service for real robot communication
 
@@ -330,14 +314,6 @@ The jog panel integrates with the global configuration system:
 - Service instance disposal
 
 ## Development and Testing
-
-### Mock Service Implementation
-
-The mock service provides:
-- Realistic movement simulation
-- Configurable delays and errors
-- State persistence across sessions
-- Development mode indicators
 
 ### Testing Strategies
 

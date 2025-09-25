@@ -76,9 +76,7 @@ src/lib/components/panels/jog/
 │   ├── AxisJogTab.svelte
 │   ├── AxisSlider.svelte
 │   ├── DevModeToggle.svelte
-│   └── ErrorDisplay.svelte
-├── services/
-│   └── mock-jog.service.ts
+│   └── ErrorDisplay.svelte\
 └── types/
     ├── jog-panel.types.ts
     └── mock-data.ts

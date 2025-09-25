@@ -42,6 +42,7 @@ import type {
   ContPartBoolData,
   ApiInfo,
   InterfacesData,
+  ApiError,
 } from './types';
 
 import { BaseApi } from './base';
@@ -153,7 +154,10 @@ class ServerApi extends BaseApi {
     return {
       success: false,
       data: undefined,
-      error: 'Backend busy and no recent cache available'
+      error: {
+        message: 'Backend busy and no recent cache available',
+        code: 503
+      } as ApiError
     };
   }
 
