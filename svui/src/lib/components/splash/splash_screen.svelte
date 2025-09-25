@@ -29,6 +29,7 @@
     let isLoadingConfig = $state(false);
     let isInitializingNetwork = $state(false);
     let isInitializingAxes = $state(false);
+    let isInitializingAll = $state(false);
     let currentError = $state<string | null>(null);
     let networkError = $state<string | null>(null);
     let axesError = $state<string | null>(null);
@@ -36,6 +37,9 @@
     // Local state for configuration
     let configLoaded = $state(false);
     let configError = $state<string | null>(null);
+    
+    // Progress tracking for init all
+    let currentInitStep = $state<string>('');
     
     import { onMount } from 'svelte';
 
@@ -56,6 +60,7 @@
     const canInitNetwork = $derived(connection.isConnected() && configLoaded && !networkInitialized && !isInitializingNetwork && apiStore.isServerAvailable);
     const canInitAxes = $derived(connection.isConnected() && networkInitialized && !axesInitialized && !isInitializingAxes && apiStore.isServerAvailable);
     const canClose = $derived((isSimulationMode() && configLoaded) || serverReady);
+    const canInitAll = $derived(!isInitializingAll && !serverReady && !isConnecting && !isLoadingConfig && !isInitializingNetwork && !isInitializingAxes && apiStore.isServerAvailable);
     
     const connectButtonText = $derived(isConnecting 
         ? 'Connecting...' 
@@ -184,6 +189,76 @@
             logger.error('Axes initialization error:', error);
         } finally {
             isInitializingAxes = false;
+        }
+    }
+
+    // Function to initialize all settings sequentially
+    async function initializeAllSettings() {
+        isInitializingAll = true;
+        currentError = null;
+        configError = null;
+        networkError = null;
+        axesError = null;
+        currentInitStep = '';
+        
+        try {
+            logger.info('Starting complete system initialization...');
+            
+            // Step 1: Connect to server (if not in simulation mode)
+            if (!isSimulationMode() && !connection.isConnected()) {
+                currentInitStep = 'Connecting to server...';
+                logger.info('Step 1: Connecting to server...');
+                await connectToServer();
+                if (!connection.isConnected()) {
+                    throw new Error('Failed to connect to server');
+                }
+            }
+            
+            // Step 2: Load configuration
+            if (!configLoaded) {
+                currentInitStep = 'Loading configuration...';
+                logger.info('Step 2: Loading configuration...');
+                await readConfiguration();
+                if (!configLoaded) {
+                    throw new Error('Failed to load configuration');
+                }
+            }
+            
+            // Step 3: Initialize network (only in non-simulation mode)
+            if (!isSimulationMode() && !networkInitialized) {
+                currentInitStep = 'Initializing network...';
+                logger.info('Step 3: Initializing network...');
+                await initializeNetwork();
+                if (!networkInitialized) {
+                    throw new Error('Failed to initialize network');
+                }
+            }
+            
+            // Step 4: Initialize axes (only in non-simulation mode)
+            if (!isSimulationMode() && !axesInitialized) {
+                currentInitStep = 'Initializing axes...';
+                logger.info('Step 4: Initializing axes...');
+                await initializeAxes();
+                if (!axesInitialized) {
+                    throw new Error('Failed to initialize axes');
+                }
+            }
+            
+            currentInitStep = 'Initialization complete!';
+            logger.info('All initialization steps completed successfully');
+            
+            // Auto-close the splash screen after successful initialization
+            setTimeout(() => {
+                closeSplashScreen();
+            }, 500); // Small delay to show completion state
+            
+        } catch (error: any) {
+            const errorMsg = error.message || 'Failed to initialize all settings';
+            currentError = errorMsg;
+            currentInitStep = '';
+            logger.error('Initialization error:', error);
+        } finally {
+            isInitializingAll = false;
         }
     }
 
@@ -435,23 +510,58 @@
                         {/if}
                     </div>
                 </div>
+                
+                <!-- Init All Progress Indicator -->
+                {#if isInitializingAll && currentInitStep}
+                    <div class="space-y-4 p-4 border border-primary/20 rounded-lg bg-primary/5">
+                        <div class="flex items-center text-primary">
+                            <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin mr-2"></div>
+                            <h3 class="text-lg font-medium">Initializing System</h3>
+                        </div>
+                        
+                        <div class="text-primary text-sm">
+                            {currentInitStep}
+                        </div>
+                        
+                        <div class="w-full bg-primary/10 rounded-full h-2">
+                            <div class="bg-primary h-2 rounded-full animate-pulse" style="width: 100%"></div>
+                        </div>
+                    </div>
+                {/if}
             </div>
         </Card.Content>
         
         <Card.Footer>
-            <Button 
-                class="w-full" 
-                variant={canClose ? "default" : "outline"}
-                onclick={closeSplashScreen}
-            >
-            {#if isSimulationMode()}
-                Start Simulation
-            {:else if canClose}
-                Start Using Robot Controller
-            {:else}
-                Skip Setup
-            {/if}
-            </Button>
+            <div class="space-y-3">
+                <Button 
+                    class="w-full" 
+                    variant={canClose ? "default" : "outline"}
+                    disabled={isInitializingAll}
+                    onclick={closeSplashScreen}
+                >
+                {#if isSimulationMode()}
+                    Start Simulation
+                {:else if canClose}
+                    Start Using Robot Controller
+                {:else}
+                    Skip Setup
+                {/if}
+                </Button>
+                
+                <Button 
+                    class="w-full" 
+                    variant="secondary"
+                    disabled={!canInitAll}
+                    onclick={initializeAllSettings}
+                >
+                {#if isInitializingAll}
+                    <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
+                    {currentInitStep || 'Initializing...'}
+                {:else}
+                    Init All Settings
+                {/if}
+                </Button>
+            </div>
         </Card.Footer>
     </Card.Root>
 </div>
