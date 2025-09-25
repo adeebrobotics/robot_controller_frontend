@@ -4,7 +4,7 @@
     import { start, stop } from '$lib/stores/system/runtime.svelte';
     import { motionService } from '$lib/services/motion.service';
     import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
-    import { Square, Play, Pause } from '@lucide/svelte';
+    import { Square, Play, Pause, Settings, RotateCcw, Eye, EyeOff } from '@lucide/svelte';
     
     // selectedGroupIndex is now imported directly from the store
     
@@ -46,6 +46,19 @@
             }
         }
     }
+
+    // Sample button functions
+    function handleSettings() {
+        console.log('Settings clicked');
+    }
+
+    function handleReset() {
+        console.log('Reset clicked');
+    }
+
+    function handleToggleVisibility() {
+        console.log('Toggle visibility clicked');
+    }
     
     // Drag handlers
     function startDrag(e: MouseEvent) {
@@ -77,8 +90,9 @@
     }
 </script>
 
+<!-- Hidden toolbar with sample buttons -->
 <div 
-    class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 flex gap-2 cursor-move"
+    class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 flex gap-2 cursor-move hidden"
     style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10;"
     onmousedown={startDrag}
     role="toolbar"
@@ -109,5 +123,36 @@
         {:else}
             <Play class="h-6 w-6" />
         {/if}
+    </Button>
+
+    <!-- Sample buttons -->
+    <Button 
+        variant="outline" 
+        size="icon" 
+        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+        onclick={handleSettings}
+        title="Settings"
+    >
+        <Settings class="h-6 w-6" />
+    </Button>
+
+    <Button 
+        variant="outline" 
+        size="icon" 
+        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+        onclick={handleReset}
+        title="Reset"
+    >
+        <RotateCcw class="h-6 w-6" />
+    </Button>
+
+    <Button 
+        variant="outline" 
+        size="icon" 
+        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+        onclick={handleToggleVisibility}
+        title="Toggle Visibility"
+    >
+        <Eye class="h-6 w-6" />
     </Button>
 </div> 

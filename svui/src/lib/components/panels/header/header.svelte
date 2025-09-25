@@ -1,8 +1,21 @@
 <script lang="ts">
-    import { Share, Settings2, Sun, Moon } from '@lucide/svelte';
+    import { Settings2, Sun, Moon, OctagonAlert } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
+    import { getServerInstance } from '$lib/api/server';
     
     import { Button } from "$lib/components/ui/button/index.js";
+
+    // Handle emergency stop
+    async function handleEmergencyStop() {
+        try {
+            console.log('Emergency stop triggered');
+            const server = getServerInstance();
+            await server.emergencyStop();
+            console.log('Emergency stop command sent successfully');
+        } catch (error) {
+            console.error('Failed to send emergency stop command:', error);
+        }
+    }
 </script>
 
 <header
@@ -37,8 +50,14 @@
     />
     <span class="sr-only">Toggle theme</span>
   </Button>
-  <Button variant="outline" size="sm" class="gap-1.5 text-sm">
-    <Share class="size-3.5" />
-    Share
+  <Button 
+    variant="destructive" 
+    size="lg" 
+    class="gap-3 text-lg font-bold bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 px-6 py-3 h-14 min-w-[120px]"
+    onclick={handleEmergencyStop}
+    title="Emergency Stop"
+  >
+    <OctagonAlert class="size-6" />
+    STOP
   </Button>
 </header>
