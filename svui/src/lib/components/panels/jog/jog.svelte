@@ -10,13 +10,23 @@
   import { get } from 'svelte/store';
   import { motionServiceProvider } from '$lib/stores/system/services';
   import { motionService } from '$lib/services/motion.service';
+  import { config } from '$lib/stores/controller/config.svelte';
+  import { Badge } from '$lib/components/ui/badge';
+  import { Button } from '$lib/components/ui/button';
+  import { AlertCircle, CheckCircle, Loader2, X } from '@lucide/svelte';
 
   // Simple jog panel state - no position data stored here
   let jogState = $state({
     activeTab: 'axis' as 'world' | 'axis',
     stepSize: 'medium' as 'small' | 'medium' | 'large',
     isMoving: false,
-    lastError: null as string | null
+    lastError: null as string | null,
+    servoStatus: {
+      checking: false,
+      allEnabled: false,
+      failedAxes: [] as number[],
+      message: null as string | null
+    }
   });
 
   // Get current position from store
@@ -39,6 +49,7 @@
   onMount(() => {
     console.log('Jog Panel - onMount');
     updatePositionTracking();
+    checkServoStatus();
   });
 
   /**
@@ -72,6 +83,82 @@
     // Debug: Check current position store state immediately
     const currentPos = roboVizStore.currentPosition();
     console.log('Jog Panel - Current position store state:', currentPos);
+  }
+
+  /**
+   * Check servo status for all axes and enable them if needed
+   */
+  async function checkServoStatus() {
+    console.log('Jog Panel - Checking servo status for all axes');
+    
+    jogState.servoStatus.checking = true;
+    jogState.servoStatus.failedAxes = [];
+    jogState.servoStatus.message = null;
+    
+    try {
+      // Get the number of axes from configuration
+      const axesConfig = config.configuration()?.axes || [];
+      const numAxes = axesConfig.length;
+      
+      if (numAxes === 0) {
+        jogState.servoStatus.message = 'No axes configured';
+        jogState.servoStatus.allEnabled = false;
+        return;
+      }
+      
+      console.log(`Jog Panel - Found ${numAxes} axes, checking servo status`);
+      
+      // Try to enable servos for all axes
+      const servoPromises = [];
+      for (let i = 0; i < numAxes; i++) {
+        servoPromises.push(enableAxisServo(i));
+      }
+      
+      const results = await Promise.allSettled(servoPromises);
+      
+      // Check results
+      const failedAxes: number[] = [];
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          failedAxes.push(index);
+          console.error(`Jog Panel - Failed to enable servo for axis ${index}:`, result.reason);
+        }
+      });
+      
+      jogState.servoStatus.failedAxes = failedAxes;
+      jogState.servoStatus.allEnabled = failedAxes.length === 0;
+      
+      if (failedAxes.length > 0) {
+        jogState.servoStatus.message = `Failed to enable servos for axes: ${failedAxes.join(', ')}`;
+        console.warn('Jog Panel - Some servos failed to enable:', failedAxes);
+      } else {
+        jogState.servoStatus.message = 'All axis servos enabled successfully';
+        console.log('Jog Panel - All axis servos enabled successfully');
+      }
+      
+    } catch (error) {
+      console.error('Jog Panel - Error checking servo status:', error);
+      jogState.servoStatus.message = 'Error checking servo status';
+      jogState.servoStatus.allEnabled = false;
+    } finally {
+      jogState.servoStatus.checking = false;
+    }
+  }
+
+  /**
+   * Enable servo for a specific axis
+   */
+  async function enableAxisServo(axisIndex: number): Promise<void> {
+    try {
+      const response = await motionService.axisServo(axisIndex, true);
+      if (!response.success) {
+        throw new Error(`Servo enable failed for axis ${axisIndex}`);
+      }
+      console.log(`Jog Panel - Servo enabled for axis ${axisIndex}`);
+    } catch (error) {
+      console.error(`Jog Panel - Failed to enable servo for axis ${axisIndex}:`, error);
+      throw error;
+    }
   }
 
 
@@ -144,6 +231,10 @@
   function handleErrorDismiss() {
     jogState.lastError = null;
   }
+
+  function handleServoStatusDismiss() {
+    jogState.servoStatus.message = null;
+  }
   
 
   
@@ -152,6 +243,35 @@
 <div class="flex flex-col h-full w-full gap-2 p-2">
   <!-- Development Mode Toggle - Hidden for now -->
   <!-- <DevModeToggle onModeChange={handleModeChange} /> -->
+  
+  <!-- Servo Status Display -->
+  {#if jogState.servoStatus.checking}
+    <div class="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+      <Loader2 class="h-4 w-4 animate-spin text-blue-600" />
+      <span class="text-sm text-blue-700 dark:text-blue-300">Checking servo status...</span>
+    </div>
+  {:else if jogState.servoStatus.message}
+    <div class="flex items-center justify-between gap-2 p-2 rounded-lg {jogState.servoStatus.allEnabled ? 'bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800'}">
+      <div class="flex items-center gap-2">
+        {#if jogState.servoStatus.allEnabled}
+          <CheckCircle class="h-4 w-4 text-green-600" />
+          <span class="text-sm text-green-700 dark:text-green-300">{jogState.servoStatus.message}</span>
+        {:else}
+          <AlertCircle class="h-4 w-4 text-red-600" />
+          <span class="text-sm text-red-700 dark:text-red-300">{jogState.servoStatus.message}</span>
+        {/if}
+      </div>
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        class="h-6 w-6 p-0"
+        onclick={handleServoStatusDismiss}
+        title="Dismiss"
+      >
+        <X class="h-3 w-3" />
+      </Button>
+    </div>
+  {/if}
   
   <!-- Position Card - Top Section -->
   <PositionCard 
