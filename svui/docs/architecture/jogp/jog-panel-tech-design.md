@@ -285,6 +285,64 @@ angles: value.toFixed(1)     // 0.1° precision
    - Added contextual edit prompt: "Edit the values below and click Move"
    - Reset button restores to current position (not zeros)
 
+### Complete Axis Jog System Refactor (September 2025)
+
+**Major architectural change**: The axis jog system was completely redesigned to control individual joint axes instead of world coordinates.
+
+#### Key Changes:
+
+1. **Configuration-Driven Architecture**:
+   - Axis configuration now pulls from actual controller configuration store (`controllerStore.getAxes()`)
+   - Dynamic axis generation supports any number of axes defined in config
+   - Automatic detection of linear vs rotational axes using `linear` property
+
+2. **Individual Joint Axis Control**:
+   - **Position Source**: Changed from `worldPos` to `jointAngles` for direct axis control
+   - **API Integration**: Uses individual `axisMoveRelative()` and `axisZero()` APIs
+   - **Dynamic Mapping**: Axis names (axis0, axis1, etc.) map directly to axis indices
+
+3. **Proper Step Size Management**:
+   - **Linear axes**: 1mm, 10mm, 100mm step sizes
+   - **Angular axes**: 0.1°, 1°, 10° step sizes
+   - **Automatic selection**: Uses axis `linear` property to choose appropriate steps
+
+4. **Enhanced Data Structures**:
+   ```typescript
+   // New position interface for individual axes
+   interface PositionData {
+     axis0: number;  // Joint 1 angle (degrees) or position (mm)
+     axis1: number;  // Joint 2 angle (degrees) or position (mm)
+     axis2: number;  // Joint 3 angle (degrees) or position (mm)
+     axis3: number;  // Joint 4 angle (degrees) or position (mm)
+     axis4: number;  // Joint 5 angle (degrees) or position (mm)
+   }
+   ```
+
+5. **Zero Functionality**:
+   - Replaced reset button with individual axis zero commands
+   - Each axis can be zeroed independently using `zeroAxis(axisName)`
+   - Direct API integration with `motionService.axisZero(axisIndex)`
+
+6. **Dynamic Configuration Functions**:
+   - `getAxisConfig()`: Generates axis configuration from controller store
+   - `getAxisSettings()`: Creates axis settings with proper min/max limits
+   - `getInitialPositionData()`: Generates position structure for any number of axes
+   - Missing axis value handling with console warnings
+
+#### Technical Implementation:
+
+```typescript
+// Dynamic axis index extraction
+const axisIndex = parseInt(axisName.replace('axis', ''));
+
+// Configuration-driven axis properties
+const axes = controllerStore.getAxes();
+const axis = axes[axisIndex];
+const isLinear = axis?.linear || false;
+```
+
+This refactor ensures the axis jog system correctly controls individual joint axes as intended, rather than attempting world coordinate movements through individual axis APIs.
+
 ### Component Architecture Changes
 
 **PositionCard** (Enhanced):
@@ -312,17 +370,24 @@ angles: value.toFixed(1)     // 0.1° precision
 src/lib/components/panels/jog/
 ├── jog.svelte                 # Main panel container
 ├── types/
-│   └── jog-panel.types.ts     # Type definitions
+│   ├── jog-panel.types.ts     # Type definitions (updated for axis control)
+│   └── mock-data.ts           # Configuration functions and dynamic axis generation
 └── components/                # Subcomponents
     ├── PositionCard.svelte    # Position display + Move To (integrated)
     ├── PositionDisplay.svelte # Editable position values with precision formatting
     ├── ActionCard.svelte      # Simplified (Zero button only)
     ├── JogTabs.svelte         # World/Axis jog controls
+    ├── AxisJogTab.svelte      # Individual axis control interface
     └── WorldJogTab.svelte     # Canvas jog interface (simplified)
 
 src/lib/services/
-├── jog.service.ts            # Command queuing and coordination
+├── jog.service.ts            # Individual axis command queuing and coordination
 └── motion.service.ts         # Motion API abstraction
+
+src/lib/stores/controller/
+├── index.svelte.ts           # Controller store exports
+├── axis.svelte.ts            # Axis configuration management
+└── config.svelte.ts          # Main configuration store
 
 src/lib/api/
 ├── base.ts                   # Base API client (Axios)
@@ -334,6 +399,12 @@ src/routes/api/[...slug]/
 docs/impl_plans/
 └── precision_formatting_rules.md # Precision standards documentation
 ```
+
+### New Configuration Functions (mock-data.ts):
+- `getAxisConfig()`: Dynamic axis configuration from controller store
+- `getAxisSettings()`: Axis limits and settings generation
+- `getInitialPositionData()`: Position structure for any number of axes
+- `getStepSizeForAxis()`: Step size selection based on linear/angular type
 
 ## Related Documentation
 

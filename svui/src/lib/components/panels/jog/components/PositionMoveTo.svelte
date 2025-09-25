@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PositionData } from '../types/jog-panel.types';
-  import { COLOR_CLASSES, AXIS_CONFIG } from '../types/mock-data';
+  import { COLOR_CLASSES, getAxisConfig } from '../types/mock-data';
 
   interface Props {
     position: PositionData;
@@ -9,9 +9,9 @@
   let { position }: Props = $props();
 
   // Create axis entries with their configuration
-  const axisEntries = AXIS_CONFIG.map(config => ({
+  const axisEntries = getAxisConfig().map(config => ({
     ...config,
-    value: position[config.key as keyof PositionData]
+    value: position[config.key as keyof PositionData] ?? 0
   }));
 </script>
 
@@ -22,10 +22,10 @@
         {axis.key.toUpperCase()}:
       </span>
       <span class="text-sm font-mono font-semibold">
-        {axis.value.toFixed(1)}
+        {axis.isLinear ? Math.round(axis.value).toString() : axis.value.toFixed(1)}
       </span>
       <span class="text-xs opacity-60">
-        {axis.unit}
+        {axis.isLinear ? 'mm' : '°'}
       </span>
     </div>
   {/each}

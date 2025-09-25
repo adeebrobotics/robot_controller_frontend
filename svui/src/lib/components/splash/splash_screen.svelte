@@ -532,7 +532,20 @@
         </Card.Content>
         
         <Card.Footer>
-            <div class="space-y-3">
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Button 
+                    class="w-full" 
+                    variant="secondary"
+                    disabled={!canInitAll}
+                    onclick={initializeAllSettings}
+                >
+                {#if isInitializingAll}
+                    <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
+                    {currentInitStep || 'Initializing...'}
+                {:else}
+                    Init All Settings
+                {/if}
+                </Button>
                 <Button 
                     class="w-full" 
                     variant={canClose ? "default" : "outline"}
@@ -545,20 +558,6 @@
                     Start Using Robot Controller
                 {:else}
                     Skip Setup
-                {/if}
-                </Button>
-                
-                <Button 
-                    class="w-full" 
-                    variant="secondary"
-                    disabled={!canInitAll}
-                    onclick={initializeAllSettings}
-                >
-                {#if isInitializingAll}
-                    <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
-                    {currentInitStep || 'Initializing...'}
-                {:else}
-                    Init All Settings
                 {/if}
                 </Button>
             </div>

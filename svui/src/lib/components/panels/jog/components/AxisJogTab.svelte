@@ -2,7 +2,7 @@
   import { Button } from '$lib/components/ui/button';
   import AxisSlider from './AxisSlider.svelte';
   import type { JogTabsProps } from '../types/jog-panel.types';
-  import { STEP_SIZES, AXIS_CONFIG, STEP_SIZE_OPTIONS, getStepSizeForAxis, getStepSizeDisplayText } from '../types/mock-data';
+  import { getAxisConfig, getStepSizeForAxis, getStepSizeDisplayText } from '../types/mock-data';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
@@ -16,6 +16,9 @@
   }
 
   let { stepSize, axisSettings, currentPosition, isMoving, lastError, onStepSizeChange, onAxisMove, onErrorDismiss }: Props = $props();
+
+  // Get static axis configuration (separate from positions)
+  const axisConfig = getAxisConfig();
 
   // Step size options for this tab
   const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];
@@ -47,16 +50,17 @@
 
   <!-- Axis Sliders -->
   <div class="flex-1 space-y-3">
-    {#each AXIS_CONFIG as axis}
+    {#each axisConfig as axis}
+      {@const axisSettingsForAxis = axisSettings[axis.key as keyof typeof axisSettings]}
       <AxisSlider
         axisKey={axis.key}
         label={axis.label}
         color={axis.color}
-        unit={axis.unit}
-        stepSize={getStepSizeForAxis(stepSize, axis.unit)}
+        isLinear={axis.isLinear}
+        stepSize={getStepSizeForAxis(stepSize, axis.isLinear)}
         currentValue={currentPosition[axis.key as keyof typeof currentPosition]}
-        settings={axisSettings[axis.key as keyof typeof axisSettings]}
-        disabled={isMoving || !axisSettings[axis.key as keyof typeof axisSettings].enabled}
+        settings={axisSettingsForAxis}
+        disabled={isMoving || !axisSettingsForAxis?.enabled}
         onMove={handleSliderMove}
       />
     {/each}

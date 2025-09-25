@@ -1,21 +1,15 @@
-export interface PositionData {
-  x: number;
-  y: number;
-  z: number;
-  rz: number;
-}
-
 export interface JogPanelState {
-  currentPosition: PositionData;
+  currentPosition: [];
   activeTab: 'world' | 'axis';
-  stepSize: 'small' | 'medium' | 'large' | 'xlarge';
+  stepSize: 'small' | 'medium' | 'large';
   isMoving: boolean;
   lastError: string | null;
   axisSettings: {
-    x: { enabled: boolean; min: number; max: number };
-    y: { enabled: boolean; min: number; max: number };
-    z: { enabled: boolean; min: number; max: number };
-    rz: { enabled: boolean; min: number; max: number };
+    axis0: { enabled: boolean; min: number; max: number };
+    axis1: { enabled: boolean; min: number; max: number };
+    axis2: { enabled: boolean; min: number; max: number };
+    axis3: { enabled: boolean; min: number; max: number };
+    axis4: { enabled: boolean; min: number; max: number };
   };
 }
 
@@ -35,8 +29,16 @@ export interface MovementCommand {
 export interface AxisConfig {
   key: string;
   label: string;
-  color: 'red' | 'green' | 'blue' | 'purple';
-  unit: string;
+  color: string; // Use string instead of union to support any color
+  isLinear: boolean;
+  // Extended properties from controller Axis interface
+  enco_offst: number;
+  enco_resol?: number;
+  gear_ratio: number;
+  slv_idx?: number;
+  min_pos?: number;
+  max_pos?: number;
+  network_idx?: number;
 }
 
 // Props interfaces for components
@@ -57,8 +59,8 @@ export interface JogTabsProps {
 export interface AxisSliderProps {
   axisKey: string;
   label: string;
-  color: 'red' | 'green' | 'blue' | 'purple';
-  unit: string;
+  color: string; // Use string instead of union to support any color
+  isLinear: boolean;
   stepSize: number;
   currentValue: number;
   settings: { enabled: boolean; min: number; max: number };

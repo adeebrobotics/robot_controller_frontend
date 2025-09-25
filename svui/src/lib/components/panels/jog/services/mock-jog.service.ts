@@ -3,7 +3,7 @@ import { mockApiDelay, mockMoveToZero, mockJogMove } from '../types/mock-data';
 
 export class MockJogService {
   private static instance: MockJogService;
-  private currentPosition: PositionData = { x: 125.5, y: -78.2, z: 234.8, rz: 45.0 };
+  private currentPosition: PositionData = { axis0: 15.0, axis1: -25.0, axis2: 30.0, axis3: 0.0, axis4: 100.0 };
   
   public static getInstance(): MockJogService {
     if (!MockJogService.instance) {
@@ -22,7 +22,7 @@ export class MockJogService {
       console.log('Mock: Moving to zero position...');
       await mockApiDelay(1500); // Simulate movement time
       
-      this.currentPosition = { x: 0, y: 0, z: 0, rz: 0 };
+      this.currentPosition = { axis0: 0, axis1: 0, axis2: 0, axis3: 0, axis4: 0 };
       
       return {
         success: true,

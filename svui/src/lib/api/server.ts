@@ -233,7 +233,7 @@ class ServerApi extends BaseApi {
   }
 
   async axisWaitMotionDone(axisIdx: number): Promise<ApiResponse<AxisData>> {
-    return this.post<AxisData>('axis_wait_motion_done', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx });
+    return this.post<AxisData>('axis_motion_done', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, val: false });
   }
 
   async axisQuickStop(axisIdx: number): Promise<ApiResponse<AxisData>> {

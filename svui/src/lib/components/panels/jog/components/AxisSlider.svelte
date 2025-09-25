@@ -3,22 +3,31 @@
   import { Input } from '$lib/components/ui/input';
   import type { AxisSliderProps } from '../types/jog-panel.types';
   import { COLOR_CLASSES } from '../types/mock-data';
+  import { jogService } from '$lib/services/jog.service';
+  import { logger } from '$lib/utils/logger';
+  
+  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, onMove }: AxisSliderProps = $props();
 
-  let { axisKey, label, color, unit, stepSize, currentValue, settings, disabled, onMove }: AxisSliderProps = $props();
+  // Get unit display text
+  const unit = isLinear ? 'mm' : '°';
 
   // Format display value with proper precision
   function formatValue(value: number): string {
-    if (unit === '°') {
-      return value.toFixed(1); // 0.1° precision for angles
+    if (value === undefined) {
+      logger.warn('Value is undefined');
+      return '0';
+    }
+    if (isLinear) {
+      return Math.round(value).toString(); // 1mm precision for linear
     } else {
-      return Math.round(value).toString(); // 1mm precision for distances
+      return value.toFixed(1); // 0.1° precision for angular
     }
   }
 
   let inputValue = $state(formatValue(currentValue));
 
   function moveNegative() {
-    if (disabled) return;
+    if (disabled || !settings) return;
     const newValue = currentValue - stepSize;
     if (newValue >= settings.min) {
       onMove(axisKey, -1); // Pass normalized direction value
@@ -26,7 +35,7 @@
   }
 
   function movePositive() {
-    if (disabled) return;
+    if (disabled || !settings) return;
     const newValue = currentValue + stepSize;
     if (newValue <= settings.max) {
       onMove(axisKey, 1); // Pass normalized direction value
@@ -34,6 +43,7 @@
   }
 
   function handleInputChange() {
+    if (!settings) return;
     const value = parseFloat(inputValue);
     if (!isNaN(value) && value >= settings.min && value <= settings.max) {
       const movement = value - currentValue;
@@ -46,11 +56,9 @@
     }
   }
 
-  function resetAxis() {
-    const movement = -currentValue;
-    // Convert absolute movement to normalized value for jog service
-    const normalizedMovement = movement / stepSize;
-    onMove(axisKey, normalizedMovement);
+  function zeroAxis() {
+    if (disabled) return;
+    jogService.zeroAxis(axisKey);
   }
 
   // Update input value when currentValue changes (from position updates)
@@ -63,7 +71,6 @@
   <div class="flex items-center justify-between mb-2">
     <h4 class="font-medium text-sm {COLOR_CLASSES[color].text}">{label}</h4>
     <div class="text-xs opacity-75">
-      Range: {settings.min} to {settings.max} {unit}
     </div>
   </div>
 
@@ -102,15 +109,15 @@
       +
     </Button>
 
-    <!-- Reset Button -->
+    <!-- Zero Button -->
     <Button
       variant="ghost"
       size="sm"
       {disabled}
-      onclick={resetAxis}
+      onclick={zeroAxis}
       class="w-16 h-8 p-0 text-xs"
     >
-      Reset
+      Zero
     </Button>
   </div>
 
