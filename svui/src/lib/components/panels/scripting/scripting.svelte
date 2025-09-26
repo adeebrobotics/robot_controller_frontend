@@ -32,7 +32,7 @@
 <div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
     <!-- <Badge variant="outline" class="absolute right-3 top-3">Scripting</Badge> -->
     
-    <div class="mb-4">
+    <div class="mb-4 w-full">
         <h3 class="text-lg font-medium">ARC Script Editor</h3>
         <p class="text-sm text-muted-foreground">Write and execute robot control scripts</p>
     </div>
@@ -42,7 +42,7 @@
     </div>
      
     <!-- TODO: Should we use these buttons or the ones in the iframe? -->
-    <div class="flex justify-end gap-2 mt-4" style="display: none;" >
+    <!-- <div class="flex justify-end gap-2 mt-4" style="display: none;" >
         <Button variant="outline">
             <Save class="size-4 mr-2" />
             Save
@@ -51,21 +51,19 @@
             <Play class="size-4 mr-2" />
             Run Script
         </Button>
-    </div>
+    </div> -->
 </div>
 
 <style>
   .iframe-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 400px;
     width: 100%;
+    height: 100%;
+    flex: 1;
   }
   
   .iframe {
-    flex: 1;
     width: 100%;
+    height: 100%;
     border: none;
   }
 </style>

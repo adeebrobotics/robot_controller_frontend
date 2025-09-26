@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, height=100%">
 
   <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">
   <title>Python Scripting Window</title>
@@ -19,7 +18,7 @@
   </div>
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
   <script type="mpy" src="script_events.py" env="arc_env" id="control-script"></script>
-  <div id="editor" style="display: flex; flex-direction: column;" class="m-2"></div>
+  <div id="editor" style="display: flex; flex-direction: column;"></div>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
     import random
     import time
