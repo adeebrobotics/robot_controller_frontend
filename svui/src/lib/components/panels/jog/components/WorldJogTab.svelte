@@ -1,9 +1,10 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { onMount, onDestroy } from 'svelte';
-  import { MarkerAxisFactory } from '$lib/painters/axes/marker-axis-factory';
-  import { AxesManager, type HandleConfig, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
+  import { SimpleAxisFactory } from '$lib/painters/axes/simple-axis-factory';
+  import { AxesManager, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
   import type { JogTabsProps } from '../types/jog-panel.types';
+  import { getStepSizeForAxis, getStepSizeDisplayText } from '../types/mock-data';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
@@ -14,7 +15,7 @@
     onErrorDismiss?: () => void;
   }
 
-  let { isMoving, lastError, onAxisMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, onStepSizeChange, onAxisMove, onErrorDismiss }: Props = $props();
 
   // Canvas setup
   let canvas: HTMLCanvasElement;
@@ -24,31 +25,22 @@
   const tiltAngle = 15;
   const axisLength = 175;
 
-  // Current axis values for display
-  let axisValues = $state<Record<string, number>>({
-    x: 0, y: 0, z: 0, rz: 0
-  });
-
-  function handleAxisChange(event: AxisChangeEvent) {
-    // Always update visual state immediately for responsive feedback
-    axisValues[event.axisName] = event.value;
-    console.log('World jog axis change:', event.axisName, event.value);
-    
-    // Call onAxisMove which will handle the isMoving check at the parent level
-    // This ensures the canvas is always responsive while respecting server state
-    onAxisMove(event.axisName, event.value);
-  }
+  // Step size options for this tab
+  const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];
 
   function handleMarkerClick(event: MarkerClickEvent) {
     console.log('World jog marker click:', event);
     
-    // Update visual state
-    axisValues[event.axisName] = event.stepValue;
+    // Get step value based on current step size and axis type
+    const isLinear = ['x', 'y', 'z'].includes(event.axisName);
+    const stepValue = getStepSizeForAxis(stepSize, isLinear);
     
-    // Call the movement API directly with the step value
-    onAxisMove(event.axisName, event.stepValue);
+    // Apply direction (positive or negative)
+    const movement = event.direction === 'positive' ? stepValue : -stepValue;
+    
+    // Call the movement API
+    onAxisMove(event.axisName, movement);
   }
-
 
   function getAxesCoords(hAngle: number, center: [number, number], axisLength: number) {
     const l = axisLength;
@@ -66,18 +58,10 @@
   function initializeAxes() {
     if (!canvas) return;
     
-    axesManager = new AxesManager(canvas, handleAxisChange);
+    axesManager = new AxesManager(canvas);
     
     const centerX = canvasWidth / 2;
     const centerY = canvasHeight / 2;
-    
-    const defaultHandleConfig: HandleConfig = {
-      radius: 8,
-      strokeWidth: 4,
-      color: '#dc2626',
-      relPosition: 0,
-      animationDuration: 400
-    };
     
     const hAngle = tiltAngle * Math.PI / 180;
     const axCoords = getAxesCoords(hAngle, [centerX, centerY], axisLength);
@@ -88,13 +72,12 @@
       start: axCoords.x[0],
       end: axCoords.x[1]
     };
-    const xAxis = MarkerAxisFactory.createAxis(
+    const xAxis = SimpleAxisFactory.createAxis(
       'x',
       'X',
       '#dc2626', // Red
       xAxisParams,
-      { ...defaultHandleConfig, color: '#dc2626' },
-      handleAxisChange,
+      undefined, // No axis change handler (only marker clicks)
       handleMarkerClick
     );
 
@@ -104,13 +87,12 @@
       start: axCoords.y[0],
       end: axCoords.y[1]
     };
-    const yAxis = MarkerAxisFactory.createAxis(
+    const yAxis = SimpleAxisFactory.createAxis(
       'y',
       'Y',
       '#16a34a', // Green
       yAxisParams,
-      { ...defaultHandleConfig, color: '#16a34a' },
-      handleAxisChange,
+      undefined,
       handleMarkerClick
     );
     
@@ -120,13 +102,12 @@
       start: axCoords.z[0],
       end: axCoords.z[1]
     };
-    const zAxis = MarkerAxisFactory.createAxis(
+    const zAxis = SimpleAxisFactory.createAxis(
       'z',
       'Z',
       '#2563eb', // Blue
       zAxisParams,
-      { ...defaultHandleConfig, color: '#2563eb' },
-      handleAxisChange,
+      undefined,
       handleMarkerClick
     );
     
@@ -134,18 +115,17 @@
     const tiltedAxisRzParams: TiltedCircleAxisParams = {
       type: 'tiltedCircle',
       center: [centerX, centerY + 100],
-      radius: 50,
-      tiltAngle: tiltAngle + 30 - 90,
-      startAngle: 150,
-      endAngle: 390
+      radius: 80,
+      tiltAngle: tiltAngle + 15 - 90, // The canvas tiltAngle, then 
+      startAngle: 180,
+      endAngle: 360
     };
-    const tiltedAxisRz = MarkerAxisFactory.createAxis(
+    const tiltedAxisRz = SimpleAxisFactory.createAxis(
       'rz',
       'RZ',
       '#9333ea', // Purple
       tiltedAxisRzParams,
-      { ...defaultHandleConfig, color: '#9333ea' },
-      handleAxisChange,
+      undefined,
       handleMarkerClick
     );
     
@@ -172,6 +152,24 @@
 </script>
 
 <div class="flex flex-col h-full gap-4">
+  <!-- Step Size Controls -->
+  <div class="w-full px-4">
+    <div class="flex flex-col items-end">
+      <div class="text-xs text-muted-foreground mb-2 font-medium">World Step Size</div>
+      <div class="flex gap-2">
+        {#each stepSizeOptions as size}
+          <Button 
+            variant={stepSize === size ? 'default' : 'outline'} 
+            disabled={isMoving}
+            onclick={() => onStepSizeChange(size)}
+          >
+            <span class="text-xs ml-1">{getStepSizeDisplayText(size)}</span>
+          </Button>
+        {/each}
+      </div>
+    </div>
+  </div>
+
   <!-- Canvas Area -->
   <div class="flex-1 flex flex-col items-center justify-center gap-4">
     <div class="w-full flex justify-center">
@@ -182,7 +180,6 @@
         class="border border-muted-foreground/20 rounded-lg bg-white"
       ></canvas>
     </div>
-
   </div>
 
   <!-- Error Display -->
@@ -202,6 +199,6 @@
 
   <!-- Instructions -->
   <div class="text-xs text-muted-foreground p-2 bg-muted/30 rounded">
-    Click markers to control robot movement. Each marker represents a step in that direction.
+    Click arrow tips to move robot by selected step size. Select step size above to control movement distance.
   </div>
-</div> 
+</div>

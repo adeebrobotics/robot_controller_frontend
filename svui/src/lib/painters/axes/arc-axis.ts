@@ -1,4 +1,4 @@
-import { BaseAxis } from './base-axis';
+import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, MarkerClickEvent } from './axis-types';
 import type { ArcAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
@@ -6,7 +6,7 @@ import { DrawingUtils } from '../utils/drawing-utils';
 /**
  * Implementation of an arc axis
  */
-export class ArcAxis extends BaseAxis {
+export class ArcAxis extends SegmentedAxis {
     params: ArcAxisParams;
     offsetPercentage: number = 0.05; // 5% offset from the origin
     
@@ -21,7 +21,7 @@ export class ArcAxis extends BaseAxis {
         handleConfig: HandleConfig,
         onChange?: (event: AxisChangeEvent) => void
     ) {
-        super(name, label, color, handleConfig, onChange);
+        super(name, label, color, handleConfig, onChange, undefined);
         this.params = params;
         
         // Calculate length of the arc

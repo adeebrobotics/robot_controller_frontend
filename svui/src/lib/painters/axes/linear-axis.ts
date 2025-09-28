@@ -1,4 +1,4 @@
-import { BaseAxis } from './base-axis';
+import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import { type LinearAxisParams } from './axis-params';
 import { VectorUtils } from '../utils/vector-utils';
@@ -7,7 +7,7 @@ import { DrawingUtils } from '../utils/drawing-utils';
 /**
  * Implementation of a linear axis
  */
-export class LinearAxis extends BaseAxis {
+export class LinearAxis extends SegmentedAxis {
     params: LinearAxisParams;
     offsetPercentage: number = 0.1; // 10% offset from the origin
     
@@ -22,7 +22,7 @@ export class LinearAxis extends BaseAxis {
         handleConfig: HandleConfig,
         onChange?: (event: AxisChangeEvent) => void
     ) {
-        super(name, label, color, handleConfig, onChange);
+        super(name, label, color, handleConfig, onChange, undefined);
         this.params = params;
         
         // Calculate length of the axis

@@ -1,4 +1,4 @@
-import { BaseAxis } from './base-axis';
+import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import type { TiltedCircleAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
@@ -6,7 +6,7 @@ import { DrawingUtils } from '../utils/drawing-utils';
 /**
  * Implementation of a tilted circle axis with clickable markers only
  */
-export class MarkerTiltedCircleAxis extends BaseAxis {
+export class MarkerTiltedCircleAxis extends SegmentedAxis {
     params: TiltedCircleAxisParams;
     
     /**

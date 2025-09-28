@@ -1,4 +1,4 @@
-import { BaseAxis } from './base-axis';
+import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import { type LinearAxisParams } from './axis-params';
 import { VectorUtils } from '../utils/vector-utils';
@@ -7,7 +7,7 @@ import { DrawingUtils } from '../utils/drawing-utils';
 /**
  * Implementation of a linear axis with clickable markers only
  */
-export class MarkerLinearAxis extends BaseAxis {
+export class MarkerLinearAxis extends SegmentedAxis {
     params: LinearAxisParams;
     
     /**

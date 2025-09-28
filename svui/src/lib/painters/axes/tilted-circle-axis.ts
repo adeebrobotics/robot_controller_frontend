@@ -1,4 +1,4 @@
-import { BaseAxis } from './base-axis';
+import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import type { TiltedCircleAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
@@ -6,7 +6,7 @@ import { DrawingUtils } from '../utils/drawing-utils';
 /**
  * Implementation of a tilted circle axis
  */
-export class TiltedCircleAxis extends BaseAxis {
+export class TiltedCircleAxis extends SegmentedAxis {
     params: TiltedCircleAxisParams;
     offsetPercentage: number = 0.05; // 5% offset from the origin
     
@@ -21,7 +21,7 @@ export class TiltedCircleAxis extends BaseAxis {
         handleConfig: HandleConfig,
         onChange?: (event: AxisChangeEvent) => void
     ) {
-        super(name, label, color, handleConfig, onChange);
+        super(name, label, color, handleConfig, onChange, undefined);
         this.params = params;
         
         // Calculate length of the arc segment
