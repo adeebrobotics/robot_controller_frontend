@@ -231,8 +231,8 @@
   <div class="text-sm text-muted-foreground line-clamp-2">
     <span>
       Type: {isDeltaGroup(group) ? 'Delta Robot' : isGantryGroup(group) ? 'Gantry' : 'Unknown'} • 
-      Axes: [{group.axs_idx_vec.join(', ')}] • 
-      Blending: {group.blending} •
+      Axes: [{group.axs_idx_vec?.join(', ') || '[]'}] • 
+      Blending: {group.blending || 'default'} •
       Limits: {hasCylindricalLimits(group) ? 'Cylindrical' : hasCuboidLimits(group) ? 'Cuboid' : 'Unknown'}
       {#if hasCylindricalLimits(group) && group.world_limits_type && 'CylindricalZ' in group.world_limits_type}
         (Z: {group.world_limits_type.CylindricalZ.z_min} to {group.world_limits_type.CylindricalZ.z_max} mm)
@@ -258,7 +258,7 @@
               <Label>Axis Indices:</Label>
               <Input 
                 type="text" 
-                value={editingGroup.axs_idx_vec.join(', ')}
+                value={editingGroup.axs_idx_vec?.join(', ') || ''}
                 oninput={handleAxisIndicesInput}
                 disabled={!editMode}
               />
@@ -486,7 +486,7 @@
                 <Label>Motor Angles:</Label>
                 <Input 
                   type="text" 
-                  value={editingGroup.group_type.Delta.motor_angles.join(', ')}
+                  value={editingGroup.group_type?.Delta?.motor_angles?.join(', ') || ''}
                   oninput={handleMotorAnglesInput}
                   disabled={!editMode}
                 />

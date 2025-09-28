@@ -133,7 +133,7 @@
       case 'part': store.updatePart(data); break;
       case 'camera': store.updateCamera(data); break;
       case 'conveyor': store.updateConveyor(data); break;
-      case 'group': store.updateGroup(data); break;
+      case 'group': store.updateGroup(selectedId, data); break;
       case 'ethercat': store.updateEthercatConfig(data); break;
     }
     
