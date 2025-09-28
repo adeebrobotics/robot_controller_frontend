@@ -19,7 +19,7 @@
             if (parentRect) {
                 // Position vertical toolbar 10px from right edge and 10px from top
                 toolbarPosition = { 
-                    x: parentRect.width - 140, // Toolbar width is 120px + 20px margin
+                    x: parentRect.width - 160, // Toolbar width is 140px + 20px margin
                     y: 10 
                 };
             }
@@ -83,14 +83,14 @@
 <div 
     bind:this={containerRef}
     class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 cursor-move"
-    style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10; width: 120px;"
+    style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10; width: 140px;"
     onmousedown={startDrag}
     role="toolbar"
     aria-label="3D Simulation Controls"
     tabindex="0"
 >
-    <!-- Consistent 2-column grid layout -->
-    <div class="grid grid-cols-2 gap-2">
+    <!-- 2-column grid layout with auto rows for estop spanning -->
+    <div class="grid grid-cols-2 auto-rows-min gap-2">
         <!-- Emergency Stop button - spans both columns -->
         <EmergencyStopButton />
 

@@ -8,7 +8,8 @@
     import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
     import { isRunning, isSimulationMode, connection } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
-    import Viz3dToolbar from "./viz3d-toolbar.svelte";
+    // import Viz3dToolbar from "./viz3d-toolbar.svelte";
+    import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from '$lib/utils/logger';
 
