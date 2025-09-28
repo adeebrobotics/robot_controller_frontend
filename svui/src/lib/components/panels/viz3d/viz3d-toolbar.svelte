@@ -1,25 +1,29 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
-    import { isRunning, connection, isSimulationMode } from '$lib/stores/system/index.svelte';
+    import { isRunning, connection } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
-    import { motionService } from '$lib/services/motion.service';
-    import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
-    import { Square, Play, Pause, Settings, RotateCcw, Eye, EyeOff } from '@lucide/svelte';
-    
-    // selectedGroupIndex is now imported directly from the store
+    import { Play, Pause, Settings, RotateCcw, Eye, EyeOff } from '@lucide/svelte';
+    import EmergencyStopButton from './estop-button.svelte';
     
     // Component state
     let isDragging = $state(false);
-    let toolbarPosition = $state({ x: 10, y: 10 });
+    let toolbarPosition = $state({ x: 0, y: 10 }); // Will be set to top-right on mount
+    let containerRef: HTMLDivElement;
     let initialPosition = { x: 0, y: 0 };
     let initialMousePosition = { x: 0, y: 0 };
-    
-    // Get the selected group index from roboVizStore
-    let selectedGroupIndex = $state(0);
-    
-    // Update selectedGroupIndex when the store value changes
+
+    // Set initial position to top-right when component mounts
     $effect(() => {
-        selectedGroupIndex = roboVizStore.selectedGroupIndex();
+        if (containerRef) {
+            const parentRect = containerRef.parentElement?.getBoundingClientRect();
+            if (parentRect) {
+                // Position vertical toolbar 10px from right edge and 10px from top
+                toolbarPosition = { 
+                    x: parentRect.width - 140, // Toolbar width is 120px + 20px margin
+                    y: 10 
+                };
+            }
+        }
     });
 
     // Handle toggle simulation
@@ -29,21 +33,6 @@
             stop();
         } else {
             start();
-        }
-    }
-    
-    // Handle quick stop
-    async function quickStop() {
-        if (isSimulationMode()) {
-            // In simulation mode, just pause
-            stop();
-        } else {
-            // In connected mode, send quick stop command
-            try {
-                await motionService.groupQuickStop(selectedGroupIndex);
-            } catch (error) {
-                console.error('Failed to send quick stop command:', error);
-            }
         }
     }
 
@@ -90,69 +79,67 @@
     }
 </script>
 
-<!-- Hidden toolbar with sample buttons -->
+<!-- Draggable 2xN grid toolbar with control buttons -->
 <div 
-    class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 flex gap-2 cursor-move hidden"
-    style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10;"
+    bind:this={containerRef}
+    class="absolute bg-background/80 backdrop-blur-sm rounded-lg shadow-md p-2 cursor-move"
+    style="left: {toolbarPosition.x}px; top: {toolbarPosition.y}px; z-index: 10; width: 120px;"
     onmousedown={startDrag}
     role="toolbar"
     aria-label="3D Simulation Controls"
     tabindex="0"
 >
-    <!-- Quick Stop button -->
-    <Button 
-        variant="destructive" 
-        size="icon" 
-        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
-        onclick={quickStop}
-        title="Emergency Stop"
-    >
-        <Square class="h-6 w-6" />
-    </Button>
-    
-    <!-- Toggle Simulation button -->
-    <Button 
-        variant={isRunning.current ? "default" : "outline"} 
-        size="icon" 
-        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
-        onclick={toggleSimulation}  
-        title={isRunning.current ? "Pause Simulation" : "Start Simulation"}
-    >
-        {#if isRunning.current}
-            <Pause class="h-6 w-6" />
-        {:else}
-            <Play class="h-6 w-6" />
-        {/if}
-    </Button>
+    <!-- Consistent 2-column grid layout -->
+    <div class="grid grid-cols-2 gap-2">
+        <!-- Emergency Stop button - spans both columns -->
+        <EmergencyStopButton />
 
-    <!-- Sample buttons -->
-    <Button 
-        variant="outline" 
-        size="icon" 
-        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
-        onclick={handleSettings}
-        title="Settings"
-    >
-        <Settings class="h-6 w-6" />
-    </Button>
+        <!-- Toggle Simulation button -->
+        <Button 
+            variant={isRunning.current ? "default" : "outline"} 
+            size="icon" 
+            class="h-12 w-full transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+            onclick={toggleSimulation}  
+            title={isRunning.current ? "Pause Simulation" : "Start Simulation"}
+        >
+            {#if isRunning.current}
+                <Pause class="h-5 w-5" />
+            {:else}
+                <Play class="h-5 w-5" />
+            {/if}
+        </Button>
 
-    <Button 
-        variant="outline" 
-        size="icon" 
-        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
-        onclick={handleReset}
-        title="Reset"
-    >
-        <RotateCcw class="h-6 w-6" />
-    </Button>
+        <!-- Settings button -->
+        <Button 
+            variant="outline" 
+            size="icon" 
+            class="h-12 w-full transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+            onclick={handleSettings}
+            title="Settings"
+        >
+            <Settings class="h-5 w-5" />
+        </Button>
 
-    <Button 
-        variant="outline" 
-        size="icon" 
-        class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
-        onclick={handleToggleVisibility}
-        title="Toggle Visibility"
-    >
-        <Eye class="h-6 w-6" />
-    </Button>
+        <!-- Reset button -->
+        <Button 
+            variant="outline" 
+            size="icon" 
+            class="h-12 w-full transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+            onclick={handleReset}
+            title="Reset"
+        >
+            <RotateCcw class="h-5 w-5" />
+        </Button>
+
+        <!-- Toggle Visibility button -->
+        <Button 
+            variant="outline" 
+            size="icon" 
+            class="h-12 w-full transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
+            onclick={handleToggleVisibility}
+            title="Toggle Visibility"
+        >
+            <Eye class="h-5 w-5" />
+        </Button>
+    </div>
 </div> 

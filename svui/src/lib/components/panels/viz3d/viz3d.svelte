@@ -8,8 +8,6 @@
     import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
     import { isRunning, isSimulationMode, connection } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
-    import { Button } from '$lib/components/ui/button';
-    import { Play, Pause } from '@lucide/svelte';
     import Viz3dToolbar from "./viz3d-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from '$lib/utils/logger';
@@ -49,15 +47,6 @@
         }
     }
 
-    // Handle toggle simulation
-    function toggleSimulation() {
-        console.log('toggleSimulation called');
-        if (isRunning.current) {
-            stop();
-        } else {
-            start();
-        }
-    }
 
 
     // Function: Handle simulation state changes
@@ -276,24 +265,6 @@
             <Viz3dToolbar />
         {/if}
 
-        <!-- Play/Pause button positioned in bottom right corner -->
-        {#if isInitialized && !loadError}
-            <div class="absolute bottom-4 right-4 z-10">
-                <Button 
-                    variant={isRunning.current ? "default" : "outline"} 
-                    size="icon" 
-                    class="h-12 w-12 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
-                    onclick={toggleSimulation}  
-                    title={isRunning.current ? "Pause Simulation" : "Start Simulation"}
-                >
-                    {#if isRunning.current}
-                        <Pause class="h-6 w-6" />
-                    {:else}
-                        <Play class="h-6 w-6" />
-                    {/if}
-                </Button>
-            </div>
-        {/if}
     </div>
 
     {#if loadError}
