@@ -22,9 +22,9 @@
 <Card.Root class="w-full h-full">
     <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as 'world' | 'axis')} class="w-full h-full flex flex-col">
 
-    <Card.Header>
+    <Card.Header class="pb-2">
         <Card.Title>
-            <TabsList class="grid w-full grid-cols-2 mb-3">
+            <TabsList class="grid w-full grid-cols-2 mb-1">
                 <TabsTrigger value="world" class="text-sm font-medium">
                   <div class="flex items-center gap-2">
                     <div class="w-2 h-2 rounded-full bg-blue-500"></div>
@@ -40,7 +40,7 @@
               </TabsList>
         </Card.Title>
     </Card.Header>
-  <Card.Content class="p-3 h-full">
+  <Card.Content class="p-2 pt-0 h-full">
       <div class="flex-1 min-h-0">
         <TabsContent value="world" class="h-full mt-0">
           <WorldJogTab 

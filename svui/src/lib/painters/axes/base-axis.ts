@@ -11,6 +11,10 @@ export abstract class BaseAxis {
     onChange?: (event: AxisChangeEvent) => void;
     onMarkerClick?: (event: MarkerClickEvent) => void;
     
+    // Hover and selection states
+    protected isHovered: boolean = false;
+    protected isSelected: boolean = false;
+    
     /**
      * Constructor for the simple base axis
      */
@@ -47,4 +51,18 @@ export abstract class BaseAxis {
      * Handle click on the axis (simple arrow tip clicks)
      */
     abstract handleClick(point: [number, number]): boolean;
+    
+    /**
+     * Set hover state for the axis
+     */
+    setHoverState(isHovered: boolean): void {
+        this.isHovered = isHovered;
+    }
+    
+    /**
+     * Set selection state for the axis
+     */
+    setSelected(isSelected: boolean): void {
+        this.isSelected = isSelected;
+    }
 }

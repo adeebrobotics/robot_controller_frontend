@@ -96,6 +96,18 @@ export class SimpleLinearAxis extends BaseAxis {
         const positiveDirection: [number, number] = [direction[0], direction[1]];
         const negativeDirection: [number, number] = [-direction[0], -direction[1]];
         
+        // Add hover highlighting
+        if (this.isHovered) {
+            // Draw glow effect for hovered arrow heads
+            ctx.save();
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 10;
+            ctx.globalAlpha = 0.8;
+            DrawingUtils.drawArrowHead(ctx, positiveEnd, positiveDirection, this.color);
+            DrawingUtils.drawArrowHead(ctx, negativeEnd, negativeDirection, this.color);
+            ctx.restore();
+        }
+        
         DrawingUtils.drawArrowHead(ctx, positiveEnd, positiveDirection, this.color);
         DrawingUtils.drawArrowHead(ctx, negativeEnd, negativeDirection, this.color);
         

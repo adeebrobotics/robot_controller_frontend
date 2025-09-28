@@ -29,11 +29,11 @@
   }
 </script>
 
-<div class="flex flex-col h-full gap-4">
+<div class="flex flex-col h-full gap-2">
   <!-- Step Size Controls -->
-  <div class="w-full px-4">
+  <div class="w-full px-2">
     <div class="flex flex-col items-end">
-      <div class="text-xs text-muted-foreground mb-2 font-medium">Axis Step Size</div>
+      <div class="text-xs text-muted-foreground mb-1 font-medium">Axis Step Size</div>
       <div class="flex gap-2">
         {#each stepSizeOptions as size}
           <Button 

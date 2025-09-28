@@ -106,7 +106,18 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
         ctx.fillStyle = this.color;
         ctx.fill();
         
-        // Draw arrow tips
+        // Draw arrow tips with hover highlighting
+        if (this.isHovered) {
+            // Draw glow effect for hovered arrow tips
+            ctx.save();
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 10;
+            ctx.globalAlpha = 0.8;
+            this.drawArrowTip(ctx, this.params.startAngle, true);
+            this.drawArrowTip(ctx, this.params.endAngle, false);
+            ctx.restore();
+        }
+        
         this.drawArrowTip(ctx, this.params.startAngle, true);
         this.drawArrowTip(ctx, this.params.endAngle, false);
         
