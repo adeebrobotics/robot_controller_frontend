@@ -9,11 +9,11 @@
     // Simple component state
     let isVisible = $state(true);
     
-    // Dragging state
+    // Dragging state - using CSS transform for movement
     let isDragging = $state(false);
-    let dialogPosition = $state({ x: 0, y: 48 }); // Initial position: top-right area
+    let dragTransform = $state({ x: 0, y: 0 }); // Transform offset for dragging
     let containerRef = $state<HTMLDivElement | null>(null);
-    let initialPosition = { x: 0, y: 0 };
+    let initialTransform = { x: 0, y: 0 };
     let initialMousePosition = { x: 0, y: 0 };
 
     // Connection status management
@@ -90,19 +90,7 @@
         isVisible = true;
     }
     
-    // Set initial position to top-right when component mounts
-    $effect(() => {
-        if (containerRef) {
-            const parentRect = containerRef.parentElement?.getBoundingClientRect();
-            if (parentRect) {
-                // Position dialog 16px from right edge and 48px from top
-                dialogPosition = { 
-                    x: parentRect.width - 192, // Dialog width is 176px (44*4) + 16px margin
-                    y: 48 
-                };
-            }
-        }
-    });
+    // No need for initial positioning - CSS handles the anchoring
     
     // Drag handlers
     function startDrag(e: MouseEvent) {
@@ -111,7 +99,7 @@
         if (target.closest('button')) return;
         
         isDragging = true;
-        initialPosition = { ...dialogPosition };
+        initialTransform = { ...dragTransform };
         initialMousePosition = { x: e.clientX, y: e.clientY };
         
         // Add listeners for drag move and end
@@ -128,9 +116,9 @@
         const dx = e.clientX - initialMousePosition.x;
         const dy = e.clientY - initialMousePosition.y;
         
-        dialogPosition = {
-            x: initialPosition.x + dx,
-            y: initialPosition.y + dy
+        dragTransform = {
+            x: initialTransform.x + dx,
+            y: initialTransform.y + dy
         };
     }
     
@@ -144,7 +132,7 @@
 <!-- Toggle button to show dialog when hidden -->
 {#if !isVisible}
     <button 
-        class="absolute top-4 right-4 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg backdrop-blur-sm transition-all hover:scale-105 z-20"
+        class="fixed top-4 right-4 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg backdrop-blur-sm transition-all hover:scale-105 z-20"
         onclick={showDialog}
         title="Show Controls"
     >
@@ -152,12 +140,12 @@
     </button>
 {/if}
 
-<!-- Dialog-style toolbar overlay - draggable positioning -->
+<!-- Dialog-style toolbar overlay - CSS positioned + transform draggable -->
 {#if isVisible}
     <div 
         bind:this={containerRef}
-        class="absolute w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15 {isDragging ? 'cursor-grabbing' : ''}"
-        style="left: {dialogPosition.x}px; top: {dialogPosition.y}px;"
+        class="fixed top-12 right-4 w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15 {isDragging ? 'cursor-grabbing' : ''}"
+        style="transform: translate({dragTransform.x}px, {dragTransform.y}px);"
         role="dialog"
         aria-label="3D Simulation Controls"
         tabindex="0"
