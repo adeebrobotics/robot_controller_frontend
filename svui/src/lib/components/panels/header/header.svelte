@@ -50,14 +50,4 @@
     />
     <span class="sr-only">Toggle theme</span>
   </Button>
-  <Button 
-    variant="destructive" 
-    size="lg" 
-    class="gap-3 text-lg font-bold bg-red-600 hover:bg-red-700 text-white border-red-600 hover:border-red-700 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 px-6 py-3 h-14 min-w-[120px]"
-    onclick={handleEmergencyStop}
-    title="Emergency Stop"
-  >
-    <OctagonAlert class="size-6" />
-    STOP
-  </Button>
 </header>
