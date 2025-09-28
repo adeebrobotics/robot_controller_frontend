@@ -34,7 +34,7 @@
                 order={0}
             >
                 <div class="left-sp p-2 h-full overflow-auto">
-                    <div class="relative flex-col items-start gap-8 md:flex">
+                    <div class="relative flex-col items-start gap-8 md:flex h-full">
                         <!-- Always mount Scripting panel to keep PyScript iframe alive -->
                         <!-- <div style:display={activePanel() === 'scripting' ? 'block' : 'none'}>
                             <Scripting />
