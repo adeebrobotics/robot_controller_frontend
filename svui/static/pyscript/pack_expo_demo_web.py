@@ -29,10 +29,8 @@ async def main():
 
     async def run_cycle():
         pos_response = await group_get_curr_pos()
-
         for i_idx in range(len(labels)):
             resp = await group_conv_to_cont_cyc(labels[i_idx])
-
         for i_idx in range(len(labels)):
             resp = await group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame
 
@@ -41,9 +39,6 @@ async def main():
         if not check_running():
             break
         time.sleep(1)
-
-# Run the main function
-custom_print("running ", check_running())
 
 try:
     await main()
