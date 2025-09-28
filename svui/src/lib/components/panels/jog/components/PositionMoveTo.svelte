@@ -1,17 +1,16 @@
 <script lang="ts">
-  import type { PositionData } from '../types/jog-panel.types';
-  import { COLOR_CLASSES, getAxisConfig } from '../types/mock-data';
+  import { COLOR_CLASSES, getAxisConfig } from '$lib/config/jog-config';
 
   interface Props {
-    position: PositionData;
+    position: number[]; // Array of joint positions
   }
 
   let { position }: Props = $props();
 
   // Create axis entries with their configuration
-  const axisEntries = getAxisConfig().map(config => ({
+  const axisEntries = getAxisConfig().map((config, index) => ({
     ...config,
-    value: position[config.key as keyof PositionData] ?? 0
+    value: position[index] ?? 0
   }));
 </script>
 

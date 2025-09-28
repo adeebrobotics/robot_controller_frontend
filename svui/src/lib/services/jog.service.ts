@@ -1,17 +1,10 @@
 import { writable, type Writable } from 'svelte/store';
 import { logger } from '$lib/utils/logger';
 import { motionService } from './motion.service';
-import { LINEAR_STEP_SIZES, ANGULAR_STEP_SIZES } from '$lib/components/panels/jog/types/mock-data';
+import { LINEAR_STEP_SIZES, ANGULAR_STEP_SIZES } from '$lib/config/jog-config';
 import { controllerStore } from '$lib/stores/controller/index.svelte';
 
-type StepSizeKey = 'small' | 'medium' | 'large' | 'xlarge';
-
-const STEP_SIZES: Record<StepSizeKey, number> = {
-  small: 1,    // 1mm/0.1°
-  medium: 10,  // 10mm/1°
-  large: 100,  // 100mm/10°
-  xlarge: 25   // 25mm (unused)
-};
+type StepSizeKey = 'small' | 'medium' | 'large';
 
 import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
 
@@ -34,7 +27,6 @@ export class JogService {
   private state: Writable<JogState>;
   private groupIndex = 0; // Default group
   private currentStepSize: StepSizeKey = 'medium';
-  private stepSizes: Record<StepSizeKey, number> = STEP_SIZES;
   private movementQueue: Array<{ axisName: string, value: number }> = [];
   private isProcessingQueue = false;
 
@@ -113,8 +105,8 @@ export class JogService {
       const stepSizes = isLinear ? LINEAR_STEP_SIZES : ANGULAR_STEP_SIZES;
       stepSize = stepSizes[this.currentStepSize];
     } else {
-      // Fallback to default step sizes for backward compatibility
-      stepSize = this.stepSizes[this.currentStepSize];
+      // Fallback to linear step sizes if axis type is unknown
+      stepSize = LINEAR_STEP_SIZES[this.currentStepSize];
     }
     
     return axisValue * stepSize;

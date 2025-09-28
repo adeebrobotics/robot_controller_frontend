@@ -4,7 +4,7 @@
   import { SimpleAxisFactory } from '$lib/painters/axes/simple-axis-factory';
   import { AxesManager, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
   import type { JogTabsProps } from '../types/jog-panel.types';
-  import { getStepSizeForAxis, getStepSizeDisplayText } from '../types/mock-data';
+  import { getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];

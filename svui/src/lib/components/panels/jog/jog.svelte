@@ -1,7 +1,7 @@
 <script lang="ts">
   import PositionCard from './components/PositionCard.svelte';
   import JogTabs from './components/JogTabs.svelte';
-  import { getAxisConfig, getAxisSettings } from './types/jog-data';
+  import { getAxisConfig, getAxisSettings } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
   import type { JogPanelState } from './types/jog-panel.types';
   import { onMount, onDestroy } from 'svelte';

@@ -90,15 +90,15 @@
             >
                 {#if isRunning.current}
                     <Pause class="h-5 w-5 mr-2" />
-                    Pause
+                    Stop Tracking
                 {:else}
                     <Play class="h-5 w-5 mr-2" />
-                    Start
+                    Track
                 {/if}
             </Button>
 
             <!-- Secondary actions in a grid -->
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-2" style="display:none;">
                 <!-- Settings button -->
                 <Button 
                     variant="outline" 

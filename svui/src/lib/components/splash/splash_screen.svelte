@@ -543,7 +543,7 @@
                     <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
                     {currentInitStep || 'Initializing...'}
                 {:else}
-                    Init All Settings
+                    Initialize All
                 {/if}
                 </Button>
                 <Button 

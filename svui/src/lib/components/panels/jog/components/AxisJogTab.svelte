@@ -2,7 +2,7 @@
   import { Button } from '$lib/components/ui/button';
   import AxisSlider from './AxisSlider.svelte';
   import type { JogTabsProps } from '../types/jog-panel.types';
-  import { getAxisConfig, getStepSizeForAxis, getStepSizeDisplayText } from '../types/mock-data';
+  import { getAxisConfig, getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];

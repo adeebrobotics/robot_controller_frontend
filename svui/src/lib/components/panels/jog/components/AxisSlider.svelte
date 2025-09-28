@@ -2,7 +2,7 @@
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
   import type { AxisSliderProps } from '../types/jog-panel.types';
-  import { COLOR_CLASSES } from '../types/mock-data';
+  import { COLOR_CLASSES } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
   import { logger } from '$lib/utils/logger';
   

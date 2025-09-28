@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { COLOR_CLASSES, getAxisConfig } from '../types/mock-data';
+  import { COLOR_CLASSES, getAxisConfig } from '$lib/config/jog-config';
   import { Input } from '$lib/components/ui/input';
 
   interface Props {

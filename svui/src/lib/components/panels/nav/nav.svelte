@@ -62,7 +62,7 @@
       </Tooltip.Root>
     
     </nav>
-    <nav class="mt-auto grid gap-1 p-2">
+    <nav class="mt-auto grid gap-1 p-2" style="display:none;">
             
       <Tooltip.Root>
         <Tooltip.Trigger 
