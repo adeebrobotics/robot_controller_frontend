@@ -49,53 +49,22 @@
         resp = await group_move_home()
         resp = await group_motion_done_wait()
     
-        # Example positions within world limits from delta_config.yaml:
-        # World limits: z_min=695.0mm, z_max=829.0mm, r_xy_max=420.0mm
-        # Position format: [x, y, z, rx, ry, rz] in mm and degrees
-        positions = [
-            [0.0, 0.0, 750.0, 0.0, 0.0, 0.0],        # Center position, mid-height
-            [200.0, 0.0, 720.0, 0.0, 0.0, 0.0],      # Forward position
-            [-200.0, 0.0, 720.0, 0.0, 0.0, 0.0],     # Backward position
-            [0.0, 200.0, 720.0, 0.0, 0.0, 0.0],      # Right position
-            [0.0, -200.0, 720.0, 0.0, 0.0, 0.0],     # Left position
-            [150.0, 150.0, 710.0, 0.0, 0.0, 0.0],    # Diagonal position
-            [-150.0, -150.0, 710.0, 0.0, 0.0, 0.0],  # Opposite diagonal
-            [300.0, 0.0, 800.0, 0.0, 0.0, 0.0],      # Extended reach, higher
-            [0.0, 300.0, 700.0, 0.0, 0.0, 0.0],      # Extended reach, safe height
-            [0.0, 0.0, 829.0, 0.0, 0.0, 0.0],        # Maximum height
-            [0.0, 0.0, 695.0, 0.0, 0.0, 0.0],        # Minimum height
-        ] # list of positions to move to (API call)
-    
         async def run_cycle():
-            custom_print("start cycle ...>>> ...")
-            pos_response = await group_get_curr_pos()
-            
-            for i_idx in range(len(positions)):
-                custom_print("-------------pos", positions[i_idx])
-                # Use world coordinates for the robot positions
-                resp = await group_move_pos(positions[i_idx], CoordType.World)
-                custom_print(i_idx, ": group_move_pos", resp)
-                resp = await group_motion_done_wait()
-                custom_print("group_motion_done_wait", resp)
+            for i_idx in range(len(labels)):
+                resp = await group_conv_to_cont_cyc(labels[i_idx])
+            for i_idx in range(len(labels)):
+                resp = await group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame
     
-        idx = 0
         while 1:
-            custom_print("iteration ", idx)
-            is_running = check_running()
-            if not is_running:
-                break
             await run_cycle()
+            if not check_running():
+                break
             time.sleep(1)
-            idx += 1
-    
-        # Run the main function
-        custom_print("running ", check_running())
     
     try:
         await main()
     except Exception as e:
-        custom_print("ERROR: Error running script:", str(e))
-    
+        custom_print("ERROR: Error running script:", str(e))  
   </script>
 
 <script>
