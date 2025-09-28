@@ -172,18 +172,19 @@
         >
             <div class="flex flex-col items-start pointer-events-none">
                 <h3 class="text-sm font-semibold text-foreground">Controls</h3>
-                <div class="flex items-center gap-1 mt-1">
+                <!-- TODO: we probably wont need this, but keep it commented for ref for now -->
+                
+                <!-- <div class="flex items-center gap-1 mt-1">
                     {#if isSimMode()}
                         <Settings class="h-3 w-3" />
                     {:else if isConnected()}
                         <Wifi class="h-3 w-3" />
                     {:else}
                         <WifiOff class="h-3 w-3" />
-                    {/if}
-                    <Badge variant={getConnectionStatus().variant} class="text-xs px-1.5 py-0.5">
+                    {/if}<Badge variant={getConnectionStatus().variant} class="text-xs px-1.5 py-0.5">
                         {getConnectionStatus().text}
                     </Badge>
-                </div>
+                </div> -->
             </div>
             <Button 
                 variant="ghost" 
