@@ -201,17 +201,7 @@
 </script>
 
 <div class="bg-muted/50 relative flex w-full h-full flex-col rounded-xl">
-    <Badge variant="outline" class="absolute right-3 top-3">
-        run: {isRunning.current}
-        {#if loadError}
-            <span class="text-destructive">Error: {loadError}</span>
-        {:else if connection.lastHeartbeatTstamp()}
-            {isSimulationMode() ? '3D Simulation' : '3D View'}
-        {:else}
-            Disconnected
-        {/if}
-    </Badge>
-    
+   
     <div class="flex-1 overflow-hidden">
         <!-- 3D Simulation container -->
         <div bind:this={container} class="w-full h-full align-left">

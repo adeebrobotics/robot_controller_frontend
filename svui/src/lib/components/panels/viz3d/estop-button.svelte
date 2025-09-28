@@ -4,6 +4,9 @@
     import { stop } from '$lib/stores/system/runtime.svelte';
     import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
 
+    // Props
+    let { disabled = false } = $props();
+
     // Get the selected group index from roboVizStore
     let selectedGroupIndex = $state(0);
     
@@ -14,6 +17,10 @@
 
     // Handle quick stop
     async function quickStop() {
+        if (disabled) {
+            return;
+        }
+        
         if (isSimulationMode()) {
             // In simulation mode, just pause
             stop();
@@ -30,10 +37,11 @@
 
 <!-- Emergency Stop button - spans 2 columns and 2 rows -->
 <button 
-    class="col-span-2 row-span-2 w-24 h-24 mx-auto rounded-full bg-cover bg-center bg-no-repeat transition-all hover:brightness-110 hover:shadow-lg hover:scale-105 border-0 outline-none focus:outline-none focus:ring-0"
+    class="col-span-2 row-span-2 w-24 h-24 mx-auto rounded-full bg-cover bg-center bg-no-repeat transition-all border-0 outline-none focus:outline-none focus:ring-0 {disabled ? 'opacity-50 cursor-not-allowed' : 'hover:brightness-110 hover:shadow-lg hover:scale-105'}"
     style="background-image: url('/assets/estop_1.png');"
     onclick={quickStop}
-    title="Emergency Stop"
+    disabled={disabled}
+    title={disabled ? 'Emergency Stop (Disabled - Not Connected)' : 'Emergency Stop'}
     type="button"
 >
     <span class="sr-only">Emergency Stop</span>

@@ -1,8 +1,9 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
-    import { isRunning, connection } from '$lib/stores/system/index.svelte';
+    import { Badge } from '$lib/components/ui/badge';
+    import { isRunning, connection, isSimulationMode } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
-    import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X } from '@lucide/svelte';
+    import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, Wifi, WifiOff, AlertTriangle } from '@lucide/svelte';
     import EmergencyStopButton from './estop-button.svelte';
     
     // Simple component state
@@ -15,8 +16,51 @@
     let initialPosition = { x: 0, y: 0 };
     let initialMousePosition = { x: 0, y: 0 };
 
+    // Connection status management
+    function isConnected(): boolean {
+        return connection.isConnected();
+    }
+    
+    function isOfflineMode(): boolean {
+        return !connection.isConnected() && !isSimulationMode();
+    }
+    
+    function isSimMode(): boolean {
+        return isSimulationMode();
+    }
+    
+    function getConnectionStatus(): { text: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' } {
+        if (isSimMode()) {
+            return { text: 'Simulation', variant: 'secondary' };
+        } else if (isConnected()) {
+            return { text: 'Connected', variant: 'default' };
+        } else {
+            return { text: 'Offline', variant: 'destructive' };
+        }
+    }
+    
+    
+    // Control state management
+    function isControlDisabled(): boolean {
+        return isOfflineMode();
+    }
+    
+    function getControlTooltip(): string {
+        if (isOfflineMode()) {
+            return 'Connect to server to enable controls';
+        } else if (isSimMode()) {
+            return 'Simulation mode - controls are simulated';
+        } else {
+            return 'Connected to server - controls are active';
+        }
+    }
+
     // Handle toggle simulation
     function toggleSimulation() {
+        if (isControlDisabled()) {
+            return;
+        }
+        
         console.log('toggleSimulation called');
         if (isRunning.current) {
             stop();
@@ -126,7 +170,21 @@
             tabindex="0"
             aria-label="Drag to move dialog"
         >
-            <h3 class="text-sm font-semibold text-foreground pointer-events-none">Controls</h3>
+            <div class="flex flex-col items-start pointer-events-none">
+                <h3 class="text-sm font-semibold text-foreground">Controls</h3>
+                <div class="flex items-center gap-1 mt-1">
+                    {#if isSimMode()}
+                        <Settings class="h-3 w-3" />
+                    {:else if isConnected()}
+                        <Wifi class="h-3 w-3" />
+                    {:else}
+                        <WifiOff class="h-3 w-3" />
+                    {/if}
+                    <Badge variant={getConnectionStatus().variant} class="text-xs px-1.5 py-0.5">
+                        {getConnectionStatus().text}
+                    </Badge>
+                </div>
+            </div>
             <Button 
                 variant="ghost" 
                 size="icon" 
@@ -138,20 +196,33 @@
             </Button>
         </div>
 
+        <!-- Offline warning message -->
+        {#if isOfflineMode()}
+            <div class="mb-3 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                <div class="flex items-start gap-2">
+                    <AlertTriangle class="h-4 w-4 text-yellow-600 dark:text-yellow-400 mt-0.5 flex-shrink-0" />
+                    <div class="text-xs text-yellow-800 dark:text-yellow-200">
+                        <p class="font-medium">Not connected</p>
+                    </div>
+                </div>
+            </div>
+        {/if}
+
         <!-- Control buttons in a more spacious layout -->
         <div class="space-y-3">
             <!-- Emergency Stop button - full width -->
             <div class="flex justify-center">
-                <EmergencyStopButton />
+                <EmergencyStopButton disabled={isControlDisabled()} />
             </div>
 
             <!-- Primary action - Toggle Simulation -->
             <Button 
                 variant={isRunning.current ? "default" : "outline"} 
                 size="default"
-                class="w-full h-12 text-sm font-medium transition-all hover:brightness-110 hover:shadow-sm hover:scale-[1.02]"
+                class="w-full h-12 text-sm font-medium transition-all hover:brightness-110 hover:shadow-sm hover:scale-[1.02] {isControlDisabled() ? 'opacity-50 cursor-not-allowed' : ''}"
                 onclick={toggleSimulation}  
-                title={isRunning.current ? "Pause Simulation" : "Start Simulation"}
+                disabled={isControlDisabled()}
+                title={getControlTooltip()}
             >
                 {#if isRunning.current}
                     <Pause class="h-5 w-5 mr-2" />
