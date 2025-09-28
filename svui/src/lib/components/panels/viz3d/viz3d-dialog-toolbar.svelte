@@ -7,6 +7,13 @@
     
     // Simple component state
     let isVisible = $state(true);
+    
+    // Dragging state
+    let isDragging = $state(false);
+    let dialogPosition = $state({ x: 0, y: 48 }); // Initial position: top-right area
+    let containerRef = $state<HTMLDivElement | null>(null);
+    let initialPosition = { x: 0, y: 0 };
+    let initialMousePosition = { x: 0, y: 0 };
 
     // Handle toggle simulation
     function toggleSimulation() {
@@ -38,6 +45,56 @@
     function showDialog() {
         isVisible = true;
     }
+    
+    // Set initial position to top-right when component mounts
+    $effect(() => {
+        if (containerRef) {
+            const parentRect = containerRef.parentElement?.getBoundingClientRect();
+            if (parentRect) {
+                // Position dialog 16px from right edge and 48px from top
+                dialogPosition = { 
+                    x: parentRect.width - 192, // Dialog width is 176px (44*4) + 16px margin
+                    y: 48 
+                };
+            }
+        }
+    });
+    
+    // Drag handlers
+    function startDrag(e: MouseEvent) {
+        // Only start dragging if clicking on the header area, not on buttons
+        const target = e.target as HTMLElement;
+        if (target.closest('button')) return;
+        
+        isDragging = true;
+        initialPosition = { ...dialogPosition };
+        initialMousePosition = { x: e.clientX, y: e.clientY };
+        
+        // Add listeners for drag move and end
+        window.addEventListener('mousemove', handleDrag);
+        window.addEventListener('mouseup', endDrag);
+        
+        // Prevent text selection during drag
+        e.preventDefault();
+    }
+    
+    function handleDrag(e: MouseEvent) {
+        if (!isDragging) return;
+        
+        const dx = e.clientX - initialMousePosition.x;
+        const dy = e.clientY - initialMousePosition.y;
+        
+        dialogPosition = {
+            x: initialPosition.x + dx,
+            y: initialPosition.y + dy
+        };
+    }
+    
+    function endDrag() {
+        isDragging = false;
+        window.removeEventListener('mousemove', handleDrag);
+        window.removeEventListener('mouseup', endDrag);
+    }
 </script>
 
 <!-- Toggle button to show dialog when hidden -->
@@ -51,17 +108,25 @@
     </button>
 {/if}
 
-<!-- Dialog-style toolbar overlay - simple CSS positioning -->
+<!-- Dialog-style toolbar overlay - draggable positioning -->
 {#if isVisible}
     <div 
-        class="absolute top-12 right-4 w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15"
+        bind:this={containerRef}
+        class="absolute w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15 {isDragging ? 'cursor-grabbing' : ''}"
+        style="left: {dialogPosition.x}px; top: {dialogPosition.y}px;"
         role="dialog"
         aria-label="3D Simulation Controls"
         tabindex="0"
     >
-        <!-- Dialog header with title and close button -->
-        <div class="flex items-center justify-between mb-3 pb-2 border-b border-border/30">
-            <h3 class="text-sm font-semibold text-foreground">Controls</h3>
+        <!-- Dialog header with title and close button - draggable handle -->
+        <div 
+            class="flex items-center justify-between mb-3 pb-2 border-b border-border/30 cursor-grab active:cursor-grabbing"
+            onmousedown={startDrag}
+            role="button"
+            tabindex="0"
+            aria-label="Drag to move dialog"
+        >
+            <h3 class="text-sm font-semibold text-foreground pointer-events-none">Controls</h3>
             <Button 
                 variant="ghost" 
                 size="icon" 
