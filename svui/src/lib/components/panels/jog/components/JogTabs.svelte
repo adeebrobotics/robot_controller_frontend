@@ -15,6 +15,7 @@
     onTabChange, 
     onStepSizeChange, 
     onAxisMove,
+    onWorldMove,
     onErrorDismiss
   }: JogTabsProps = $props();
 </script>
@@ -49,6 +50,7 @@
             {lastError}
             {onStepSizeChange}
             {onAxisMove}
+            {onWorldMove}
             {onErrorDismiss}
           />
         </TabsContent>

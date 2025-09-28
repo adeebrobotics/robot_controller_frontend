@@ -46,6 +46,7 @@ export interface JogTabsProps {
   onTabChange: (tab: 'world' | 'axis') => void;
   onStepSizeChange: (stepSize: JogPanelState['stepSize']) => void;
   onAxisMove: (axis: string, value: number) => void;
+  onWorldMove?: (axis: string, value: number) => void;
   onErrorDismiss?: () => void;
 }
 

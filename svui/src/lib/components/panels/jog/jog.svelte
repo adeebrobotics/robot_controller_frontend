@@ -228,6 +228,54 @@
     }
   }
 
+  async function handleWorldMove(axis: string, value: number) {
+    if (jogState.isMoving) return;
+    
+    console.log(`World move requested: ${axis} = ${value}`);
+    jogState.isMoving = true;
+    jogState.lastError = null;
+    
+    try {
+      // Create movement array for group movement
+      const movement = [0, 0, 0, 0]; // [x, y, z, rz]
+      
+      // Map axis name to array index
+      const axisMap: Record<string, number> = {
+        'x': 0,
+        'y': 1, 
+        'z': 2,
+        'rz': 3
+      };
+      
+      const axisIndex = axisMap[axis];
+      if (axisIndex !== undefined) {
+        movement[axisIndex] = value;
+        
+        // Use group relative movement for world coordinates
+        const result = await motionService.groupMoveRelative(
+          0,           // Group 0 for main robot group
+          movement,    // World coordinate movement array
+          'World',     // World coordinate system
+          8            // Precision (default value from config)
+        );
+        
+        if (result.success) {
+          console.log(`Successfully moved ${axis} by ${value} in world coordinates`);
+        } else {
+          jogState.lastError = result.error || `Failed to move ${axis} in world coordinates`;
+        }
+      } else {
+        jogState.lastError = `Unknown world axis: ${axis}`;
+      }
+      
+    } catch (error) {
+      jogState.lastError = `An error occurred while moving ${axis} in world coordinates`;
+      console.error('World move error:', error);
+    } finally {
+      jogState.isMoving = false;
+    }
+  }
+
   function handleErrorDismiss() {
     jogState.lastError = null;
   }
@@ -292,6 +340,7 @@
       onTabChange={handleTabChange}
       onStepSizeChange={handleStepSizeChange}
       onAxisMove={handleAxisMove}
+      onWorldMove={handleWorldMove}
       onErrorDismiss={handleErrorDismiss}
     />
   </div>

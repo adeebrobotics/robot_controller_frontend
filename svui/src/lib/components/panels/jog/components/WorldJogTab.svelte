@@ -12,10 +12,11 @@
     lastError: string | null;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
     onAxisMove: (axis: string, value: number) => void;
+    onWorldMove?: (axis: string, value: number) => void; // For world coordinate movements
     onErrorDismiss?: () => void;
   }
 
-  let { stepSize, isMoving, lastError, onStepSizeChange, onAxisMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
 
   // Canvas setup
   let canvas: HTMLCanvasElement;
@@ -38,8 +39,12 @@
     // Apply direction (positive or negative)
     const movement = event.direction === 'positive' ? stepValue : -stepValue;
     
-    // Call the movement API
-    onAxisMove(event.axisName, movement);
+    // Call the world movement API if available, otherwise fall back to axis movement
+    if (onWorldMove) {
+      onWorldMove(event.axisName, movement);
+    } else {
+      onAxisMove(event.axisName, movement);
+    }
   }
 
   function getAxesCoords(hAngle: number, center: [number, number], axisLength: number) {
