@@ -58,4 +58,32 @@ button {
 */
 .mpy-editor-output {
   display: none !important;
+}
+
+/* Styles for disabled editor state */
+.editor-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+  position: relative;
+}
+
+.editor-disabled::before {
+  content: "Script is running - Editor disabled";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 5px;
+  font-size: 14px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+/* Disable the mpy-editor when disabled attribute is set */
+script[type="mpy-editor"][disabled] {
+  opacity: 0.6;
+  pointer-events: none;
 } 

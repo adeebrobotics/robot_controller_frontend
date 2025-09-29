@@ -113,6 +113,9 @@
         await main()
     except Exception as e:
         custom_print("ERROR: Error running script:", str(e))
+    finally:
+        # Re-enable the editor when script finishes (either successfully or with error)
+        enable_editor()  
   </script>
 
 <script>
