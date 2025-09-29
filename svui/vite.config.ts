@@ -28,7 +28,8 @@ const staticHeadersPlugin = () => ({
 });
 export default defineConfig({
 	define: {
-		'import.meta.env.VITE_VERSION': JSON.stringify(packageJson.version)
+		'import.meta.env.VITE_VERSION': JSON.stringify(packageJson.version),
+		'import.meta.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
 	},
 	plugins: [staticHeadersPlugin(), tailwindcss(), sveltekit(),
 		

@@ -6,19 +6,24 @@ import { createSimulationService } from '$lib/services/simulation.service';
 import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
 import type { IMotionService } from '$lib/services/motion.interface';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
+import { getUpdateIntervals } from '$lib/config/intervals';
+
+// Get intervals from centralized config (set at init, doesn't change during runtime)
+const intervals = getUpdateIntervals();
+const SERVICES_INTERVAL = intervals.services;
 
 // Create reactive stores for the dependencies
 const simulationModeStore = readable(false, (set) => {
     const interval = setInterval(() => {
         set(isSimulationMode());
-    }, 100);
+    }, SERVICES_INTERVAL);
     return () => clearInterval(interval);
 });
 
 const currentRobotModelStore = readable<RobotModel | null>(null, (set) => {
     const interval = setInterval(() => {
         set(roboVizStore.currentModel());
-    }, 100);
+    }, SERVICES_INTERVAL);
     return () => clearInterval(interval);
 });
 

@@ -10,10 +10,12 @@ import { model } from './model.svelte';
 import { get } from 'svelte/store';
 import { motionServiceProvider } from '$lib/stores/system/services';
 import { isSimulationMode } from '$lib/stores/system/simulation.svelte';
+import { getUpdateIntervals } from '$lib/config/intervals';
 
-// Position tracking interval in milliseconds
-const UPDATE_INTERVAL = 100; // 100ms timer for frequent checks
-const POSITION_UPDATE_THRESHOLD = 250; // Only request updates if last update was within 250ms
+// Get intervals from centralized config (set at init, doesn't change during runtime)
+const intervals = getUpdateIntervals();
+const UPDATE_INTERVAL = intervals.position;
+const POSITION_UPDATE_THRESHOLD = intervals.positionThreshold;
 
 /**
  * Create the position store

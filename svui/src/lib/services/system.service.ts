@@ -6,7 +6,7 @@ import type { SwVersionResponse } from '../api/types';
 import { dev } from '$app/environment';
 
 export interface EnvironmentInfo {
-    mode: 'dev' | 'build' | 'release';
+    mode: 'dev' | 'test' | 'build' | 'release';
     isDev: boolean;
     isProduction: boolean;
     nodeEnv: string;
@@ -42,13 +42,16 @@ export class SystemService extends BaseService {
     // Environment and Version Information
     
     public getEnvironmentInfo(): EnvironmentInfo {
-        const nodeEnv = (typeof process !== 'undefined' ? process.env.NODE_ENV : '') || 'development';
+        const nodeEnv = import.meta.env.NODE_ENV || 'development';
         const isRelease = typeof process !== 'undefined' ? process.env.RELEASE_MODE === 'true' : false;
         const isDev = dev;
+        const isTest = nodeEnv === 'test';
         
-        let mode: 'dev' | 'build' | 'release';
+        let mode: 'dev' | 'test' | 'build' | 'release';
         if (isRelease) {
             mode = 'release';
+        } else if (isTest) {
+            mode = 'test';
         } else if (isDev) {
             mode = 'dev';
         } else {
@@ -57,8 +60,8 @@ export class SystemService extends BaseService {
 
         return {
             mode,
-            isDev,
-            isProduction: !isDev,
+            isDev: isDev || isTest, // Test mode behaves like dev for most purposes
+            isProduction: !isDev && !isTest,
             nodeEnv
         };
     }

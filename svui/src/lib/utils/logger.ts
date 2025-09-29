@@ -1,5 +1,6 @@
 import type { MessageSource, MessageType } from '../types/syslog.types';
 import { syslog } from '../services/syslog.service';
+import { systemService } from '../services/system.service';
 
 export enum LogEnvironment {
     DEV,
@@ -60,9 +61,9 @@ function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) =>
 }
 
 // Create a custom logger implementation
-const isDev = typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
+const env = systemService.getEnvironmentInfo();
 const config: LoggerConfig = {
-    level: isDev ? 'debug' : 'info',
+    level: (env.mode === 'test' || env.mode === 'dev') ? 'debug' : 'info',
     prefix: '',
     enableSyslog: false,
     syslogSource: 'system'
@@ -98,7 +99,7 @@ const customLogger: CustomLogger = {
     }
 };
 
-console.log('Logger initialized with level:', customLogger.level);
+console.log(`Logger initialized with level: ${customLogger.level} (mode: ${env.mode})`);
 
 // Export the logger instance
 export const logger = customLogger;
