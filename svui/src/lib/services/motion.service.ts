@@ -306,6 +306,31 @@ export class MotionService extends BaseService {
             })
         );
     }
+
+    // System Control Methods
+    public async emergencyStop(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.emergencyStop();
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error('Failed to execute emergency stop');
+                }
+            })
+        );
+    }
+
+    public async clearAlarms(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.clearAlarms();
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error('Failed to clear alarms');
+                }
+            })
+        );
+    }
 }
 
 // Export a singleton instance

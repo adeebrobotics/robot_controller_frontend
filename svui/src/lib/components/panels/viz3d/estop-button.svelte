@@ -15,8 +15,8 @@
         selectedGroupIndex = roboVizStore.selectedGroupIndex();
     });
 
-    // Handle quick stop
-    async function quickStop() {
+    // Handle emergency stop
+    async function emergencyStop() {
         if (disabled) {
             return;
         }
@@ -25,11 +25,11 @@
             // In simulation mode, just pause
             stop();
         } else {
-            // In connected mode, send quick stop command
+            // In connected mode, send emergency stop command
             try {
-                await motionService.groupQuickStop(selectedGroupIndex);
+                await motionService.emergencyStop();
             } catch (error) {
-                console.error('Failed to send quick stop command:', error);
+                console.error('Failed to send emergency stop command:', error);
             }
         }
     }
@@ -39,7 +39,7 @@
 <button 
     class="col-span-2 row-span-2 w-24 h-24 mx-auto rounded-full bg-cover bg-center bg-no-repeat transition-all duration-75 border-0 outline-none focus:outline-none focus:ring-0 {disabled ? 'opacity-50 cursor-not-allowed' : 'hover:brightness-110 hover:shadow-lg hover:scale-105 active:scale-95 active:brightness-90 active:shadow-inner'}"
     style="background-image: url('/assets/estop_1.png');"
-    onclick={quickStop}
+    onclick={emergencyStop}
     disabled={disabled}
     title={disabled ? 'Emergency Stop (Disabled - Not Connected)' : 'Emergency Stop'}
     type="button"
