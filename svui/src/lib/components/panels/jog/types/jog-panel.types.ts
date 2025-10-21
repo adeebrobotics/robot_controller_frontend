@@ -43,11 +43,18 @@ export interface JogTabsProps {
   currentPosition: JogPanelState['currentPosition'];
   isMoving: boolean;
   lastError: string | null;
+  servoControls: {
+    individualAxes: boolean[];
+    worldGroupEnabled: boolean;
+    isOperating: boolean;
+  };
   onTabChange: (tab: 'world' | 'axis') => void;
   onStepSizeChange: (stepSize: JogPanelState['stepSize']) => void;
   onAxisMove: (axis: string, value: number) => void;
   onWorldMove?: (axis: string, value: number) => void;
   onErrorDismiss?: () => void;
+  onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
+  onWorldServoToggle: (enabled: boolean) => void;
 }
 
 export interface AxisSliderProps {
@@ -59,5 +66,7 @@ export interface AxisSliderProps {
   currentValue: number;
   settings: { enabled: boolean; min: number; max: number };
   disabled: boolean;
+  servoEnabled: boolean;
   onMove: (axis: string, value: number) => void;
+  onServoToggle: (enabled: boolean) => void;
 } 

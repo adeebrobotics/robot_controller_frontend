@@ -10,12 +10,18 @@
     currentPosition: JogTabsProps['currentPosition'];
     isMoving: boolean;
     lastError: string | null;
+    servoControls: {
+      individualAxes: boolean[];
+      worldGroupEnabled: boolean;
+      isOperating: boolean;
+    };
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
     onAxisMove: (axis: string, value: number) => void;
     onErrorDismiss?: () => void;
+    onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
   }
 
-  let { stepSize, axisSettings, currentPosition, isMoving, lastError, onStepSizeChange, onAxisMove, onErrorDismiss }: Props = $props();
+  let { stepSize, axisSettings, currentPosition, isMoving, lastError, servoControls, onStepSizeChange, onAxisMove, onErrorDismiss, onAxisServoToggle }: Props = $props();
 
   // Get static axis configuration (separate from positions)
   const axisConfig = getAxisConfig();
@@ -61,7 +67,9 @@
         currentValue={currentPosition[index] ?? 0}
         settings={axisSettingsForAxis}
         disabled={isMoving || !axisSettingsForAxis?.enabled}
+        servoEnabled={servoControls.individualAxes[index] ?? false}
         onMove={handleSliderMove}
+        onServoToggle={(enabled) => onAxisServoToggle(index, enabled)}
       />
     {/each}
   </div>

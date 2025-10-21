@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
+  import { Toggle } from "$lib/components/ui/toggle/index.js";
+  import { Power } from '@lucide/svelte';
   import type { AxisSliderProps } from '../types/jog-panel.types';
   import { COLOR_CLASSES } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
   import { logger } from '$lib/utils/logger';
   
-  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, onMove }: AxisSliderProps = $props();
+  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
   // Get unit display text
   const unit = isLinear ? 'mm' : '°';
@@ -27,7 +29,7 @@
   let inputValue = $state(formatValue(currentValue));
 
   function moveNegative() {
-    if (disabled || !settings) return;
+    if (disabled || !settings || !servoEnabled) return;
     const newValue = currentValue - stepSize;
     if (newValue >= settings.min) {
       onMove(axisKey, -1); // Pass normalized direction value
@@ -35,7 +37,7 @@
   }
 
   function movePositive() {
-    if (disabled || !settings) return;
+    if (disabled || !settings || !servoEnabled) return;
     const newValue = currentValue + stepSize;
     if (newValue <= settings.max) {
       onMove(axisKey, 1); // Pass normalized direction value
@@ -43,7 +45,7 @@
   }
 
   function handleInputChange() {
-    if (!settings) return;
+    if (!settings || !servoEnabled) return;
     const value = parseFloat(inputValue);
     if (!isNaN(value) && value >= settings.min && value <= settings.max) {
       const movement = value - currentValue;
@@ -57,7 +59,7 @@
   }
 
   function zeroAxis() {
-    if (disabled) return;
+    if (disabled || !servoEnabled) return;
     jogService.zeroAxis(axisKey);
   }
 
@@ -79,7 +81,7 @@
     <Button
       variant="outline"
       size="sm"
-      {disabled}
+      disabled={disabled || !servoEnabled}
       onclick={moveNegative}
       class="w-12 h-8 p-0 {COLOR_CLASSES[color].button}"
     >
@@ -91,7 +93,7 @@
       <Input
         bind:value={inputValue}
         onchange={handleInputChange}
-        {disabled}
+        disabled={disabled || !servoEnabled}
         class="text-center font-mono text-sm h-8"
         placeholder="0"
       />
@@ -102,18 +104,32 @@
     <Button
       variant="outline"
       size="sm"
-      {disabled}
+      disabled={disabled || !servoEnabled}
       onclick={movePositive}
       class="w-12 h-8 p-0 {COLOR_CLASSES[color].button}"
     >
       +
     </Button>
 
+    <!-- Servo Toggle Button -->
+    <Toggle 
+      pressed={servoEnabled}
+      onPressedChange={onServoToggle}
+      size="sm"
+      variant="outline"
+      class="min-w-[90px]"
+      {disabled}
+      aria-label={`Toggle servo for ${label}`}
+    >
+      <Power class="size-3 mr-1" />
+      {servoEnabled ? 'SERVO ON' : 'SERVO OFF'}
+    </Toggle>
+
     <!-- Zero Button -->
     <Button
       variant="ghost"
       size="sm"
-      {disabled}
+      disabled={disabled || !servoEnabled}
       onclick={zeroAxis}
       class="w-16 h-8 p-0 text-xs"
     >

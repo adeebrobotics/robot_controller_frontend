@@ -1,5 +1,7 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
+  import { Toggle } from "$lib/components/ui/toggle/index.js";
+  import { Power } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { SimpleAxisFactory } from '$lib/painters/axes/simple-axis-factory';
   import { AxesManager, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
@@ -10,13 +12,15 @@
     stepSize: JogTabsProps['stepSize'];
     isMoving: boolean;
     lastError: string | null;
+    servosEnabled: boolean;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
     onAxisMove: (axis: string, value: number) => void;
     onWorldMove?: (axis: string, value: number) => void; // For world coordinate movements
     onErrorDismiss?: () => void;
+    onServosToggle: (enabled: boolean) => void;
   }
 
-  let { stepSize, isMoving, lastError, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, servosEnabled, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss, onServosToggle }: Props = $props();
 
   // Canvas setup
   let canvas: HTMLCanvasElement;
@@ -159,8 +163,21 @@
 <div class="flex flex-col h-full gap-2">
   <!-- Step Size Controls -->
   <div class="w-full px-2">
-    <div class="flex flex-col items-end">
-      <!-- <div class="text-xs text-muted-foreground mb-1 font-medium">World Step Size</div> -->
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <!-- Left side: Servo toggle -->
+      <Toggle 
+        pressed={servosEnabled}
+        onPressedChange={onServosToggle}
+        size="sm"
+        variant="outline"
+        class="min-w-[100px]"
+        aria-label="Toggle all servos"
+      >
+        <Power class="size-4 mr-2" />
+        {servosEnabled ? 'SERVOS ON' : 'SERVOS OFF'}
+      </Toggle>
+      
+      <!-- Right side: Step size controls -->
       <div class="flex gap-2">
         {#each stepSizeOptions as size}
           <Button 
@@ -182,9 +199,15 @@
         bind:this={canvas}
         width={canvasWidth}
         height={canvasHeight}
-        class="border border-muted-foreground/20 rounded-lg bg-white"
+        class="border border-muted-foreground/20 rounded-lg bg-white {!servosEnabled ? 'opacity-50 cursor-not-allowed' : ''}"
+        style="pointer-events: {servosEnabled ? 'auto' : 'none'};"
       ></canvas>
     </div>
+    {#if !servosEnabled}
+      <div class="text-sm text-muted-foreground text-center">
+        Enable servos to use jog controls
+      </div>
+    {/if}
   </div>
 
   <!-- Error Display -->

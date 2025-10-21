@@ -26,6 +26,12 @@
       allEnabled: false,
       failedAxes: [] as number[],
       message: null as string | null
+    },
+    // ADD THIS:
+    servoControls: {
+      individualAxes: [] as boolean[],  // per-axis servo states
+      worldGroupEnabled: false,          // all servos for world jog
+      isOperating: false                 // loading state during operations
     }
   });
 
@@ -48,8 +54,10 @@
 
   onMount(() => {
     console.log('Jog Panel - onMount');
+    const numAxes = config.configuration()?.axes?.length || 0;
+    jogState.servoControls.individualAxes = new Array(numAxes).fill(false);
     updatePositionTracking();
-    checkServoStatus();
+    // REMOVE: checkServoStatus(); - now manual control only
   });
 
   /**
@@ -158,6 +166,72 @@
     } catch (error) {
       console.error(`Jog Panel - Failed to enable servo for axis ${axisIndex}:`, error);
       throw error;
+    }
+  }
+
+  /**
+   * Handle individual axis servo toggle
+   */
+  async function handleAxisServoToggle(axisIndex: number, enabled: boolean) {
+    jogState.servoControls.isOperating = true;
+    try {
+      const response = await motionService.axisServo(axisIndex, enabled);
+      if (response.success) {
+        jogState.servoControls.individualAxes[axisIndex] = enabled;
+        console.log(`Axis ${axisIndex} servo ${enabled ? 'enabled' : 'disabled'}`);
+      } else {
+        jogState.servoStatus.message = `Failed to ${enabled ? 'enable' : 'disable'} servo for axis ${axisIndex}`;
+      }
+    } catch (error) {
+      jogState.servoStatus.message = `Error toggling servo for axis ${axisIndex}`;
+    } finally {
+      jogState.servoControls.isOperating = false;
+    }
+  }
+
+  /**
+   * Handle world jog group servo toggle
+   */
+  async function handleWorldServoToggle(enabled: boolean) {
+    jogState.servoControls.isOperating = true;
+    jogState.servoStatus.checking = true;
+    
+    try {
+      if (enabled) {
+        // Enable all axes servos
+        const axesConfig = config.configuration()?.axes || [];
+        const servoPromises = axesConfig.map((_, i) => enableAxisServo(i));
+        const results = await Promise.allSettled(servoPromises);
+        
+        const failedAxes = results
+          .map((result, index) => result.status === 'rejected' ? index : -1)
+          .filter(i => i >= 0);
+        
+        if (failedAxes.length === 0) {
+          jogState.servoControls.worldGroupEnabled = true;
+          jogState.servoStatus.message = 'All servos enabled';
+          jogState.servoStatus.allEnabled = true;
+        } else {
+          jogState.servoStatus.message = `Failed to enable servos for axes: ${failedAxes.join(', ')}`;
+          jogState.servoStatus.allEnabled = false;
+        }
+      } else {
+        // Disable all axes servos
+        const axesConfig = config.configuration()?.axes || [];
+        const servoPromises = axesConfig.map((_, i) => 
+          motionService.axisServo(i, false)
+        );
+        await Promise.allSettled(servoPromises);
+        
+        jogState.servoControls.worldGroupEnabled = false;
+        jogState.servoStatus.message = 'All servos disabled';
+        jogState.servoStatus.allEnabled = false;
+      }
+    } catch (error) {
+      jogState.servoStatus.message = 'Error toggling servos';
+    } finally {
+      jogState.servoControls.isOperating = false;
+      jogState.servoStatus.checking = false;
     }
   }
 
@@ -337,11 +411,14 @@
       currentPosition={jointPosition}
       isMoving={jogState.isMoving}
       lastError={jogState.lastError}
+      servoControls={jogState.servoControls}
       onTabChange={handleTabChange}
       onStepSizeChange={handleStepSizeChange}
       onAxisMove={handleAxisMove}
       onWorldMove={handleWorldMove}
       onErrorDismiss={handleErrorDismiss}
+      onAxisServoToggle={handleAxisServoToggle}
+      onWorldServoToggle={handleWorldServoToggle}
     />
   </div>
   
