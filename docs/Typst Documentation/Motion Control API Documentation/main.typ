@@ -583,7 +583,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   columns: (auto,auto),
 
   [Symbol],[Description],
-  table.cell(inset: 10pt)[\u{03C6}#sub[i]],[Leg Angle],
+  table.cell(inset: 10pt)[\u{03C6}#sub[i]],[Motor Angle],
   table.cell(inset: 10pt)[\u{03B8}#sub[i]],[Joint Angle],
   table.cell(inset: 10pt)[r#sub[b]],[Base Radius],
   table.cell(inset: 10pt)[O#sub[b]],[Base Offset],
