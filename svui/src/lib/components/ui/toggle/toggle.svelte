@@ -8,6 +8,7 @@
 				default: "bg-transparent",
 				outline:
 					"border-input shadow-xs hover:bg-accent hover:text-accent-foreground border bg-transparent",
+				servo: "border-input shadow-xs border bg-transparent data-[state=on]:bg-green-500 data-[state=on]:text-white data-[state=on]:border-green-500 data-[state=off]:bg-red-500 data-[state=off]:text-white data-[state=off]:border-red-500 hover:data-[state=on]:bg-green-600 hover:data-[state=off]:bg-red-600",
 			},
 			size: {
 				default: "h-9 min-w-9 px-2",

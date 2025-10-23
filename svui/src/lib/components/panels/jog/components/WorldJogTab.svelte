@@ -161,33 +161,39 @@
 </script>
 
 <div class="flex flex-col h-full gap-2">
-  <!-- Step Size Controls -->
+  <!-- Controls -->
   <div class="w-full px-2">
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <!-- Left side: Servo toggle -->
-      <Toggle 
-        pressed={servosEnabled}
-        onPressedChange={onServosToggle}
-        size="sm"
-        variant="outline"
-        class="min-w-[100px]"
-        aria-label="Toggle all servos"
-      >
-        <Power class="size-4 mr-2" />
-        {servosEnabled ? 'SERVOS ON' : 'SERVOS OFF'}
-      </Toggle>
+    <div class="flex items-start justify-between gap-4 mb-2">
+      <!-- Left side: Servo control -->
+      <div class="flex flex-col items-start">
+        <div class="text-xs text-muted-foreground mb-1 font-medium">All servos</div>
+        <Toggle 
+          pressed={servosEnabled}
+          onPressedChange={onServosToggle}
+          size="sm"
+          variant="servo"
+          class="min-w-[90px]"
+          aria-label="Toggle all servos"
+        >
+          <Power class="size-4 mr-2" />
+          {servosEnabled ? 'ON' : 'OFF'}
+        </Toggle>
+      </div>
       
       <!-- Right side: Step size controls -->
-      <div class="flex gap-2">
-        {#each stepSizeOptions as size}
-          <Button 
-            variant={stepSize === size ? 'default' : 'outline'} 
-            disabled={isMoving}
-            onclick={() => onStepSizeChange(size)}
-          >
-            <span class="text-xs ml-1">{getStepSizeDisplayText(size)}</span>
-          </Button>
-        {/each}
+      <div class="flex flex-col items-end">
+        <div class="text-xs text-muted-foreground mb-1 font-medium">World Step Size</div>
+        <div class="flex gap-2">
+          {#each stepSizeOptions as size}
+            <Button 
+              variant={stepSize === size ? 'default' : 'outline'} 
+              disabled={isMoving}
+              onclick={() => onStepSizeChange(size)}
+            >
+              <span class="text-xs ml-1">{getStepSizeDisplayText(size)}</span>
+            </Button>
+          {/each}
+        </div>
       </div>
     </div>
   </div>

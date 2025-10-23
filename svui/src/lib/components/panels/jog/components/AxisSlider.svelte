@@ -111,19 +111,22 @@
       +
     </Button>
 
-    <!-- Servo Toggle Button -->
-    <Toggle 
-      pressed={servoEnabled}
-      onPressedChange={onServoToggle}
-      size="sm"
-      variant="outline"
-      class="min-w-[90px]"
-      {disabled}
-      aria-label={`Toggle servo for ${label}`}
-    >
-      <Power class="size-3 mr-1" />
-      {servoEnabled ? 'SERVO ON' : 'SERVO OFF'}
-    </Toggle>
+    <!-- Servo Control -->
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-medium text-muted-foreground">SERVO</span>
+      <Toggle 
+        pressed={servoEnabled}
+        onPressedChange={onServoToggle}
+        size="sm"
+        variant="servo"
+        class="min-w-[60px]"
+        {disabled}
+        aria-label={`Toggle servo for ${label}`}
+      >
+        <Power class="size-3 mr-1" />
+        {servoEnabled ? 'ON' : 'OFF'}
+      </Toggle>
+    </div>
 
     <!-- Zero Button -->
     <Button
