@@ -4,6 +4,7 @@
     import { getServerInstance } from '$lib/api/server';
     
     import { Button } from "$lib/components/ui/button/index.js";
+    import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
 
     // Handle emergency stop
     async function handleEmergencyStop() {
@@ -41,7 +42,10 @@
       </div>
     </Drawer.Content>
   </Drawer.Root> -->
-      <Button onclick={toggleMode} variant="outline" size="icon" class="ml-auto">
+  
+  <div class="ml-auto flex items-center gap-2">
+    <AlarmStatusIndicator />
+    <Button onclick={toggleMode} variant="outline" size="icon">
     <Sun
       class="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"
     />
@@ -49,5 +53,6 @@
       class="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"
     />
     <span class="sr-only">Toggle theme</span>
-  </Button>
+    </Button>
+  </div>
 </header>
