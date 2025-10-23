@@ -9,6 +9,7 @@ import { camera } from './camera.svelte';
 import { part } from './part.svelte';
 import { conveyor } from './conveyor.svelte';
 import { group } from './group.svelte';
+import { controllerStatus } from './status.svelte';
 
 // Import system store for connection functionality
 import { connection as systemConnection, isSimulationMode } from '$lib/stores/system/index.svelte';
@@ -27,6 +28,7 @@ export {
   part as ControllerPart,
   conveyor as ControllerConveyor,
   group as ControllerGroup,
+  controllerStatus as ControllerStatus,
 };
 
 // Convenience derived values

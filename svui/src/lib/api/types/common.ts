@@ -92,3 +92,30 @@ export interface ApiInfo extends BaseResponse {
 export interface InterfacesData extends BaseResponse {
   interfaces: string[];
 }
+
+/**
+ * Individual axis status information
+ */
+export interface AxisStatus {
+  curr_pos: number;    // Current position in degrees/mm
+  alarms: number[];    // Array of alarm codes
+  servo_on: boolean;   // Servo enabled status
+}
+
+/**
+ * Individual group status information
+ */
+export interface GroupStatus {
+  curr_joint_pos: number[];  // Current joint positions
+  curr_world_pos: number[];  // Current world positions
+  alarms: number[];          // Array of alarm codes
+  servo_on: boolean;         // Servo enabled status
+}
+
+/**
+ * Complete controller status data
+ */
+export interface StatusData extends BaseResponse {
+  axes_status: AxisStatus[];    // Status for all axes
+  groups_status: GroupStatus[]; // Status for all groups
+}

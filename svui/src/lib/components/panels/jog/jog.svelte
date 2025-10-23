@@ -5,7 +5,7 @@
   import { jogService } from '$lib/services/jog.service';
   import type { JogPanelState } from './types/jog-panel.types';
   import { onMount, onDestroy } from 'svelte';
-  import { position } from '$lib/stores/roboViz/position.svelte';
+  import { controllerStatus } from '$lib/stores/controller/status.svelte';
   import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
   import { get } from 'svelte/store';
   import { motionServiceProvider } from '$lib/stores/system/services';
@@ -35,8 +35,8 @@
     }
   });
 
-  // Get current position from store
-  const storePosition = $derived(roboVizStore.currentPosition());
+  // Get current position from controller status store
+  const storePosition = $derived(controllerStatus.currentPosition());
 
   // Extract world position for PositionCard
   const worldPosition = $derived({
@@ -61,36 +61,33 @@
   });
 
   /**
-   * Read the current position from the motion service and update the position store
+   * Read the current status from the server and update the controller status store
    */
-  async function refreshPosition() {
-    console.log('Jog Panel - refreshPosition called');
+  async function refreshStatus() {
+    console.log('Jog Panel - refreshStatus called');
     
     try {
-      // Get position directly from motion service
-      const response = await motionService.groupGetPosition(0); // Default group index 0
-      
-      if (response.success && response.data) {
-        position.updatePosition(response.data);
-        console.log('Jog Panel - Position updated in store:', response.data);
-      } else {
-        console.error('Jog Panel - Failed to get position from motion service:', response.error);
-      }
+      // Status is automatically updated by the controller status store
+      // This function is kept for compatibility but delegates to the store
+      const currentStatus = controllerStatus.currentStatus();
+      console.log('Jog Panel - Current status from store:', currentStatus);
     } catch (error) {
-      console.error('Jog Panel - Failed to refresh position:', error);
+      console.error('Jog Panel - Failed to refresh status:', error);
     }
   }
   
   /**
-   * Start position tracking via position store
+   * Start status tracking via controller status store
    */
   function updatePositionTracking() {
-    console.log('Jog Panel - Starting position tracking via position store');
-    roboVizStore.startPositionTracking();
+    console.log('Jog Panel - Starting status tracking via controller status store');
+    controllerStatus.startStatusTracking();
     
-    // Debug: Check current position store state immediately
-    const currentPos = roboVizStore.currentPosition();
-    console.log('Jog Panel - Current position store state:', currentPos);
+    // Debug: Check current status store state immediately
+    const currentStatus = controllerStatus.currentStatus();
+    const currentPos = controllerStatus.currentPosition();
+    console.log('Jog Panel - Current status store state:', currentStatus);
+    console.log('Jog Panel - Current position from status store:', currentPos);
   }
 
   /**

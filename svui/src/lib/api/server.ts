@@ -43,6 +43,7 @@ import type {
   ApiInfo,
   InterfacesData,
   ApiError,
+  StatusData,
 } from './types';
 
 import { BaseApi } from './base';
@@ -156,7 +157,7 @@ class ServerApi extends BaseApi {
       data: undefined,
       error: {
         message: 'Backend busy and no recent cache available',
-        code: 503
+        code: '503'
       } as ApiError
     };
   }
@@ -676,6 +677,12 @@ class ServerApi extends BaseApi {
     const cacheKey = `group_alarms_${groupIdx}`;
     const endpoint = `group_get_alarms_inst/${groupIdx}`;
     return this.getCachedInstantQuery<GroupAlarmsData>(cacheKey, endpoint);
+  }
+
+  async getStatusInst(): Promise<ApiResponse<StatusData>> {
+    const cacheKey = 'controller_status';  // controller = robot controller backend
+    const endpoint = 'get_status_inst';
+    return this.getCachedInstantQuery<StatusData>(cacheKey, endpoint);
   }
 }
 

@@ -7,7 +7,8 @@ import { logger } from '$lib/utils/logger';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
 import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
-import { position } from './position.svelte';
+import { controllerStatus } from '../controller/status.svelte';
+import { calculatePartOrientations } from './utils.svelte';
 
 /**
  * Create and export the combined roboViz store
@@ -18,11 +19,18 @@ function createRoboVizStore(): RoboVizStore {
    * Reset the entire store
    */
   function reset(): void {
-    position.stopPositionTracking();
+    controllerStatus.stopStatusTracking();
     model.reset();
-    position.setSelectedGroupIndex(0);
+    controllerStatus.setSelectedGroupIndex(0);
     logger.info('RoboViz store reset');
   }
+  
+  // Computed part orientations from model and position
+  const _partOrientations = $derived.by(() => {
+    const currentModel = model.currentModel();
+    const currentPosition = controllerStatus.currentPosition();
+    return calculatePartOrientations(currentModel, currentPosition);
+  });
   
   // Return the combined public API
   return {
@@ -31,19 +39,22 @@ function createRoboVizStore(): RoboVizStore {
     modelName: model.modelName,
     loadModel: async (modelName: string): Promise<RobotModel> => {
       const loadedModel = await model.loadModel(modelName);
-      position.applyDefaultPosition();
+      // Note: Default position handling moved to controller status store
       return loadedModel;
     },
     disposeModel: model.disposeModel,
     
-    // Position store exports
-    currentPosition: position.currentPosition,
-    partOrientations: position.partOrientations,
-    selectedGroupIndex: position.selectedGroupIndex,
-    updatePosition: position.updatePosition,
-    setSelectedGroupIndex: position.setSelectedGroupIndex,
-    startPositionTracking: position.startPositionTracking,
-    stopPositionTracking: position.stopPositionTracking,
+    // Position store exports (now from controller status store)
+    currentPosition: controllerStatus.currentPosition,
+    partOrientations: () => _partOrientations,
+    selectedGroupIndex: controllerStatus.selectedGroupIndex,
+    updatePosition: (position: any) => {
+      // Position updates now handled automatically by status store
+      logger.debug('Position update delegated to controller status store');
+    },
+    setSelectedGroupIndex: controllerStatus.setSelectedGroupIndex,
+    startPositionTracking: controllerStatus.startStatusTracking,
+    stopPositionTracking: controllerStatus.stopStatusTracking,
     
     // Combined methods
     reset
