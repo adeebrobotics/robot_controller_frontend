@@ -11,7 +11,17 @@
 		"preview": "NODE_ENV=production vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"build:assets": "bash scripts/copy-assets.sh",
+		"copy:pyscript": "bash scripts/copy-pyscript.sh",
+		"copy:micropython": "bash scripts/copy-micropython.sh",
+		"build:full": "pnpm build:assets && pnpm build && pnpm tauri:build",
+		"tauri:dev": "tauri dev",
+		"tauri:build": "tauri build",
+		"tauri:build:linux": "tauri build --target x86_64-unknown-linux-gnu",
+		"tauri:build:windows": "tauri build --target x86_64-pc-windows-gnu",
+		"tauri:build:macos": "tauri build --target x86_64-apple-darwin",
+		"verify:build": "bash scripts/verify-build.sh"
 	},
 	"devDependencies": {
 		"@internationalized/date": "^3.8.1",

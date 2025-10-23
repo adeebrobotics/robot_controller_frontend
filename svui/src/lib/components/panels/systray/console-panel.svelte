@@ -71,7 +71,7 @@
   </div>
   
   <div class="border-t p-2">
-    <form on:submit|preventDefault={handleSubmit} class="flex gap-2">
+    <form onsubmit={handleSubmit} class="flex gap-2">
       <Input 
         type="text" 
         placeholder="Enter command... (placeholder only)" 

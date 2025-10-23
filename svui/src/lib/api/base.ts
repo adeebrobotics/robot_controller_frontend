@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance, AxiosError, type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { logger } from '$lib/utils/logger';
 import { apiStore } from '$lib/stores/system/api.svelte';
 import type {
