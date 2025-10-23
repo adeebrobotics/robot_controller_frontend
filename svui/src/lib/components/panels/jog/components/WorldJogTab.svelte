@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { Toggle } from "$lib/components/ui/toggle/index.js";
+  import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Power } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { SimpleAxisFactory } from '$lib/painters/axes/simple-axis-factory';
@@ -33,6 +34,10 @@
   // Step size options for this tab
   const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];
 
+  // Confirmation dialog state
+  let showServoConfirmation = $state(false);
+  let pendingServoState: boolean | null = null;
+
   function handleMarkerClick(event: MarkerClickEvent) {
     console.log('World jog marker click:', event);
     
@@ -49,6 +54,30 @@
     } else {
       onAxisMove(event.axisName, movement);
     }
+  }
+
+  function handleServoToggle(enabled: boolean) {
+    // If trying to turn off servos, show confirmation
+    if (!enabled) {
+      pendingServoState = enabled;
+      showServoConfirmation = true;
+    } else {
+      // Turning on servos - proceed directly
+      onServosToggle(enabled);
+    }
+  }
+
+  function confirmServoToggle() {
+    if (pendingServoState !== null) {
+      onServosToggle(pendingServoState);
+      pendingServoState = null;
+    }
+    showServoConfirmation = false;
+  }
+
+  function cancelServoToggle() {
+    pendingServoState = null;
+    showServoConfirmation = false;
   }
 
   function getAxesCoords(hAngle: number, center: [number, number], axisLength: number) {
@@ -169,7 +198,7 @@
         <div class="text-xs text-muted-foreground mb-1 font-medium">All servos</div>
         <Toggle 
           pressed={servosEnabled}
-          onPressedChange={onServosToggle}
+          onPressedChange={handleServoToggle}
           size="sm"
           variant="servo"
           class="min-w-[90px]"
@@ -236,3 +265,21 @@
     Click arrow tips to move robot by selected step size. Select step size above to control movement distance.
   </div>
 </div>
+
+<!-- Servo Toggle Confirmation Dialog -->
+<AlertDialog.Root bind:open={showServoConfirmation}>
+  <AlertDialog.Content>
+    <AlertDialog.Header>
+      <AlertDialog.Title>Disable All Servos</AlertDialog.Title>
+      <AlertDialog.Description>
+        Are you sure you want to disable all servos? This will stop all motor control and may cause the robot to lose position. Make sure the robot is in a safe position before proceeding.
+      </AlertDialog.Description>
+    </AlertDialog.Header>
+    <AlertDialog.Footer>
+      <AlertDialog.Cancel onclick={cancelServoToggle}>Cancel</AlertDialog.Cancel>
+      <AlertDialog.Action onclick={confirmServoToggle} class="bg-red-600 hover:bg-red-700">
+        Disable Servos
+      </AlertDialog.Action>
+    </AlertDialog.Footer>
+  </AlertDialog.Content>
+</AlertDialog.Root>
