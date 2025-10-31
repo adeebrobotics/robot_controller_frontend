@@ -91,7 +91,7 @@
   <div class="flex justify-between items-center">
     <div>
       <h3 class="text-lg font-medium">
-        {editingContainer?.label || 'Container'}
+        {item?.id || 'Container'}
       </h3>
       <p class="text-sm text-muted-foreground">
         Size: {editingContainer?.width || 0} × {editingContainer?.length || 0} × {editingContainer?.height || 0} mm
@@ -123,8 +123,9 @@
           onclick={resetContainerConfig}
          >
           Reset
-          </Button>
+        </Button>
       {:else}
+         <!-- Edit buttons in view mode -->
          <Button 
           size="sm"
           variant="outline"

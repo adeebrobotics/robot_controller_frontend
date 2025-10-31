@@ -179,8 +179,8 @@
               <Label class="text-xs">{['X', 'Y', 'Z', 'RX', 'RY', 'RZ'][i]}:</Label>
               <Input 
                 type="number" 
-                bind:value={editingConveyor.pos[i]}
-                disabled={!editMode}
+                bind:value={editingConveyor.pos[i]}            
+                    disabled={!editMode}
               />
             </div>
           {/each}
