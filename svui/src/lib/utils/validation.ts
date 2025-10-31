@@ -1,8 +1,8 @@
 import type { 
-    Controller, Axis, Group, Camera, Conveyor, Part,
+    Controller, Axis, Group, Camera, Conveyor, Container, Part,
     Ethernet, Ethercat, DeltaType, GantryType, ConfigType
 } from '../types/controller.types';
-import { CfgType, isAxis, isGroup, isCamera, isConveyor, isPart, isController } from '../types/controller.types';
+import { CfgType, isAxis, isGroup, isCamera, isConveyor, isContainer, isPart, isController } from '../types/controller.types';
 
 export class ValidationError extends Error {
     constructor(message: string) {
@@ -83,6 +83,18 @@ export const validateConveyor = (conveyor: Conveyor): void => {
     conveyor.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
 };
 
+export const validateContainer = (container: Container): void => {
+    validateNumber(container.width, 'width');
+    validateNumber(container.length, 'length');
+    validateNumber(container.height, 'height');
+    container.cam_idx_vec.forEach((idx, i) => validateNumber(idx, `cam_idx_vec[${i}]`));
+
+    if (!Array.isArray(container.pos) || container.pos.length !== 6) {
+        throw new ValidationError('container position must be an array of 6 numbers');
+    }
+    container.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
+};
+                   
 export const validatePart = (part: Part): void => {
     validateNumber(part.width, 'width');
     validateNumber(part.length, 'length');
@@ -151,6 +163,9 @@ export const validateController = (controller: Controller): void => {
     validateArray(controller.conveyors, 'conveyors');
     controller.conveyors.forEach((conveyor, i) => validateConveyor(conveyor));
     
+    validateArray(controller.containers, 'containers');
+    controller.containers.forEach((container, i) => validateContainer(container));
+
     validateArray(controller.parts, 'parts');
     controller.parts.forEach((part, i) => validatePart(part));
 };
@@ -172,6 +187,10 @@ export const validateConfig = (config: ConfigType, type: CfgType): void => {
         case CfgType.CONVEYOR:
             if (!isConveyor(config)) throw new ValidationError('Invalid Conveyor configuration');
             validateConveyor(config);
+            break;
+        case CfgType.CONTAINER:
+            if (!isContainer(config)) throw new ValidationError('Invalid Container configuration');
+            validateContainer(config);
             break;
         case CfgType.PART:
             if (!isPart(config)) throw new ValidationError('Invalid Part configuration');

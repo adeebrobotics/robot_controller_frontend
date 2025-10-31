@@ -29,8 +29,8 @@
   // Initialize editing state when item changes
   $effect(() => {
     if (!item) return;
-    
-    // Create deep copies to avoid reference issues
+      
+  // Create deep copies to avoid reference issues
     try {
       editingConveyor = JSON.parse(JSON.stringify(item));
       originalConveyor = JSON.parse(JSON.stringify(item));
@@ -64,10 +64,11 @@
 
   // Handle save action
   function handleSave(): void {
-    if (editingConveyor) {
+    if (editingConveyor){
       onSave(editingConveyor);
     }
-  }
+   } 
+
 
   // Handle cancel action
   function handleCancel(): void {
@@ -101,7 +102,7 @@
     <div class="flex gap-2">
       {#if editMode}
         <!-- Save/Cancel/Reset buttons in edit mode -->
-        <Button 
+         <Button 
           size="sm" 
           variant="default" 
           disabled={!hasChanges} 
@@ -141,7 +142,7 @@
       <!-- Width -->
       <div class="grid gap-2">
         <Label>Width (mm):</Label>
-        <Input 
+        <Input
           type="number" 
           bind:value={editingConveyor.width}
           disabled={!editMode}

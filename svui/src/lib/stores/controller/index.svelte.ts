@@ -8,6 +8,7 @@ import { ethercat } from './ethercat.svelte';
 import { camera } from './camera.svelte';
 import { part } from './part.svelte';
 import { conveyor } from './conveyor.svelte';
+import { container } from './container.svelte';
 import { group } from './group.svelte';
 
 // Import system store for connection functionality
@@ -26,6 +27,7 @@ export {
   camera as ControllerCamera,
   part as ControllerPart,
   conveyor as ControllerConveyor,
+  container as ControllerContainer,
   group as ControllerGroup,
 };
 
@@ -91,6 +93,15 @@ export const controllerStore = {
   updateConveyor: conveyor.updateConveyor,
   removeLastConveyor: conveyor.removeLastConveyor,
   
+
+  // Container management
+  getContainers: container.getContainers,
+  getContainer: container.getContainer,
+  getContainerIndex: container.getContainerIndex,
+  addContainer: container.addContainer,
+  updateContainer: container.updateContainer,
+  removeLastContainer: container.removeLastContainer,
+
   // Group management
   getGroups: group.getGroups,
   getGroup: group.getGroup,

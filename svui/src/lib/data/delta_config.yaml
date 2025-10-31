@@ -104,6 +104,16 @@ conveyors:
     descend_dist: 30.0                          # [mm] descend/ascend distance in z direction in the conv frame during pickup
     end_eff_delay: 0.1                          # [s] end effector delay to fully engage
 
+containers:
+  - width: 80.0                                  # [mm]
+    length: 325.0                                # [mm]
+    height: 3.0                                  # [mm]
+    width_space: 0.0                             # [mm]
+    length_space: 15.0                           # [mm]
+    cam_idx_vec: [0]                             # [camera ind], cameras used for calibrating the position of this container
+    pos: [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0] #  container frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    descend_dist: 30.0                           # [mm] descend/ascend distance in z direction in the conv frame during pickup
+
 parts:
   - width: 50.0                               # [mm] for alpha_only parts, width is along the direction of text, even if width is greater than length!, width is also along x axis
     length: 80.0                              # [mm]

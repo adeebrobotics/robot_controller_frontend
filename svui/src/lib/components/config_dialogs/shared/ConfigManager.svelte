@@ -12,6 +12,7 @@
   import EthercatConfig from '$lib/components/config_dialogs/EthercatConfig.svelte';
   import GroupsConfig from '$lib/components/config_dialogs/GroupsConfig.svelte';
   import ConveyorsConfig from '$lib/components/config_dialogs/ConveyorsConfig.svelte';
+  import ContainersConfig from '$lib/components/config_dialogs/ContainersConfig.svelte';
   import PartsConfig from '$lib/components/config_dialogs/PartsConfig.svelte';
   // Import other specialized config dialogs as needed
 
@@ -110,6 +111,9 @@
       case 'conveyor':
         newId = store.addConveyor(newItem);
         break;
+      case 'container':
+        newId = store.addContainer(newItem);
+        break;
       case 'group':
         newId = store.addGroup(newItem);
         break;
@@ -133,6 +137,7 @@
       case 'part': store.updatePart(data); break;
       case 'camera': store.updateCamera(data); break;
       case 'conveyor': store.updateConveyor(data); break;
+      case 'container': store.updateContainer(data); break;
       case 'group': store.updateGroup(selectedId, data); break;
       case 'ethercat': store.updateEthercatConfig(data); break;
     }
@@ -198,6 +203,9 @@
         break;
       case 'conveyor': 
         items = store.getConveyors?.() || []; 
+        break;
+      case 'container': 
+        items = store.getContainers?.() || []; 
         break;
       case 'group': 
         items = store.getGroups?.() || []; 
@@ -316,6 +324,14 @@
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
+      {:else if itemType === 'container' && selectedItem}
+        <ContainersConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+  />
       {:else if itemType === 'part' && selectedItem}
         <PartsConfig
           item={selectedItem}

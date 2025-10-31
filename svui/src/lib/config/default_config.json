@@ -120,6 +120,18 @@
             "end_eff_delay": 0.1
         }
     ],
+    "containers": [
+        {
+            "width": 80.0,        
+            "length": 325.0,      
+            "height": 3.0,        
+            "width_space": 0.0,   
+            "length_space": 15.0, 
+            "cam_idx_vec": [0],                             
+            "pos": [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0],
+            "descend_dist": 30.0  
+       } 
+    ],
     "parts": [
         {
             "width": 54.0,
