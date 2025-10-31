@@ -72,8 +72,6 @@ export interface Conveyor {
     pos: [number, number, number, number, number, number];
     /** Descend distance in millimeters */
     descend_dist: number;
-    /** End effector delay in seconds */
-    end_eff_delay: number;
 }
 
 export interface Container {
@@ -92,9 +90,7 @@ export interface Container {
     /** Container position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
     /** Descend distance in millimeters */
-    descend_dist: number;
-    /** End effector delay in seconds */
-    end_eff_delay: number;          
+    descend_dist: number;        
 }
 
 

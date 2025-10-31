@@ -7,9 +7,9 @@
   import type { ConveyorConfig } from "$lib/stores/controller/conveyor.svelte";
 
   // Props using Svelte 5 runes
-  let { 
-    item, 
-    editMode = false, 
+  let {
+    item,
+    editMode = false,
     onSave, 
     onCancel, 
     onEdit
@@ -190,19 +190,9 @@
       <!-- Descend Distance -->
       <div class="grid gap-2">
         <Label>Descend Distance (mm):</Label>
-        <Input 
-          type="number" 
+        <Input
+          type="number"
           bind:value={editingConveyor.descend_dist}
-          disabled={!editMode}
-        />
-      </div>
-
-      <!-- End Effector Delay -->
-      <div class="grid gap-2">
-        <Label>End Effector Delay (s):</Label>
-        <Input 
-          type="number" 
-          bind:value={editingConveyor.end_eff_delay}
           disabled={!editMode}
         />
       </div>

@@ -102,7 +102,6 @@ conveyors:
     pos: [281.0, -547.0, 823.5, 0.0, 0.0, 90.0] #  conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
     #pos: [-530.0, -160.0, 820.0, 0.0, 0.0, 0.5] #  image_org.png (warp image) and printed_letters.png testing
     descend_dist: 30.0                          # [mm] descend/ascend distance in z direction in the conv frame during pickup
-    end_eff_delay: 0.1                          # [s] end effector delay to fully engage
 
 containers:
   - width: 80.0                                  # [mm]
