@@ -9,6 +9,6 @@
 2. Add micropython to the project
     ```bash
     > pnpm add @micropython/micropython-webassembly-pyscript
-    > cp -R ./node_modules/@micropython/micropython-webassembly-pyscript/dist ./static/micropython
+    > cp -R ./node_modules/@micropython/micropython-webassembly-pyscript/* ./static/micropython/
     ```
 

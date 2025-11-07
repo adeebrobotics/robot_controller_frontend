@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosError } from 'axios';
 import { logger } from '$lib/utils/logger';
 import { apiStore } from '$lib/stores/system/api.svelte';
 import type {
@@ -252,14 +252,25 @@ export class BaseApi {
       // Capture the current wait clear version to detect if waiting is cleared
       const startVersion = apiStore.waitClearVersion;
       
-      // Send initial POST request (this will be logged as part of the reqAndWait entry)
-      const postResponse = await this.request<T>('POST', endpoint, data, options);
+      // Generate cmd_idx for this operation
+      const cmd_idx = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
+      
+      // Add cmd_idx to the data payload
+      const dataWithCmdIdx = {
+        ...(data as object),
+        cmd_idx,
+        rslt: 0xFFFF,
+        done: false
+      };
+      
+      // Send initial POST request with cmd_idx
+      const postResponse = await this.request<T>('POST', endpoint, dataWithCmdIdx, options);
       logger.info('POST Response for endpoint:', endpoint, postResponse);
       if (!postResponse.success) {
         return postResponse;
       }
 
-      // Poll with GET until completion or timeout
+      // Poll with GET using cmd_idx until completion or timeout
       let attempts = 0;
       while (attempts < maxAttempts) {
         // Check if waiting was cleared
@@ -291,8 +302,10 @@ export class BaseApi {
           };
         }
         
-        const getResponse = await this.request<T>('GET', endpoint, undefined, options);
-        logger.info('GET Response for endpoint:', endpoint, getResponse);
+        // Poll GET with cmd_idx in the path
+        const pollEndpoint = `${endpoint}/${cmd_idx}`;
+        const getResponse = await this.request<T>('GET', pollEndpoint, undefined, options);
+        logger.info('GET Response for endpoint:', pollEndpoint, getResponse);
         if (!getResponse.success) {
           return getResponse;
         }
