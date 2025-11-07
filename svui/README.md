@@ -174,31 +174,123 @@ pnpm prepare
 
 ### Building
 
-#### Web Build
+The build process involves several steps to prepare assets and create both web and desktop applications.
+
+#### Prerequisites for Building
+
+Before building, ensure you have:
+1. **Dependencies installed**: `pnpm install`
+2. **Assets copied**: PyScript, MicroPython, and 3D models
+3. **Rust toolchain**: For Tauri desktop builds
+
+#### Asset Preparation
+
+The application requires several external assets that must be copied before building:
+
 ```bash
-# Production web build
+# Copy all required assets (PyScript, MicroPython, 3D models)
+pnpm run build:assets
+
+# Or copy assets individually:
+pnpm run copy:pyscript      # Copy PyScript runtime
+pnpm run copy:micropython   # Copy MicroPython WASM
+```
+
+**Asset Details:**
+- **PyScript**: Browser-based Python runtime from `@pyscript/core`
+- **MicroPython**: WASM-based Python interpreter from `@micropython/micropython-webassembly-pyscript`
+- **3D Models**: Robot GLB files (should be in `src/lib/assets/glb_files/ARC1000/`)
+
+#### Web Build
+
+```bash
+# Development build
 pnpm build
 
-# Preview production build
+# Production build with optimizations
+pnpm build:release
+
+# Preview production build locally
 pnpm preview
 ```
 
-#### Desktop Build
-```bash
-# Build desktop application
-pnpm tauri build
+#### Desktop Build (Tauri)
 
-# Release build with optimizations
-pnpm build:release
-pnpm tauri build
+```bash
+# Development desktop build
+pnpm tauri:dev
+
+# Production desktop build
+pnpm tauri:build
+
+# Platform-specific builds
+pnpm tauri:build:linux     # Linux x86_64
+pnpm tauri:build:windows   # Windows x86_64
+pnpm tauri:build:macos     # macOS x86_64
+```
+
+#### Complete Build Process
+
+For a full production build including all assets and desktop application:
+
+```bash
+# Option 1: Use the automated build script
+bash scripts/build-release.sh
+
+# Option 2: Manual step-by-step process
+pnpm install                    # Install dependencies
+pnpm run build:assets          # Copy PyScript, MicroPython, 3D models
+pnpm run build:release         # Build optimized frontend
+pnpm run tauri:build          # Build desktop application
+```
+
+#### Cross-Platform Builds
+
+To build for multiple platforms:
+
+```bash
+# Automated cross-platform build
+bash scripts/build-cross-platform.sh
+
+# Manual cross-platform setup
+rustup target add x86_64-unknown-linux-gnu    # Linux
+rustup target add x86_64-pc-windows-gnu       # Windows
+rustup target add x86_64-apple-darwin         # macOS Intel
+rustup target add aarch64-apple-darwin        # macOS Apple Silicon
 ```
 
 #### Build Outputs
-- **Web**: `build/` directory
-- **Desktop**: `src-tauri/target/release/`
-  - Linux: `app` executable
-  - macOS: `bundle/macos/Adeeb Robot Controller.app`
-  - Windows: `app.exe`
+
+**Web Build:**
+- Output directory: `build/`
+- Static files ready for web server deployment
+
+**Desktop Build:**
+- Output directory: `src-tauri/target/release/`
+- **Linux**: `app` executable
+- **macOS**: `bundle/macos/Adeeb Robot Controller.app`
+- **Windows**: `app.exe`
+
+**Platform-specific packages:**
+- **Linux**: `.deb`, `.AppImage` packages
+- **macOS**: `.dmg` installer
+- **Windows**: `.msi` installer
+
+#### Build Verification
+
+```bash
+# Verify build integrity
+pnpm run verify:build
+```
+
+#### Build Troubleshooting
+
+**Common Issues:**
+
+1. **Missing assets**: Ensure `pnpm run build:assets` is run before building
+2. **Rust compilation errors**: Update Rust toolchain with `rustup update`
+3. **Platform-specific dependencies**: Install required system libraries (see Prerequisites section)
+4. **Tauri configuration errors**: Check `src-tauri/tauri.conf.json` for valid configuration
 
 ### Environment Modes
 

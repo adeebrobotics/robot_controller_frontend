@@ -15,10 +15,10 @@ fi
 mkdir -p ./static/pyscript
 
 # Copy PyScript assets
-cp -R ./node_modules/@pyscript/core/dist/* ./static/pyscript/
+cp -R ./node_modules/@pyscript/core/dist ./static/pyscript/dist
 
 # Verify copy
-if [ -f "./static/pyscript/core.js" ]; then
+if [ -f "./static/pyscript/dist/core.js" ]; then
   echo "✅ PyScript assets copied successfully"
 else
   echo "❌ PyScript copy failed"
