@@ -463,7 +463,19 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [cam_idx_vec],[vector of unsigned integers],[cameras used for tracking objects on this conveyor],[],
   [pos],[64-bit float vector of size 6],[conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)],[[mm, mm, mm, deg, deg, deg]],
   [descend_dist],[64-bit floating point],[descend/ascend distance in z direction in the conv frame during pickup],[[mm]],
-  [end_eff_delay],[64-bit floating point],[end effector delay to fully engage],[[s]],
+)
+== Containers
+#table(
+  columns: 4,
+  [Field],[Type],[Description],[Unit],
+  [width],[64-bit floating point],[container internal width],[[mm]],
+  [length],[64-bit floating point],[container internal length],[[mm]],
+  [height],[64-bit floating point],[container internal height],[[mm]],
+  [width_space],[64-bit floating point],[space between parts along width],[[mm]],
+  [length_space],[64-bit floating point],[space between parts along length],[[mm]],
+  [cam_idx_vec],[vector of unsigned integers],[cameras used for calibrating the position of this container],[],
+  [pos],[64-bit float vector of size 6],[container frame position relative to world frame],[[mm, mm, mm, deg, deg, deg]],
+  [descend_dist],[64-bit floating point],[descend/ascend distance in z direction],[[mm]],
 )
 == Parts
 #table(

@@ -7,9 +7,9 @@
   import type { ConveyorConfig } from "$lib/stores/controller/conveyor.svelte";
 
   // Props using Svelte 5 runes
-  let { 
-    item, 
-    editMode = false, 
+  let {
+    item,
+    editMode = false,
     onSave, 
     onCancel, 
     onEdit
@@ -29,8 +29,8 @@
   // Initialize editing state when item changes
   $effect(() => {
     if (!item) return;
-    
-    // Create deep copies to avoid reference issues
+      
+  // Create deep copies to avoid reference issues
     try {
       editingConveyor = JSON.parse(JSON.stringify(item));
       originalConveyor = JSON.parse(JSON.stringify(item));
@@ -64,10 +64,11 @@
 
   // Handle save action
   function handleSave(): void {
-    if (editingConveyor) {
+    if (editingConveyor){
       onSave(editingConveyor);
     }
-  }
+   } 
+
 
   // Handle cancel action
   function handleCancel(): void {
@@ -101,7 +102,7 @@
     <div class="flex gap-2">
       {#if editMode}
         <!-- Save/Cancel/Reset buttons in edit mode -->
-        <Button 
+         <Button 
           size="sm" 
           variant="default" 
           disabled={!hasChanges} 
@@ -141,7 +142,7 @@
       <!-- Width -->
       <div class="grid gap-2">
         <Label>Width (mm):</Label>
-        <Input 
+        <Input
           type="number" 
           bind:value={editingConveyor.width}
           disabled={!editMode}
@@ -178,8 +179,8 @@
               <Label class="text-xs">{['X', 'Y', 'Z', 'RX', 'RY', 'RZ'][i]}:</Label>
               <Input 
                 type="number" 
-                bind:value={editingConveyor.pos[i]}
-                disabled={!editMode}
+                bind:value={editingConveyor.pos[i]}            
+                    disabled={!editMode}
               />
             </div>
           {/each}
@@ -189,19 +190,9 @@
       <!-- Descend Distance -->
       <div class="grid gap-2">
         <Label>Descend Distance (mm):</Label>
-        <Input 
-          type="number" 
+        <Input
+          type="number"
           bind:value={editingConveyor.descend_dist}
-          disabled={!editMode}
-        />
-      </div>
-
-      <!-- End Effector Delay -->
-      <div class="grid gap-2">
-        <Label>End Effector Delay (s):</Label>
-        <Input 
-          type="number" 
-          bind:value={editingConveyor.end_eff_delay}
           disabled={!editMode}
         />
       </div>
