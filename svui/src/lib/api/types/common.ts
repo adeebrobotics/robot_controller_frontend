@@ -52,8 +52,8 @@ export interface ApiConfig {
  */
 export interface ApiResponse<T> {
   success: boolean;
-  data: T | undefined;
-  error?: string;
+  data?: T;  // Making data optional to handle undefined case
+  error?: ApiError;
 }
 
 /**
@@ -68,12 +68,12 @@ export interface ApiError {
 /**
  * Supported HTTP methods
  */
-export type HttpMethod = 'GET' | 'POST';
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /**
  * Base request options
  */
-export interface RequestOptions {
+export interface RequestOptions extends Record<string, unknown> {
   timeout?: number;
   headers?: Record<string, string>;
   params?: Record<string, string>;
