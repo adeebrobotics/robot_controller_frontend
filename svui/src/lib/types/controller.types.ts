@@ -72,9 +72,27 @@ export interface Conveyor {
     pos: [number, number, number, number, number, number];
     /** Descend distance in millimeters */
     descend_dist: number;
-    /** End effector delay in seconds */
-    end_eff_delay: number;
 }
+
+export interface Container {
+    /** Container width in millimeters */
+    width: number;
+    /** Container length in millimeters */
+    length: number;
+    /** Container height in millimeters */
+    height: number;
+    /** Container width_space in millimeters */
+    width_space: number;
+    /** Container length_space in millimeters */
+    length_space: number;
+    /** Array of camera indices used for this container */
+    cam_idx_vec: number[];
+    /** Container position [x, y, z, rx, ry, rz] */
+    pos: [number, number, number, number, number, number];
+    /** Descend distance in millimeters */
+    descend_dist: number;        
+}
+
 
 export interface Part {
     /** Part width in millimeters */
@@ -196,6 +214,8 @@ export interface Controller {
     cameras: Camera[];
     /** Array of conveyor configurations */
     conveyors: Conveyor[];
+    /** Array of container configurations */        
+    containers: Container[];
     /** Array of part configurations */
     parts: Part[];
     /** Optional configuration version */
@@ -209,6 +229,7 @@ export type ConfigType =
     | Group 
     | Camera 
     | Conveyor 
+    | Container
     | Part 
     | Ethernet
     | Ethercat
@@ -220,6 +241,7 @@ export enum CfgType {
     GROUP = 'GROUP',
     CAMERA = 'CAMERA',
     CONVEYOR = 'CONVEYOR',
+    CONTAINER = 'container',
     PART = 'PART',
     ETHERCAT = 'ETHERCAT',
     ETHERNET = 'ETHERNET',
@@ -240,7 +262,11 @@ export const isCamera = (config: ConfigType): config is Camera => {
 };
 
 export const isConveyor = (config: ConfigType): config is Conveyor => {
-    return 'width' in config && 'cam_idx_vec' in config;
+    return 'width' in config && 'cam_idx_vec' in config && !('height' in config);
+};
+
+export const isContainer = (config: ConfigType): config is Container => {
+    return 'width' in config && 'cam_idx_vec' in config && 'height' in config;
 };
 
 export const isPart = (config: ConfigType): config is Part => {
@@ -286,6 +312,8 @@ export const validateConfig = (config: ConfigType, section: CfgType): boolean =>
             return isCamera(config);
         case CfgType.CONVEYOR:
             return isConveyor(config);
+        case CfgType.CONTAINER:
+            return isContainer(config);
         case CfgType.PART:
             return isPart(config);
         case CfgType.CONTROLLER:

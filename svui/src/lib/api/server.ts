@@ -330,10 +330,10 @@ class ServerApi extends BaseApi {
   }
 
   async groupMoveRel(groupIdx: number, relPos: number[], coordType: string): Promise<ApiResponse<GroupMoveRelData>> {
-    return this.post<GroupMoveRelData>('group_move_rel', { 
+    return this.post<GroupMoveRelData>('group_move_rel', {
       ...DEFAULT_PAYLOADS.group,
-      grp_idx: groupIdx, 
-      rel_pos: relPos, 
+      grp_idx: groupIdx,
+      rel_pos: relPos,
       coord_type: coordType
     });
   }
