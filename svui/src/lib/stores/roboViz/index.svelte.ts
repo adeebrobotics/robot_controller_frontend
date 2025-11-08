@@ -3,7 +3,6 @@
  * Main export file for the robot visualization store
  * Combines model and position functionality into a unified API
  */
-console.log("position module loaded:", position);
 import { logger } from '$lib/utils/logger';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
 import type { RoboVizStore } from './types';
