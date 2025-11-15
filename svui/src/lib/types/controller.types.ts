@@ -158,6 +158,18 @@ export interface GantryType {
     z_len: number;
 }
 
+export interface SerialDHType {
+    /** DH parameters */
+    theta: number[];
+    a: number[];
+    d: number[];
+    alpha: number[];
+    /** Type of each joint (e.g., Revolute, Prismatic, etc.) */
+    joint_type: SerialDHType[];
+    /** Optional descriptive model name */
+    model_name?: string;
+}
+
 export interface Cuboid {
     /** Minimum X coordinate in millimeters */
     x_min: number;
@@ -183,7 +195,16 @@ export type GroupType = {
     'Delta': DeltaType;
 } | {
     'Gantry': GantryType;
+}    
+  | { 'SerialDH': SerialDHType ;
 };
+
+export type worldlimitsType = {
+    'Conveyor': Conveyor;
+} | {
+    'Container': Container;
+};
+
 
 export interface Group {
     /** Array of axis indices used in this group */

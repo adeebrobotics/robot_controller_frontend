@@ -5,7 +5,7 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Separator } from "$lib/components/ui/separator";
   import type { GroupConfig } from "$lib/stores/controller/group.svelte";
-  import type { WorldLimitsType, DeltaType, GantryType, CylindricalZ, Cuboid } from "$lib/types/controller.types";
+  import type { WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid } from "$lib/types/controller.types";
   
   // Props using Svelte 5 runes
   let { 
@@ -81,7 +81,7 @@
   function handleAlertDialogChange(open: boolean): void {
     // alertDialogOpen = open;
   }
-
+  
   // Helper function to determine if a group is Delta type
   function isDeltaGroup(group: any | null): boolean {
     return group?.group_type && 'Delta' in group.group_type;
@@ -90,6 +90,11 @@
   // Helper function to determine if a group is Gantry type
   function isGantryGroup(group: any | null): boolean {
     return group?.group_type && 'Gantry' in group.group_type;
+  }
+
+  // Helper funcion to determine if a group is SerialDH type
+  function isSerialDHGroup(group: any | null): boolean {
+     return group?.group_type && 'SerialDH' in group.group_type;
   }
   
   // Helper function to determine if a group has cylindrical limits
@@ -103,7 +108,7 @@
   }
   
   // Function to switch the group type
-  function switchGroupType(type: 'Delta' | 'Gantry'): void {
+  function switchGroupType(type: 'Delta' | 'Gantry' | SerialDH): void {
     if (!editingGroup) return;
     
     if (type === 'Delta') {
@@ -131,7 +136,21 @@
           z_len: 300.0
         }
       };
-    }
+    } else if (type === 'SerialDH') {
+    editingGroup.group_type = {
+      SerialDH: {
+        theta: [0, 0, 0, 0, 0, 0, 0],
+        a: [0, 0, 0, 0, 0, 0, 0],
+        d: [340, 0, 400, 0, 400, 0, 130],
+        alpha: [-90, 90, 0, -90, -90, 90, 0],
+        joint_type: [
+          'Revolute', 'Revolute', 'Revolute',
+          'Revolute', 'Revolute', 'Revolute', 'Revolute'
+        ],
+        model_name: 'SerialDH Example'
+      }
+    };
+  }
   }
   
   // Function to switch the world limits type
@@ -185,9 +204,17 @@
       <h3 class="text-lg font-medium">
         {item.name}
       </h3>
-      <Badge variant="outline">
-        {isDeltaGroup(item) ? 'Delta' : isGantryGroup(item) ? 'Gantry' : 'Unknown'}
-      </Badge>
+     <Badge variant="outline">
+  {#if isDeltaGroup(item)}
+    Delta
+  {:else if isGantryGroup(item)}
+    Gantry
+  {:else if isSerialDHGroup(item)}
+    SerialDH
+  {:else}
+    Unknown
+  {/if}
+</Badge>
     </div>
     
     <div class="flex gap-2">
@@ -230,7 +257,7 @@
   
   <div class="text-sm text-muted-foreground line-clamp-2">
     <span>
-      Type: {isDeltaGroup(group) ? 'Delta Robot' : isGantryGroup(group) ? 'Gantry' : 'Unknown'} • 
+      Type: {isDeltaGroup(group) ? 'Delta Robot' : isGantryGroup(group) ? 'Gantry' : isSerialDHGroup(group) ? 'SerialDH' : 'Unknown'} • 
       Axes: [{group.axs_idx_vec?.join(', ') || '[]'}] • 
       Blending: {group.blending || 'default'} •
       Limits: {hasCylindricalLimits(group) ? 'Cylindrical' : hasCuboidLimits(group) ? 'Cuboid' : 'Unknown'}
@@ -242,6 +269,9 @@
       {/if}
       {#if isGantryGroup(group) && group.group_type && 'Gantry' in group.group_type}
         • Size: {group.group_type.Gantry.x_len}×{group.group_type.Gantry.y_len}×{group.group_type.Gantry.z_len} mm
+      {/if}
+      {#if isSerialDHGroup(group) && group.group_type && 'SerialDH' in group.group_type}
+        • Size: {group.group_type.SerialDH.theta}×{group.group_type.SerialDH.a}×{group.group_type.SerialDH.d} mm
       {/if}
     </span>
   </div>
@@ -454,6 +484,13 @@
               >
                 Gantry
               </Button>
+              <Button 
+                size="sm" 
+                variant={isSerialDHGroup(editingGroup) ? 'default' : 'outline'} 
+                onclick={() => switchGroupType('SerialDH')}
+              >
+                SerialDH
+              </Button>
             </div>
           {:else}
             <div class="text-sm text-muted-foreground">
@@ -620,3 +657,60 @@
       </div>
   {/if}
 </div>
+
+<!-- SerialDH Parameters -->
+{#if isSerialDHGroup(editingGroup) && editingGroup.group_type && 'SerialDH' in editingGroup.group_type}
+  <div class="grid grid-cols-3 gap-4">
+     <div class="grid gap-2">
+        <Label>Theta (°):</Label>
+        <Input 
+          type="number"
+          bind:value={editingGroup.group_type.SerialDH.Theta}
+          disabled={!editMode}
+        />
+      </div>
+      <div class="grid gap-2">
+        <Label>a (mm):</Label>
+        <Input 
+          type="number"
+          bind:value={editingGroup.group_type.SerialDH.a}
+          disabled={!editMode}
+        />
+      </div>
+      <div class="grid gap-2">
+        <Label>d (mm):</Label>
+        <Input 
+          type="number"
+          bind:value={editingGroup.group_type.SerialDH.d}
+          disabled={!editMode}
+        />
+      </div>
+      <div class="grid gap-2">
+        <Label>alpha (°):</Label>
+        <Input 
+          type="number"
+          bind:value={editingGroup.group_type.SerialDH.alpha}
+          disabled={!editMode}
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-2">
+      <Label>Joint Types:</Label>
+      <Input 
+        type="text"
+        bind:value={editingGroup.group_type.SerialDH.joint_type}
+        disabled={!editMode}
+      />
+    </div>
+
+    <div class="grid gap-2">
+      <Label>Model Name:</Label>
+      <Input 
+        type="text"
+        bind:value={editingGroup.group_type.SerialDH.model_name}
+        disabled={!editMode}
+      />
+    </div>
+  
+{/if}

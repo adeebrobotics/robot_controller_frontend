@@ -1,8 +1,8 @@
 import type { 
-    Controller, Axis, Group, Camera, Conveyor, Container, Part,
-    Ethernet, Ethercat, DeltaType, GantryType, ConfigType
+    Controller, Axis, Group, Camera, Conveyor, Container, Part, Signal, Cycle,
+    Ethernet, Ethercat, DeltaType, GantryType, SerialDHType, ConfigType
 } from '../types/controller.types';
-import { CfgType, isAxis, isGroup, isCamera, isConveyor, isContainer, isPart, isController } from '../types/controller.types';
+import { CfgType, isAxis, isGroup, isCamera, isConveyor, isContainer, isPart, isCycle, isController, } from '../types/controller.types';
 
 export class ValidationError extends Error {
     constructor(message: string) {
@@ -124,9 +124,33 @@ const validateDeltaType = (delta: DeltaType): void => {
     validateNumber(delta.upper_arm_cm_radius, 'upper_arm_cm_radius');
     validateNumber(delta.upper_arm_cm_inertia, 'upper_arm_cm_inertia');
 };
+const validateGantryType = (_gantry: GantryType): void => { // Currently empty in spec
+};
 
-const validateGantryType = (_gantry: GantryType): void => {
-    // Currently empty in spec
+const validateSerialDHType = (serialDH: SerialDHType): void => {
+    
+    validateArray(serialDH.theta, 'theta');
+    validateArray(serialDH.d, 'd');
+    validateArray(serialDH.a, 'a');
+    validateArray(serialDH.alpha, 'alpha');
+
+    
+    const len = serialDH.theta.length;
+    if (![serialDH.d.length, serialDH.a.length, serialDH.alpha.length].every(l => l === len)) {
+        throw new ValidationError('All DH parameter arrays must have the same length');
+    }
+
+    
+    serialDH.theta.forEach((val, i) => validateNumber(val, `theta[${i}]`));
+    serialDH.d.forEach((val, i) => validateNumber(val, `d[${i}]`));
+    serialDH.a.forEach((val, i) => validateNumber(val, `a[${i}]`));
+    serialDH.alpha.forEach((val, i) => validateNumber(val, `alpha[${i}]`));
+
+    
+    if (serialDH.joint_type) {
+        validateArray(serialDH.joint_type, 'joint_type');
+        serialDH.joint_type.forEach((jt, i) => validateString(jt, `joint_type[${i}]`));
+    }
 };
 
 export const validateGroup = (group: Group): void => {
@@ -139,12 +163,14 @@ export const validateGroup = (group: Group): void => {
     group.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
     
     if ('Delta' in group.group_type) {
-        validateDeltaType(group.group_type.Delta);
-    } else if ('Gantry' in group.group_type) {
-        validateGantryType(group.group_type.Gantry);
-    } else {
-        throw new ValidationError('Invalid group type');
-    }
+    validateDeltaType(group.group_type.Delta);
+} else if ('Gantry' in group.group_type) {
+    validateGantryType(group.group_type.Gantry);
+} else if ('SerialDH' in group.group_type) {
+    validateSerialDHType(group.group_type.SerialDH);
+} else {
+    throw new ValidationError('Invalid group type');
+}
 };
 
 export const validateController = (controller: Controller): void => {
