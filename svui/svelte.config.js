@@ -16,6 +16,10 @@ const config = {
 			fallback: 'index.html',
 			strict: false
 		}),
+		// Configure base path for serving from root path
+		paths: {
+			base: ''
+		},
 		// alias: {
 			// '@/*': '/src/*'
 		// }

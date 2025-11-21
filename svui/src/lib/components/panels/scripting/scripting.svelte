@@ -6,10 +6,14 @@
     
     import { logger } from '$lib/utils/logger';
     import { onMount, onDestroy } from 'svelte';
+    import { base } from '$app/paths';
     // import { useConsoleStore } from '$lib/stores/console';
 
     // const consoleStore = useConsoleStore();
     let scriptFrame;
+    
+    // Construct pyscript path with base path
+    const pyscriptUrl = `${base}/pyscript/index.html`;
 
     // Handle messages from iframe
     const handleMessage = (event: MessageEvent) => {
@@ -38,7 +42,7 @@
     </div>
     
     <div class="iframe-container">
-      <iframe src="/pyscript/index.html" class="iframe" bind:this={scriptFrame} title="ARC Script Editor"></iframe>
+      <iframe src={pyscriptUrl} class="iframe" bind:this={scriptFrame} title="ARC Script Editor"></iframe>
     </div>
      
     <!-- TODO: Should we use these buttons or the ones in the iframe? -->
