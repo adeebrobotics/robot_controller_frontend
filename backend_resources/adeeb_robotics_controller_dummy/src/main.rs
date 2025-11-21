@@ -4,7 +4,7 @@ use rocket::http::{Header, CookieJar, Cookie, SameSite, Status};
 use rocket::{Request, Response};
 use rocket::fairing::{Fairing, Info, Kind};
 use rocket::serde::{Serialize, Deserialize, json::Json};
-use rocket::fs::{FileServer, NamedFile, relative};
+use rocket::fs::{FileServer, NamedFile};
 use rocket::{catch, catchers};
 use std::path::Path;
 use serde_json;
@@ -236,7 +236,8 @@ async fn not_found(req: &Request<'_>) -> Option<NamedFile> {
         None
     } else {
         // For all other 404s, serve 404.html page
-        NamedFile::open(Path::new("static/404.html")).await.ok()
+        // Using string path instead of Path::new for runtime path resolution
+        NamedFile::open("static/404.html").await.ok()
     }
 }
 
@@ -268,7 +269,8 @@ async fn main() -> Result<(), rocket::Error> {
         // 2. Mount root path for SPA (serves all static files from static/ at root path)
         // This automatically handles MIME types and serves index.html for directories
         // FileServer serves /assets/estop_1.png from static/assets/estop_1.png automatically
-        .mount("/", FileServer::from(relative!("static")))
+        // Using string path instead of relative! macro for runtime path resolution
+        .mount("/", FileServer::from("static"))
         
         // 3. Register 404 catcher for SPA fallback
         .register("/", catchers![not_found])
