@@ -7,26 +7,15 @@
   import { COLOR_CLASSES } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
   import { logger } from '$lib/utils/logger';
+  import { formatPositionValue } from '$lib/utils/position-formatter';
+  import { getUnitLabel } from '$lib/config/units-config';
   
   let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
   // Get unit display text
-  const unit = isLinear ? 'mm' : '°';
+  const unit = getUnitLabel(isLinear);
 
-  // Format display value with proper precision
-  function formatValue(value: number): string {
-    if (value === undefined) {
-      logger.warn('Value is undefined');
-      return '0';
-    }
-    if (isLinear) {
-      return Math.round(value).toString(); // 1mm precision for linear
-    } else {
-      return value.toFixed(1); // 0.1° precision for angular
-    }
-  }
-
-  let inputValue = $state(formatValue(currentValue));
+  let inputValue = $state(formatPositionValue(currentValue, isLinear));
 
   function moveNegative() {
     if (disabled || !settings || !servoEnabled) return;
@@ -54,7 +43,7 @@
       onMove(axisKey, normalizedMovement);
     } else {
       // Reset to current value if invalid
-      inputValue = formatValue(currentValue);
+      inputValue = formatPositionValue(currentValue, isLinear);
     }
   }
 
@@ -65,7 +54,7 @@
 
   // Update input value when currentValue changes (from position updates)
   $effect(() => {
-    inputValue = formatValue(currentValue);
+    inputValue = formatPositionValue(currentValue, isLinear);
   });
 </script>
 

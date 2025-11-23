@@ -1,5 +1,7 @@
 <script lang="ts">
   import { COLOR_CLASSES, getAxisConfig } from '$lib/config/jog-config';
+  import { formatPositionValue } from '$lib/utils/position-formatter';
+  import { getUnitLabel } from '$lib/config/units-config';
 
   interface Props {
     position: number[]; // Array of joint positions
@@ -12,6 +14,7 @@
     ...config,
     value: position[index] ?? 0
   }));
+
 </script>
 
 <div class="flex items-center gap-4">
@@ -21,10 +24,10 @@
         {axis.key.toUpperCase()}:
       </span>
       <span class="text-sm font-mono font-semibold">
-        {axis.isLinear ? Math.round(axis.value).toString() : axis.value.toFixed(1)}
+        {formatPositionValue(axis.value, axis.isLinear)}
       </span>
       <span class="text-xs opacity-60">
-        {axis.isLinear ? 'mm' : '°'}
+        {getUnitLabel(axis.isLinear)}
       </span>
     </div>
   {/each}
