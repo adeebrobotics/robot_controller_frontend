@@ -43,7 +43,8 @@ const handleRequest: RequestHandler = async ({ params, request, cookies }) => {
     
     // Get server configuration from cookies
     const serverConfig = getServerConfig(cookies);
-    const targetUrl = `http://${serverConfig.address}:${serverConfig.port}/${endpoint}`;
+    // NOTE: We add the /api prefix to the endpoint to match the backend API routing architecture
+    const targetUrl = `http://${serverConfig.address}:${serverConfig.port}/api/${endpoint}`;
     
     logger.debug(`Proxying ${request.method} /${endpoint} to ${targetUrl}`);
     
