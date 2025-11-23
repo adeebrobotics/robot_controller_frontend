@@ -32,6 +32,7 @@
                 collapsible={true}
                 collapsedSize={0}
                 order={0}
+                style="min-width: 432px;"
             >
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex h-full">
@@ -90,10 +91,4 @@
 
 <style lang="postcss">
     @reference "tailwindcss";
-    
-    :global(.collapsed) {
-        width: 0 !important;
-        min-width: 0 !important;
-        overflow: hidden;
-    }
 </style>

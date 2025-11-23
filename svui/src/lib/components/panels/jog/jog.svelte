@@ -400,7 +400,7 @@
   />
   
   <!-- Jog Controls - Bottom Section (flex-1 to take remaining space) -->
-  <div class="flex-1 min-h-0">
+  <div class="flex-1">
     <JogTabs 
       activeTab={jogState.activeTab}
       stepSize={jogState.stepSize}
