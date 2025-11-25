@@ -18,8 +18,7 @@
     onAxisMove,
     onWorldMove,
     onErrorDismiss,
-    onAxisServoToggle,
-    onWorldServoToggle
+    onAxisServoToggle
   }: JogTabsProps = $props();
 </script>
 
@@ -51,8 +50,6 @@
             {stepSize}
             {isMoving}
             {lastError}
-            servosEnabled={servoControls.worldGroupEnabled}
-            onServosToggle={onWorldServoToggle}
             {onStepSizeChange}
             {onAxisMove}
             {onWorldMove}

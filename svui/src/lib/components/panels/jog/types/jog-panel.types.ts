@@ -54,7 +54,6 @@ export interface JogTabsProps {
   onWorldMove?: (axis: string, value: number) => void;
   onErrorDismiss?: () => void;
   onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
-  onWorldServoToggle: (enabled: boolean) => void;
 }
 
 export interface AxisSliderProps {

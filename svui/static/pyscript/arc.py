@@ -8,7 +8,8 @@ class CoordType(Enum):
     Joint = 0
     World = 1
 
-server = "http://127.0.0.1:5000"
+server = "http://127.0.0.1:5173"
+# server = "http://127.0.0.1:5000";
 
 def u16_to_str(val):
     return f"{val:#0{6}X}"
