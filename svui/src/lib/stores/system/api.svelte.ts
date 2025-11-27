@@ -15,16 +15,6 @@ export interface ApiLogEntry {
   startTime: number;
   endTime?: number;
   duration?: number;
-  // For reqAndWait operations
-  isReqAndWait?: boolean;
-  isWaiting?: boolean;
-  getResponses?: Array<{
-    timestamp: number;
-    responseData?: unknown;
-    success: boolean;
-    status?: number;
-    error?: ApiError;
-  }>;
 }
 
 // API store state interface
@@ -32,8 +22,6 @@ interface ApiStoreState {
   pendingCount: number;
   log: ApiLogEntry[];
   waitClearVersion: number;
-  activeReqAndWaitEndpoints: Set<string>;
-  activeReqAndWaitEntries: Map<string, string>; // endpoint -> entry id mapping
   // Master timeout mechanism
   masterTimeoutStartTime: number | null;
   masterTimeoutId: number | null;
@@ -50,8 +38,6 @@ export function createApiStore() {
     pendingCount: 0,
     log: [],
     waitClearVersion: 0,
-    activeReqAndWaitEndpoints: new Set<string>(),
-    activeReqAndWaitEntries: new Map<string, string>(),
     // Master timeout state
     masterTimeoutStartTime: null,
     masterTimeoutId: null,
@@ -82,8 +68,6 @@ export function createApiStore() {
       
       // Clear all pending requests
       state.pendingCount = 0;
-      state.activeReqAndWaitEndpoints.clear();
-      state.activeReqAndWaitEntries.clear();
       
       // Mark all active entries as failed
       state.log.forEach(entry => {
@@ -95,9 +79,6 @@ export function createApiStore() {
             code: 'MASTER_TIMEOUT',
             message: 'Master timeout reached - server disabled'
           };
-          if (entry.isWaiting) {
-            entry.isWaiting = false;
-          }
         }
       });
       
@@ -123,8 +104,6 @@ export function createApiStore() {
     state.isServerDisabled = false;
     state.serverErrorMessage = null;
     state.pendingCount = 0;
-    state.activeReqAndWaitEndpoints.clear();
-    state.activeReqAndWaitEntries.clear();
     logger.debug('Server state reset');
   }
 
@@ -156,21 +135,6 @@ export function createApiStore() {
     // Start master timeout if this is the first request
     if (state.pendingCount === 0 && state.masterTimeoutStartTime === null) {
       startMasterTimeout();
-    }
-    
-    // Check if this is part of an active reqAndWait operation
-    const activeReqAndWaitEntryId = state.activeReqAndWaitEntries.get(endpoint);
-    
-    if (activeReqAndWaitEntryId && method === 'GET') {
-      // This is a GET request for an active reqAndWait - don't create new entry
-      // Just increment pending count and return the existing entry ID
-      state.pendingCount++;
-      logger.debug('GET request for active reqAndWait', { 
-        requestId, 
-        endpoint, 
-        activeEntryId: activeReqAndWaitEntryId 
-      });
-      return activeReqAndWaitEntryId;
     }
     
     const entry: ApiLogEntry = {
@@ -206,47 +170,13 @@ export function createApiStore() {
       return;
     }
 
-    // Check if this is a GET response for a reqAndWait operation
-    const isGetForReqAndWait = entry.isReqAndWait && options.method === 'GET';
-    
-    if (isGetForReqAndWait) {
-      // Add GET response to the entry's getResponses array
-      if (!entry.getResponses) {
-        entry.getResponses = [];
-      }
-      
-      entry.getResponses.push({
-        timestamp: Date.now(),
-        responseData: options.responseData,
-        success: true,
-        status: options.status
-      });
-      
-      // Check if the operation is done
-      const isDone = options.responseData && 
-                    typeof options.responseData === 'object' && 
-                    'done' in options.responseData && 
-                    (options.responseData as any).done === true;
-      
-      if (isDone) {
-        // Mark the reqAndWait operation as complete
-        const endTime = Date.now();
-        entry.endTime = endTime;
-        entry.duration = endTime - entry.startTime;
-        entry.success = true;
-        entry.status = options.status;
-        entry.responseData = options.responseData;
-        entry.isWaiting = false;
-      }
-    } else {
-      // Regular request completion
-      const endTime = Date.now();
-      entry.endTime = endTime;
-      entry.duration = endTime - entry.startTime;
-      entry.success = true;
-      entry.status = options.status;
-      entry.responseData = options.responseData;
-    }
+    // Regular request completion
+    const endTime = Date.now();
+    entry.endTime = endTime;
+    entry.duration = endTime - entry.startTime;
+    entry.success = true;
+    entry.status = options.status;
+    entry.responseData = options.responseData;
 
     // Decrement pending count
     state.pendingCount = Math.max(0, state.pendingCount - 1);
@@ -261,7 +191,6 @@ export function createApiStore() {
 
     logger.debug('API Request finished', { 
       requestId, 
-      isGetForReqAndWait,
       duration: entry.duration, 
       pendingCount: state.pendingCount 
     });
@@ -275,39 +204,13 @@ export function createApiStore() {
       return;
     }
 
-    // Check if this is a GET error for a reqAndWait operation
-    const isGetForReqAndWait = entry.isReqAndWait && options.method === 'GET';
-    
-    if (isGetForReqAndWait) {
-      // Add GET error to the entry's getResponses array
-      if (!entry.getResponses) {
-        entry.getResponses = [];
-      }
-      
-      entry.getResponses.push({
-        timestamp: Date.now(),
-        success: false,
-        status: options.status,
-        error: options.error
-      });
-      
-      // Mark the entire reqAndWait operation as failed
-      const endTime = Date.now();
-      entry.endTime = endTime;
-      entry.duration = endTime - entry.startTime;
-      entry.success = false;
-      entry.status = options.status;
-      entry.error = options.error;
-      entry.isWaiting = false;
-    } else {
-      // Regular request failure
-      const endTime = Date.now();
-      entry.endTime = endTime;
-      entry.duration = endTime - entry.startTime;
-      entry.success = false;
-      entry.status = options.status;
-      entry.error = options.error;
-    }
+    // Regular request failure
+    const endTime = Date.now();
+    entry.endTime = endTime;
+    entry.duration = endTime - entry.startTime;
+    entry.success = false;
+    entry.status = options.status;
+    entry.error = options.error;
 
     // Decrement pending count
     state.pendingCount = Math.max(0, state.pendingCount - 1);
@@ -322,7 +225,6 @@ export function createApiStore() {
 
     logger.debug('API Request failed', { 
       requestId, 
-      isGetForReqAndWait,
       error: options.error, 
       duration: entry.duration, 
       pendingCount: state.pendingCount 
@@ -339,86 +241,13 @@ export function createApiStore() {
   function clearWaiting() {
     state.waitClearVersion++;
     state.pendingCount = 0; // Force clear pending count
-    state.activeReqAndWaitEndpoints.clear(); // Clear all active reqAndWait operations
-    state.activeReqAndWaitEntries.clear(); // Clear entry mappings
     
     // Clear master timeout
     clearMasterTimeout();
     
-    // Mark all waiting entries as cancelled
-    state.log.forEach(entry => {
-      if (entry.isWaiting) {
-        entry.isWaiting = false;
-        entry.success = false;
-        entry.endTime = Date.now();
-        entry.duration = entry.endTime - entry.startTime;
-        entry.error = { code: 'CANCELLED', message: 'Waiting cleared by user' };
-      }
-    });
-    
-    // Trigger reactivity
-    state.log = [...state.log];
-    
     logger.debug('API waiting cleared', { waitClearVersion: state.waitClearVersion });
   }
 
-  // Check if a reqAndWait operation is already active for an endpoint
-  function isReqAndWaitActive(endpoint: string): boolean {
-    return state.activeReqAndWaitEndpoints.has(endpoint);
-  }
-
-  // Start a reqAndWait operation (returns entry ID if successful, null if already active)
-  function startReqAndWait(endpoint: string, requestData?: unknown): string | null {
-    if (state.activeReqAndWaitEndpoints.has(endpoint)) {
-      logger.warn('reqAndWait already active for endpoint', { endpoint });
-      return null;
-    }
-    
-    // Create a new reqAndWait entry
-    const requestId = generateRequestId();
-    const entry: ApiLogEntry = {
-      id: requestId,
-      method: 'POST', // reqAndWait always starts with POST
-      endpoint,
-      requestData,
-      success: false,
-      startTime: Date.now(),
-      isReqAndWait: true,
-      isWaiting: true,
-      getResponses: []
-    };
-
-    // Add to active tracking
-    state.activeReqAndWaitEndpoints.add(endpoint);
-    state.activeReqAndWaitEntries.set(endpoint, requestId);
-    
-    // Add to log
-    addToLog(entry);
-    
-    // Trigger reactivity
-    state.activeReqAndWaitEndpoints = new Set(state.activeReqAndWaitEndpoints);
-    state.activeReqAndWaitEntries = new Map(state.activeReqAndWaitEntries);
-    
-    logger.debug('Started reqAndWait operation', { 
-      endpoint, 
-      requestId,
-      activeCount: state.activeReqAndWaitEndpoints.size 
-    });
-    
-    return requestId;
-  }
-
-  // Finish a reqAndWait operation
-  function finishReqAndWait(endpoint: string): void {
-    state.activeReqAndWaitEndpoints.delete(endpoint);
-    state.activeReqAndWaitEntries.delete(endpoint);
-    
-    // Trigger reactivity
-    state.activeReqAndWaitEndpoints = new Set(state.activeReqAndWaitEndpoints);
-    state.activeReqAndWaitEntries = new Map(state.activeReqAndWaitEntries);
-    
-    logger.debug('Finished reqAndWait operation', { endpoint, activeCount: state.activeReqAndWaitEndpoints.size });
-  }
 
   // Public API
   return {
@@ -431,7 +260,6 @@ export function createApiStore() {
     get log() { return state.log; },
     get pendingCount() { return state.pendingCount; },
     get waitClearVersion() { return state.waitClearVersion; },
-    get activeReqAndWaitEndpoints() { return state.activeReqAndWaitEndpoints; },
 
     // Methods
     beginRequest,
@@ -439,9 +267,6 @@ export function createApiStore() {
     failRequest,
     clearLog,
     clearWaiting,
-    isReqAndWaitActive,
-    startReqAndWait,
-    finishReqAndWait,
     resetServerState
   };
 }

@@ -234,103 +234,84 @@ export class BaseApi {
   ): Promise<ApiResponse<T>> {
     const { maxAttempts = 10, waitTime = BaseApi.DEFAULT_WAIT_TIME } = options;
     
-    // Check if reqAndWait is already active for this endpoint
-    const reqAndWaitEntryId = apiStore.startReqAndWait(endpoint, data);
-    if (!reqAndWaitEntryId) {
-      logger.warn('reqAndWait call blocked - already active for endpoint:', endpoint);
-      return {
-        success: false,
-        data: undefined,
-        error: {
-          code: 'OPERATION_IN_PROGRESS',
-          message: `A reqAndWait operation is already in progress for endpoint: ${endpoint}`
-        }
-      };
+    // Capture the current wait clear version to detect if waiting is cleared
+    const startVersion = apiStore.waitClearVersion;
+    
+    // Generate cmd_idx for this operation
+    const cmd_idx = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
+    
+    // Add cmd_idx to the data payload
+    const dataWithCmdIdx = {
+      ...(data as object),
+      cmd_idx,
+      rslt: 0xFFFF,
+      done: false
+    };
+    
+    // Send initial POST request with cmd_idx
+    const postResponse = await this.request<T>('POST', endpoint, dataWithCmdIdx, options);
+    logger.info('POST Response for endpoint:', endpoint, postResponse);
+    if (!postResponse.success) {
+      return postResponse;
     }
 
-    try {
-      // Capture the current wait clear version to detect if waiting is cleared
-      const startVersion = apiStore.waitClearVersion;
-      
-      // Generate cmd_idx for this operation
-      const cmd_idx = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
-      
-      // Add cmd_idx to the data payload
-      const dataWithCmdIdx = {
-        ...(data as object),
-        cmd_idx,
-        rslt: 0xFFFF,
-        done: false
-      };
-      
-      // Send initial POST request with cmd_idx
-      const postResponse = await this.request<T>('POST', endpoint, dataWithCmdIdx, options);
-      logger.info('POST Response for endpoint:', endpoint, postResponse);
-      if (!postResponse.success) {
-        return postResponse;
+    // Poll with GET using cmd_idx until completion or timeout
+    let attempts = 0;
+    while (attempts < maxAttempts) {
+      // Check if waiting was cleared
+      if (apiStore.waitClearVersion !== startVersion) {
+        logger.info('Waiting cleared for endpoint:', endpoint);
+        return {
+          success: false,
+          data: undefined,
+          error: {
+            code: 'CANCELLED',
+            message: 'Waiting cleared'
+          }
+        };
       }
 
-      // Poll with GET using cmd_idx until completion or timeout
-      let attempts = 0;
-      while (attempts < maxAttempts) {
-        // Check if waiting was cleared
-        if (apiStore.waitClearVersion !== startVersion) {
-          logger.info('Waiting cleared for endpoint:', endpoint);
-          return {
-            success: false,
-            data: undefined,
-            error: {
-              code: 'CANCELLED',
-              message: 'Waiting cleared'
-            }
-          };
-        }
-
-        await new Promise(resolve => setTimeout(resolve, waitTime));
-        logger.info('Waiting for response: ', waitTime);
-        
-        // Check again after timeout in case waiting was cleared during sleep
-        if (apiStore.waitClearVersion !== startVersion) {
-          logger.info('Waiting cleared during sleep for endpoint:', endpoint);
-          return {
-            success: false,
-            data: undefined,
-            error: {
-              code: 'CANCELLED',
-              message: 'Waiting cleared'
-            }
-          };
-        }
-        
-        // Poll GET with cmd_idx in the path
-        const pollEndpoint = `${endpoint}/${cmd_idx}`;
-        const getResponse = await this.request<T>('GET', pollEndpoint, undefined, options);
-        logger.info('GET Response for endpoint:', pollEndpoint, getResponse);
-        if (!getResponse.success) {
-          return getResponse;
-        }
-
-        if (getResponse.data?.done) {
-          return getResponse;
-        }
-
-        attempts++;
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+      logger.info('Waiting for response: ', waitTime);
+      
+      // Check again after timeout in case waiting was cleared during sleep
+      if (apiStore.waitClearVersion !== startVersion) {
+        logger.info('Waiting cleared during sleep for endpoint:', endpoint);
+        return {
+          success: false,
+          data: undefined,
+          error: {
+            code: 'CANCELLED',
+            message: 'Waiting cleared'
+          }
+        };
+      }
+      
+      // Poll GET with cmd_idx in the path
+      const pollEndpoint = `${endpoint}/${cmd_idx}`;
+      const getResponse = await this.request<T>('GET', pollEndpoint, undefined, options);
+      logger.info('GET Response for endpoint:', pollEndpoint, getResponse);
+      if (!getResponse.success) {
+        return getResponse;
       }
 
-      // Timeout
-      return {
-        success: false,
-        data: undefined,
-        error: {
-          code: 'TIMEOUT',
-          message: 'Operation timed out',
-          details: { maxAttempts, waitTime }
-        }
-      };
-    } finally {
-      // Always finish the reqAndWait operation, even on errors
-      apiStore.finishReqAndWait(endpoint);
+      if (getResponse.data?.done) {
+        return getResponse;
+      }
+
+      attempts++;
     }
+
+    // Timeout
+    return {
+      success: false,
+      data: undefined,
+      error: {
+        code: 'TIMEOUT',
+        message: 'Operation timed out',
+        details: { maxAttempts, waitTime }
+      }
+    };
   }
 
   // Configuration getters and setters
