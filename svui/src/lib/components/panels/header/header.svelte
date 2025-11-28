@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { Settings2, Sun, Moon, OctagonAlert } from '@lucide/svelte';
+    import { Settings2, Sun, Moon, OctagonAlert, Settings } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
     import { getServerInstance } from '$lib/api/server';
+    import { toolbarVisible, setToolbarVisible } from '$lib/stores/toolbar.svelte';
     
     import { Button } from "$lib/components/ui/button/index.js";
     import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
@@ -16,6 +17,11 @@
         } catch (error) {
             console.error('Failed to send emergency stop command:', error);
         }
+    }
+
+    // Handle toolbar toggle
+    function handleToolbarToggle() {
+        setToolbarVisible(!toolbarVisible());
     }
 </script>
 
@@ -45,6 +51,10 @@
   
   <div class="ml-auto flex items-center gap-2">
     <AlarmStatusIndicator />
+    <Button onclick={handleToolbarToggle} variant="outline" size="icon" title={toolbarVisible() ? 'Hide Controls' : 'Show Controls'}>
+      <Settings class="h-[1.2rem] w-[1.2rem]" />
+      <span class="sr-only">{toolbarVisible() ? 'Hide Controls' : 'Show Controls'}</span>
+    </Button>
     <Button onclick={toggleMode} variant="outline" size="icon">
     <Sun
       class="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"

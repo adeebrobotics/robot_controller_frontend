@@ -3,11 +3,9 @@
     import { Badge } from '$lib/components/ui/badge';
     import { isRunning, connection, isSimulationMode } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
+    import { toolbarVisible, setToolbarVisible } from '$lib/stores/toolbar.svelte';
     import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, Wifi, WifiOff, AlertTriangle } from '@lucide/svelte';
     import EmergencyStopButton from './estop-button.svelte';
-    
-    // Simple component state
-    let isVisible = $state(true);
     
     // Dragging state - using CSS transform for movement
     let isDragging = $state(false);
@@ -83,11 +81,11 @@
     }
     
     function closeDialog() {
-        isVisible = false;
+        setToolbarVisible(false);
     }
     
     function showDialog() {
-        isVisible = true;
+        setToolbarVisible(true);
     }
     
     // No need for initial positioning - CSS handles the anchoring
@@ -129,19 +127,8 @@
     }
 </script>
 
-<!-- Toggle button to show dialog when hidden -->
-{#if !isVisible}
-    <button 
-        class="fixed top-4 right-4 bg-primary/90 hover:bg-primary text-primary-foreground rounded-full p-2 shadow-lg backdrop-blur-sm transition-all hover:scale-105 z-20"
-        onclick={showDialog}
-        title="Show Controls"
-    >
-        <Settings class="h-5 w-5" />
-    </button>
-{/if}
-
 <!-- Dialog-style toolbar overlay - CSS positioned + transform draggable -->
-{#if isVisible}
+{#if toolbarVisible()}
     <div 
         bind:this={containerRef}
         class="fixed top-12 right-4 w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15 {isDragging ? 'cursor-grabbing' : ''}"
