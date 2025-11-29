@@ -4,10 +4,9 @@
   import { logger } from '$lib/utils/logger';
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
-  import { Switch } from "$lib/components/ui/switch";
   import { Input } from "$lib/components/ui/input";
   import ConfigManager from "$lib/components/config_dialogs/shared/ConfigManager.svelte";
-  import { connection, isSimulationMode, setSimulationMode } from '$lib/stores/system/index.svelte';
+  import { connection } from '$lib/stores/system/index.svelte';
   import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
   import { Badge } from '$lib/components/ui/badge';
   import { Separator } from '$lib/components/ui/separator';
@@ -88,17 +87,6 @@
     }
   }
 
-  function toggleSimulationMode(checked: boolean) {
-    // Update the simulation mode in the system store
-    setSimulationMode(checked);
-    
-    // If we're connected, we need to reinitialize the server
-    if (connection.isConnected()) {
-      // Disconnect by toggling connection
-      connection.toggleConnection();
-    }
-  }
-
   function createNewItem(type: string) {
     // Create new item based on type
     // TODO: use a (the createNewItem) function from the store instead
@@ -171,23 +159,8 @@
     <fieldset class="grid gap-6 rounded-lg border p-4 min-w-80">
       <legend class="-ml-1 px-1 text-sm font-medium">Connection Settings</legend>
       
-      <!-- Simulation Mode Toggle -->
-      <div class="flex items-center justify-between">
-        <Label for="simulation-mode" class="text-sm font-medium">
-          Simulation Mode
-        </Label>
-        <Switch
-          id="simulation-mode"
-          checked={isSimulationMode()}
-          onCheckedChange={toggleSimulationMode}
-        />
-      </div>
-
-      <Separator class="my-2" />
-
       <!-- Server Connection -->
-      {#if !isSimulationMode()}
-        <div class="grid gap-4">
+      <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
               <Input 
@@ -219,7 +192,6 @@
             {connection.isConnected() ? "Disconnect" : "Connect"}
           </Button>
         </div>
-      {/if}
     </fieldset>
 
     <!-- Config Sections -->
@@ -272,7 +244,7 @@
             variant="outline"
             class="justify-start gap-2"
             onclick={() => openConfigDialog(section.id)}
-            disabled={!connection.isConnected() && !isSimulationMode()}
+            disabled={!connection.isConnected()}
           >
             <span>{section.icon}</span>
             <span>{section.name}</span>

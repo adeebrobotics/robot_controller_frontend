@@ -13,7 +13,7 @@ import { group } from './group.svelte';
 import { controllerStatus } from './status.svelte';
 
 // Import system store for connection functionality
-import { connection as systemConnection, isSimulationMode } from '$lib/stores/system/index.svelte';
+import { connection as systemConnection } from '$lib/stores/system/index.svelte';
 
 // Re-export types
 export * from './types';
@@ -112,13 +112,13 @@ export const controllerStore = {
   removeLastGroup: group.removeLastGroup,
   
   // Connection functionality from system store
-  isConnected: () => (isSimulationMode || systemConnection.isConnected()),
+  isConnected: () => systemConnection.isConnected(),
   connectionError: systemConnection.connectionError,
   
   // Check connection status using system store
   checkConnection: async () => {
     return {
-      connected: (isSimulationMode || systemConnection.isConnected()),
+      connected: systemConnection.isConnected(),
       error: systemConnection.connectionError()
     };
   },

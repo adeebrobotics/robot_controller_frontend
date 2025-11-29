@@ -1,6 +1,5 @@
 <script lang="ts">
     import { motionService } from '$lib/services/motion.service';
-    import { isSimulationMode } from '$lib/stores/system/index.svelte';
     import { stop } from '$lib/stores/system/runtime.svelte';
     import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
     import { base } from '$app/paths';
@@ -18,16 +17,11 @@
 
     // Handle quick stop
     async function quickStop() {
-        if (isSimulationMode()) {
-            // In simulation mode, just pause
-            stop();
-        } else {
-            // In connected mode, send quick stop command
-            try {
-                await motionService.groupQuickStop(selectedGroupIndex);
-            } catch (error) {
-                console.error('Failed to send quick stop command:', error);
-            }
+        // Send quick stop command
+        try {
+            await motionService.groupQuickStop(selectedGroupIndex);
+        } catch (error) {
+            console.error('Failed to send quick stop command:', error);
         }
     }
 </script>

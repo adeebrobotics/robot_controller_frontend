@@ -6,7 +6,6 @@ import { logger } from '$lib/utils/logger';
 import type { StatusData, AxisStatus, GroupStatus } from '$lib/api/types/common';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 import { getServerInstance } from '$lib/api/server';
-import { isSimulationMode } from '$lib/stores/system/simulation.svelte';
 import { getUpdateIntervals } from '$lib/config/intervals';
 
 // Get intervals from centralized config
@@ -96,9 +95,7 @@ export function createControllerStatusStore() {
   
   /**
    * Start status tracking
-   * This will periodically update the status based on the mode:
-   * - Simulation mode: Use mock status data
-   * - Connected mode: Get real status from server via getStatusInst
+   * This will periodically update the status from the server via getStatusInst
    */
   function startStatusTracking(): void {
     logger.info("startStatusTracking: Starting controller status tracking");
@@ -111,56 +108,31 @@ export function createControllerStatusStore() {
     // Start the interval to update status periodically
     statusTrackingInterval = setInterval(async () => {
       try {
-        if (isSimulationMode()) {
-          // ✅ Simulation mode: Use mock status data
-          const mockStatus: StatusData = {
-            rslt: 0,
-            done: true,
-            timestamp: Date.now(),
-            axes_status: [
-              { curr_pos: 0, alarms: [], servo_on: true },
-              { curr_pos: 0, alarms: [], servo_on: true },
-              { curr_pos: 0, alarms: [], servo_on: true },
-              { curr_pos: 0, alarms: [], servo_on: true }
-            ],
-            groups_status: [
-              {
-                curr_joint_pos: [0, 0, 0, 0],
-                curr_world_pos: [0, 0, 0, 0],
-                alarms: [],
-                servo_on: true
-              }
-            ]
-          };
-          updateStatus(mockStatus);
-          lastStatusUpdateTime = Date.now();
-        } else {
-          // ✅ Connected mode: Smart status updates with timing logic
-          const now = Date.now();
-          
-          // Only request if within threshold AND no pending request
-          if ((now - lastStatusUpdateTime) > STATUS_UPDATE_THRESHOLD && !pendingStatusRequest) {
-            pendingStatusRequest = true;
-            logger.debug('Requesting status from server');
-            try {
-              const server = getServerInstance();
-              const response = await server.getStatusInst();
-              
-              if (response.success && response.data) {
-                // Only update if timestamp is newer than current status
-                if (!_currentStatus || response.data.timestamp! > (_currentStatus.timestamp || 0)) {
-                  updateStatus(response.data);
-                  lastStatusUpdateTime = response.data.timestamp || Date.now();
-                  logger.debug(`Status updated with timestamp: ${response.data.timestamp}`);
-                } else {
-                  logger.debug(`Skipped status update - timestamp not newer: ${response.data.timestamp} <= ${_currentStatus.timestamp}`);
-                }
+        // Smart status updates with timing logic
+        const now = Date.now();
+        
+        // Only request if within threshold AND no pending request
+        if ((now - lastStatusUpdateTime) > STATUS_UPDATE_THRESHOLD && !pendingStatusRequest) {
+          pendingStatusRequest = true;
+          logger.debug('Requesting status from server');
+          try {
+            const server = getServerInstance();
+            const response = await server.getStatusInst();
+            
+            if (response.success && response.data) {
+              // Only update if timestamp is newer than current status
+              if (!_currentStatus || response.data.timestamp! > (_currentStatus.timestamp || 0)) {
+                updateStatus(response.data);
+                lastStatusUpdateTime = response.data.timestamp || Date.now();
+                logger.debug(`Status updated with timestamp: ${response.data.timestamp}`);
               } else {
-                logger.warn('Failed to get status from server:', response.error);
+                logger.debug(`Skipped status update - timestamp not newer: ${response.data.timestamp} <= ${_currentStatus.timestamp}`);
               }
-            } finally {
-              pendingStatusRequest = false;
+            } else {
+              logger.warn('Failed to get status from server:', response.error);
             }
+          } finally {
+            pendingStatusRequest = false;
           }
         }
       } catch (error) {
@@ -169,7 +141,7 @@ export function createControllerStatusStore() {
       }
     }, UPDATE_INTERVAL) as unknown as number;
     
-    logger.info(`Controller status tracking started - Mode: ${isSimulationMode() ? 'Simulation' : 'Connected'}`);
+    logger.info('Controller status tracking started');
   }
   
   /**

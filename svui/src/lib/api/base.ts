@@ -16,7 +16,6 @@ import type {
  * Provides common functionality for all API endpoints including:
  * - Request/response handling
  * - Error management
- * - Simulation mode
  * - Retry logic
  */
 export class BaseApi {
@@ -89,7 +88,7 @@ export class BaseApi {
   }
 
   /**
-   * Make a request to the API with proper error handling and simulation mode support
+   * Make a request to the API with proper error handling
    */
   protected async request<T extends BaseResponse>(
     method: HttpMethod,
@@ -99,22 +98,6 @@ export class BaseApi {
   ): Promise<ApiResponse<T>> {
     // Start API request logging
     const requestId = apiStore.beginRequest(method, endpoint, data);
-
-    if (this._config.simulationMode) {
-      const result = await this.handleSimulationMode<T>(method, endpoint, data);
-      
-      // Log simulation result
-      if (result.success) {
-        apiStore.finishRequest(requestId, { status: 200, responseData: result.data });
-      } else {
-        apiStore.failRequest(requestId, { 
-          error: result.error || { code: 'SIMULATION_ERROR', message: 'Simulation mode error' },
-          status: 500 
-        });
-      }
-      
-      return result;
-    }
 
     try {
       const config: AxiosRequestConfig = {
@@ -168,37 +151,6 @@ export class BaseApi {
         error: apiError,
       };
     }
-  }
-
-  /**
-   * Handle simulation mode responses
-   */
-  private handleSimulationMode<T extends BaseResponse>(
-    method: HttpMethod,
-    endpoint: string,
-    data?: unknown
-  ): Promise<ApiResponse<T>> {
-    logger.debug('[Simulation] API Request', { 
-      method, 
-      endpoint, 
-      data 
-    });
-    
-    // Return mock success response
-    const mockResponse: T = {
-      done: true,
-      rslt: 0
-    } as T;
-
-    logger.debug('[Simulation] API Response', { 
-      endpoint,
-      data: mockResponse 
-    });
-
-    return Promise.resolve({
-      success: true,
-      data: mockResponse,
-    });
   }
 
   /**
@@ -314,16 +266,8 @@ export class BaseApi {
     };
   }
 
-  // Configuration getters and setters
+  // Configuration getters
   get config(): ApiConfig {
     return { ...this._config };
-  }
-
-  set simulationMode(value: boolean) {
-    this._config.simulationMode = value;
-  }
-
-  get simulationMode(): boolean {
-    return this._config.simulationMode;
   }
 }

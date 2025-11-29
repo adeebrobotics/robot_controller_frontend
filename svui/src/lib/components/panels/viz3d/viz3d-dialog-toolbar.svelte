@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
     import { Badge } from '$lib/components/ui/badge';
-    import { isRunning, connection, isSimulationMode } from '$lib/stores/system/index.svelte';
+    import { isRunning, connection } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
     import { toolbarVisible, setToolbarVisible } from '$lib/stores/toolbar.svelte';
     import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, Wifi, WifiOff, AlertTriangle } from '@lucide/svelte';
@@ -20,17 +20,11 @@
     }
     
     function isOfflineMode(): boolean {
-        return !connection.isConnected() && !isSimulationMode();
-    }
-    
-    function isSimMode(): boolean {
-        return isSimulationMode();
+        return !connection.isConnected();
     }
     
     function getConnectionStatus(): { text: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' } {
-        if (isSimMode()) {
-            return { text: 'Simulation', variant: 'secondary' };
-        } else if (isConnected()) {
+        if (isConnected()) {
             return { text: 'Connected', variant: 'default' };
         } else {
             return { text: 'Offline', variant: 'destructive' };
@@ -46,8 +40,6 @@
     function getControlTooltip(): string {
         if (isOfflineMode()) {
             return 'Connect to server to enable controls';
-        } else if (isSimMode()) {
-            return 'Simulation mode - controls are simulated';
         } else {
             return 'Connected to server - controls are active';
         }

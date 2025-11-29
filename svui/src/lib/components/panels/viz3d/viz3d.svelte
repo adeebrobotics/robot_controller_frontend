@@ -6,7 +6,7 @@
     import type { RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
     import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
-    import { isRunning, isSimulationMode, connection } from '$lib/stores/system/index.svelte';
+    import { isRunning, connection } from '$lib/stores/system/index.svelte';
     import { start, stop } from '$lib/stores/system/runtime.svelte';
     // import Viz3dToolbar from "./viz3d-toolbar.svelte";
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";

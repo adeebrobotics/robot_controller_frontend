@@ -1,6 +1,5 @@
 <script lang="ts">
     import { motionService } from '$lib/services/motion.service';
-    import { isSimulationMode } from '$lib/stores/system/index.svelte';
     import { stop } from '$lib/stores/system/runtime.svelte';
     import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
     import { base } from '$app/paths';
@@ -25,16 +24,11 @@
             return;
         }
         
-        if (isSimulationMode()) {
-            // In simulation mode, just pause
-            stop();
-        } else {
-            // In connected mode, send emergency stop command
-            try {
-                await motionService.emergencyStop();
-            } catch (error) {
-                console.error('Failed to send emergency stop command:', error);
-            }
+        // Send emergency stop command
+        try {
+            await motionService.emergencyStop();
+        } catch (error) {
+            console.error('Failed to send emergency stop command:', error);
         }
     }
 </script>

@@ -84,11 +84,7 @@ class ServerApi extends BaseApi {
     baseUrl: string;
     timeout: number;
   }) {
-    // Add simulationMode: false to match ApiConfig interface
-    super({
-      ...config,
-      simulationMode: false
-    });
+    super(config);
   }
 
   /**
@@ -721,7 +717,6 @@ function getServer(): ServerApi {
  * Get the server instance
  * This will throw an error if the server has not been initialized
  */
-// TODO: we don't need to check simulation mode here
 export function getServerInstance() { return getServer(); }
 
 /**

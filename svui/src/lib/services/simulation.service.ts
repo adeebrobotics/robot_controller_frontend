@@ -5,7 +5,7 @@ import type { RobotPosition, RobotModel } from '$lib/robo_models/interfaces/robo
 
 /**
  * SimulationService provides a simulated implementation of the IMotionService interface.
- * It simulates robot motion operations for use in simulation mode.
+ * It simulates robot motion operations (currently unused, kept for future testing).
  */
 export class SimulationService extends BaseService implements IMotionService {
     private static instances: Map<string, SimulationService> = new Map();
