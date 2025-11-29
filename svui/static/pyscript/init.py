@@ -2,7 +2,7 @@ import json
 import time
 from math import pi
 import random
-from js import globalThis
+import js
 from SERVER import SERVER_URL
 
 DEG_PER_RAD = 180/pi
@@ -10,7 +10,7 @@ server = SERVER_URL
 init_done = False
 
 def check_running():
-    return not globalThis.stop_flag
+    return not js.globalThis.stop_flag
 
 # Override the built-in print function to send messages to parent
 import builtins
@@ -23,16 +23,18 @@ def custom_print(*args, **kwargs):
     # Convert all arguments to strings and join them
     output = " ".join(str(arg) for arg in args)
     
-    # Send to parent window using js.globalThis.parent (works without window object)
+    # Send to parent window using js.parent.postMessage (PyScript recommended way)
+    # Reference: https://docs.pyscript.net/2025.3.1/user-guide/dom/
     try:
-        parent_window = globalThis.parent
-        if parent_window:
-            parent_window.postMessage({
-                'type': 'pyscript-output',
-                'content': output + '\n'  # Add newline for each print
-            }, '*')
+        original_print("Sending message to parent window")
+        original_print(js.parent)
+        # js.parent.postMessage({
+        #     'type': 'pyscript-output',
+        #     'content': output + '\n'  # Add newline for each print
+        # }, '*')
     except:
         # Fallback if parent is not available (e.g., not in iframe)
+        original_print("Error: parent window not available")
         pass
     
     # Also call the original print for local display

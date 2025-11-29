@@ -13,6 +13,13 @@ async def async_sleep(seconds):
     """Async sleep using JavaScript setTimeout via js module"""
     await Promise.new(lambda resolve, reject: setTimeout(resolve, int(seconds * 1000)))
 
+# Import custom_print from init if available, otherwise use regular print
+try:
+    from init import custom_print
+    custom_print = print
+except ImportError:
+    pass
+
 # Cache for instant queries with timestamps
 instant_query_cache = {}
 CACHE_EXPIRY_MS = 5000  # 5 seconds cache expiry
@@ -232,14 +239,6 @@ def get_cached_data(cache_key, now):
     
     # No valid cache available
     raise Exception("Backend busy and no recent cache available")
-
-# Import custom_print from init if available, otherwise use regular print
-try:
-    from init import custom_print
-    custom_print = print
-except ImportError:
-    pass
-
 
 class CoordType:
     Joint = 0
