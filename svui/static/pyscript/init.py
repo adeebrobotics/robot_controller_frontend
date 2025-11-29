@@ -3,10 +3,10 @@ import time
 from math import pi
 import random
 from pyscript import window, fetch
+from SERVER import SERVER_URL
 
 DEG_PER_RAD = 180/pi
-server = "http://127.0.0.1:5173"
-# server = "http://127.0.0.1:5000"
+server = SERVER_URL
 init_done = False
 
 def check_running():
