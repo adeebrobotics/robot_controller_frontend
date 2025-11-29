@@ -18,17 +18,19 @@
   </div>
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
   <script type="mpy" src="script_events.py" env="arc_env" id="control-script"></script>
+
   <div id="editor" style="display: flex; flex-direction: column;"></div>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
     import random
     import time
     from init import check_running, custom_print
-    from init import custom_print as print
     from arc_web import *
     
+    custom_print("client-script loaded")
     async def main():
         await init_controller()
-    
+        custom_print("init_controller done...")
+
         labels       = ["A", "", "E", "E", "B"]
         conv_axs_idx = 4
         prcn         = 100    # group vel, acc, jrk, as % of max val
@@ -68,9 +70,6 @@
     except Exception as e:
         custom_print("ERROR: Error running script:", str(e))
     
-    finally:
-        # Re-enable the editor when script finishes (either successfully or with error)
-        enable_editor()  
   </script>
 
 <script>

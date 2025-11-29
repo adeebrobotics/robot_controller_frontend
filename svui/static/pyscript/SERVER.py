@@ -1,1 +1,1 @@
-SERVER_URL='http://127.0.0.1:5173'
+SERVER_URL='http://localhost:5173'

@@ -2,14 +2,16 @@ import json
 import time
 import random
 from math import pi
-from pyscript import fetch, window
+from pyscript import fetch
+from js import setTimeout, Promise
+# from init import custom_print 
 
 from init import server, session_id
 
 # Helper function for async sleep in PyScript
 async def async_sleep(seconds):
-    """Async sleep using JavaScript setTimeout"""
-    await window.Promise.new(lambda resolve, reject: window.setTimeout(resolve, int(seconds * 1000)))
+    """Async sleep using JavaScript setTimeout via js module"""
+    await Promise.new(lambda resolve, reject: setTimeout(resolve, int(seconds * 1000)))
 
 # Cache for instant queries with timestamps
 instant_query_cache = {}
@@ -125,7 +127,6 @@ async def req_and_poll_rsp(endpoint, data=None, max_attempts=300, wait_time_ms=1
             body=json.dumps(post_data),
             headers=headers
         )
-        
         # Store session ID from response
         if 'x-session-id' in post_response.headers:
             session_id = post_response.headers['x-session-id']
@@ -231,12 +232,14 @@ def get_cached_data(cache_key, now):
     
     # No valid cache available
     raise Exception("Backend busy and no recent cache available")
-    
+
 # Import custom_print from init if available, otherwise use regular print
 try:
     from init import custom_print
-except ImportError:
     custom_print = print
+except ImportError:
+    pass
+
 
 class CoordType:
     Joint = 0
