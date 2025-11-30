@@ -3,3 +3,5 @@ packages = [  ]
 [files]
 "init.py" = "./init.py"
 "arc_web.py" = "./arc_web.py"
+"SERVER.py" = "./SERVER.py"
+"script_events.py" = "./script_events.py"
