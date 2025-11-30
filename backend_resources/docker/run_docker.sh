@@ -8,7 +8,7 @@ command -v pnpm &> /dev/null && echo "✓ pnpm found" || { echo "❌ ERROR: pnpm
 command -v docker &> /dev/null && echo "✓ docker found" || { echo "❌ ERROR: docker not found" >&2; exit 1; }
 [ -d "$SVUI_DIR" ] || { echo "ERROR: SVUI directory not found: $SVUI_DIR" >&2; exit 1; }
 
-cd "$SVUI_DIR" && pnpm run build:assets && pnpm build && [ -d "build" ] || { echo "ERROR: Build failed" >&2; exit 1; }
+cd "$SVUI_DIR" && pnpm build && [ -d "build" ] || { echo "ERROR: Build failed" >&2; exit 1; }
 cd "$RUN_DIR"
 [ -d "$(dirname "$SVUI_TARGET_DIR")" ] || { echo "ERROR: Target parent directory does not exist" >&2; exit 1; }
 

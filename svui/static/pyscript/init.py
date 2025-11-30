@@ -2,10 +2,11 @@ import json
 import time
 from math import pi
 from pyscript import window
+from SERVER import SERVER_URL
 
 DEG_PER_RAD = 180/pi
 init_done = False
-server = "http://localhost:5173"
+server = SERVER_URL
 session_id = None
 
 # Ensure stop_flag is accessible
