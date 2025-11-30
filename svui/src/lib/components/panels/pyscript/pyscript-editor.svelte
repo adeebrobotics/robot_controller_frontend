@@ -81,6 +81,14 @@
   };
   
   // Button handlers for programmatic control
+  const handleToggle = () => {
+    if (isRunning) {
+      handleStop();
+    } else {
+      handleStart();
+    }
+  };
+  
   const handleStart = () => {
     console.log('[Svelte] Starting PyScript via programmatic control');
     if (window.pyscriptStart) {
@@ -144,37 +152,27 @@
   });
 </script>
 
-<Card class="flex flex-col gap-0">
-  <CardHeader>
+<Card class="flex flex-col gap-0 h-full">
+  <CardHeader class="flex-shrink-0">
     <div class="flex items-center justify-between w-full">
       <div class="flex items-center gap-2">
-        <span class="text-sm font-medium">PyScript Control Panel</span>
         <Badge variant={isRunning ? "default" : "secondary"}>
           {isRunning ? 'Running' : 'Stopped'}
-        </Badge>
-        <Badge variant={stopFlag ? "destructive" : "default"}>
-          Stop Flag: {stopFlag ? 'True' : 'False'}
         </Badge>
       </div>
       <div class="flex items-center gap-2">
         <Button 
-          variant="default" 
+          variant={isRunning ? "destructive" : "default"}
           size="sm"
-          onclick={handleStart} 
-          disabled={isRunning}
+          onclick={handleToggle}
         >
-          <Play class="size-4" />
-          Start
-        </Button>
-        
-        <Button 
-          variant="destructive" 
-          size="sm"
-          onclick={handleStop} 
-          disabled={!isRunning}
-        >
-          <Square class="size-4" />
-          Stop
+          {#if isRunning}
+            <Square class="size-4" />
+            Stop
+          {:else}
+            <Play class="size-4" />
+            Start
+          {/if}
         </Button>
         
         <Button 
@@ -189,10 +187,10 @@
     </div>
   </CardHeader>
 
-  <CardContent>
+  <CardContent class="flex-1 min-h-0 overflow-auto">
     <!-- PyScript Editor Container -->
-    <div class="editor-wrapper">
-      <div id={editorId} style="display: block; min-height: 400px;"></div>
+    <div class="editor-wrapper h-full">
+      <div id={editorId} style="display: block; min-height: 300px; height: 100%;"></div>
       <!-- The mpy-editor script tag will be injected by the parent page -->
     </div>
   </CardContent>
@@ -213,7 +211,7 @@
     font-size: 0.875rem;
     margin-top: 1rem;
     max-height: 400px;
-    overflow-y: auto;
+    /* overflow-y: auto; */
   }
 
   /* Individual output lines */

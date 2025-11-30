@@ -17,11 +17,19 @@ hooks.main.onReady.add((wrap, element) => {
     window.stop_flag = true;
     
     // Store reference to the client script element for programmatic control
-    clientScriptElement = document.querySelector('#client-script');
+    // Try multiple possible IDs
+    clientScriptElement = document.querySelector('#arc-client-script') || 
+                         document.querySelector('#client-script');
     
     // Add global functions for programmatic control
     window.pyscriptStart = () => {
         console.log("[Plugin] Starting PyScript execution programmatically");
+        // Re-query in case element wasn't ready during onReady
+        if (!clientScriptElement) {
+            clientScriptElement = document.querySelector('#arc-client-script') || 
+                                 document.querySelector('#client-script');
+        }
+        
         if (clientScriptElement) {
             window.stop_flag = false;
             clientScriptElement.process(clientScriptElement.code, true);

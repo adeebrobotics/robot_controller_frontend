@@ -9,21 +9,21 @@ print("script_events.py loaded")
 
 def disable_editor():
     """Disable the mpy-editor when script is running"""
-    client_editor = document.querySelector('#client-script')
+    client_editor = document.querySelector('#arc-client-script') or document.querySelector('#client-script')
     if client_editor:
         client_editor.setAttribute('disabled', 'true')
         # Add visual indication that editor is disabled
-        editor_div = document.querySelector('#editor')
+        editor_div = document.querySelector('#arc-editor') or document.querySelector('#editor')
         if editor_div:
             editor_div.classList.add('editor-disabled')
 
 def enable_editor():
     """Enable the mpy-editor when script is stopped"""
-    client_editor = document.querySelector('#client-script')
+    client_editor = document.querySelector('#arc-client-script') or document.querySelector('#client-script')
     if client_editor:
         client_editor.removeAttribute('disabled')
         # Remove visual indication that editor is disabled
-        editor_div = document.querySelector('#editor')
+        editor_div = document.querySelector('#arc-editor') or document.querySelector('#editor')
         if editor_div:
             editor_div.classList.remove('editor-disabled')
 
@@ -46,7 +46,7 @@ def handle_parent_message(event):
             
             if action == 'start':
                 # Simulate start button click
-                client_editor = document.querySelector('#client-script')
+                client_editor = document.querySelector('#arc-client-script') or document.querySelector('#client-script')
                 if client_editor:
                     disable_editor()
                     window.stop_flag = False
@@ -100,7 +100,7 @@ except Exception as e:
 
 @when("click", "#start_button")
 def start_script(event):
-    client_editor = document.querySelector('#client-script')
+    client_editor = document.querySelector('#arc-client-script') or document.querySelector('#client-script')
     # Disable the editor before starting the script
     disable_editor()
     # Then start the script
@@ -129,7 +129,8 @@ def start_script(event):
     
     # Process the editor code
     # Note: The script should call signal_script_completion() when done
-    client_editor.process(client_editor.code, asRunButtonAction=True)
+    if client_editor:
+        client_editor.process(client_editor.code, asRunButtonAction=True)
     
 @when("click", "#stop_button")
 def stop_script(event):
