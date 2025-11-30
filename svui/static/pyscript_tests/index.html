@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, height=100%">
+  <title>Python Scripting Window</title>
+  <!-- TODO: Pin to a specific version of PyScript -->
+  <!-- <script type="module" src="/pyscript/dist/core.js"></script> -->
+  <!-- <link rel="stylesheet" href="/pyscript/dist/core.css"> -->
+
+  <!-- Plugin MUST load before PyScript -->
+  <!-- <script type="module" src="/pyscript/pyscript-plugin.js"></script> -->
+
+  <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css">
+  <!-- This script tag bootstraps PyScript -->
+  <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
+  <style>
+    body {
+      margin: 4px;
+      padding: 2px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    #button-container {
+      display: flex;
+      justify-content: right;
+      padding: 2px;
+      background: rgb(252, 252, 252);
+      border-bottom: 1px solid #e5e7eb;
+      z-index: 10;
+    }
+
+    #editor {
+      display: block;
+      min-height: 400px;
+    }
+    .mpy-editor-output {
+      display: block;
+      color: black;
+      background-color: white;
+      border: 1px solid #e5e7eb;
+      padding: 2px;
+      margin: 2px;
+      border-radius: 5px;
+      font-size: 14px;
+      font-family: monospace;
+      overflow-y: auto;
+    }
+  </style>
+  
+</head>
+<body>
+  <div id="button-container">
+    <button id="start_button">Run</button>
+    <button id="stop_button">Stop</button>
+  </div>
+  <!-- <script type="mpy" src="script_events.py" env="arc_env" id="control-script"></script> -->
+  <!-- <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script> -->
+  <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
+
+  <div id="editor" style="display: block;"></div>
+  <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
+    import random
+    import time
+    from init import check_running
+    
+    print("client-script loaded")
+    print("Testing random:", random.randint(1, 10))
+  </script>
+
+</body>
+</html>
