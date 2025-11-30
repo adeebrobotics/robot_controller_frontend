@@ -1,9 +1,5 @@
 packages = [  ]
 
-interpreter = "/micropython/micropython.mjs"
-
 [files]
-"arc_web.py" = "./arc_web.py"
 "init.py" = "./init.py"
-"script_events.py" = "./script_events.py"
-"SERVER.py" = "./SERVER.py"
+"arc_web.py" = "./arc_web.py"

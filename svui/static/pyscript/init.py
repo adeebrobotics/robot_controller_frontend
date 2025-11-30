@@ -1,53 +1,119 @@
 import json
 import time
 from math import pi
-import random
-import js
-from SERVER import SERVER_URL
+from pyscript import window
 
 DEG_PER_RAD = 180/pi
-server = SERVER_URL
 init_done = False
-
-def check_running():
-    return not js.globalThis.stop_flag
-
-# Override the built-in print function to send messages to parent
-import builtins
-original_print = builtins.print
-
-# Store session ID globally in PyScript
+server = "http://localhost:5173"
 session_id = None
 
+# Ensure stop_flag is accessible
+if not hasattr(window, 'stop_flag'):
+    window.stop_flag = True
+
+def check_running():
+    """Check if the script should continue running"""
+    try:
+        return not window.stop_flag
+    except Exception as e:
+        print(f"[PyScript] Error while checking running state: {e}")
+        return False
+
 def custom_print(*args, **kwargs):
-    # Convert all arguments to strings and join them
+    """Custom print function that forwards output to JS/Svelte"""
     output = " ".join(str(arg) for arg in args)
     
-    # Send to parent window using js.parent.postMessage (PyScript recommended way)
-    # Reference: https://docs.pyscript.net/2025.3.1/user-guide/dom/
+    # Log to browser console
     try:
-        original_print("Sending message to parent window")
-        original_print(js.parent)
-        # js.parent.postMessage({
-        #     'type': 'pyscript-output',
-        #     'content': output + '\n'  # Add newline for each print
-        # }, '*')
-    except:
-        # Fallback if parent is not available (e.g., not in iframe)
-        original_print("Error: parent window not available")
+        window.console.log("[PyScript] " + output)
+    except Exception as e:
         pass
     
-    # Also call the original print for local display
-    original_print(*args, **kwargs)
+    # Send to parent window using postMessage (for both iframe and no-iframe mode)
+    try:
+        window.postMessage({
+            'type': 'pyscript-output',
+            'content': output,
+            'level': 'info',
+            'timestamp': window.Date.now()
+        }, '*')
+    except Exception as e:
+        pass
+    
+    # Also send to parent if in iframe
+    try:
+        if hasattr(window, 'parent') and window.parent != window:
+            window.parent.postMessage({
+                'type': 'pyscript-output',
+                'content': output,
+                'level': 'info',
+                'timestamp': window.Date.now()
+            }, '*')
+    except Exception as e:
+        pass
+    
+    # Also print to PyScript terminal (without prefix to avoid duplication)
+    print(output)
 
-# Replace the built-in print with our custom version
-builtins.print = custom_print
+# Expose Python status to JS
+def get_python_status():
+    """Return current Python status as a dictionary"""
+    return {
+        'stop_flag': window.stop_flag,
+        'init_done': init_done,
+        'session_id': session_id,
+        'server': server,
+        'timestamp': window.Date.now()
+    }
 
-# config = get_config()
-# config = {"server": {"ip": [127, 0, 0, 1], "port": 5000}, "ethernet": {"prioritize_usr_space_eth_drv": True}, "ethercat": {"esi_file_path": "ESI/", "prioritize_esi_config": True, "cycle_time": 3000, "shift_time": 30, "rx_frame_timeout": 750}, "axes": [{"enco_offst": 350343, "enco_resol": None, "gear_ratio": 50.0, "network_idx": 0, "linear": None, "min_pos": -45.0, "max_pos": 90.0}, {"enco_offst": 1058865, "enco_resol": None, "gear_ratio": 50.0, "network_idx": None, "linear": None, "min_pos": -45.0, "max_pos": 90.0}, {"enco_offst": 176436, "enco_resol": None, "gear_ratio": 50.0, "network_idx": None, "linear": None, "min_pos": -45.0, "max_pos": 90.0}, {"enco_offst": -614912, "enco_resol": None, "gear_ratio": 10.0, "network_idx": None, "linear": None, "min_pos": -91.0, "max_pos": 91.0}, {"enco_offst": 0, "enco_resol": None, "gear_ratio": -10.0, "network_idx": None, "linear": None, "min_pos": None, "max_pos": None}], "groups": [{"axs_idx_vec": [0, 1, 2, 3], "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "blending": None, "group_type": {"Delta": {"base_radius": 255.0, "base_offset": 60.0, "upper_arm_length": 416.92325433, "lower_arm_length": 808.0, "platform_offset": 69.5, "platform_radius": 76.0, "motor_angles": [0.0, 120.0, 240.0], "upper_arm_mass": 3.09, "lower_arm_mass": 0.815, "lower_plate_mass": 0.828, "upper_arm_cm_radius": 135.66, "upper_arm_cm_inertia": 88819.45}}, "world_limits_type": {"CylindricalZ": {"z_min": 669.5, "z_max": 829.0, "r_xy_max": 420.0}}}, {"axs_idx_vec": [0, 1, 2, 3], "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "blending": None, "group_type": {"Gantry": {}}, "world_limits_type": None}], "cameras": [{"id": "Basler-23095347", "exposure_time": 50000.0, "pixel_size": 3.45, "focal_length": 3.5, "pos": [56.0, 240.0, 100.0, 0.0, 0.0, 179.75000000000003], "fixed_image_path": "demo_stand_test_img.png"}], "conveyors": [{"width": 300.0, "length": 1080.0, "cam_idx_vec": [0], "pos": [281.0, -547.0, 823.5, 0.0, 0.0, 90.0], "descend_dist": 30.0, "end_eff_delay": 0.1}], "parts": [{"width": 50.0, "length": 80.0, "height": 3.0, "mass": 0.1, "inertia_zz": 1.0, "label": "alphabetic", "max_linear_error": 15.0}]}
-# print(get_config()["groups"][0]["group_type"]['Delta']['upper_arm_length'])
-# set_config(config)
+def set_stop_flag(value):
+    """Set the stop_flag from JS"""
+    window.stop_flag = bool(value)
+    
+    # Broadcast status change
+    try:
+        window.postMessage({
+            'type': 'pyscript-status',
+            'stop_flag': window.stop_flag,
+            'timestamp': window.Date.now()
+        }, '*')
+    except:
+        pass
+    
+    return window.stop_flag
 
-def get_table_z_decend_accend(i):
-    return 30.0 + i*0.13
+def signal_script_completion():
+    """Signal that the script has completed execution.
+    
+    This should be called at the end of scripts to notify Svelte/JS
+    that execution has finished. The editor state is managed separately.
+    """
+    try:
+        # Set stop_flag to true to indicate script is done
+        window.stop_flag = True
+        
+        # Send completion message
+        window.postMessage({
+            'type': 'pyscript-completed',
+            'timestamp': window.Date.now(),
+            'source': 'python-script'
+        }, '*')
+        
+        # Also send to parent if in iframe
+        if hasattr(window, 'parent') and window.parent != window:
+            window.parent.postMessage({
+                'type': 'pyscript-completed',
+                'timestamp': window.Date.now(),
+                'source': 'python-script'
+            }, '*')
+            
+    except Exception as e:
+        print(f"[init] Error signaling completion: {e}")
 
+# Register functions to window for JS access
+window.get_python_status = get_python_status
+window.set_stop_flag = set_stop_flag
+window.signal_script_completion = signal_script_completion
+
+print("init.py loaded - Python status functions exposed to JS")

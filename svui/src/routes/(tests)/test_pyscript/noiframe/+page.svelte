@@ -218,45 +218,37 @@
     </div>
   </div>
 
-  <!-- PyScript Output Display -->
-  <div class="output-panel">
-    <h4>Python Output Log ({pythonOutput.length} messages)</h4>
-    <div class="output-content">
-      {#each pythonOutput as line, i}
-        <div class="output-line">{line}</div>
-      {/each}
-      {#if pythonOutput.length === 0}
-        <div class="output-empty">No output yet...</div>
-      {/if}
-    </div>
-  </div>
+
 
   <!-- Main Python Script -->
   <!-- PyScript script tags with custom attributes - TypeScript doesn't recognize them -->
   <script type="mpy" src="/pyscript_tests/script_events.py" env="arc_env" id="control-script"></script>
   <script type="mpy-editor" config="/pyscript_tests/pyscript.toml" env="arc_env" src="/pyscript_tests/init.py" setup id="init-script"></script>
 
-  <div id="editor" style="display: block; min-height: 400px;"></div>
-  <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
-    import random
-    import time
-    
-    from init import custom_print, check_running, signal_script_completion
-    
-    custom_print("client-script loaded")
-    custom_print("Testing random: " + str(random.randint(1, 10)))
-    
-    # Test loop that respects stop_flag
-    counter = 0
-    while check_running() and counter < 5:
-        custom_print(f"Loop iteration {counter}")
-        counter += 1
-        time.sleep(1)
-    
-    custom_print("Script completed")
-    # Signal that script has finished execution
-    signal_script_completion()
-  </script>
+  <div class="editor-container">
+    <div id="editor" style="display: block; min-height: 400px;"></div>
+    <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
+      import random
+      import time
+      
+      from init import check_running, signal_script_completion
+      from init import custom_print as print
+      
+      print("client-script loaded")
+      print("Testing random: " + str(random.randint(1, 10)))
+      
+      # Test loop that respects stop_flag
+      counter = 0
+      while check_running() and counter < 5:
+          print(f"Loop iteration {counter}")
+          counter += 1
+          time.sleep(1)
+      
+      print("Script completed")
+      # Signal that script has finished execution
+      signal_script_completion()
+    </script>
+  </div>
 </div>
 
 <style>
@@ -388,21 +380,17 @@
     color: white;
   }
   
-  .output-panel {
-    background: #ffffff;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 1rem;
+  #editor {
+    display: block;
+    min-height: 400px;
   }
-  
-  .output-panel h4 {
-    margin: 0 0 0.75rem 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: #495057;
+
+  .editor-container {
+    margin-bottom: 1rem;
   }
-  
-  .output-content {
+
+  /* Style .mpy-editor-output class to match output-panel exactly */
+  .editor-container :global(.mpy-editor-output) {
     background: #f8f9fa;
     border: 1px solid #dee2e6;
     border-radius: 4px;
@@ -411,26 +399,33 @@
     overflow-y: auto;
     font-family: 'Courier New', monospace;
     font-size: 0.875rem;
+    margin-top: 1rem;
   }
-  
-  .output-line {
+
+  /* Individual output lines - match output-line */
+  .editor-container :global(.mpy-editor-output > div) {
     padding: 0.25rem 0;
     border-bottom: 1px solid #e9ecef;
   }
-  
-  .output-line:last-child {
+
+  .editor-container :global(.mpy-editor-output > div:last-child) {
     border-bottom: none;
   }
-  
-  .output-empty {
+
+  /* Empty state - match output-empty */
+  .editor-container :global(.mpy-editor-output:empty) {
     color: #6c757d;
     font-style: italic;
     text-align: center;
     padding: 2rem 0;
   }
-  
-  #editor {
-    display: block;
-    min-height: 400px;
+
+  .editor-container :global(.mpy-editor-output:empty::after) {
+    content: 'No output yet...';
+  }
+
+  /* Hide the PyScript mpy-editor run button */
+  .editor-container :global(.mpy-editor-run-button) {
+    display: none !important;
   }
 </style>
