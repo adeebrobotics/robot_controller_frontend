@@ -156,7 +156,7 @@ class ServerApi extends BaseApi {
       data: undefined,
       error: {
         message: 'Backend busy and no recent cache available',
-        code: 503
+        code: '503'
       } as ApiError
     };
   }
