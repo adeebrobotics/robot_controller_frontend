@@ -105,6 +105,42 @@ export const validatePart = (part: Part): void => {
     validateNumber(part.max_linear_error, 'max_linear_error');
 };
 
+export const validateCycle = (cycle: Cycle): void => {
+  // Basic numeric fields
+  validateNumber(cycle.grp_idx, 'grp_idx');
+  validateNumber(cycle.cnv_idx, 'cnv_idx');
+  validateNumber(cycle.cnt_idx, 'cnt_idx');
+  validateNumber(cycle.prt_idx, 'prt_idx');
+  validateNumber(cycle.prcn, 'prcn');
+  validateNumber(cycle.cnv_pickup_timeout, 'cnv_pickup_timeout');
+  validateNumber(cycle.cnv_spd, 'cnv_spd');
+
+  // String field
+  validateString(cycle.cycle_type, 'cycle_type');
+
+    const validateSignal = (signal: Signal, field: string): void => {
+  if (typeof signal !== 'object' || signal === null) {
+    throw new ValidationError(`${field} must be an object`);
+  }
+
+  validateNumber(signal.axs_idx, `${field}.axs_idx`);
+  validateNumber(signal.bit_off, `${field}.bit_off`);
+  validateNumber(signal.delay, `${field}.delay`);
+};
+  // Validate start_signal
+  if (!cycle.start_signal)
+    throw new ValidationError('cycle.start_signal is missing');
+  validateSignal(cycle.start_signal, 'start_signal');
+
+  // Validate done_signal
+  if (!cycle.done_signal)
+    throw new ValidationError('cycle.done_signal is missing');
+  validateSignal(cycle.done_signal, 'done_signal');
+
+ 
+};
+
+
 const validateDeltaType = (delta: DeltaType): void => {
     validateNumber(delta.base_radius, 'base_radius');
     validateNumber(delta.base_offset, 'base_offset');
@@ -194,6 +230,9 @@ export const validateController = (controller: Controller): void => {
 
     validateArray(controller.parts, 'parts');
     controller.parts.forEach((part, i) => validatePart(part));
+
+    validateArray(controller.cycles, 'cycles');
+    controller.cycles.forEach((cycle, i) => validateCycle(cycle));
 };
 
 export const validateConfig = (config: ConfigType, type: CfgType): void => {
@@ -221,6 +260,10 @@ export const validateConfig = (config: ConfigType, type: CfgType): void => {
         case CfgType.PART:
             if (!isPart(config)) throw new ValidationError('Invalid Part configuration');
             validatePart(config);
+            break;
+        case CfgType.CYCLE:
+            if (!isCycle(config)) throw new ValidationError('Invalid Cycle configuration');
+            validateCycle(config);
             break;
         case CfgType.CONTROLLER:
             if (!isController(config)) throw new ValidationError('Invalid Controller configuration');

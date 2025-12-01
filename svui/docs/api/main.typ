@@ -489,6 +489,27 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
   [label],[String],[string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not],[],
   [max_linear_error],[64-bit floating point],[percentage of acceptable error in width or length when identifying parts],[],
 )
+== Cycles
+#table(
+  columns: 4,
+  [Field],[Type],[Description],[Unit],
+  [grp_idx],[unsigned integer],[group index, identifies which robot group executes this cycle],[],
+  [cnv_idx],[unsigned integer],[index of the conveyor involved in this cycle],[],
+  [cnt_idx],[unsigned integer],[index of the container involved in this cycle],[],
+  [prt_idx],[unsigned integer],[index of the part being manipulated during the cycle],[],
+  [prcn],[64-bit floating point],[precision percentage used for motion accuracy (e.g., 120 = high precision)],[[%]],
+  [cnv_pickup_timeout],[64-bit floating point],[maximum wait time for pickup before timeout],[[s]],
+  [cnv_spd],[64-bit floating point],[conveyor speed during cycle execution],[[mm/s]],
+  [cycle_type],[String],[type of cycle: "CnvToCnt" (conveyor → container) or "CntToCnv" (container → conveyor)],[],
+  [start_signal],[object],[defines the signal conditions to start the cycle],[],
+  [start_signal.axs_idx],[unsigned integer],[axis index of the start signal source],[],
+  [start_signal.bit_off],[unsigned integer],[bit offset used to identify the start signal bit],[],
+  [start_signal.delay],[64-bit floating point],[delay time before start signal is considered active],[[s]],
+  [done_signal],[object],[defines the signal conditions to mark cycle completion],[],
+  [done_signal.axs_idx],[unsigned integer],[axis index of the done signal source],[],
+  [done_signal.bit_off],[unsigned integer],[bit offset used to identify the done signal bit],[],
+  [done_signal.delay],[64-bit floating point],[delay time before done signal is considered active],[[s]],
+)
 
 = Diagram Quantities
 

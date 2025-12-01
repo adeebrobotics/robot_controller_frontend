@@ -119,5 +119,29 @@
       "label": "alphabetic",
       "max_linear_error": 15.0
     }
+  ],
+  "cycles": [
+    {
+      "grp_idx": 0,
+      "cnv_idx": 0,
+      "cnt_idx": 0,
+      "prt_idx": 0,
+      "prcn": 120,
+      "cnv_pickup_timeout": 2.0,
+      "cnv_spd": 30.0,
+      "cycle_type": "CnvToCnt",
+      "start_signal": {
+        "axs_idx": 1,
+        "bit_off": 18,
+        "delay": 0.1
+      },
+      "done_signal": {
+        "axs_idx": 1,
+        "bit_off": 19,
+        "delay": 0.1
+      }
+    }
   ]
 }
+
+

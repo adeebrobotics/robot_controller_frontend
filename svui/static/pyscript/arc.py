@@ -15,6 +15,9 @@ def u16_to_str(val):
 
 def req_and_poll_rsp(path, payload = {}, output_error = True):
 
+    cmd_idx = random.getrandbits(64)
+
+    payload["cmd_idx"] = cmd_idx
     payload["rslt"] = 0xFFFF
     payload["done"] = False
 
@@ -562,7 +565,7 @@ def group_motion_done_wait(grp_idx = 0):
 
 #########################################################
 
-def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 2):
+def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 3):
 
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -572,7 +575,7 @@ def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cn
     print("conv pickup failed, prt_idx: " + str(prt_idx) + ", with label: " + label + " not found")
     return False
 
-def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 2):
+def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 3):
     rslt = group_conv_intercept_pickup_timeout(label, drop_rz, grp_idx, cnv_idx, prt_idx, timeout)
     if rslt:
         group_conv_descend(grp_idx, cnv_idx)

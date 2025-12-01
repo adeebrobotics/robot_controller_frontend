@@ -111,6 +111,59 @@ export interface Part {
     max_linear_error: number;
 }
 
+/** Represents an I/O signal definition */
+export interface Signal {
+  /** Axis index that owns the signal */
+  axs_idx: number;
+  /** Bit offset for the signal */
+  bit_off: number;
+  /** Delay in seconds before/after activation */
+  delay: number;
+}
+
+/** Represents a cycle configuration entry */
+export interface Cycle {
+  /** Group index */
+  grp_idx: number;
+  /** Conveyor index */
+  cnv_idx: number;
+  /** Container index */
+  cnt_idx: number;
+  /** Part index */
+  prt_idx: number;
+  /** Precision percentage */
+  prcn: number;
+  /** Conveyor pickup timeout in seconds */
+  cnv_pickup_timeout: number;
+  /** Conveyor speed in mm/s */
+  cnv_spd: number;
+  /** Type of cycle (e.g., CnvToCnt, CntToCnv, etc.) */
+  cycle_type: 'CnvToCnt' | 'CntToCnv';
+  /** Start signal definition */
+  start_signal: Signal;
+  /** Done signal definition */
+  done_signal: Signal;
+    /** World limits type */
+  word_limits_type?: {
+    Conveyor?: any; 
+    Container?: any;
+  };
+}
+
+/** Cycle types enum for better type safety */
+export enum CycleType {
+  CNV_TO_CNT = 'CnvToCnt',
+  CNT_TO_CNV = 'CntToCnv'
+}
+
+export interface Signal {
+  axs_idx: number;
+  bit_off: number;
+  delay: number;
+}
+
+
+
 // Robot Types
 export interface CylindricalZ {
     /** Minimum Z coordinate in millimeters */
@@ -199,11 +252,6 @@ export type GroupType = {
   | { 'SerialDH': SerialDHType ;
 };
 
-export type worldlimitsType = {
-    'Conveyor': Conveyor;
-} | {
-    'Container': Container;
-};
 
 
 export interface Group {
@@ -220,6 +268,8 @@ export interface Group {
     /** Robot model name for this group */
     model_name?: string;
 }
+
+
 
 // Main Controller Type
 export interface Controller {
@@ -239,11 +289,15 @@ export interface Controller {
     containers: Container[];
     /** Array of part configurations */
     parts: Part[];
+    /** Array of cycle configurations */
+    cycles: Cycle[];
     /** Optional configuration version */
     version?: string;
     /** Optional deprecated model property (for backward compatibility) */
     model?: string;
 }
+
+
 
 export type ConfigType = 
     | Axis 
@@ -252,6 +306,7 @@ export type ConfigType =
     | Conveyor 
     | Container
     | Part 
+    | Cycle
     | Ethernet
     | Ethercat
     | { ethernet: Ethernet; ethercat: Ethercat }
@@ -264,6 +319,7 @@ export enum CfgType {
     CONVEYOR = 'CONVEYOR',
     CONTAINER = 'container',
     PART = 'PART',
+    CYCLE = 'CYCLE',
     ETHERCAT = 'ETHERCAT',
     ETHERNET = 'ETHERNET',
     CONTROLLER = 'CONTROLLER'
@@ -293,6 +349,11 @@ export const isContainer = (config: ConfigType): config is Container => {
 export const isPart = (config: ConfigType): config is Part => {
     return 'width' in config && 'mass' in config && 'inertia_zz' in config;
 };
+
+export const isCycle = (config: ConfigType): config is Cycle => {
+  return 'grp_idx' in config && 'cycle_type' in config && 
+         (config.cycle_type === 'CnvToCnt' || config.cycle_type === 'CntToCnv');
+}
 
 export const isController = (config: ConfigType): config is Controller => {
     return 'ethernet' in config && 'ethercat' in config && 'axes' in config;
@@ -337,6 +398,8 @@ export const validateConfig = (config: ConfigType, section: CfgType): boolean =>
             return isContainer(config);
         case CfgType.PART:
             return isPart(config);
+        case CfgType.CYCLE:
+            return isCycle(config);
         case CfgType.CONTROLLER:
             return isController(config);
         default:

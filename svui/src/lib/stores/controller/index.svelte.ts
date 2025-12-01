@@ -10,6 +10,8 @@ import { part } from './part.svelte';
 import { conveyor } from './conveyor.svelte';
 import { container } from './container.svelte';
 import { group } from './group.svelte';
+import { cycle } from './cycles.svelte';
+
 
 // Import system store for connection functionality
 import { connection as systemConnection, isSimulationMode } from '$lib/stores/system/index.svelte';
@@ -29,6 +31,7 @@ export {
   conveyor as ControllerConveyor,
   container as ControllerContainer,
   group as ControllerGroup,
+  cycle as ControllerCycle
 };
 
 // Convenience derived values
@@ -108,6 +111,14 @@ export const controllerStore = {
   addGroup: group.addGroup,
   updateGroup: group.updateGroup,
   removeLastGroup: group.removeLastGroup,
+
+  // Cycle management
+  getCycles: cycle.getCycles,
+  getCycle: cycle.getCycle,
+  getCycleIndex: cycle.getCycleIndex,
+  addCycle: cycle.addCycle,
+  updateCycle: cycle.updateCycle,
+  removeCycle: cycle.removeCycle,
   
   // Connection functionality from system store
   isConnected: () => (isSimulationMode || systemConnection.isConnected()),

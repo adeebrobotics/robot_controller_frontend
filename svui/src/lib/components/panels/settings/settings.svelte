@@ -28,6 +28,10 @@
   let saving = $state(false);
   let hasChanges = $state(false);
 
+  $effect(() => {
+    hasChanges = controller.hasChanges();
+  });
+
   // Clean up subscription when component is destroyed
   onDestroy(() => {
   });
@@ -39,7 +43,8 @@
     { id: "camera", name: "Cameras", icon: "📷" },
     { id: "conveyor", name: "Conveyors", icon: "➡️" },
     { id: "container", name: "Containers", icon: "🧱" },
-    { id: "part", name: "Parts", icon: "📦" }
+    { id: "part", name: "Parts", icon: "📦" },
+    { id: "cycle", name: "Cycles", icon: "🔁"}
   ];
 
   // Initialize from system store on mount
@@ -108,6 +113,8 @@
       case 'conveyor': return { width: 400, length: 1000, cam_idx_vec: [], pos: [0, 0, 0, 0, 0, 0], descend_dist: 10, end_eff_delay: 0.1 };
       case 'container':return {width: 80.0, length: 325.0, height: 3.0, width_space: 0.0, length_space: 15.0, cam_idx_vec: [0], pos: [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0], descend_dist: 30.0}
       case 'part': return { label: 'New Part', width: 10, length: 10, height: 10, mass: 0.1, inertia_zz: 0.01, max_linear_error: 1.0 };
+      case 'cycle': return { grp_idx: 0, cnv_idx: 0, cnt_idx: 0, prt_idx: 0, prcn: 120, cnv_pickup_timeout: 2.0, cnv_spd: 30.0, cycle_type: 'CnvToCnt',start_signal: { axs_idx: 1, bit_off: 18, delay: 0.1 }, done_signal: { axs_idx: 1, bit_off: 19 , delay: 0.1 }};
+      
       case 'group': return { axs_idx_vec: [], pos: [0, 0, 0, 0, 0, 0], blending: 'default', group_type: { Delta: { base_radius: 100, base_offset: 20, upper_arm_length: 200, lower_arm_length: 400, platform_offset: 10, platform_radius: 30, motor_angles: [0, 120, 240], upper_arm_mass: 0.5, lower_arm_mass: 0.5, lower_plate_mass: 1.0, upper_arm_cm_radius: 0.1, upper_arm_cm_inertia: 0.01 } } };
       default: return {};
     }

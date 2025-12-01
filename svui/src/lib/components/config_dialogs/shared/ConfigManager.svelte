@@ -14,6 +14,7 @@
   import ConveyorsConfig from '$lib/components/config_dialogs/ConveyorsConfig.svelte';
   import ContainersConfig from '$lib/components/config_dialogs/ContainersConfig.svelte';
   import PartsConfig from '$lib/components/config_dialogs/PartsConfig.svelte';
+  import CyclesConfig from '$lib/components/config_dialogs/CyclesConfig.svelte';
   // Import other specialized config dialogs as needed
 
   // Props
@@ -114,6 +115,9 @@
       case 'container':
         newId = store.addContainer(newItem);
         break;
+      case 'cycle':
+        newId = store.addCycle(newItem);
+        break;
       case 'group':
         newId = store.addGroup(newItem);
         break;
@@ -138,6 +142,7 @@
       case 'camera': store.updateCamera(data); break;
       case 'conveyor': store.updateConveyor(data); break;
       case 'container': store.updateContainer(data); break;
+      case 'cycle':store.updateCycle(data); break;
       case 'group': store.updateGroup(selectedId, data); break;
       case 'ethercat': store.updateEthercatConfig(data); break;
     }
@@ -206,6 +211,9 @@
         break;
       case 'container': 
         items = store.getContainers?.() || []; 
+        break;
+      case 'cycle': 
+        items = store.getCycles?.() || [];
         break;
       case 'group': 
         items = store.getGroups?.() || []; 
@@ -331,7 +339,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
-  />
+        />
       {:else if itemType === 'part' && selectedItem}
         <PartsConfig
           item={selectedItem}
@@ -340,6 +348,15 @@
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
+      {:else if itemType === 'cycle' && selectedItem}
+        <CyclesConfig
+          item={selectedItem}
+          editMode={view === 'edit'}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onEdit={() => showEdit()}
+        />
+
       <!-- Add other specialized config dialogs as needed -->
       {:else}
         <!-- Fallback for types without specialized dialogs -->
