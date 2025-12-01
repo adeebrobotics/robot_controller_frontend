@@ -20,7 +20,7 @@ export function createConfigStore() {
   const _hasChanges = $derived(_configuration && _originalConfiguration ? 
     !isEqual(_configuration, _originalConfiguration) : false);
   
-  // Load the default configuration for simulation mode
+  // Load the default configuration
   async function loadDefaultConfig() {
     try {
       const isValid = validation.validateConfiguration(defaultConfig);

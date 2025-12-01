@@ -1,4 +1,4 @@
-import { Vector3, Quaternion, Group, Object3D } from 'three';
+import { Vector3, Quaternion, Group } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotPosition } from '$lib/robo_models/interfaces/robot_model';

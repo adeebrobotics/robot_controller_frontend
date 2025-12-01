@@ -165,7 +165,7 @@
       </div>
     {:else}
       <div class="space-y-0.5">
-        {#each filteredMessages() as msg, index (msg.id || `msg-${index}`)}
+        {#each filteredMessages() as msg, index (`${msg.id || 'msg'}-${index}`)}
           <div class="px-2 py-1 rounded border {getMessageClasses(msg.type)} text-xs flex items-center gap-2 truncate">
             <span class="text-gray-500 shrink-0">[{formatTime(msg.time)}]</span>
             <div class="shrink-0 p-1 rounded bg-gray-100" title="{msg.source}">

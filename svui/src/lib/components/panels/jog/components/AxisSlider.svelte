@@ -1,33 +1,24 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
+  import { Toggle } from "$lib/components/ui/toggle/index.js";
+  import { Power } from '@lucide/svelte';
   import type { AxisSliderProps } from '../types/jog-panel.types';
   import { COLOR_CLASSES } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
   import { logger } from '$lib/utils/logger';
+  import { formatPositionValue } from '$lib/utils/position-formatter';
+  import { getUnitLabel } from '$lib/config/units-config';
   
-  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, onMove }: AxisSliderProps = $props();
+  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
   // Get unit display text
-  const unit = isLinear ? 'mm' : '°';
+  const unit = getUnitLabel(isLinear);
 
-  // Format display value with proper precision
-  function formatValue(value: number): string {
-    if (value === undefined) {
-      logger.warn('Value is undefined');
-      return '0';
-    }
-    if (isLinear) {
-      return Math.round(value).toString(); // 1mm precision for linear
-    } else {
-      return value.toFixed(1); // 0.1° precision for angular
-    }
-  }
-
-  let inputValue = $state(formatValue(currentValue));
+  let inputValue = $state(formatPositionValue(currentValue, isLinear));
 
   function moveNegative() {
-    if (disabled || !settings) return;
+    if (disabled || !settings || !servoEnabled) return;
     const newValue = currentValue - stepSize;
     if (newValue >= settings.min) {
       onMove(axisKey, -1); // Pass normalized direction value
@@ -35,7 +26,7 @@
   }
 
   function movePositive() {
-    if (disabled || !settings) return;
+    if (disabled || !settings || !servoEnabled) return;
     const newValue = currentValue + stepSize;
     if (newValue <= settings.max) {
       onMove(axisKey, 1); // Pass normalized direction value
@@ -43,7 +34,7 @@
   }
 
   function handleInputChange() {
-    if (!settings) return;
+    if (!settings || !servoEnabled) return;
     const value = parseFloat(inputValue);
     if (!isNaN(value) && value >= settings.min && value <= settings.max) {
       const movement = value - currentValue;
@@ -52,77 +43,98 @@
       onMove(axisKey, normalizedMovement);
     } else {
       // Reset to current value if invalid
-      inputValue = formatValue(currentValue);
+      inputValue = formatPositionValue(currentValue, isLinear);
     }
   }
 
   function zeroAxis() {
-    if (disabled) return;
+    if (disabled || !servoEnabled) return;
     jogService.zeroAxis(axisKey);
   }
 
   // Update input value when currentValue changes (from position updates)
   $effect(() => {
-    inputValue = formatValue(currentValue);
+    inputValue = formatPositionValue(currentValue, isLinear);
   });
 </script>
 
 <div class="border rounded-lg p-3 {COLOR_CLASSES[color].border} {COLOR_CLASSES[color].bg} {disabled ? 'opacity-50' : ''}">
-  <div class="flex items-center justify-between mb-2">
-    <h4 class="font-medium text-sm {COLOR_CLASSES[color].text}">{label}</h4>
-    <div class="text-xs opacity-75">
+  <!-- Line 1: Label, Buttons + Step Size, Servo/Zero Stack -->
+  <div class="flex items-center gap-3 mb-2">
+    <!-- Left: Axis Label -->
+    <h4 class="font-medium text-sm {COLOR_CLASSES[color].text} min-w-[60px]">{label}</h4>
+
+    <!-- Middle: Slider Buttons and Step Size -->
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center gap-2 flex-1">
+        <!-- Negative Movement Button -->
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={disabled || !servoEnabled}
+          onclick={moveNegative}
+          class="w-10 h-8 p-0 {COLOR_CLASSES[color].button}"
+        >
+          -
+        </Button>
+
+        <!-- Step Size Display -->
+
+        <div class="flex items-center">
+          <Input
+            bind:value={inputValue}
+            onchange={handleInputChange}
+            disabled={disabled || !servoEnabled}
+            class="text-center font-mono text-sm h-8 flex-1"
+            placeholder="0"
+          />
+          <span class="text-xs w-4 ml-1">{unit}</span>
+        </div>
+        <!-- Positive Movement Button -->
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={disabled || !servoEnabled}
+          onclick={movePositive}
+          class="w-10 h-8 p-0 {COLOR_CLASSES[color].button}"
+        >
+          +
+        </Button>
+
+      </div>
+      <div class="text-xs opacity-75 text-center px-2 whitespace-nowrap">
+        Step: ±{stepSize} {unit}
+      </div>
     </div>
-  </div>
 
-  <div class="flex items-center gap-3">
-    <!-- Negative Movement Button -->
-    <Button
-      variant="outline"
-      size="sm"
-      {disabled}
-      onclick={moveNegative}
-      class="w-12 h-8 p-0 {COLOR_CLASSES[color].button}"
-    >
-      -
-    </Button>
-
-    <!-- Current Value Input -->
-    <div class="flex-1 flex items-center gap-2">
-      <Input
-        bind:value={inputValue}
-        onchange={handleInputChange}
+    <!-- Right: Servo and Zero Buttons Stacked -->
+    <div class="flex flex-col gap-1">
+      <!-- Servo Control -->
+      <Toggle 
+        pressed={servoEnabled}
+        onPressedChange={onServoToggle}
+        size="sm"
+        variant="servo"
+        class="min-w-[70px] h-7"
         {disabled}
-        class="text-center font-mono text-sm h-8"
-        placeholder="0"
-      />
-      <span class="text-xs w-8">{unit}</span>
+        aria-label={`Toggle servo for ${label}`}
+      >
+        <Power class="size-3 mr-1" />
+        {servoEnabled ? 'ON' : 'OFF'}
+      </Toggle>
+
+      <!-- Zero Button -->
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled || !servoEnabled}
+        onclick={zeroAxis}
+        class="w-full h-7 p-0 text-xs bg-muted/30 hover:bg-muted/50 border-muted-foreground/20"
+      >
+        Zero
+      </Button>
     </div>
-
-    <!-- Positive Movement Button -->
-    <Button
-      variant="outline"
-      size="sm"
-      {disabled}
-      onclick={movePositive}
-      class="w-12 h-8 p-0 {COLOR_CLASSES[color].button}"
-    >
-      +
-    </Button>
-
-    <!-- Zero Button -->
-    <Button
-      variant="ghost"
-      size="sm"
-      {disabled}
-      onclick={zeroAxis}
-      class="w-16 h-8 p-0 text-xs"
-    >
-      Zero
-    </Button>
   </div>
 
-  <!-- Step Size Indicator -->
-  <div class="mt-2 text-xs opacity-75 text-center">
-    Step: ±{stepSize} {unit}
-  </div>
+
 </div> 

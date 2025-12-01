@@ -43,12 +43,13 @@ button {
 
 /* hide the default run button */
 .mpy-editor-run-button {
-  display: none !important; /* completely remove from layout */
-  visibility: hidden;
-  width: 0;
-  height: 0;
-  padding: 0;
-  margin: 0;
+  /* completely remove from layout */
+  /* display: none !important;  */
+  /* visibility: hidden; */
+  /* width: 0; */
+  /* height: 0; */
+  /* padding: 0; */
+  /* margin: 0; */
   border: 0;
 }
 
@@ -57,7 +58,8 @@ button {
    interferes with the output formatting
 */
 .mpy-editor-output {
-  display: none !important;
+  /* display: none !important; */
+  display: block;
 }
 
 /* Styles for disabled editor state */

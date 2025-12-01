@@ -1,9 +1,17 @@
 import json
 import time
+import random
 from math import pi
 from pyscript import fetch
+from js import setTimeout, Promise
+# from init import custom_print 
 
 from init import server, session_id
+
+# Helper function for async sleep in PyScript
+async def async_sleep(seconds):
+    """Async sleep using JavaScript setTimeout via js module"""
+    await Promise.new(lambda resolve, reject: setTimeout(resolve, int(seconds * 1000)))
 
 # Cache for instant queries with timestamps
 instant_query_cache = {}
@@ -57,8 +65,7 @@ async def make_api_request(endpoint, method='GET', data=None):
             # Use the correct PyScript fetch API format
             if data is None or data == '' or data == '{}':
                 data = {}
-            data['rslt'] = 0xFFFF
-            data['done'] = False
+            # Don't add rslt/done here - let req_and_poll_rsp handle it for polling endpoints
             response = await fetch(f'{server}/api/{endpoint}', method=method, body=json.dumps(data), headers=headers)
         
         # Store session ID from response for future requests
@@ -71,7 +78,110 @@ async def make_api_request(endpoint, method='GET', data=None):
     except Exception as e:
         custom_print("ERROR: make_api_request failed: " + str(e))
         return None
-# req_and_poll_rsp function has been removed - replaced with direct make_api_request POST calls
+
+async def req_and_poll_rsp(endpoint, data=None, max_attempts=300, wait_time_ms=1000):
+    """
+    Implements POST-GET polling pattern for endpoints that require async completion.
+    
+    Pattern:
+    1. POST to /api/{endpoint} with cmd_idx, rslt=0xFFFF, done=False
+    2. Poll GET /api/{endpoint}/{cmd_idx} until done=True or error
+    
+    Args:
+        endpoint: API endpoint name (e.g., "init_network", "axis_servo_on")
+        data: Dictionary with endpoint-specific data (will be merged with cmd_idx, rslt, done)
+        max_attempts: Maximum number of polling attempts (default 300 = 30 seconds at 100ms)
+        wait_time_ms: Milliseconds to wait between polls (default 100ms)
+    
+    Returns:
+        Response dictionary with done=True when complete, or None on error
+    """
+    global session_id
+    try:
+        # Prepare data dict
+        if data is None:
+            data = {}
+        
+        # Generate cmd_idx for this operation
+        cmd_idx = random.randint(0, 2**31 - 1)
+        
+        # Add required fields for POST request
+        post_data = {
+            'cmd_idx': cmd_idx,
+            'rslt': 0xFFFF,
+            'done': False
+        }
+        post_data.update(data)
+        
+        # Send initial POST request
+        headers = {
+            'x-client-type': 'pyscript',
+            'Content-Type': 'application/json'
+        }
+        if session_id:
+            headers['x-client-session-id'] = session_id
+        
+        post_response = await fetch(
+            f'{server}/api/{endpoint}',
+            method='POST',
+            body=json.dumps(post_data),
+            headers=headers
+        )
+        # Store session ID from response
+        if 'x-session-id' in post_response.headers:
+            session_id = post_response.headers['x-session-id']
+        
+        # Validate POST response
+        post_result = await pyscript_validate_http_response(post_response)
+        if post_result is None:
+            custom_print(f"ERROR: POST request to {endpoint} failed")
+            return None
+        
+        # Poll with GET using cmd_idx until completion
+        attempts = 0
+        while attempts < max_attempts:
+            await async_sleep(wait_time_ms / 1000.0)  # Convert ms to seconds
+            
+            # Poll GET endpoint with cmd_idx
+            poll_headers = {
+                'x-client-type': 'pyscript'
+            }
+            if session_id:
+                poll_headers['x-client-session-id'] = session_id
+            
+            get_response = await fetch(
+                f'{server}/api/{endpoint}/{cmd_idx}',
+                method='GET',
+                headers=poll_headers
+            )
+            
+            # Store session ID from response
+            if 'x-session-id' in get_response.headers:
+                session_id = get_response.headers['x-session-id']
+            
+            # Validate and parse GET response
+            get_result = await pyscript_validate_http_response(get_response)
+            if get_result is None:
+                attempts += 1
+                continue
+            
+            # Check if operation is done
+            if get_result.get('done', False):
+                return get_result
+            
+            # Check for error (rslt != 0)
+            if get_result.get('rslt', 0) != 0:
+                return get_result
+            
+            attempts += 1
+        
+        # Timeout
+        custom_print(f"ERROR: Polling timeout for {endpoint} after {max_attempts} attempts")
+        return None
+        
+    except Exception as e:
+        custom_print(f"ERROR: req_and_poll_rsp failed for {endpoint}: " + str(e))
+        return None
 
 async def cached_instant_query(cache_key, endpoint):
     """
@@ -122,12 +232,14 @@ def get_cached_data(cache_key, now):
     
     # No valid cache available
     raise Exception("Backend busy and no recent cache available")
-    
+
 # Import custom_print from init if available, otherwise use regular print
 try:
     from init import custom_print
-except ImportError:
     custom_print = print
+except ImportError:
+    pass
+
 
 class CoordType:
     Joint = 0
@@ -146,39 +258,40 @@ async def get_config():
     return response
 
 async def set_config(config):
-    await make_api_request("set_config", method="POST", data=json.dumps(config))
+    # set_config is a direct POST endpoint (returns immediately, no polling needed)
+    await make_api_request("set_config", method="POST", data=config)
 
 ######################################################################################################
 
 async def init_network():
-    response = await make_api_request("init_network", method="POST", data=json.dumps({}))
+    response = await req_and_poll_rsp("init_network", {})
     return response
 
 async def init_axes():
-    response = await make_api_request("init_axes", method="POST", data=json.dumps({}))
+    response = await req_and_poll_rsp("init_axes", {})
     return response
 
 async def req_preop():
-    response = await make_api_request("req_preop", method="POST", data=json.dumps({}))
+    response = await req_and_poll_rsp("req_preop", {})
     return response
 
 async def req_op():
-    response = await make_api_request("req_op", method="POST", data=json.dumps({}))
+    response = await req_and_poll_rsp("req_op", {})
     return response
 
 async def get_number_of_slaves():
-    response = await make_api_request("get_number_of_slaves", method="POST", data=json.dumps({}))
+    response = await req_and_poll_rsp("get_number_of_slaves", {})
     return response
 
 async def get_interfaces():
-    response = await make_api_request("get_interfaces", method="POST", data=json.dumps({}))
+    response = await req_and_poll_rsp("get_interfaces", {})
     return response
 
 async def set_cia402_op_mode(slv_idx, op_mode):
     cmd = {}
     cmd["slv_idx"] = slv_idx
     cmd["op_mode"] = op_mode
-    response = await make_api_request("set_cia402_op_mode", method="POST", data=cmd)
+    response = await req_and_poll_rsp("set_cia402_op_mode", cmd)
     return response
 
 async def coe_rd_u8(slv_idx, index, sub_index):
@@ -187,7 +300,7 @@ async def coe_rd_u8(slv_idx, index, sub_index):
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = 0xFF
-    response = await make_api_request("coe_rd_u8", method="POST", data=cmd)
+    response = await req_and_poll_rsp("coe_rd_u8", cmd)
     return response
 
 async def coe_wr_u8(slv_idx, index, sub_index, val):
@@ -196,7 +309,7 @@ async def coe_wr_u8(slv_idx, index, sub_index, val):
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = val
-    response = await make_api_request("coe_wr_u8", method="POST", data=cmd)
+    response = await req_and_poll_rsp("coe_wr_u8", cmd)
     return response
 
 async def coe_rd_u16(slv_idx, index, sub_index):
@@ -205,7 +318,7 @@ async def coe_rd_u16(slv_idx, index, sub_index):
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = 0xFFFF
-    response = await make_api_request("coe_rd_u16", method="POST", data=cmd)
+    response = await req_and_poll_rsp("coe_rd_u16", cmd)
     return response
 
 async def coe_wr_u16(slv_idx, index, sub_index, val):
@@ -214,7 +327,7 @@ async def coe_wr_u16(slv_idx, index, sub_index, val):
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = val
-    response = await make_api_request("coe_wr_u16", method="POST", data=cmd)
+    response = await req_and_poll_rsp("coe_wr_u16", cmd)
     return response
 
 async def coe_rd_u32(slv_idx, index, sub_index):
@@ -223,7 +336,7 @@ async def coe_rd_u32(slv_idx, index, sub_index):
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = 0xFFFFFFFF
-    response = await make_api_request("coe_rd_u32", method="POST", data=cmd)
+    response = await req_and_poll_rsp("coe_rd_u32", cmd)
     return response
 
 async def coe_wr_u32(slv_idx, index, sub_index, val):
@@ -232,7 +345,7 @@ async def coe_wr_u32(slv_idx, index, sub_index, val):
     cmd["index"]     = index
     cmd["sub_index"] = sub_index
     cmd["val"]       = val
-    response = await make_api_request("coe_wr_u32", method="POST", data=cmd)
+    response = await req_and_poll_rsp("coe_wr_u32", cmd)
     return response
 
 ######################################################################################################
@@ -240,40 +353,40 @@ async def coe_wr_u32(slv_idx, index, sub_index, val):
 async def axis_servo_on(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_servo_on", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_servo_on", cmd)
     return response
 
 async def axis_servo_off(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_servo_off", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_servo_off", cmd)
     return response
 
 async def axis_move_pos(end_pos, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["end_pos"] = end_pos
-    response = await make_api_request("axis_move_pos", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_move_pos", cmd)
     return response
 
 async def axis_move_vel(end_vel, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["end_vel"] = end_vel
-    response = await make_api_request("axis_move_vel", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_move_vel", cmd)
     return response
 
 async def axis_move_rel(rel_pos, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["rel_pos"] = rel_pos
-    response = await make_api_request("axis_move_rel", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_move_rel", cmd)
     return response
 
 async def axis_move_home(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_move_home", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_move_home", cmd)
     return response
 
 async def axis_get_curr_pos(axs_idx):
@@ -287,7 +400,7 @@ async def axis_write_dig_out(axs_idx, bit_off, val):
     cmd["axs_idx"] = axs_idx
     cmd["bit_off"] = bit_off
     cmd["val"]     = val
-    response = await make_api_request("axis_write_dig_out", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_write_dig_out", cmd)
     return response
 
 async def axis_read_dig_in(axs_idx, bit_off):
@@ -295,20 +408,20 @@ async def axis_read_dig_in(axs_idx, bit_off):
     cmd["axs_idx"] = axs_idx
     cmd["bit_off"] = bit_off
     cmd["val"]     = False
-    response = await make_api_request("axis_read_dig_in", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_read_dig_in", cmd)
     return response
 
 async def axis_motion_done(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["done"]    = False
-    response = await make_api_request("axis_motion_done", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_motion_done", cmd)
     return response
 
 async def axis_quick_stop(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_quick_stop", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_quick_stop", cmd)
     return response
 
 async def axis_get_alarms(axs_idx):
@@ -320,34 +433,34 @@ async def axis_get_alarms(axs_idx):
 async def axis_clear_alarms(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_clear_alarms", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_clear_alarms", cmd)
     return response
 
 async def axis_zero(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
-    response = await make_api_request("axis_zero", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_zero", cmd)
     return response
 
 async def axis_sleep(t_tot, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["t_tot"]   = t_tot
-    response = await make_api_request("axis_sleep", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_sleep", cmd)
     return response
 
 async def axis_set_spd_prcn(prcn, axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["prcn"]    = prcn
-    response = await make_api_request("axis_set_spd_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_set_spd_prcn", cmd)
     return response
 
 async def axis_get_spd_prcn(axs_idx):
     cmd = {}
     cmd["axs_idx"] = axs_idx
     cmd["prcn"]    = 0
-    response = await make_api_request("axis_get_spd_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_get_spd_prcn", cmd)
     return response
 
 async def axis_move_vel_prcn(end_vel, axs_idx, prcn):
@@ -355,7 +468,7 @@ async def axis_move_vel_prcn(end_vel, axs_idx, prcn):
     cmd["axs_idx"] = axs_idx
     cmd["end_vel"] = end_vel
     cmd["prcn"]    = prcn
-    response = await make_api_request("axis_move_vel_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("axis_move_vel_prcn", cmd)
     return response
 
 ######################################################################################################
@@ -364,27 +477,27 @@ async def conv_set_spd(cnv_spd, cnv_idx = 0):
     cmd = {}
     cmd["cnv_idx"] = cnv_idx
     cmd["cnv_spd"] = cnv_spd
-    response = await make_api_request("conv_set_spd", method="POST", data=cmd)
+    response = await req_and_poll_rsp("conv_set_spd", cmd)
     return response
 
 async def cont_set_empty(cnt_idx = 0):
     cmd = {}
     cmd["cnt_idx"] = cnt_idx
-    response = await make_api_request("cont_set_empty", method="POST", data=cmd)
+    response = await req_and_poll_rsp("cont_set_empty", cmd)
     return response
 
 async def cont_set_full(cnt_idx = 0, prt_idx = 0):
     cmd = {}
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
-    response = await make_api_request("cont_set_full", method="POST", data=cmd)
+    response = await req_and_poll_rsp("cont_set_full", cmd)
     return response
 
 async def cont_not_empty(cnt_idx = 0):
     cmd = {}
     cmd["cnt_idx"] = cnt_idx
     cmd["not_empty"] = False
-    response = await make_api_request("cont_not_empty", method="POST", data=cmd)
+    response = await req_and_poll_rsp("cont_not_empty", cmd)
     return response
 
 async def cont_not_full(cnt_idx = 0, prt_idx = 0):
@@ -392,17 +505,17 @@ async def cont_not_full(cnt_idx = 0, prt_idx = 0):
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
     cmd["not_full"] = False
-    response = await make_api_request("cont_not_full", method="POST", data=cmd)
+    response = await req_and_poll_rsp("cont_not_full", cmd)
     return response
 
 async def clear_alarms():
     cmd = {}
-    response = await make_api_request("clear_alarms", method="POST", data=cmd)
+    response = await req_and_poll_rsp("clear_alarms", cmd)
     return response
 
 async def emergency_stop():
     cmd = {}
-    response = await make_api_request("emergency_stop", method="POST", data=cmd)
+    response = await req_and_poll_rsp("emergency_stop", cmd)
     return response
 
 ######################################################################################################
@@ -410,13 +523,13 @@ async def emergency_stop():
 async def group_servo_on(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_servo_on", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_servo_on", cmd)
     return response
 
 async def group_servo_off(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_servo_off", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_servo_off", cmd)
     return response
 
 async def group_move_pos(end_pos, coord_type, grp_idx = 0):
@@ -430,7 +543,7 @@ async def group_move_pos(end_pos, coord_type, grp_idx = 0):
     cmd["grp_idx"]    = grp_idx
     cmd["end_pos"]    = end_pos
     cmd["coord_type"] = coord_type
-    response = await make_api_request("group_move_pos", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_move_pos", cmd)
     return response
 
 async def group_move_rel(rel_pos, coord_type, grp_idx = 0):
@@ -444,13 +557,13 @@ async def group_move_rel(rel_pos, coord_type, grp_idx = 0):
     cmd["grp_idx"]    = grp_idx
     cmd["rel_pos"]    = rel_pos
     cmd["coord_type"] = coord_type
-    response = await make_api_request("group_move_rel", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_move_rel", cmd)
     return response
 
 async def group_move_home(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_move_home", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_move_home", cmd)
     return response
 
 async def group_write_dig_out(axs_idx, bit_off, val, grp_idx = 0):
@@ -459,7 +572,7 @@ async def group_write_dig_out(axs_idx, bit_off, val, grp_idx = 0):
     cmd["axs_idx"]  = axs_idx
     cmd["bit_off"]  = bit_off
     cmd["val"]      = val
-    response = await make_api_request("group_write_dig_out", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_write_dig_out", cmd)
     return response
 
 async def group_motion_done(grp_idx = 0):
@@ -467,25 +580,25 @@ async def group_motion_done(grp_idx = 0):
     cmd["grp_idx"] = grp_idx
     cmd["done"]    = False
     cmd['val']     = False
-    response = await make_api_request("group_motion_done", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_motion_done", cmd)
     return response
 
 async def group_end_eff_engage(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_end_eff_engage", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_end_eff_engage", cmd)
     return response
 
 async def group_end_eff_eject(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_end_eff_eject", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_end_eff_eject", cmd)
     return response
 
 async def group_end_eff_clear(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_end_eff_clear", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_end_eff_clear", cmd)
     return response
 
 #########################################################
@@ -497,7 +610,7 @@ async def group_conv_intercept_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_
     cmd["prt_idx"] = prt_idx
     cmd["label"]   = label
     cmd["drop_rz"] = drop_rz
-    response = await make_api_request("group_conv_intercept_pickup", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_intercept_pickup", cmd)
     return response
 
 async def group_conv_intercept_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
@@ -505,35 +618,35 @@ async def group_conv_intercept_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prt_idx"] = prt_idx
-    response = await make_api_request("group_conv_intercept_dropoff", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_intercept_dropoff", cmd)
     return response
 
 async def group_conv_descend(grp_idx = 0, cnv_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    response = await make_api_request("group_conv_descend", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_descend", cmd)
     return response
 
 async def group_conv_track_pickup(grp_idx = 0, cnv_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    response = await make_api_request("group_conv_track_pickup", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_track_pickup", cmd)
     return response
 
 async def group_conv_track_dropoff(grp_idx = 0, cnv_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    response = await make_api_request("group_conv_track_dropoff", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_track_dropoff", cmd)
     return response
 
 async def group_conv_ascend(grp_idx = 0, cnv_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
-    response = await make_api_request("group_conv_ascend", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_ascend", cmd)
     return response
 
 async def group_conv_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, output_error = False):
@@ -543,7 +656,7 @@ async def group_conv_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, p
     cmd["prt_idx"] = prt_idx
     cmd["label"]   = label
     cmd["drop_rz"] = drop_rz
-    response = await make_api_request("group_conv_pickup", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_pickup", cmd)
     return response
 
 async def group_conv_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
@@ -551,7 +664,7 @@ async def group_conv_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prt_idx"] = prt_idx
-    response = await make_api_request("group_conv_dropoff", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_dropoff", cmd)
     return response
 
 #########################################################
@@ -561,7 +674,7 @@ async def group_cont_intercept_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
-    response = await make_api_request("group_cont_intercept_dropoff", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_intercept_dropoff", cmd)
     return response
 
 async def group_cont_intercept_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -570,7 +683,7 @@ async def group_cont_intercept_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
     cmd["drop_rz"] = drop_rz
-    response = await make_api_request("group_cont_intercept_pickup", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_intercept_pickup", cmd)
     return response
 
 async def group_cont_intercept_pickup_idx(i_idx, j_idx, k_idx, drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -582,35 +695,35 @@ async def group_cont_intercept_pickup_idx(i_idx, j_idx, k_idx, drop_rz = 0, grp_
     cmd["i_idx"]   = i_idx
     cmd["j_idx"]   = j_idx
     cmd["k_idx"]   = k_idx
-    response = await make_api_request("group_cont_intercept_pickup_idx", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_intercept_pickup_idx", cmd)
     return response
 
 async def group_cont_descend(grp_idx = 0, cnt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
-    response = await make_api_request("group_cont_descend", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_descend", cmd)
     return response
 
 async def group_cont_track_dropoff(grp_idx = 0, cnt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
-    response = await make_api_request("group_cont_track_dropoff", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_track_dropoff", cmd)
     return response
 
 async def group_cont_track_pickup(grp_idx = 0, cnt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
-    response = await make_api_request("group_cont_track_pickup", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_track_pickup", cmd)
     return response
 
 async def group_cont_ascend(grp_idx = 0, cnt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
-    response = await make_api_request("group_cont_ascend", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_ascend", cmd)
     return response
 
 async def group_cont_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -618,7 +731,7 @@ async def group_cont_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
-    response = await make_api_request("group_cont_dropoff", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_dropoff", cmd)
     return response
 
 async def group_cont_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -627,7 +740,7 @@ async def group_cont_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
     cmd["drop_rz"] = drop_rz
-    response = await make_api_request("group_cont_pickup", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_pickup", cmd)
     return response
 
 async def group_cont_pickup_idx(i_idx, j_idx, k_idx, drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -639,7 +752,7 @@ async def group_cont_pickup_idx(i_idx, j_idx, k_idx, drop_rz = 0, grp_idx = 0, c
     cmd["i_idx"]   = i_idx
     cmd["j_idx"]   = j_idx
     cmd["k_idx"]   = k_idx
-    response = await make_api_request("group_cont_pickup_idx", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_cont_pickup_idx", cmd)
     return response
 
 #########################################################
@@ -655,7 +768,7 @@ async def group_get_bgn_pos(coord_type, grp_idx = 0):
     cmd["grp_idx"]    = grp_idx
     cmd["coord_type"] = coord_type
     cmd["bgn_pos"]    = []
-    response = await make_api_request("group_get_bgn_pos", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_get_bgn_pos", cmd)
     return response
 
 async def group_get_curr_pos(grp_idx = 0):
@@ -667,7 +780,7 @@ async def group_get_curr_pos(grp_idx = 0):
 async def group_quick_stop(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_quick_stop", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_quick_stop", cmd)
     return response
 
 async def group_get_alarms(grp_idx = 0):
@@ -679,34 +792,34 @@ async def group_get_alarms(grp_idx = 0):
 async def group_clear_alarms(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_clear_alarms", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_clear_alarms", cmd)
     return response
 
 async def group_zero(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
-    response = await make_api_request("group_zero", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_zero", cmd)
     return response
 
 async def group_sleep(t_tot, grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["t_tot"] = t_tot
-    response = await make_api_request("group_sleep", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_sleep", cmd)
     return response
 
 async def group_set_spd_prcn(prcn, grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["prcn"]    = prcn
-    response = await make_api_request("group_set_spd_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_set_spd_prcn", cmd)
     return response
 
 async def group_get_spd_prcn(grp_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["prcn"]    = 0
-    response = await make_api_request("group_get_spd_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_get_spd_prcn", cmd)
     return response
 
 async def group_move_pos_prcn(end_pos, coord_type, grp_idx = 0, prcn = 100):
@@ -721,7 +834,7 @@ async def group_move_pos_prcn(end_pos, coord_type, grp_idx = 0, prcn = 100):
     cmd["end_pos"]    = end_pos
     cmd["coord_type"] = coord_type
     cmd["prcn"]       = prcn
-    response = await make_api_request("group_move_pos_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_move_pos_prcn", cmd)
     return response
 
 async def group_wait_motion_done(grp_idx = 0):
@@ -737,7 +850,7 @@ async def group_conv_intercept_prcn(grp_idx, cnv_idx, prt_idx, label, drop_rz, p
     cmd["label"]   = label
     cmd["drop_rz"] = drop_rz
     cmd["prcn"]    = prcn
-    response = await make_api_request("group_conv_intercept_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_intercept_prcn", cmd)
     return response
 
 async def group_conv_descend_prcn(grp_idx = 0, cnv_idx = 0, prcn = 100):
@@ -745,7 +858,7 @@ async def group_conv_descend_prcn(grp_idx = 0, cnv_idx = 0, prcn = 100):
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prcn"]    = prcn
-    response = await make_api_request("group_conv_descend_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_descend_prcn", cmd)
     return response
 
 async def group_conv_track_prcn(grp_idx = 0, cnv_idx = 0, prcn = 100):
@@ -753,7 +866,7 @@ async def group_conv_track_prcn(grp_idx = 0, cnv_idx = 0, prcn = 100):
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prcn"]    = prcn
-    response = await make_api_request("group_conv_track_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_track_prcn", cmd)
     return response
 
 async def group_conv_ascend_prcn(grp_idx = 0, cnv_idx = 0, prcn = 100):
@@ -761,7 +874,7 @@ async def group_conv_ascend_prcn(grp_idx = 0, cnv_idx = 0, prcn = 100):
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prcn"]    = prcn
-    response = await make_api_request("group_conv_ascend_prcn", method="POST", data=cmd)
+    response = await req_and_poll_rsp("group_conv_ascend_prcn", cmd)
     return response
 
 #########################################################

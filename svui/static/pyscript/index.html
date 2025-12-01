@@ -18,6 +18,7 @@
   </div>
   <script type="mpy-editor" config="pyscript.toml"  env="arc_env" src="init.py" setup id="init-script"></script>
   <script type="mpy" src="script_events.py" env="arc_env" id="control-script"></script>
+
   <div id="editor" style="display: flex; flex-direction: column;"></div>
   <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
     import random
@@ -25,13 +26,15 @@
     from init import check_running, custom_print
     from arc_web import *
     
+    custom_print("client-script loaded")
     async def main():
         await init_controller()
-    
-        labels       = ["A", "D", "E", "E", "B"]
+        custom_print("init_controller done...")
+
+        labels       = ["A", "", "E", "E", "B"]
         conv_axs_idx = 4
-        prcn         = 30    # group vel, acc, jrk, as % of max val
-        cnv_spd      = 67     # [mm/s] conveyor speed
+        prcn         = 100    # group vel, acc, jrk, as % of max val
+        cnv_spd      = 30     # [mm/s] conveyor speed
     
         # set move profile speeds
         resp = await group_set_spd_prcn(prcn)
@@ -48,63 +51,16 @@
         # start from home pos
         resp = await group_move_home()
         resp = await group_motion_done_wait()
-        custom_print("at home now")
     
-        magnet_io_axs_idx = 1
-        magnet_io_dig_idx = 18
-    
-        rz_grp = config["groups"]    [0]["pos"][5]
-        rz_cnt = config["containers"][0]["pos"][5]
-    
-        cont_drop_rz = rz_cnt - rz_grp
-    
-        figure_eight_pos = [[   0.0,    0.0, 675.0, 0.0],
-                            [-300.0,  200.0, 675.0, 0.0], 
-                            [   0.0,  400.0, 675.0, 0.0], 
-                            [ 300.0,  200.0, 675.0, 0.0], 
-                            [   0.0,    0.0, 675.0, 0.0], 
-                            [-300.0, -200.0, 675.0, 0.0], 
-                            [   0.0, -400.0, 675.0, 0.0], 
-                            [ 300.0, -200.0, 675.0, 0.0], 
-                            [   0.0,    0.0, 675.0, 0.0]]
+        async def run_cycle():
+            pos_response = await group_get_curr_pos()
+            for i_idx in range(len(labels)):
+                resp = await group_conv_to_cont_cyc(labels[i_idx])
+            for i_idx in range(len(labels)):
+                resp = await group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame
     
         while 1:
-            for i_idx in range(len(labels)):
-                if await group_conv_intercept_pickup_timeout(labels[i_idx], cont_drop_rz):
-                    resp = await group_conv_descend()
-                    resp = await group_write_dig_out(magnet_io_axs_idx, magnet_io_dig_idx, True)
-                    resp = await group_conv_track_pickup()
-                    resp = await group_conv_ascend()
-    
-                    resp = await group_cont_intercept_dropoff()
-                    resp = await group_cont_descend()
-                    resp = await group_write_dig_out(magnet_io_axs_idx, magnet_io_dig_idx, False)
-                    resp = await group_cont_track_dropoff()
-                    resp = await group_cont_ascend()
-                    resp = await group_motion_done_wait()
-    
-            resp = await group_set_spd_prcn(60)
-    
-            for pos in figure_eight_pos:
-                resp = await group_move_pos(pos, CoordType.World)
-            resp = await group_motion_done_wait()
-    
-            resp = await group_set_spd_prcn(prcn)
-    
-            for i_idx in range(len(labels)):
-                if await group_cont_intercept_pickup_idx(i_idx, 0, 0, random.uniform(-180, 180)): # use a random oreintation for conveyor drop_rz, note this is in the group frame
-                    resp = await group_cont_descend()
-                    resp = await group_write_dig_out(magnet_io_axs_idx, magnet_io_dig_idx, True)
-                    resp = await group_cont_track_pickup()
-                    resp = await group_cont_ascend()
-    
-                    resp = await group_conv_intercept_dropoff()
-                    resp = await group_conv_descend()
-                    resp = await group_write_dig_out(magnet_io_axs_idx, magnet_io_dig_idx, False)
-                    resp = await group_conv_track_dropoff()
-                    resp = await group_conv_ascend()
-                    resp = await group_motion_done_wait()
-            
+            await run_cycle()
             if not check_running():
                 break
             time.sleep(1)
@@ -113,9 +69,7 @@
         await main()
     except Exception as e:
         custom_print("ERROR: Error running script:", str(e))
-    finally:
-        # Re-enable the editor when script finishes (either successfully or with error)
-        enable_editor()  
+    
   </script>
 
 <script>

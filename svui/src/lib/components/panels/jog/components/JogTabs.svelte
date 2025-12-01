@@ -12,11 +12,13 @@
     currentPosition,
     isMoving, 
     lastError,
+    servoControls,
     onTabChange, 
     onStepSizeChange, 
     onAxisMove,
     onWorldMove,
-    onErrorDismiss
+    onErrorDismiss,
+    onAxisServoToggle
   }: JogTabsProps = $props();
 </script>
 
@@ -62,9 +64,11 @@
             {currentPosition}
             {isMoving}
             {lastError}
+            {servoControls}
             {onStepSizeChange}
             {onAxisMove}
             {onErrorDismiss}
+            onAxisServoToggle={onAxisServoToggle}
           />
         </TabsContent>
       </div>

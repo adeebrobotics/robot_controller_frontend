@@ -1,6 +1,5 @@
 <script lang="ts">
     import { logger } from '$lib/utils/logger';
-    import { isSimulationMode, setSimulationMode } from '$lib/stores/system/index.svelte';
     import { connection } from '$lib/stores/system/index.svelte';
     import { start } from '$lib/stores/system/runtime.svelte';
     
@@ -15,7 +14,6 @@
     import { Button } from '$lib/components/ui/button';
     import { Input } from '$lib/components/ui/input';
     import { Label } from '$lib/components/ui/label';
-    import { Switch } from '$lib/components/ui/switch';
 
     // Props
     let { visible = true, onclose } = $props();
@@ -49,8 +47,8 @@
     });
 
     // Derived UI states using Svelte 5 runes
-    const canConnect = $derived(!isSimulationMode() && !connection.isConnected() && !isConnecting && apiStore.isServerAvailable);
-    const canLoadConfig = $derived((isSimulationMode() || connection.isConnected()) && !isLoadingConfig && apiStore.isServerAvailable);
+    const canConnect = $derived(!connection.isConnected() && !isConnecting && apiStore.isServerAvailable);
+    const canLoadConfig = $derived(connection.isConnected() && !isLoadingConfig && apiStore.isServerAvailable);
     
     // System initialization states
     let networkInitialized = $state(false);
@@ -59,7 +57,7 @@
     
     const canInitNetwork = $derived(connection.isConnected() && configLoaded && !networkInitialized && !isInitializingNetwork && apiStore.isServerAvailable);
     const canInitAxes = $derived(connection.isConnected() && networkInitialized && !axesInitialized && !isInitializingAxes && apiStore.isServerAvailable);
-    const canClose = $derived((isSimulationMode() && configLoaded) || serverReady);
+    const canClose = $derived(serverReady);
     const canInitAll = $derived(!isInitializingAll && !serverReady && !isConnecting && !isLoadingConfig && !isInitializingNetwork && !isInitializingAxes && apiStore.isServerAvailable);
     
     const connectButtonText = $derived(isConnecting 
@@ -113,15 +111,9 @@
         isLoadingConfig = true;
         
         try {
-            if (isSimulationMode()) {
-                // In simulation mode, use the default controller configuration
-                logger.info('Using default configuration in simulation mode');
-                await controller.loadDefaultConfig();
-            } else {
-                // In online mode, fetch configuration from the server
-                logger.info('Fetching configuration from server');
-                await controller.loadFromServer();
-            }
+            // Fetch configuration from the server
+            logger.info('Fetching configuration from server');
+            await controller.loadFromServer();
             
             // Set configLoaded based on controller state
             configLoaded = controller.configuration() !== null;
@@ -204,8 +196,8 @@
         try {
             logger.info('Starting complete system initialization...');
             
-            // Step 1: Connect to server (if not in simulation mode)
-            if (!isSimulationMode() && !connection.isConnected()) {
+            // Step 1: Connect to server
+            if (!connection.isConnected()) {
                 currentInitStep = 'Connecting to server...';
                 logger.info('Step 1: Connecting to server...');
                 await connectToServer();
@@ -224,8 +216,8 @@
                 }
             }
             
-            // Step 3: Initialize network (only in non-simulation mode)
-            if (!isSimulationMode() && !networkInitialized) {
+            // Step 3: Initialize network
+            if (!networkInitialized) {
                 currentInitStep = 'Initializing network...';
                 logger.info('Step 3: Initializing network...');
                 await initializeNetwork();
@@ -234,8 +226,8 @@
                 }
             }
             
-            // Step 4: Initialize axes (only in non-simulation mode)
-            if (!isSimulationMode() && !axesInitialized) {
+            // Step 4: Initialize axes
+            if (!axesInitialized) {
                 currentInitStep = 'Initializing axes...';
                 logger.info('Step 4: Initializing axes...');
                 await initializeAxes();
@@ -278,39 +270,10 @@
         onclose?.();
         logger.info('Splash screen closed');
     }
-
-    // Function to toggle simulation mode
-    function toggleSimulationMode(active: boolean) {
-        // Clear any current error when changing modes
-        currentError = null;
-        configError = null;
-        networkError = null;
-        axesError = null;
-        
-        // Reset initialization states when toggling mode
-        networkInitialized = false;
-        axesInitialized = false;
-        configLoaded = false;
-        
-        setSimulationMode(active);
-        logger.info(`Simulation mode ${active ? 'enabled' : 'disabled'}`);
-    }
 </script>
 
 {#if visible}
 <div class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <!-- Debug information -->
-    <div class="fixed top-4 right-4 bg-black/80 text-white p-2 rounded text-xs z-50 max-w-xs">
-        connected: {connection.isConnected()}<br>
-        simulationMode: {isSimulationMode()}<br>
-        isLoadingConfig: {isLoadingConfig}<br>
-        canConnect: {canConnect}<br>
-        canLoadConfig: {canLoadConfig}<br>
-        configLoaded: {configLoaded}<br>
-        Button disabled: {!canLoadConfig}<br>
-        serverSystemStatus: {'idle'}
-    </div>
-    
     <Card.Root class="w-full max-w-2xl">
         <Card.Header>
             <div class="flex items-center">
@@ -329,16 +292,6 @@
                 <!-- Server Connection Section -->
                 <div class="space-y-4">
                     <h3 class="text-lg font-medium">Server Connection</h3>
-                                        
-                    <div class="flex items-center space-x-2">
-                        <Switch
-                            id="simulation-mode"    
-                            checked={isSimulationMode()}
-                            onCheckedChange={toggleSimulationMode}
-                            disabled={isConnecting}
-                        />
-                        <Label for="simulation-mode">Simulation Mode</Label>
-                    </div>
                     
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-2">
@@ -347,7 +300,7 @@
                                 id="server-address" 
                                 bind:value={serverAddress} 
                                 placeholder="localhost" 
-                                disabled={isConnecting || isSimulationMode()}
+                                disabled={isConnecting}
                             />
                         </div>
                         
@@ -357,7 +310,7 @@
                                 id="server-port" 
                                 bind:value={serverPort} 
                                 placeholder="5000" 
-                                disabled={isConnecting || isSimulationMode()}
+                                disabled={isConnecting}
                             />
                         </div>
                     </div>
@@ -423,7 +376,7 @@
                             disabled={!canLoadConfig}
                             onclick={() => { readConfiguration(); }}
                         >
-                            <span>{isSimulationMode() ? 'Load Default Configuration' : 'Read Configuration'}</span>
+                            <span>Read Configuration</span>
                             
                             {#if isLoadingConfig}
                                 <div class="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -552,9 +505,7 @@
                     disabled={isInitializingAll}
                     onclick={closeSplashScreen}
                 >
-                {#if isSimulationMode()}
-                    Start Simulation
-                {:else if canClose}
+                {#if canClose}
                     Start Using Robot Controller
                 {:else}
                     Skip Setup

@@ -36,7 +36,6 @@ export interface CmdRspRslt extends BaseResponse {
 export interface ApiConfig {
   baseUrl: string;
   timeout: number;
-  simulationMode: boolean;
 }
 
 /**

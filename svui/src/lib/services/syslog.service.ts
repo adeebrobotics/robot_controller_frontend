@@ -1,5 +1,4 @@
 import type { SyslogMessage, MessageType, MessageSource } from '../types/syslog.types';
-import { nanoid } from 'nanoid';
 import { writable, derived, get } from 'svelte/store';
 
 /**

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/schema.json",
   "build": {
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "pnpm build:assets && pnpm build",
     "beforeDevCommand": "pnpm dev",
     "devPath": "http://127.0.0.1:5173",
     "distDir": "../build"
@@ -25,9 +25,9 @@
     "bundle": {
       "active": true,
       "category": "DeveloperTool",
-      "copyright": "",
+      "copyright": "© 2024 Adeeb Robotics. All rights reserved.",
       "deb": {
-        "depends": []
+        "depends": ["libwebkit2gtk-4.0-dev", "libgtk-3-0"]
       },
       "externalBin": [],
       "icon": [
@@ -38,7 +38,7 @@
         "icons/icon.ico"
       ],
       "identifier": "com.adeebrobotics.arc",
-      "longDescription": "Adeeb Robot Controller",
+      "longDescription": "A comprehensive robot control interface providing real-time control, 3D visualization, and integrated scripting capabilities for Adeeb robotic systems.",
       "macOS": {
         "entitlements": null,
         "exceptionDomain": "",
@@ -47,7 +47,7 @@
         "signingIdentity": null
       },
       "resources": [],
-      "shortDescription": "",
+      "shortDescription": "Robot Control Interface",
       "targets": "all",
       "windows": {
         "certificateThumbprint": null,
@@ -56,7 +56,7 @@
       }
     },
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; img-src 'self' asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' http://127.0.0.1:5000 https:;"
     },
     "updater": {
       "active": false

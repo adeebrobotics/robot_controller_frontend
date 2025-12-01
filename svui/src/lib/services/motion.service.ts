@@ -149,7 +149,7 @@ export class MotionService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.axisGetCurrPos(axisIndex);
+                const response = await server.axisGetCurrPosInst(axisIndex);
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error(`Failed to get position for axis ${axisIndex}`);
                 }

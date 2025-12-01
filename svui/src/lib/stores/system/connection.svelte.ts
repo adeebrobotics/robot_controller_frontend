@@ -1,7 +1,6 @@
 // stores/connection.svelte.ts
 import { logger } from '$lib/utils/logger';
 import { getServerInstance, initServer } from '$lib/api/server';
-import { isSimulationMode } from './simulation.svelte';
 import { get, derived } from 'svelte/store';
 
 // Define the connection store using Svelte 5 runes pattern
@@ -58,8 +57,6 @@ export function createConnectionStore() {
   
   // Check connection to server
   async function checkConnection() {
-    if (isSimulationMode()) return;
-    
     if (!_serverAddress || !_serverPort) {
       _connectionError = 'Server address and port are not set';
       return;
@@ -132,23 +129,6 @@ export function createConnectionStore() {
     }
   }
   
-  // Setup simulation mode handler
-  function handleSimulationModeChange() {
-    // Do not run if init is not done
-    if (!_isInitDone) return;
-    logger.debug("Simulation mode changed to:", isSimulationMode);
-    
-    if (isSimulationMode()) {
-      stopConnectionCheck();
-      _isConnected = false;
-      _softwareVersion = null;
-      _connectionError = null;
-      _lastHeartbeatTstamp = null;
-    } else {
-      startConnectionCheck();
-    }
-  }
-  
   logger.debug("System.Connection store created.");
   _isInitDone = true;
   
@@ -171,7 +151,6 @@ export function createConnectionStore() {
     updateHeartbeat,
     toggleConnection,
     resetError,
-    handleSimulationModeChange,
     destroy() {
       stopConnectionCheck();
     }
@@ -182,8 +161,6 @@ export function createConnectionStore() {
 export const connection = createConnectionStore();
 
 export function connectionStatus() {
-  const simMode = isSimulationMode();
-  if (simMode) return 'simulation';
   if (connection.connectionError()) return `error: ${connection.connectionError()}`;
   if (!connection.lastHeartbeatTstamp()) return 'disconnected';
   return 'connected';

@@ -1,6 +1,9 @@
 /**
  * Sample position data for testing
  * Copied from ARC1000_model.ts getNextSamplePosition() method
+ * 
+ * Note: This file is kept for reference. Actual sample positions are generated
+ * by ARC1000_model.ts.getNextSamplePosition() method which is used by the simulation service.
  */
 
 export const samplePositions = [
@@ -37,3 +40,4 @@ export const samplePositions = [
 export function getRandomPosition() {
     return samplePositions[Math.floor(Math.random() * samplePositions.length)];
 }
+

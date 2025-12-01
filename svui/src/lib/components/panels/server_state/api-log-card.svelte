@@ -106,14 +106,9 @@
                     </Badge>
                 {/if}
                 {#if apiStore.log.length > 0}
-                                    <Badge variant="outline">
-                    {apiStore.log.length} entries
-                </Badge>
-                {#if apiStore.activeReqAndWaitEndpoints.size > 0}
-                    <Badge variant="secondary" class="animate-pulse">
-                        {apiStore.activeReqAndWaitEndpoints.size} reqAndWait
+                    <Badge variant="outline">
+                        {apiStore.log.length} entries
                     </Badge>
-                {/if}
                 {/if}
             </div>
             <div class="flex items-center space-x-2">

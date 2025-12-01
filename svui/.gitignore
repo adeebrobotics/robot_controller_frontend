@@ -31,6 +31,9 @@ vite.config.ts.timestamp-*
 .ai/
 .roo/
 
+# PyScript dist
+#static/pyscript/
+
 # Docs
 docs/git_summeries/
 TODO.md

@@ -15,7 +15,16 @@ export function getUpdateIntervals() {
         };
     }
     
-    // Default intervals for dev/build/release
+    if (env.mode === 'dev') {
+        return {
+            position: 1000,        // 1000ms (1s) for position tracking in dev mode
+            apiPolling: 100,       // 100ms for API polling  
+            services: 100,         // 100ms for service provider polling
+            positionThreshold: 800 // 800ms threshold for position updates
+        };
+    }
+    
+    // Default intervals for build/release
     return {
         position: 100,         // 100ms for position tracking
         apiPolling: 100,       // 100ms for API polling  

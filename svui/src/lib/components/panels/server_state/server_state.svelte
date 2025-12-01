@@ -1,7 +1,7 @@
 <script lang="ts">
     import * as Accordion from '$lib/components/ui/accordion';
     import { Alert, AlertDescription } from '$lib/components/ui/alert';
-    import { connection, isSimulationMode } from '$lib/stores/system/index.svelte';
+    import { connection } from '$lib/stores/system/index.svelte';
     import { onMount } from 'svelte';
     import { AlertCircle } from '@lucide/svelte';
     import { apiEndpoints, getGroupedEndpoints, type ApiEndpoint } from '$lib/config/api-endpoints';
@@ -21,10 +21,7 @@
 
     // Check connection on mount
     onMount(() => {
-        // Only check connection if we're already in simulation mode
-        // if ($serverStore.simulationMode) {
-            // serverStore.checkConnection();
-        // }
+        // Connection check happens automatically
     });
 
     // Function to call API endpoint
@@ -65,14 +62,12 @@
 
     // Function to check if server functionality should be disabled
     function isDisconnected(): boolean {
-        return isSimulationMode() || !connection.isConnected() || connection.connectionError() !== null;
+        return !connection.isConnected() || connection.connectionError() !== null;
     }
 
     // Get appropriate message for disabled state
     function getDisabledMessage(): string {
-        if (isSimulationMode()) {
-            return "Server functionality is disabled in simulation mode.";
-        } else if (connection.connectionError()) {
+        if (connection.connectionError()) {
             return `Connection error: ${connection.connectionError()}`;
         } else if (!connection.isConnected()) {
             return "Server is not connected. Please connect to the server first.";
@@ -108,15 +103,9 @@
             <AlertCircle class="h-4 w-4" />
             <AlertDescription>
                 {getDisabledMessage()}
-                {#if isSimulationMode()}
-                    <div class="mt-2">
-                        <p class="text-sm">Disable simulation mode in the Settings panel to use server functionality.</p>
-                    </div>
-                {:else}
-                    <div class="mt-2">
-                        <p class="text-sm">Go to the Settings panel to connect to the server.</p>
-                    </div>
-                {/if}
+                <div class="mt-2">
+                    <p class="text-sm">Go to the Settings panel to connect to the server.</p>
+                </div>
             </AlertDescription>
         </Alert>
     {/if}
