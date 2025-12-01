@@ -5,7 +5,7 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Separator } from "$lib/components/ui/separator";
   import type { GroupConfig } from "$lib/stores/controller/group.svelte";
-  import type { WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid } from "$lib/types/controller.types";
+  import type { WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid, SerialDHConfig, DHParams } from "$lib/types/controller.types";
   
   // Props using Svelte 5 runes
   let { 
