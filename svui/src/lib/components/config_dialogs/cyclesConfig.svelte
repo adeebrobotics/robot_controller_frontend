@@ -179,13 +179,10 @@
   }
 
 </script>
-
   <div class="text-sm text-muted-foreground line-clamp-2">
     <span>
       Cycle Type: {cycle?.cycle_type || 'Unknown'} | 
       Limits: {isCnvToCntActive ? 'Conveyor' : isCntToCnvActive ? 'Container' : 'None'}
-      {#if hasConveyorLimits(cycle) && cycle.world_limits_type && 'Conveyor' in cycle.world_limits_type}
-      {/if}
     </span>
   </div>
 
