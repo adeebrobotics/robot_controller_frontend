@@ -203,6 +203,11 @@
       logger.info('[PyScriptEditor] Output cleared');
     }
   };
+  
+  const handleForceStop = () => {
+    logger.warn('[PyScriptEditor] Force stopping script via button');
+    pyscriptService.forceStop();
+  };
 </script>
 
 <Card class="flex flex-col gap-0 h-full">
@@ -232,6 +237,15 @@
             <Play class="size-4" />
             Start
           {/if}
+        </Button>
+        
+        <Button 
+          variant="destructive" 
+          size="sm"
+          onclick={handleForceStop}
+          title="Force stop (terminates worker)"
+        >
+          Force Stop
         </Button>
         
         <Button 
