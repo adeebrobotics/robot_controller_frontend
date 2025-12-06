@@ -8,7 +8,7 @@ interface ServerConfig {
 
 // Default server configuration
 const DEFAULT_SERVER_CONFIG: ServerConfig = {
-    address: 'localhost',
+    address: '127.0.0.1',
     port: '5000'
 };
 

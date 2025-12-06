@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ cookies }) => {
     // Get server configuration from cookies (same logic as proxy)
     const configCookie = cookies.get('server-config');
-    let config = { address: 'localhost', port: '5000' }; // default
+    let config = { address: '127.0.0.1', port: '5000' }; // default
     
     if (configCookie) {
         try {

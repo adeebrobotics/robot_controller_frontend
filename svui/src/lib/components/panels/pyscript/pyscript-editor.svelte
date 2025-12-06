@@ -239,14 +239,14 @@
           {/if}
         </Button>
         
-        <Button 
+        <!-- <Button 
           variant="destructive" 
           size="sm"
           onclick={handleForceStop}
           title="Force stop (terminates worker)"
         >
           Force Stop
-        </Button>
+        </Button> -->
         
         <Button 
           variant="outline" 
