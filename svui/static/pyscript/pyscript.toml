@@ -1,7 +1,10 @@
-packages = [  ]
+packages = []
+
+# Enable automatic proxy management (prevents memory leaks)
+experimental_create_proxy = "auto"
 
 [files]
+"bridge.py" = "./bridge.py"
 "init.py" = "./init.py"
 "arc_web.py" = "./arc_web.py"
 "SERVER.py" = "./SERVER.py"
-"script_events.py" = "./script_events.py"

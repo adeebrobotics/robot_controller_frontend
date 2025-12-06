@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { logger } from '$lib/utils/logger';
+	import { pyscriptService } from '$lib/services/pyscript.service';
 	import { ModeWatcher } from "mode-watcher";
 	import Nav from "$lib/components/panels/nav/nav.svelte";
 	import Header from "$lib/components/panels/header/header.svelte";
@@ -11,6 +13,11 @@
 	logger.enableSyslog(true, 'system');
 	logger.enableSyslog(true, 'ui');
 	logger.info('System and UI log enabled');
+	
+	// Initialize PyScript service
+	onMount(() => {
+		pyscriptService.init();
+	});
 </script>
 
 <ModeWatcher />

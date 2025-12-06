@@ -1,6 +1,6 @@
 import random
 import time
-from init import check_running, custom_print
+from init import check_running
 from arc_web import *
 
 async def main():
@@ -43,4 +43,4 @@ async def main():
 try:
     await main()
 except Exception as e:
-    custom_print("ERROR: Error running script:", str(e))
+    print("ERROR: Error running script:", str(e))

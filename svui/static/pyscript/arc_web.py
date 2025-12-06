@@ -4,7 +4,9 @@ import random
 from math import pi
 from pyscript import fetch
 from js import setTimeout, Promise
+
 # from init import custom_print 
+custom_print = print
 
 from init import server, session_id
 
@@ -12,13 +14,6 @@ from init import server, session_id
 async def async_sleep(seconds):
     """Async sleep using JavaScript setTimeout via js module"""
     await Promise.new(lambda resolve, reject: setTimeout(resolve, int(seconds * 1000)))
-
-# Import custom_print from init if available, otherwise use regular print
-try:
-    from init import custom_print
-    custom_print = print
-except ImportError:
-    pass
 
 # Cache for instant queries with timestamps
 instant_query_cache = {}

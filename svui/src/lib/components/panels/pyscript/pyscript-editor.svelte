@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
   import { logger } from '$lib/utils/logger';
-  import type {} from '$lib/types/pyscript';
+  import { pyscriptService, type PyScriptStatus } from '$lib/services/pyscript.service';
   import { Button } from '$lib/components/ui/button/index.js';
   import { Badge } from '$lib/components/ui/badge/index.js';
   import { Card, CardHeader, CardContent } from '$lib/components/ui/card/index.js';
@@ -13,6 +13,7 @@
     configPath: string;
     editorId?: string;
     scriptId?: string;
+    scriptTxt?: string;
     envName?: string;
   }
   
@@ -21,135 +22,136 @@
     configPath,
     editorId = 'editor',
     scriptId = 'client-script',
+    scriptTxt = 'print("Editor script loaded and ready")',
     envName = 'arc_env'
   }: Props = $props();
   
-  // Reactive state variables
+  // Reactive state variables (pure event-driven, no polling)
   let isRunning = $state(false);
-  let stopFlag = $state(true);
-  let statusInfo = $state<any>({ stop_flag: true, init_done: false });
+  let status = $state<PyScriptStatus | null>(null);
+  let isPyScriptReady = $state(false);
   
-  // Handle messages from PyScript
-  const handleMessage = (event: MessageEvent) => {
-    const { type, content, level, stop_flag, timestamp, source } = event.data;
+  // Store unsubscribe functions
+  let unsubscribers: Array<() => void> = [];
+  
+  // Handle PyScript events
+  onMount(() => {
+    logger.info('[PyScriptEditor] Component mounted');
     
-    switch (type) {
-      case 'pyscript-output':
-        // Forward to console
-        console.log('[PyScript Output]', content);
+    // Subscribe to all relevant PyScript events
+    const unsub = pyscriptService.onAll({
+      'pyscript:ready': () => {
+        logger.info('[PyScriptEditor] PyScript ready');
+        isPyScriptReady = true;
         
-        // Forward to Svelte logger
-        if (level === 'error') {
-          logger.error(`[PyScript] ${content}`);
-        } else {
-          logger.info(`[PyScript] ${content}`);
+        // Get initial status
+        const initialStatus = pyscriptService.getStatus();
+        if (initialStatus) {
+          status = initialStatus;
+          isRunning = initialStatus.isRunning;
         }
-        break;
-        
-      case 'pyscript-started':
-        console.log('[PyScript] Script started', { timestamp, source });
-        logger.info('[PyScript] Script execution started');
+      },
+      
+      'pyscript:started': (event) => {
+        logger.info('[PyScriptEditor] Script started', event.detail);
         isRunning = true;
-        stopFlag = false;
-        break;
         
-      case 'pyscript-stopped':
-        console.log('[PyScript] Script stopped', { timestamp, source });
-        logger.info('[PyScript] Script execution stopped');
+        // Update status
+        const newStatus = pyscriptService.getStatus();
+        if (newStatus) status = newStatus;
+      },
+      
+      'pyscript:stopped': (event) => {
+        logger.info('[PyScriptEditor] Script stopped', event.detail);
         isRunning = false;
-        stopFlag = true;
-        break;
         
-      case 'pyscript-completed':
-        console.log('[PyScript] Script completed', { timestamp, source });
-        logger.info('[PyScript] Script execution completed');
+        // Update status
+        const newStatus = pyscriptService.getStatus();
+        if (newStatus) status = newStatus;
+      },
+      
+      'pyscript:completed': (event) => {
+        logger.info('[PyScriptEditor] Script completed', event.detail);
         isRunning = false;
-        stopFlag = true;
-        break;
         
-      case 'pyscript-status':
-        console.log('[PyScript] Status update', { stop_flag, timestamp });
-        statusInfo = { ...statusInfo, stop_flag };
-        stopFlag = stop_flag;
-        break;
+        // Update status
+        const newStatus = pyscriptService.getStatus();
+        if (newStatus) status = newStatus;
+      },
+      
+      'pyscript:output': (event) => {
+        const { content, level } = event.detail;
         
-      case 'pyscript-error':
-        console.error('[PyScript] Error', event.data);
-        logger.error(`[PyScript] ${event.data.error}`);
-        break;
-    }
-  };
-  
-  // Button handlers for programmatic control
-  const handleToggle = () => {
-    if (isRunning) {
-      handleStop();
-    } else {
-      handleStart();
-    }
-  };
-  
-  const handleStart = () => {
-    console.log('[Svelte] Starting PyScript via programmatic control');
-    if (window.pyscriptStart) {
-      const result = window.pyscriptStart();
-      if (result) {
-        logger.info('[Svelte] PyScript start command sent');
-      } else {
-        logger.error('[Svelte] Failed to start PyScript');
+        // Log based on level
+        switch (level) {
+          case 'error':
+            logger.error(`[PyScript] ${content}`);
+            break;
+          case 'warning':
+            logger.warn(`[PyScript] ${content}`);
+            break;
+          case 'debug':
+            logger.debug(`[PyScript] ${content}`);
+            break;
+          default:
+            logger.info(`[PyScript] ${content}`);
+        }
+      },
+      
+      'pyscript:error': (event) => {
+        const { error, stack } = event.detail;
+        logger.error('[PyScript Error]', error);
+        if (stack) {
+          logger.error('[PyScript Stack]', stack);
+        }
+        
+        // Stop running state on error
+        isRunning = false;
+        const newStatus = pyscriptService.getStatus();
+        if (newStatus) status = newStatus;
+      },
+      
+      'pyscript:status-changed': (event) => {
+        logger.debug('[PyScriptEditor] Status changed', event.detail);
+        status = event.detail;
+        isRunning = event.detail.isRunning;
       }
-    } else {
-      logger.error('[Svelte] pyscriptStart function not available');
-    }
-  };
+    });
+    
+    unsubscribers.push(unsub);
+  });
   
-  const handleStop = () => {
-    console.log('[Svelte] Stopping PyScript via programmatic control');
-    if (window.pyscriptStop) {
-      window.pyscriptStop();
-      logger.info('[Svelte] PyScript stop command sent');
+  onDestroy(() => {
+    // Clean up all subscriptions
+    unsubscribers.forEach(unsub => unsub());
+    unsubscribers = [];
+    
+    logger.info('[PyScriptEditor] Component unmounted');
+  });
+  
+  // Button handlers - use direct API calls
+  const handleToggle = () => {
+    if (!isPyScriptReady) {
+      logger.warn('[PyScriptEditor] PyScript not ready yet');
+      return;
+    }
+    
+    if (isRunning) {
+      logger.info('[PyScriptEditor] Stopping script via button');
+      pyscriptService.stop();
     } else {
-      logger.error('[Svelte] pyscriptStop function not available');
+      logger.info('[PyScriptEditor] Starting script via button');
+      pyscriptService.start();
     }
   };
   
   const clearOutput = () => {
-    // Clear the mpy-editor output
     const editorOutput = document.querySelector(`#${editorId} .mpy-editor-output`);
     if (editorOutput) {
       editorOutput.innerHTML = '';
-      logger.info('[Svelte] Output cleared');
+      logger.info('[PyScriptEditor] Output cleared');
     }
   };
-  
-  // Setup and cleanup
-  onMount(() => {
-    console.log('[Svelte] PyScript editor component mounted');
-    logger.info('[Svelte] PyScript editor component initialized');
-    
-    // Add message listener
-    window.addEventListener('message', handleMessage);
-    
-    // Poll status periodically
-    const statusInterval = setInterval(() => {
-      if (window.getPyScriptStatus) {
-        const status = window.getPyScriptStatus();
-        statusInfo = status;
-        stopFlag = status.stop_flag;
-        isRunning = !status.stop_flag;
-      }
-    }, 1000);
-    
-    // Cleanup on destroy
-    return () => {
-      clearInterval(statusInterval);
-    };
-  });
-  
-  onDestroy(() => {
-    console.log('[Svelte] PyScript editor component unmounting');
-    window.removeEventListener('message', handleMessage);
-  });
 </script>
 
 <Card class="flex flex-col gap-0 h-full">
@@ -159,12 +161,18 @@
         <Badge variant={isRunning ? "default" : "secondary"}>
           {isRunning ? 'Running' : 'Stopped'}
         </Badge>
+        
+        {#if !isPyScriptReady}
+          <Badge variant="outline">Initializing...</Badge>
+        {/if}
       </div>
+      
       <div class="flex items-center gap-2">
         <Button 
           variant={isRunning ? "destructive" : "default"}
           size="sm"
           onclick={handleToggle}
+          disabled={!isPyScriptReady}
         >
           {#if isRunning}
             <Square class="size-4" />
@@ -190,8 +198,20 @@
   <CardContent class="flex-1 min-h-0 overflow-auto">
     <!-- PyScript Editor Container -->
     <div class="editor-wrapper h-full">
+      <!-- Bridge script: Provides window.pyscript API -->
+      <script type="mpy" src="/pyscript/bridge.py" env={envName} id="bridge-script"></script>
+      
+      <!-- Init script: Setup environment -->
+      <script type="mpy-editor" config={configPath} env={envName} src={scriptSrc} setup id="init-script"></script>
+      
+      <!-- Editor container -->
       <div id={editorId} style="display: block; min-height: 300px; height: 100%;"></div>
-      <!-- The mpy-editor script tag will be injected by the parent page -->
+      
+      <!-- User editor: Worker mode for non-blocking execution -->
+      <script type="mpy-editor" env={envName} target={editorId} id={scriptId} name="arc-editor-worker" worker>
+
+        {scriptTxt}
+      </script>
     </div>
   </CardContent>
 </Card>
@@ -211,7 +231,6 @@
     font-size: 0.875rem;
     margin-top: 1rem;
     max-height: 400px;
-    /* overflow-y: auto; */
   }
 
   /* Individual output lines */
@@ -242,5 +261,10 @@
   .editor-wrapper :global(.mpy-editor-run-button) {
     display: none !important;
   }
+  
+  /* Editor disabled state */
+  .editor-wrapper :global(.editor-disabled) {
+    opacity: 0.6;
+    pointer-events: none;
+  }
 </style>
-

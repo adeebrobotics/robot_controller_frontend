@@ -105,4 +105,3 @@ hooks.worker.onReady.add((wrap, xworker) => {
 // Code injection should be done in the Python files themselves
 
 console.log("[Plugin] PyScript plugin loaded successfully");
-

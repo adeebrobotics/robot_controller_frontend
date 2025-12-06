@@ -1,24 +1,20 @@
 <script lang="ts">
   import PyScriptEditor from '$lib/components/panels/pyscript/pyscript-editor.svelte';
+  import '$lib/utils/pyscript/pyscript-plugin.ts';
 </script>
 
 <svelte:head>
   <title>Python Scripting Window</title>
-  <!-- Plugin MUST load before PyScript -->
-  <script type="module" src="/pyscript/pyscript-plugin.js"></script>
   <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css">
   <!-- This script tag bootstraps PyScript -->
   <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
-  <!-- Add our custom styles -->
-  <link rel="stylesheet" href="/pyscript/styles.css">
 </svelte:head>
 
 <div class="pyscript-container">
-  <!-- Main Python Script -->
-  <!-- PyScript script tags with custom attributes -->
+  <!-- PyScript initialization scripts -->
+  
   <script type="mpy" src="/pyscript/script_events.py" env="arc_env" id="control-script"></script>
   <script type="mpy-editor" config="/pyscript/pyscript.toml" env="arc_env" src="/pyscript/init.py" setup id="init-script"></script>
-
   <!-- Use the PyScript Editor Component -->
   <PyScriptEditor 
     scriptSrc="/pyscript/init.py"
@@ -50,6 +46,7 @@
     # Signal that script has finished execution
     signal_script_completion()
   </script>
+  
 </div>
 
 <style>
