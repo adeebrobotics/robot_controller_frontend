@@ -1,6 +1,5 @@
 """
-PyScript Bridge - Modern Communication Layer
-Replaces script_events.py with clean, event-driven architecture
+PyScript Bridge - Modern Communication Layer between PyScript and Svelte UI
 
 This module:
 - Exposes Python functions directly on window.pyscript
@@ -131,7 +130,6 @@ def start():
         # Update state
         _state['running'] = True
         _state['stop_flag'] = False
-        window.stop_flag = False
         
         # Disable editor
         _disable_editor()
@@ -169,7 +167,6 @@ def stop():
         # Update state
         _state['running'] = False
         _state['stop_flag'] = True
-        window.stop_flag = True
         
         # Enable editor
         _enable_editor()
@@ -205,7 +202,6 @@ def reset():
         _state['stop_flag'] = True
         _state['script_code'] = ''
         _state['has_script'] = False
-        window.stop_flag = True
         
         # Enable editor
         _enable_editor()
@@ -288,7 +284,6 @@ def _handle_script_completion():
     try:
         _state['running'] = False
         _state['stop_flag'] = True
-        window.stop_flag = True
         
         _enable_editor()
         
@@ -308,26 +303,40 @@ def _handle_script_completion():
 def _initialize():
     """Initialize the PyScript bridge"""
     try:
-        # Initialize global stop flag
-        if not hasattr(window, 'stop_flag'):
-            window.stop_flag = True
+        # Create proxied functions (required for MicroPython FFI)
+        start_proxy = create_proxy(start)
+        stop_proxy = create_proxy(stop)
+        reset_proxy = create_proxy(reset)
+        get_status_proxy = create_proxy(get_status)
+        is_running_proxy = create_proxy(is_running)
+        set_script_proxy = create_proxy(set_script)
+        get_script_proxy = create_proxy(get_script)
+        completion_proxy = create_proxy(_handle_script_completion)
         
-        # Create the API object
+        # Store proxies to prevent garbage collection
+        _proxies.extend([
+            start_proxy, stop_proxy, reset_proxy,
+            get_status_proxy, is_running_proxy,
+            set_script_proxy, get_script_proxy,
+            completion_proxy
+        ])
+        
+        # Create the API object with proxied functions
         api = {
-            'start': start,
-            'stop': stop,
-            'reset': reset,
-            'getStatus': get_status,
-            'isRunning': is_running,
-            'setScript': set_script,
-            'getScript': get_script,
+            'start': start_proxy,
+            'stop': stop_proxy,
+            'reset': reset_proxy,
+            'getStatus': get_status_proxy,
+            'isRunning': is_running_proxy,
+            'setScript': set_script_proxy,
+            'getScript': get_script_proxy,
         }
         
         # Expose on window
         window.pyscript = api
         
         # Also expose signal_script_completion for backward compatibility
-        window.signal_script_completion = _handle_script_completion
+        window.signal_script_completion = completion_proxy
         
         # Fire ready event
         _fire_event('pyscript:ready')

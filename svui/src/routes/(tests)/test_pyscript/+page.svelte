@@ -13,8 +13,12 @@
 <div class="pyscript-container">
   <!-- PyScript initialization scripts -->
   
-  <script type="mpy" src="/pyscript/script_events.py" env="arc_env" id="control-script"></script>
+  <!-- Bridge script: Provides window.pyscript API (main thread) -->
+  <script type="mpy" src="/pyscript/bridge.py" env="arc_env" id="bridge-script"></script>
+  
+  <!-- Init script: Setup environment (worker setup) -->
   <script type="mpy-editor" config="/pyscript/pyscript.toml" env="arc_env" src="/pyscript/init.py" setup id="init-script"></script>
+  
   <!-- Use the PyScript Editor Component -->
   <PyScriptEditor 
     scriptSrc="/pyscript/init.py"
@@ -24,27 +28,29 @@
     envName="arc_env"
   />
 
-  <!-- The actual mpy-editor script tag needs to be here for PyScript to process it -->
-  <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" >
+  <!-- The actual mpy-editor script tag for testing -->
+  <script type="mpy-editor" env="arc_env" target="editor" id="client-script" name="editor-worker" worker>
     import random
     import time
     
-    from init import check_running, signal_script_completion
-    from init import custom_print as print
+    from init import check_running
     
     print("client-script loaded")
     print("Testing random: " + str(random.randint(1, 10)))
     
     # Test loop that respects stop_flag
     counter = 0
-    while check_running() and counter < 5:
+    while check_running() and counter < 10:
         print(f"Loop iteration {counter}")
         counter += 1
-        time.sleep(1)
+        time.sleep(0.5)
     
     print("Script completed")
-    # Signal that script has finished execution
-    signal_script_completion()
+    
+    # Signal completion via bridge
+    from pyscript import window
+    if hasattr(window, 'signal_script_completion'):
+        window.signal_script_completion()
   </script>
   
 </div>

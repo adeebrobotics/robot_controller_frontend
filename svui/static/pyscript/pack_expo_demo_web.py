@@ -1,5 +1,4 @@
 import random
-import time
 from init import check_running
 from arc_web import *
 
@@ -34,11 +33,8 @@ async def main():
         for i_idx in range(len(labels)):
             resp = await group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame
 
-    while 1:
+    while check_running():
         await run_cycle()
-        if not check_running():
-            break
-        time.sleep(1)
 
 try:
     await main()

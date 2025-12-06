@@ -3,12 +3,33 @@ set -euo pipefail
 RUN_DIR="$(pwd)"
 SVUI_DIR="../../svui"
 SVUI_TARGET_DIR=$RUN_DIR/arc_controller/src/release/static
+RUN_BUILD="true"
+
+# Parse flags (only --docker-only supported)
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --docker-only)
+            RUN_BUILD="false"
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: $0 [--docker-only]"
+            exit 0
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            exit 1
+            ;;
+    esac
+done
 
 command -v pnpm &> /dev/null && echo "✓ pnpm found" || { echo "❌ ERROR: pnpm not found" >&2; exit 1; }
 command -v docker &> /dev/null && echo "✓ docker found" || { echo "❌ ERROR: docker not found" >&2; exit 1; }
 [ -d "$SVUI_DIR" ] || { echo "ERROR: SVUI directory not found: $SVUI_DIR" >&2; exit 1; }
 
-cd "$SVUI_DIR" && pnpm build && [ -d "build" ] || { echo "ERROR: Build failed" >&2; exit 1; }
+if [ "$RUN_BUILD" = "true" ]; then
+    cd "$SVUI_DIR" && pnpm build && [ -d "build" ] || { echo "ERROR: Build failed" >&2; exit 1; }
+fi
 cd "$RUN_DIR"
 [ -d "$(dirname "$SVUI_TARGET_DIR")" ] || { echo "ERROR: Target parent directory does not exist" >&2; exit 1; }
 
