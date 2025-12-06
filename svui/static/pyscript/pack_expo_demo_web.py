@@ -33,7 +33,7 @@ async def main():
         for i_idx in range(len(labels)):
             resp = await group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame
 
-    while check_running():
+    while 1: # check_running():
         await run_cycle()
 
 try:

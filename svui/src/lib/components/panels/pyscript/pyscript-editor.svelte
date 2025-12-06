@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import { logger } from '$lib/utils/logger';
   import { pyscriptService, type PyScriptStatus } from '$lib/services/pyscript.service';
+  import { DEFAULT_PYSCRIPT_PATH } from '$lib/config/pyscript.config';
   import { Button } from '$lib/components/ui/button/index.js';
   import { Badge } from '$lib/components/ui/badge/index.js';
   import { Card, CardHeader, CardContent } from '$lib/components/ui/card/index.js';
@@ -14,6 +15,7 @@
     editorId?: string;
     scriptId?: string;
     scriptTxt?: string;
+    scriptPath?: string;
     envName?: string;
   }
   
@@ -23,6 +25,7 @@
     editorId = 'editor',
     scriptId = 'client-script',
     scriptTxt = 'print("Editor script loaded and ready")',
+    scriptPath = DEFAULT_PYSCRIPT_PATH,
     envName = 'arc_env'
   }: Props = $props();
   
@@ -35,10 +38,10 @@
   let unsubscribers: Array<() => void> = [];
   
   // Handle PyScript events
-  onMount(() => {
+  onMount(async () => {
     logger.info('[PyScriptEditor] Component mounted');
     
-    // Subscribe to all relevant PyScript events
+    // Subscribe to all relevant PyScript events FIRST
     const unsub = pyscriptService.onAll({
       'pyscript:ready': () => {
         logger.info('[PyScriptEditor] PyScript ready');
@@ -119,6 +122,54 @@
     });
     
     unsubscribers.push(unsub);
+    
+    // Now load the script after events are subscribed
+    try {
+      logger.info('[PyScriptEditor] Loading script from:', scriptPath);
+      
+      // Wait for PyScript to be ready
+      await pyscriptService.waitForReady();
+      
+      // Check if already ready (event fired before subscription)
+      if (pyscriptService.ready) {
+        logger.info('[PyScriptEditor] PyScript already ready');
+        isPyScriptReady = true;
+        
+        // Get initial status
+        const initialStatus = pyscriptService.getStatus();
+        if (initialStatus) {
+          status = initialStatus;
+          isRunning = initialStatus.isRunning;
+        }
+      }
+      
+      // Fetch the script file
+      const response = await fetch(scriptPath);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch script: ${response.statusText}`);
+      }
+      
+      const code = await response.text();
+      logger.info('[PyScriptEditor] Script loaded, length:', code.length);
+      
+      // Set the script via PyScript service
+      pyscriptService.setScript(code);
+      
+      // Update the script element textContent for display
+      const scriptElement = document.getElementById(scriptId);
+      if (scriptElement) {
+        scriptElement.textContent = code;
+      }
+      
+      logger.info('[PyScriptEditor] Script set successfully');
+    } catch (error) {
+      logger.error('[PyScriptEditor] Failed to load script:', error);
+      pyscriptService.setScript(scriptTxt);
+      const scriptElement = document.getElementById(scriptId);
+      if (scriptElement) {
+        scriptElement.textContent = scriptTxt;
+      }
+    }
   });
   
   onDestroy(() => {
