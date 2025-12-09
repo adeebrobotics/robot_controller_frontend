@@ -64,6 +64,7 @@ vite.config.ts.timestamp-*
 
 # we should not check this in, it is automatically installed from another file.
 svui/public/pyscript/arc.py
+svui/static/pyscript/delete_later
 
 # Remove archive and other unnecassary files
 archive/

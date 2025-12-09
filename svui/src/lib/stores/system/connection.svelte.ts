@@ -8,7 +8,7 @@ export function createConnectionStore() {
   // Private reactive state
   let _isInitDone = $state(false);
   let _isConnected = $state(false);
-  let _serverAddress = $state('localhost');
+  let _serverAddress = $state('127.0.0.1');
   let _serverPort = $state('5000');
   let _softwareVersion = $state<string | null>(null);
   let _connectionError = $state<string | null>(null);

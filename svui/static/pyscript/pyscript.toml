@@ -1,9 +1,10 @@
-packages = [  ]
+packages = []
 
-interpreter = "/micropython/micropython.mjs"
+# Enable automatic proxy management (prevents memory leaks)
+experimental_create_proxy = "auto"
 
 [files]
-"arc_web.py" = "./arc_web.py"
+"bridge.py" = "./bridge.py"
 "init.py" = "./init.py"
-"script_events.py" = "./script_events.py"
+"arc_web.py" = "./arc_web.py"
 "SERVER.py" = "./SERVER.py"

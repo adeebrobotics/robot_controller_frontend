@@ -173,7 +173,7 @@
               <Input 
                 id="server-address"
                 bind:value={serverAddress}
-                placeholder="localhost"
+                placeholder="127.0.0.1"
                 disabled={connection.isConnected()}
               />
             </div>

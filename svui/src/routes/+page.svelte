@@ -36,7 +36,7 @@
             >
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex h-full">
-                        <!-- Always mount Scripting panel to keep PyScript iframe alive -->
+                        <!-- Always mount Scripting panel to keep PyScript alive -->
                         <div style:display={activePanel() === 'scripting' ? 'block' : 'none'} class="w-full h-full">
                             <Scripting />
                         </div>
@@ -92,3 +92,4 @@
 <style lang="postcss">
     @reference "tailwindcss";
 </style>
+

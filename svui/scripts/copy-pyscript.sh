@@ -15,7 +15,7 @@ fi
 mkdir -p ./static/pyscript
 
 # Copy PyScript assets
-cp -R ./node_modules/@pyscript/core/dist ./static/pyscript/dist
+cp -R ./node_modules/@pyscript/core/dist ./static/pyscript/
 
 # Verify copy
 if [ -f "./static/pyscript/dist/core.js" ]; then
