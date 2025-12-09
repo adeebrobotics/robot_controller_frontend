@@ -5,7 +5,7 @@
   import type { Cycle } from "$lib/types/controller/cycle.svelte";
   
   $effect(() => {
-    console.log("Active:", { isConveyorActive, isContainerActive, isCnvToCntActive, isCntToCnvActive });
+    console.log("Active:", { isCnvToCntActive, isCntToCnvActive });
   });
   
   // Props using Svelte 5 runes
@@ -28,14 +28,7 @@
   let originalCycle = $state<CycleConfig | null>(null);
   let cycle = $derived(editingCycle || item);
   
-  const isConveyorActive = $derived(
-    editingCycle?.world_limits_type && 'Conveyor' in editingCycle.world_limits_type
-  );
-  
-  const isContainerActive = $derived(
-    editingCycle?.world_limits_type && 'Container' in editingCycle.world_limits_type
-  );
-  
+
  
   const isCnvToCntActive = $derived(
     editingCycle?.cycle_type === 'CnvToCnt'
@@ -57,6 +50,7 @@
       let newCycle = JSON.parse(JSON.stringify(item)) as CycleConfig;
       let newOriginal = JSON.parse(JSON.stringify(item)) as CycleConfig;
       
+      // Ensure default values are set
       if (!newCycle.cycle_type) {
         newCycle.cycle_type = 'CnvToCnt';
       }
@@ -98,6 +92,7 @@
     if (!originalCycle) return;
     
     try { 
+      // Deep copy to reset state
       editingCycle = JSON.parse(JSON.stringify(originalCycle));
     } catch (error) {
       console.error("Error resetting cycle config:", error);
@@ -116,40 +111,6 @@
     resetCycleConfig();
     onCancel();
   }
-  
-  function handleAlertDialogChange(open: boolean): void {
-    alertDialogOpen = open;
-  }
-  
-  // Helper function to determine if a cycle has Conveyor limits
-  function hasConveyorLimits(cycle: any | null): boolean {
-    return cycle?.world_limits_type && 'Conveyor' in cycle.world_limits_type;
-  }
-  
-  // Helper function to determine if a cycle has Container limits
-  function hasContainerLimits(cycle: any | null): boolean {
-    return cycle?.world_limits_type && 'Container' in cycle.world_limits_type;
-  }
-  
-  // Function to switch the world limits type  
-  function switchWorldLimitsType(type: 'Conveyor' | 'Container'): void {
-    console.log('--- Switch Limits Clicked --- Type:', type);
-    if (!editingCycle) {
-      console.error('Editing cycle is null. Cannot switch limits.');
-      return;
-    }
-    console.log('Limits BEFORE:', JSON.stringify(editingCycle.world_limits_type));
-    if (type === 'Conveyor') {
-      editingCycle.world_limits_type = {
-        Conveyor: {}
-      };
-    } else if (type === 'Container') {
-      editingCycle.world_limits_type = {
-        Container: {}
-      };
-    }
-    console.log('Limits AFTER:', JSON.stringify(editingCycle.world_limits_type));
-  }
 
   // Function to switch between cycle types - New function plus
   function switchCycleType(type: 'CnvToCnt' | 'CntToCnv'): void {
@@ -166,23 +127,23 @@
     // world_limits_type
     if (type === 'CnvToCnt') {
       editingCycle.world_limits_type = { 
-        Conveyor: {}
+        CnvToCnt: {} 
       };
     } else if (type === 'CntToCnv') {
       editingCycle.world_limits_type = { 
-        Container: {}
+        CntToCnv: {}
       };
     }
     
     console.log('Cycle Type AFTER:', editingCycle.cycle_type);
     console.log('World Limits AFTER:', JSON.stringify(editingCycle.world_limits_type));
   }
-
 </script>
+
   <div class="text-sm text-muted-foreground line-clamp-2">
     <span>
       Cycle Type: {cycle?.cycle_type || 'Unknown'} | 
-      Limits: {isCnvToCntActive ? 'Conveyor' : isCntToCnvActive ? 'Container' : 'None'}
+      Limits: {isCnvToCntActive ? 'CnvToCnt' : isCntToCnvActive ? 'CntToCnv' : 'None'}
     </span>
   </div>
 
@@ -275,7 +236,7 @@
 
       <!-- Parameters -->
       <div class="grid gap-2">
-        <Label>Precision (prcn):</Label>
+        <Label>Speed (%):</Label>
         <Input 
          type="number"
          bind:value={editingCycle.prcn}
@@ -283,7 +244,7 @@
         />
       </div>
       <div class="grid gap-2">
-        <Label>Conveyor Speed (cnv_spd):</Label>
+        <Label>Conveyor Speed (mm/s):</Label>
         <Input
          type="number"
          bind:value={editingCycle.cnv_spd}
@@ -298,28 +259,22 @@
          disabled={!editMode}
         />
       </div>
-      <div class="grid gap-2">
-        <Label>Cycle Type:</Label>
-        <div class="text-sm p-2 bg-gray-100 rounded">
-          {editingCycle?.cycle_type || 'Not Set'}
-        </div>
-       </div>
+    
 
-     <div class="flex justify-between items-center">
-       <h3 class="text-lg font-medium">Workspace Limits</h3>
+     <div class="flex justify-between items-center border-t pt-4">
+       {#if editMode}
+         <Label class="text-sm">Cycle Type:</Label>
+         <div class="flex gap-2">
 
-  {#if editMode}
-    <Label>Cycle Type:</Label>
-    <div class="flex gap-2">
-
+      <!-- Button for CnvToCnt -->
       <button
         type="button"
         class={`px-3 py-2 border rounded-lg ${
-          isConveyorActive 
+          isCnvToCntActive  
             ? 'bg-black text-white' 
             : 'bg-white text-black hover:bg-gray-200'
         }`}
-        onclick={() => switchWorldLimitsType('Conveyor')}
+        onclick={() => switchCycleType('CnvToCnt')}
       >
         CnvToCnt
       </button>
@@ -327,25 +282,25 @@
       <button
         type="button"
         class={`px-3 py-2 border rounded-lg ${
-          isContainerActive 
+          isCntToCnvActive  
             ? 'bg-black text-white' 
             : 'bg-white text-black hover:bg-gray-200'
             }`}
-        onclick={() => switchWorldLimitsType('Container')}
+        onclick={() => switchCycleType('CntToCnv')}
       >
         CnttoCnv
       </button>
     </div>
   {:else}
     <div class="text-sm text-muted-foreground">
-      {hasConveyorLimits(editingCycle) ? 'Conveyor' : hasContainerLimits(editingCycle) ? 'Container' : 'None'}
+      {isCnvToCntActive ? 'CnvToCnt' : isCntToCnvActive ? 'CntToCnv' : 'None'}
     </div>
   {/if}
 </div>
 
   <!-- Start Signal -->
 <div class="grid gap-4 border-t pt-4">
-  <h4 class="font-medium">Start Signal</h4>
+  <h4 class="font-medium">Start Signal (Digital Input)</h4>
   <div class="grid grid-cols-3 gap-4">
     <div>
       <Label>Axis Index:</Label>
@@ -375,7 +330,7 @@
 
    <!-- Done Signal -->
    <div class="grid gap-4 border-t pt-4">
-    <h4 class="font-medium">Done Signal</h4>
+    <h4 class="font-medium">Done Signal (Digital Output)</h4>
    <div class="grid grid-cols-3 gap-4">
      <div>
        <Label>Axis Index:</Label>

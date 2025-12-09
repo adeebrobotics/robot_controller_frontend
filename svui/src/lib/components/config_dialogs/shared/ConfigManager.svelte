@@ -162,21 +162,33 @@
   }
   
   // Handle remove operation
-  function handleRemove(data: { id: string | number, item: any }) {
-    pendingAction = () => {
+// Handle remove operation
+function handleRemove(data: { id: string | number, item: any }) {
+  pendingAction = () => {
+    if (itemType === 'cycle') {
+      if (typeof store.removeCycle === 'function') {
+         store.removeCycle(data.id);
+      } 
+      else {
+         items = items.filter(item => item.id !== data.id);
+      }
+
+    } else {
       const storeMethod = `removeLast${itemType.charAt(0).toUpperCase() + itemType.slice(1)}`;
       if (typeof store[storeMethod] === 'function') {
         store[storeMethod](data.id);
       }
-      showList();
-    };
+    }
+    showList();
+    confirmDialogOpen = false;
+  };
     confirmDialogOpen = true;
-  }
+}
 
   function confirmRemove() {
     pendingAction?.();
     pendingAction = null;
-    confirmDialogOpen = false;
+    confirmDialogOpen = true;
   }
   
   // Simple item content renderer for the list view
@@ -398,11 +410,10 @@
       title={`Remove ${itemType}`}
       message={`Are you sure you want to remove this ${itemType}? This action cannot be undone.`}
       confirmLabel="Remove"
-      onConfirm={confirmRemove}
+      onConfirm={pendingAction}
       destructive={true}
     />
 
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>
-
