@@ -44,18 +44,33 @@ class PyScriptService {
   // ==========================================================================
 
   /**
-   * Start script execution
+   * Start script execution by clicking the run button
    * @returns true if started successfully, false otherwise
    */
   start(): boolean {
     if (!this.checkReady()) return false;
     
     try {
-      const result = window.pyscript!.start();
-      if (!result) {
-        logger.error('[PyScriptService] Failed to start script');
+      // Find and click the run button
+      const runButton = document.querySelector('.mpy-editor-run-button') as HTMLButtonElement;
+      if (!runButton) {
+        logger.error('[PyScriptService] Run button not found');
+        return false;
       }
-      return result;
+      
+      // Check if already running
+      if (runButton.classList.contains('running')) {
+        logger.warn('[PyScriptService] Script already running');
+        return false;
+      }
+      
+      // Click button to start
+      runButton.click();
+      
+      // Signal Python side
+      window.pyscript!.start();
+      
+      return true;
     } catch (error) {
       logger.error('[PyScriptService] Error calling start:', error);
       return false;
@@ -63,18 +78,33 @@ class PyScriptService {
   }
 
   /**
-   * Stop script execution
+   * Stop script execution by clicking the run button
    * @returns true if stopped successfully, false otherwise
    */
   stop(): boolean {
     if (!this.checkReady()) return false;
     
     try {
-      const result = window.pyscript!.stop();
-      if (!result) {
-        logger.error('[PyScriptService] Failed to stop script');
+      // Find and click the run button
+      const runButton = document.querySelector('.mpy-editor-run-button') as HTMLButtonElement;
+      if (!runButton) {
+        logger.error('[PyScriptService] Run button not found');
+        return false;
       }
-      return result;
+      
+      // Check if actually running
+      if (!runButton.classList.contains('running')) {
+        logger.warn('[PyScriptService] Script not running');
+        return false;
+      }
+      
+      // Click button to stop (will show confirmation dialog)
+      runButton.click();
+      
+      // Signal Python side
+      window.pyscript!.stop();
+      
+      return true;
     } catch (error) {
       logger.error('[PyScriptService] Error calling stop:', error);
       return false;

@@ -116,23 +116,15 @@ def _enable_editor():
 
 def start():
     """
-    Start script execution
+    Signal script start (actual execution handled by button click in JS)
     
     Returns:
-        bool: True if started successfully, False otherwise
+        bool: Always returns True
     """
     try:
-        editor = _get_editor()
-        if not editor:
-            _log_output('Editor not found', 'error')
-            return False
-        
         # Update state
         _state['running'] = True
         _state['stop_flag'] = False
-        
-        # Disable editor
-        _disable_editor()
         
         # Fire started event
         _fire_event('pyscript:started', {
@@ -140,36 +132,24 @@ def start():
             'source': 'api-call'
         })
         
-        _log_output('Script execution started')
-        
-        # Execute the script
-        editor.process(editor.code, asRunButtonAction=True)
-        
         return True
         
     except Exception as e:
         error_msg = str(e)
-        _log_output(f'Error starting script: {error_msg}', 'error')
-        _fire_event('pyscript:error', {
-            'error': error_msg,
-            'timestamp': window.Date.now()
-        })
+        _log_output(f'Error in start signal: {error_msg}', 'error')
         return False
 
 def stop():
     """
-    Stop script execution
+    Signal script stop (actual termination handled by button click in JS)
     
     Returns:
-        bool: True if stopped successfully, False otherwise
+        bool: Always returns True
     """
     try:
         # Update state
         _state['running'] = False
         _state['stop_flag'] = True
-        
-        # Enable editor
-        _enable_editor()
         
         # Fire stopped event
         _fire_event('pyscript:stopped', {
@@ -177,17 +157,11 @@ def stop():
             'source': 'api-call'
         })
         
-        _log_output('Script execution stopped')
-        
         return True
         
     except Exception as e:
         error_msg = str(e)
-        _log_output(f'Error stopping script: {error_msg}', 'error')
-        _fire_event('pyscript:error', {
-            'error': error_msg,
-            'timestamp': window.Date.now()
-        })
+        _log_output(f'Error in stop signal: {error_msg}', 'error')
         return False
 
 def reset():
