@@ -25,8 +25,13 @@ result`;
     class: className = ''
   }: Props = $props();
   
-  // State
-  let code = $state(initialCode);
+  // State - initialize with prop value, updates when prop changes
+  let code = $state('');
+  
+  // Sync code with initialCode prop
+  $effect(() => {
+    code = initialCode;
+  });
   let output = $state('');
   let isRunning = $state(false);
   let isInitializing = $state(false);

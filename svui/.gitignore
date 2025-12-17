@@ -31,8 +31,18 @@ vite.config.ts.timestamp-*
 .ai/
 .roo/
 
-# PyScript dist
-#static/pyscript/
+# Generated runtime files (downloaded/copied from node_modules)
+static/pyodide/*.mjs
+static/pyodide/*.js
+static/pyodide/*.wasm
+static/pyodide/*.zip
+static/pyodide/*.json
+static/pyodide/*.whl
+
+# Keep custom Python scripts in static/pyscript/
+# (folder name is legacy, contains Python files for Pyodide)
+!static/pyscript/*.py
+!static/pyscript/*.toml
 
 # Docs
 docs/git_summeries/

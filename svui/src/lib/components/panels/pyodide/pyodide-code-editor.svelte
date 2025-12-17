@@ -13,6 +13,8 @@
   let editorLoaded = $state(false);
   
   onMount(async () => {
+    if (!browser) return;
+    
     const [cmModule, pythonModule] = await Promise.all([
       import('svelte-codemirror-editor'),
       import('@codemirror/lang-python')

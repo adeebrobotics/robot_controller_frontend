@@ -40,7 +40,9 @@
   }>();
 
   // Debug logs for initialization
-  console.log("ConfigManager initialized with:", { itemType, store });
+  $effect(() => {
+    console.log("ConfigManager initialized with:", { itemType, store });
+  });
   
   // Track open state changes and load data when dialog opens
   $effect(() => {

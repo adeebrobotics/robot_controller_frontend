@@ -19,7 +19,7 @@ result`;
 
     // Python files to load into Pyodide
     const pythonFiles = [
-        { url: '/pyscript/arc.py', path: 'arc.py' }
+        { url: '/pymodule/arc.py', path: 'arc.py' }
     ];
 </script>
 

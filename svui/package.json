@@ -13,8 +13,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"build:assets": "bash scripts/copy-assets.sh",
-		"copy:pyscript": "bash scripts/copy-pyscript.sh",
-		"copy:micropython": "bash scripts/copy-micropython.sh",
+		"copy:pyodide": "bash scripts/copy-pyodide.sh",
+		"download:packages": "python3 scripts/download-packages.py",
 		"build:full": "pnpm build:assets && pnpm build && pnpm tauri:build",
 		"tauri:dev": "tauri dev",
 		"tauri:build": "tauri build",
@@ -55,8 +55,7 @@
 		]
 	},
 	"dependencies": {
-		"@micropython/micropython-webassembly-pyscript": "^1.25.0",
-		"@pyscript/core": "^0.6.55",
+		"@codemirror/lang-python": "^6.2.1",
 		"@tailwindcss/typography": "^0.5.16",
 		"@tailwindcss/vite": "^4.0.17",
 		"axios": "^1.8.4",
@@ -65,6 +64,8 @@
 		"lodash-es": "^4.17.21",
 		"nanoid": "^5.1.5",
 		"pino": "^9.6.0",
+		"pyodide": "^0.29.0",
+		"svelte-codemirror-editor": "^2.1.0",
 		"tailwindcss": "^4.0.17",
 		"tailwindcss-animate": "^1.0.7",
 		"three": "^0.175.0"
