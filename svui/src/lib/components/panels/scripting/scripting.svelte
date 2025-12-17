@@ -1,29 +1,42 @@
 <script lang="ts">
-    import PyScriptEditor from '$lib/components/panels/pyscript/pyscript-editor.svelte';
-    import { logger } from '$lib/utils/logger';
-    import '$lib/utils/pyscript/pyscript-plugin.ts';
+    import PyodideEditorPanel from '$lib/components/panels/pyodide/pyodide-editor-panel.svelte';
+
+    const defaultCode = `import sys
+print("Hello from ARC Python Editor!")
+print(f"Python version: {sys.version}")
+
+# Try some math
+import math
+result = math.sqrt(144)
+print(f"Square root of 144 is {result}")
+
+# Import arc module from static/pyscript/
+# Uncomment to test:
+# import arc
+# print(arc)
+
+result`;
+
+    // Python files to load into Pyodide
+    const pythonFiles = [
+        { url: '/pyscript/arc.py', path: 'arc.py' }
+    ];
 </script>
 
 <svelte:head>
   <title>ARC Script Editor</title>
-  <link rel="stylesheet" href="https://pyscript.net/releases/2025.11.2/core.css">
-  <!-- This script tag bootstraps PyScript -->
-  <script type="module" src="https://pyscript.net/releases/2025.11.2/core.js"></script>
 </svelte:head>
 
 <div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
     <div class="mb-4 w-full">
         <h3 class="text-lg font-medium">ARC Script Editor</h3>
-        <p class="text-sm text-muted-foreground">Write and execute robot control scripts</p>
+        <p class="text-sm text-muted-foreground">Write and execute Python scripts using Pyodide</p>
     </div>
-    <!-- Use the PyScript Editor Component -->
+    <!-- Use the Pyodide Editor Panel Component -->
     <div class="flex-1 min-h-0 w-full">
-      <PyScriptEditor 
-        scriptSrc="/pyscript/init.py"
-        configPath="/pyscript/pyscript.toml"
-        editorId="arc-editor"
-        scriptId="arc-client-script"
-        envName="arc_env"
+      <PyodideEditorPanel 
+        initialCode={defaultCode}
+        files={pythonFiles}
       />
     </div>
 
