@@ -7,19 +7,9 @@
   import PyodideOutputTerminal from './pyodide-output-terminal.svelte';
   import { pyodideWorkerService } from '$lib/services/pyodideWorker.service';
   
-  const defaultPythonCode = `import sys
-print("Hello from Pyodide!")
-print(f"Python version: {sys.version}")
-
-# Try some math
-import math
-result = math.sqrt(144)
-print(f"Square root of 144 is {result}")
-
-# Import a custom Python file from static/pyscript/
-# Uncomment to test:
-# import arc
-# print(arc)
+  const defaultPythonCode = `# Python controller controleler script here
+import arc
+print(arc.server)
 
 result`;
 
