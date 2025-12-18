@@ -3,17 +3,25 @@ set -euo pipefail
 RUN_DIR="$(pwd)"
 SVUI_DIR="../../svui"
 SVUI_TARGET_DIR=$RUN_DIR/arc_controller/src/release/static
+ARC_RELEASE_DIR=$RUN_DIR/arc_controller/src/release
 RUN_BUILD="true"
+ARC_ZIP=""
 
-# Parse flags (only --docker-only supported)
+# Parse flags
 while [ $# -gt 0 ]; do
     case "$1" in
         --docker-only)
             RUN_BUILD="false"
             shift
             ;;
+        --arczip=*)
+            ARC_ZIP="${1#*=}"
+            shift
+            ;;
         -h|--help)
-            echo "Usage: $0 [--docker-only]"
+            echo "Usage: $0 [--docker-only] [--arczip=<path>]"
+            echo "  --docker-only       Skip the build step"
+            echo "  --arczip=<path>     Path to ARC controller zip file to extract"
             exit 0
             ;;
         *)
@@ -26,6 +34,20 @@ done
 command -v pnpm &> /dev/null && echo "✓ pnpm found" || { echo "❌ ERROR: pnpm not found" >&2; exit 1; }
 command -v docker &> /dev/null && echo "✓ docker found" || { echo "❌ ERROR: docker not found" >&2; exit 1; }
 [ -d "$SVUI_DIR" ] || { echo "ERROR: SVUI directory not found: $SVUI_DIR" >&2; exit 1; }
+
+# Handle ARC zip file extraction if provided
+if [ -n "$ARC_ZIP" ]; then
+    echo "📦 Extracting ARC controller from: $ARC_ZIP"
+    [ -f "$ARC_ZIP" ] || { echo "❌ ERROR: Zip file not found: $ARC_ZIP" >&2; exit 1; }
+    command -v unzip &> /dev/null || { echo "❌ ERROR: unzip command not found" >&2; exit 1; }
+    
+    # Create release directory if it doesn't exist
+    mkdir -p "$ARC_RELEASE_DIR"
+    
+    # Extract the zip file to the release directory
+    unzip -o -q "$ARC_ZIP" -d "$ARC_RELEASE_DIR" || { echo "❌ ERROR: Failed to extract $ARC_ZIP" >&2; exit 1; }
+    echo "✓ ARC controller extracted successfully"
+fi
 
 if [ "$RUN_BUILD" = "true" ]; then
     cd "$SVUI_DIR" && pnpm release && [ -d "build" ] || { echo "ERROR: Build failed" >&2; exit 1; }

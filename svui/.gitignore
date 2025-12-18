@@ -1,5 +1,6 @@
 # 3D models
 src/lib/assets/glb_files/*
+static/pyodide/*
 
 node_modules
 
