@@ -16,8 +16,6 @@ def u16_to_str(val):
     return f"{val:#0{6}X}"
 
 def req_and_poll_rsp(path, payload = {}, output_error = True):
-    print(" [ARC] ", path)
-
     cmd_idx = random.getrandbits(64)
 
     payload["cmd_idx"] = cmd_idx
@@ -41,7 +39,6 @@ def req_and_poll_rsp(path, payload = {}, output_error = True):
 def get_config():
     server_path = server + "/get_config"
     response = requests.get(server_path)
-    print("received config: " + str(response.content))
     return json.loads(response.content)
 
 def set_config(config):
