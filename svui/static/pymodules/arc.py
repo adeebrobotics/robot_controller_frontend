@@ -39,12 +39,14 @@ def req_and_poll_rsp(path, payload = {}, output_error = True):
 ######################################################################################################
 
 def get_config():
-    response = requests.get(server + "/get_config")
+    server_path = server + "/get_config"
+    response = requests.get(server_path)
+    print("received config: " + str(response.content))
     return json.loads(response.content)
 
 def set_config(config):
-    response = requests.post(server + "/set_config", json=config)
-
+    server_path = server + "/set_config"
+    response = requests.post(server_path, json=config)
 ######################################################################################################
 
 def init_network():
