@@ -16,7 +16,7 @@ CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 # Configuration
-SERVER_URL_PROD="${RELEASE_SERVER_URL:-http://localhost:5000}"
+SERVER_URL_PROD="${RELEASE_SERVER_URL:-http://127.0.0.1:5000}"
 
 # ============================================================================
 # UTILITY FUNCTIONS
