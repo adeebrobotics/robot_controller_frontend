@@ -1,6 +1,7 @@
 <script lang="ts">
   // TODO: assume selectedId always corrospond to an existing item, and we can simplify the code?
 
+  import { DEBUG } from '$lib/config/debug';
   import { logger } from '$lib/utils/logger';
   import * as Dialog from "$lib/components/ui/dialog";
 
@@ -39,17 +40,12 @@
     widthClass?: string;
   }>();
 
-  // Debug logs for initialization
-  $effect(() => {
-    console.log("ConfigManager initialized with:", { itemType, store });
-  });
-  
   // Track open state changes and load data when dialog opens
   $effect(() => {
-    console.log(`[ConfigManager] open flag changed: ${open}`);
+    if (DEBUG) console.log(`[ConfigManager] open flag changed: ${open}`);
     if (open) {
       // Only load data when dialog is opened
-      console.log(`[ConfigManager] Dialog opened, loading data for ${itemType}`);
+      if (DEBUG) console.log(`[ConfigManager] Dialog opened, loading data for ${itemType}`);
       loadConfigData();
     }
   });
@@ -79,7 +75,7 @@
   }
   
   function showDetail(id: number | string) {
-    console.log("Showing detail for ID:", id);  
+    if (DEBUG) console.log("Showing detail for ID:", id);  
     selectedId = id;
     selectedItem = findItemById(id);
     view = 'detail';
@@ -128,10 +124,9 @@
   // Handle save operation
   function handleSave(data: any) {
     // Update store with consistent parameter signatures
-    console.log("Saving item:", {...data});
-    console.log("Selected ID:", selectedId);
+    if (DEBUG) console.log("Saving item:", {...data}, "Selected ID:", selectedId);
     if (selectedId !== null && selectedId !== data.id) {
-      logger.error("Selected ID does not match item ID, aborting save");
+      console.error("Selected ID does not match item ID, aborting save");
       return;
     }
     switch (itemType) {
@@ -183,7 +178,7 @@
 
   // Load configuration data based on the current itemType
   function loadConfigData() {
-    console.log(`Loading config data for itemType: ${itemType}`);
+    if (DEBUG) console.log(`Loading config data for itemType: ${itemType}`);
     
     // Reset view state first
     if (itemType !== 'ethercat') {
@@ -225,7 +220,7 @@
 
   // Track itemType changes to prepare for next dialog open
   $effect(() => {
-    console.log(`itemType changed to: ${itemType}`);
+    if (DEBUG) console.log(`itemType changed to: ${itemType}`);
     // We don't load data here anymore - it will be loaded when the dialog opens
   });
 
@@ -234,12 +229,12 @@
 <Dialog.Root 
   bind:open
   onOpenChange={(isOpen) => {
-    console.log(`[ConfigManager] onOpenChange called with isOpen=${isOpen}, current open=${open}`);
+    if (DEBUG) console.log(`[ConfigManager] onOpenChange called with isOpen=${isOpen}, current open=${open}`);
     open = isOpen;
     
     // When dialog is closed, reset state appropriately
     if (!isOpen) {
-      console.log(`[ConfigManager] Dialog closed, resetting state`);
+      if (DEBUG) console.log(`[ConfigManager] Dialog closed, resetting state`);
       // Don't reset the view immediately as it might be jarring if visible
       // The view will be reset next time the dialog opens with a different itemType
       

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   
+  import { DEBUG } from '$lib/config/debug';
   import { logger } from '$lib/utils/logger';
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
@@ -18,10 +19,6 @@
   let serverPort = $state(connection.serverPort());
   let configDialogOpen = $state(false);
   
-  // Track dialog open state changes
-  $effect(() => {
-    console.log(`[Settings] configDialogOpen changed: ${configDialogOpen}`);
-  });
   let selectedComponentType = $state("");
   let loading = $state(false);
   let saving = $state(false);
@@ -54,7 +51,7 @@
         serverPort = baseUrl.port;
         await updateStatus();
       } catch (error) {
-        logger.warn('Could not parse server URL', error);
+        console.warn('Could not parse server URL', error);
       }
     }
   });
@@ -70,20 +67,18 @@
         await connection.checkConnection();
         
         if (connection.isConnected()) {
-          logger.debug('Connected to server', { version: connection.softwareVersion() });
+          if (DEBUG) console.log('Connected to server', { version: connection.softwareVersion() });
           await updateStatus();
         } else {
           throw new Error(connection.connectionError() || 'Unknown connection error');
         }
       } catch (error) {
         connectionError = error instanceof Error ? error.message : 'Failed to connect';
-        logger.error('Connection failed:', error);
         console.error('Failed to connect:', error);
       }
     } else {
       // Toggle connection to disconnect
       await connection.toggleConnection();
-      logger.debug('Disconnected from server');
     }
   }
 
@@ -102,16 +97,12 @@
   }
 
   function openConfigDialog(type: string) {
-    console.log(`[Settings] Opening config dialog for type: ${type}`);
     selectedComponentType = type;
     configDialogOpen = true;
-    console.log(`[Settings] Set configDialogOpen to: ${configDialogOpen}`);
   }
 
   function closeConfigDialog() {
-    console.log(`[Settings] Manually closing config dialog`);
     configDialogOpen = false;
-    console.log(`[Settings] Set configDialogOpen to: ${configDialogOpen}`);
   }
 
   // Server operations
@@ -145,7 +136,6 @@
 
   function resetConfig() {
     controller.resetConfig();
-    logger.info("Configuration reset to server state");
     updateStatus();
   }
 

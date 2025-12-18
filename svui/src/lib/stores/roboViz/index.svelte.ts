@@ -66,5 +66,3 @@ export const roboVizStore = createRoboVizStore();
 
 // Re-export types for convenience
 export * from './types';
-
-logger.debug('RoboViz store created and exported');

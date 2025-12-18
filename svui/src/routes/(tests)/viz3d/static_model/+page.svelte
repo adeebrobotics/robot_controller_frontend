@@ -1,10 +1,10 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { Badge } from "$lib/components/ui/badge";
+    import { DEBUG } from '$lib/config/debug';
     import { Viz3dRenderer } from "$lib/painters/viz3d_renderer";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
-    import { logger } from '$lib/utils/logger';
 
     let container: HTMLDivElement;
     let renderer = $state<Viz3dRenderer | null>(null);
@@ -21,9 +21,9 @@
         
         try {
             renderer.updateRobotVisuals(orientations);
-            logger.debug('Robot visuals updated in test page');
+            if (DEBUG) console.log('Robot visuals updated in test page');
         } catch (error) {
-            logger.error('Error updating robot visuals:', error);
+            console.error('Error updating robot visuals:', error);
         }
     });
 
@@ -35,19 +35,19 @@
         loadError = null;
 
         try {
-            logger.info('Initializing test simulation with static ARC1000 model');
+            if (DEBUG) console.log('Initializing test simulation with static ARC1000 model');
 
             // Load default configuration first
             await controller.loadDefaultConfig();
-            logger.info('Default configuration loaded for test');
+            if (DEBUG) console.log('Default configuration loaded for test');
             
             // Verify configuration was loaded
             const config = controller.configuration();
-            logger.info('Configuration state:', config);
+            if (DEBUG) console.log('Configuration state:', config);
 
             // Set the robot model to ARC1000 explicitly
             const modelSet = controller.setRobotModelName('ARC1000');
-            logger.info('Model set result:', modelSet);
+            if (DEBUG) console.log('Model set result:', modelSet);
             
             if (!modelSet) {
                 throw new Error('Failed to set robot model to ARC1000');
@@ -55,7 +55,7 @@
             
             // Verify model name was set
             const modelName = controller.getRobotModelName();
-            logger.info('Current model name:', modelName);
+            if (DEBUG) console.log('Current model name:', modelName);
 
             // Initialize the 3D renderer with test-specific settings
             renderer = new Viz3dRenderer(container, {
@@ -67,20 +67,20 @@
                 cameraTarget: [0, 0, 0]
             });
             
-            logger.info('3D renderer initialized');
+            if (DEBUG) console.log('3D renderer initialized');
 
             // Load the ARC1000 model with detailed logging
-            logger.info('Starting model load for ARC1000');
+            if (DEBUG) console.log('Starting model load for ARC1000');
             try {
                 await roboVizStore.loadModel('ARC1000');
-                logger.info('Model load completed');
+                if (DEBUG) console.log('Model load completed');
             } catch (modelError) {
-                logger.error('Model loading failed:', modelError);
+                console.error('Model loading failed:', modelError);
                 throw new Error(`Model loading failed: ${modelError instanceof Error ? modelError.message : String(modelError)}`);
             }
             
             const currentModel = roboVizStore.currentModel();
-            logger.info('Current model after load:', currentModel);
+            if (DEBUG) console.log('Current model after load:', currentModel);
             
             if (!currentModel) {
                 throw new Error('Failed to load ARC1000 model - currentModel is null');
@@ -88,18 +88,18 @@
             
             
             // Setup robot visuals - this adds the model to the scene
-            logger.info('Setting up robot visuals in renderer');
+            if (DEBUG) console.log('Setting up robot visuals in renderer');
             try {
                 // Check if model has parts
                 renderer.setupRobotVisuals(currentModel);
-                logger.info('Robot visuals setup completed - model added to scene');
+                if (DEBUG) console.log('Robot visuals setup completed - model added to scene');
             } catch (setupError) {
-                logger.error('Failed to setup robot visuals:', setupError);
+                console.error('Failed to setup robot visuals:', setupError);
                 throw new Error(`Robot visuals setup failed: ${setupError instanceof Error ? setupError.message : String(setupError)}`);
             }
             
             // Start rendering immediately for static display
-            logger.info('Renderer started');
+            if (DEBUG) console.log('Renderer started');
             renderer.startRendering();
             await new Promise(resolve => setTimeout(resolve, 3000));
             
@@ -107,19 +107,19 @@
             // if (partOrientations) {
             //     try {
             //         renderer.updateRobotVisuals(partOrientations);
-            //         logger.info('Robot visuals updated with orientations');
+            //         if (DEBUG) console.log('Robot visuals updated with orientations');
             //     } catch (visualError) {
-            //         logger.error('Failed to update robot visuals:', visualError);
+            //         console.error('Failed to update robot visuals:', visualError);
             //         // Don't throw here, just log the error
             //     }
             // }
             
             isInitialized = true;
-            logger.info('Test simulation initialized successfully');
+            if (DEBUG) console.log('Test simulation initialized successfully');
 
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
-            logger.error('Error initializing test simulation:', errorMessage);
+            console.error('Error initializing test simulation:', errorMessage);
             loadError = errorMessage;
         } finally {
             isLoading = false;

@@ -231,5 +231,3 @@ export function createControllerStatusStore() {
 
 // Create and export the controller status store instance
 export const controllerStatus = createControllerStatusStore();
-
-logger.debug('Controller status store created');

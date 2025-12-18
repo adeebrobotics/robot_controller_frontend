@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
     import { Badge } from "$lib/components/ui/badge";
+    import { DEBUG } from '$lib/config/debug';
     import { Viz3dRenderer } from "$lib/painters/viz3d_renderer";
     import { robotLoader } from "$lib/services/robot_loader";
     import type { RobotModelType } from "$lib/services/robot_loader";
@@ -30,9 +31,9 @@
         
         try {
             renderer.updateRobotVisuals(orientations);
-            logger.debug('Robot visuals updated');
+            if (DEBUG) console.log('Robot visuals updated');
         } catch (error) {
-            logger.error('Error updating robot visuals:', error);
+            console.error('Error updating robot visuals:', error);
         }
     }
 
@@ -41,40 +42,12 @@
 
         if (isRunning.current) {
             roboVizStore.startPositionTracking();
-            logger.info('Simulation started: rendering and position tracking enabled');
+            if (DEBUG) console.log('Simulation started: rendering and position tracking enabled');
         } else {
             roboVizStore.stopPositionTracking();
-            logger.info('Simulation stopped: position tracking disabled');
+            if (DEBUG) console.log('Simulation stopped: position tracking disabled');
         }
     }
-
-
-
-    // Function: Handle simulation state changes
-    // function setupAndRender () {
-    //     if (!isInitialized || !renderer || showSplashScreen) return;
-        
-    //     renderer.stopRendering();
-    //     console.log('----', 'isRunning.current', isRunning.current, isInitialized, renderer);
-
-    //     // Update robot visuals with current orientations
-    //     updateRobotVisuals(roboVizStore.partOrientations()!);
-    //     console.log("---- updateRobotVisuals with current orientations:", roboVizStore.partOrientations());
-        
-    //     // Start/stop rendering and position tracking based on simulation state
-    //     if (isRunning.current) {
-    //         roboVizStore.startPositionTracking();
-    //         logger.info(' ==== Simulation started: rendering and position tracking enabled');
-    //     } else {
-    //         console.log("--- isRunning is false");
-    //     }
-
-    //     renderer.startRendering();
-    //     if (!isRunning.current) {
-    //         logger.info('Simulation stopped: position tracking disabled');
-    //     }
-    // }
-    
 
     // Effect: Only track orientations and model changes
     $effect(() => {

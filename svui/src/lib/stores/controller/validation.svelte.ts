@@ -49,5 +49,3 @@ export function createValidationStore() {
 
 // Create and export validation store instance
 export const validation = createValidationStore();
-
-logger.debug('Controller validation store created');
