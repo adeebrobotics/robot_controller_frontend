@@ -8,6 +8,7 @@
 		"test": "NODE_ENV=test vite dev",
 		"build": "NODE_ENV=production vite build",
 		"build:release": "NODE_ENV=production RELEASE_MODE=true vite build",
+		"release": "bash scripts/build-and-release.sh",
 		"preview": "NODE_ENV=production vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -15,12 +16,6 @@
 		"build:assets": "bash scripts/copy-assets.sh",
 		"copy:pyodide": "bash scripts/copy-pyodide.sh",
 		"download:packages": "python3 scripts/download-packages.py",
-		"build:full": "pnpm build:assets && pnpm build && pnpm tauri:build",
-		"tauri:dev": "tauri dev",
-		"tauri:build": "tauri build",
-		"tauri:build:linux": "tauri build --target x86_64-unknown-linux-gnu",
-		"tauri:build:windows": "tauri build --target x86_64-pc-windows-gnu",
-		"tauri:build:macos": "tauri build --target x86_64-apple-darwin",
 		"verify:build": "bash scripts/verify-build.sh"
 	},
 	"devDependencies": {

@@ -6,7 +6,7 @@ from math import pi
 from enum import Enum
 
 from SERVER import SERVER_URL
-server = SERVER_URL
+server = SERVER_URL + '/api'
 
 class CoordType(Enum):
     Joint = 0
@@ -16,6 +16,7 @@ def u16_to_str(val):
     return f"{val:#0{6}X}"
 
 def req_and_poll_rsp(path, payload = {}, output_error = True):
+    print(" [ARC] ", path)
 
     cmd_idx = random.getrandbits(64)
 
@@ -43,8 +44,6 @@ def get_config():
 
 def set_config(config):
     response = requests.post(server + "/set_config", json=config)
-
-config = get_config()
 
 ######################################################################################################
 
@@ -612,8 +611,7 @@ def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0,
 
 #########################################################
 
-def conv_set_spd_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def conv_set_spd_cyc(cycle_config):
     cnv_idx = cycle_config["cnv_idx"]
     cnv_spd = cycle_config["cnv_spd"]
 
@@ -622,51 +620,42 @@ def conv_set_spd_cyc(cyc_idx = 0):
 
 #########################################################
 
-def group_set_spd_prcn_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_set_spd_prcn_cyc(cycle_config):
     grp_idx = cycle_config["grp_idx"]
     prcn    = cycle_config["prcn"]
     group_set_spd_prcn(prcn, grp_idx)
 
-def group_servo_on_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_servo_on_cyc(cycle_config):
     grp_idx = cycle_config["grp_idx"]
     group_servo_on(grp_idx)
 
-def group_move_home_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_move_home_cyc(cycle_config):
     grp_idx = cycle_config["grp_idx"]
     group_move_home(grp_idx)
 
-def cont_set_empty_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def cont_set_empty_cyc(cycle_config):
     cnt_idx = cycle_config["cnt_idx"]
     cont_set_empty(cnt_idx)
 
-def cont_set_full_cyc(cyc_idx = 0, prt_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def cont_set_full_cyc(cycle_config, prt_idx = 0):
     cnt_idx = cycle_config["cnt_idx"]
     prt_idx = cycle_config["prt_idx"]
     cont_set_full(cnt_idx, prt_idx)
 
-def cont_not_full_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def cont_not_full_cyc(cycle_config):
     cnt_idx = cycle_config["cnt_idx"]
     return cont_not_full(cnt_idx)
 
-def cont_not_empty_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def cont_not_empty_cyc(cycle_config):
     cnt_idx = cycle_config["cnt_idx"]
     return cont_not_empty(cnt_idx)
 
-def group_motion_done_wait_cyc(cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_motion_done_wait_cyc(cycle_config):
     grp_idx = cycle_config["grp_idx"]
     group_motion_done_wait(grp_idx)
 
 # waits for a rising edge on the start signal
-def start_signal_wait_cyc(cyc_idx = 0):
-    signal_config = config["cycles"][cyc_idx]["start_signal"]
+def start_signal_wait_cyc(signal_config):
     axs_idx = signal_config["axs_idx"]
     bit_off = signal_config["bit_off"]
     delay   = signal_config["delay"]
@@ -679,8 +668,7 @@ def start_signal_wait_cyc(cyc_idx = 0):
     return
 
 # generates a pulse output
-def done_signal_output_cyc(cyc_idx = 0):
-    signal_config = config["cycles"][cyc_idx]["done_signal"]
+def done_signal_output_cyc(signal_config):
     axs_idx = signal_config["axs_idx"]
     bit_off = signal_config["bit_off"]
     delay   = signal_config["delay"]
@@ -689,7 +677,7 @@ def done_signal_output_cyc(cyc_idx = 0):
     axis_sleep(delay, axs_idx)
     axis_write_dig_out(axs_idx, bit_off, False)
 
-def group_conv_to_cont_cyc(label = "", cyc_idx = 0):
+def group_conv_to_cont_cyc(config, label = "", cyc_idx = 0):
     cycle_config = config["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]
@@ -705,7 +693,7 @@ def group_conv_to_cont_cyc(label = "", cyc_idx = 0):
         group_cont_dropoff(grp_idx, cnt_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
-def group_cont_to_conv_cyc(cyc_idx = 0):
+def group_cont_to_conv_cyc(config, cyc_idx = 0):
     cycle_config = config["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]
@@ -721,8 +709,7 @@ def group_cont_to_conv_cyc(cyc_idx = 0):
         group_conv_dropoff(grp_idx, cnv_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
-def group_cont_to_conv_idx_drop_rz_cyc(i_idx, j_idx, k_idx, drop_rz = 0, cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_cont_to_conv_idx_drop_rz_cyc(cycle_config, i_idx, j_idx, k_idx, drop_rz = 0):
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]
     cnt_idx = cycle_config["cnt_idx"]
@@ -734,34 +721,33 @@ def group_cont_to_conv_idx_drop_rz_cyc(i_idx, j_idx, k_idx, drop_rz = 0, cyc_idx
 
 #########################################################
 
-def autorun_cyc(cyc_idx = 0):
+def autorun_cyc(config):
 
-    cycle_type = config["cycles"][cyc_idx]["cycle_type"]
+    cycle_config = config["cycles"][0]
+    cycle_type = cycle_config["cycle_type"]
 
     init_controller()
 
-    group_set_spd_prcn_cyc(cyc_idx)
-    group_servo_on_cyc(cyc_idx)
-    group_move_home_cyc(cyc_idx)
-    group_motion_done_wait_cyc(cyc_idx)
+    group_set_spd_prcn_cyc(cycle_config)
+    group_servo_on_cyc(cycle_config)
+    group_move_home_cyc(cycle_config)
+    group_motion_done_wait_cyc(cycle_config)
 
-    conv_set_spd_cyc(cyc_idx)
-
+    conv_set_spd_cyc(cycle_config)
     while 1:
-        if start_signal_wait_cyc(cyc_idx):
+        if start_signal_wait_cyc(cycle_config):
 
             if cycle_type == "CnvToCnt":
-                cont_set_empty_cyc(cyc_idx)
-                while cont_not_full_cyc(cyc_idx):
-                    group_conv_to_cont_cyc("", cyc_idx)
+                cont_set_empty_cyc(cycle_config)
+                while cont_not_full_cyc(cycle_config):
+                    group_conv_to_cont_cyc(config, "", cyc_idx=0)
 
             elif cycle_type == "CntToCnv":
-                cont_set_full_cyc(cyc_idx)
-                while cont_not_empty_cyc(cyc_idx):
-                    group_cont_to_conv_cyc(cyc_idx)
+                cont_set_full_cyc(cycle_config)
+                while cont_not_empty_cyc(cycle_config):
+                    group_cont_to_conv_cyc(cycle_config)
 
-            done_signal_output_cyc(cyc_idx)
-
+            done_signal_output_cyc(cycle_config)
 #########################################################
 def u8_to_s8(val):
     if val > 0x7F:

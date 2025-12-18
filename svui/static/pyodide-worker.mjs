@@ -7,7 +7,6 @@ const baseURL = self.location.origin;
 // Initialize Pyodide once when the worker starts
 let pyodideReadyPromise = loadPyodide({
   indexURL: `${baseURL}/pyodide/`,
-  lockFileURL: `${baseURL}/pyodide/pyodide-lock.json`,
   stdout: (msg) => {
     // Capture stdout and send to main thread
     // Ensure newlines are preserved
