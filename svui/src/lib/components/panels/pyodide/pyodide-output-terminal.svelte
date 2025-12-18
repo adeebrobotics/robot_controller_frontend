@@ -21,20 +21,33 @@
   .output-terminal {
     min-height: 150px;
     max-height: 400px;
-    border: 1px solid hsl(var(--border));
-    border-radius: calc(var(--radius) - 2px);
-    background: hsl(var(--muted) / 0.5);
+    border: 2px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background: hsl(var(--muted) / 0.3);
     overflow: hidden;
+    box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+  }
+  
+  :global(.dark) .output-terminal {
+    background: hsl(var(--muted) / 0.5);
+    border-color: hsl(var(--border) / 0.8);
+    box-shadow: inset 0 2px 8px 0 rgb(0 0 0 / 0.2);
   }
   
   .output-content {
     padding: 1rem;
     margin: 0;
-    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', 'Source Code Pro', 'Consolas', 'Liberation Mono', monospace;
     font-size: 0.875rem;
-    line-height: 1.5;
+    line-height: 1.6;
     white-space: pre-wrap;
     word-wrap: break-word;
     color: hsl(var(--foreground));
+    background: hsl(0 0% 98%);
+  }
+  
+  :global(.dark) .output-content {
+    background: hsl(220 13% 13%);
+    color: hsl(var(--foreground) / 0.95);
   }
 </style>
