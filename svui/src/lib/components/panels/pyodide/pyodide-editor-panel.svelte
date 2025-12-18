@@ -34,7 +34,8 @@ result`;
   });
   let output = $state('');
   let isRunning = $state(false);
-  let isInitializing = $state(false);
+  let isInitializing = $state(true);
+  let isInitialized = $state(false);
   
   // Derived
   let statusVariant = $derived<'outline' | 'default' | 'secondary'>(
@@ -49,13 +50,40 @@ result`;
     'Ready'
   );
   
-  // Event handlers
-  async function handleRun() {
-    if (isRunning) return;
+  // Initialize Pyodide on component mount
+  async function initializePyodide() {
+    if (isInitialized) return;
     
-    isRunning = true;
     isInitializing = true;
     output = 'Initializing Pyodide...\n';
+    
+    try {
+      // Run a minimal Python script to trigger initialization
+      const { error } = await pyodideWorkerService.asyncRun(
+        'print("Pyodide ready")',
+        {},
+        files
+      );
+      
+      if (error) {
+        output += `\nInitialization error: ${error}\n`;
+      } else {
+        output += 'Pyodide initialized successfully.\n';
+        isInitialized = true;
+      }
+    } catch (err) {
+      output += `\nInitialization failed: ${err}\n`;
+    } finally {
+      isInitializing = false;
+    }
+  }
+  
+  // Event handlers
+  async function handleRun() {
+    if (isRunning || !isInitialized) return;
+    
+    isRunning = true;
+    output += '\n--- Running script ---\n';
     
     try {
       const startTime = performance.now();
@@ -66,7 +94,6 @@ result`;
       );
       
       const duration = ((performance.now() - startTime) / 1000).toFixed(2);
-      isInitializing = false;
       
       if (error) {
         output += `\nError: ${error}\n`;
@@ -75,7 +102,6 @@ result`;
       }
       output += `\nExecution time: ${duration}s\n`;
     } catch (err) {
-      isInitializing = false;
       output += `\nUnexpected error: ${err}\n`;
     } finally {
       isRunning = false;
@@ -93,11 +119,14 @@ result`;
     output = '';
   }
   
-  // Setup output callback
+  // Setup output callback and initialize on mount
   $effect(() => {
     pyodideWorkerService.setOutputCallback((type, content) => {
       output += content;
     });
+    
+    // Initialize Pyodide when component mounts
+    initializePyodide();
     
     return () => {
       pyodideWorkerService.terminate();
@@ -119,7 +148,7 @@ result`;
           variant={isRunning ? "destructive" : "default"}
           size="sm"
           onclick={isRunning ? handleStop : handleRun}
-          disabled={isInitializing}
+          disabled={isInitializing || !isInitialized}
         >
           {#if isRunning}
             <Square class="size-4" />
