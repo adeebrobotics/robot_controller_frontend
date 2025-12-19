@@ -42,6 +42,7 @@
     border: 1px solid hsl(var(--border));
     border-radius: calc(var(--radius) - 2px);
     overflow: hidden;
+    overflow-y: auto;
   }
   
   .editor-container :global(.cm-editor) {
@@ -50,6 +51,7 @@
     font-size: 0.875rem;
     background: hsl(var(--background));
     color: hsl(var(--foreground));
+    overflow-y: auto;
   }
   
   .editor-container :global(.cm-gutters) {

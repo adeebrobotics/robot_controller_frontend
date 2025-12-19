@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ScrollArea } from '$lib/components/ui/scroll-area';
+  import { Label } from '$lib/components/ui/label';
   
   interface Props {
     output: string;
@@ -12,6 +13,9 @@
 </script>
 
 <div class="output-terminal">
+  <div class="output-header">
+    <Label class="output-label">Output</Label>
+  </div>
   <ScrollArea class="h-full">
     <pre class="output-content" class:text-muted-foreground={isEmpty} class:italic={isEmpty}>{#if isEmpty}(No output yet. Click Run to execute Python code.){:else}{output}{/if}</pre>
   </ScrollArea>
@@ -26,6 +30,18 @@
     background: hsl(var(--muted) / 0.3);
     overflow: hidden;
     box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+  }
+
+  .output-header {
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid hsl(var(--border) / 0.5);
+    background: hsl(var(--muted) / 0.2);
+  }
+
+  .output-terminal :global(.output-label) {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
   }
   
   :global(.dark) .output-terminal {
