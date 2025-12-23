@@ -1,199 +1,280 @@
 <script lang="ts">
-  import { Button } from "$lib/components/ui/button";
-  import { Input } from "$lib/components/ui/input";
-  import { Label } from "$lib/components/ui/label";
-  import { Badge } from "$lib/components/ui/badge";
-  import { Separator } from "$lib/components/ui/separator";
-  import type { GroupConfig } from "$lib/stores/controller/group.svelte";
-  import type { WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid, SerialDHConfig, DHParams } from "$lib/types/controller.types";
-  
-  // Props using Svelte 5 runes
-  let { 
-    item, 
-    editMode = false, 
-    onSave, 
-    onCancel, 
-    onEdit
-  } = $props<{
-    item: GroupConfig;
-    editMode?: boolean;
-    onSave: (data: GroupConfig) => void;
-    onCancel: () => void;
-    onEdit: () => void;
-  }>();
-  
-  // Local state for editing - using $state for reactivity
-  let editingGroup = $state<GroupConfig | null>(null);
-  let originalGroup = $state<GroupConfig | null>(null);
-  
-  // Derived group that's never null - fallback to item when not editing
-  let group = $derived(editingGroup || item);
+  import { Button } from "$lib/components/ui/button";
+  import { Input } from "$lib/components/ui/input";
+  import { Label } from "$lib/components/ui/label";
+  import { Badge } from "$lib/components/ui/badge";
+  import { Separator } from "$lib/components/ui/separator";
+  import type { GroupConfig } from "$lib/stores/controller/group.svelte";
+  import type {WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid} from "$lib/types/controller.types";
 
-  // Initialize editing state when item changes
-  $effect(() => {
+type EditableGroup = GroupConfig & {
+  world_limits_type?: WorldLimitsType;
+};
+
+  // --- 1. Props (Svelte 5 Runes) ---
+  let { 
+    item, 
+    editMode = false, 
+    onSave, 
+    onCancel, 
+    onEdit
+  } = $props<{
+    item: GroupConfig;
+    editMode?: boolean;
+    onSave: (data: GroupConfig) => void;
+    onCancel: () => void;
+    onEdit: () => void;
+  }>();
+
+  // --- 2. Local State for Editing ---
+  // Variables $state must be defined before being used in any functions or effects
+  let editingGroup = $state<EditableGroup | null>(null);
+let originalGroup = $state<EditableGroup | null>(null);
+  
+  // Derived group that's never null - fallback to item when not editing
+  let group = $derived(editingGroup || item);
+
+  // Check if there are unsaved changes
+  const hasChanges = $derived(() => {
+    if (!editingGroup || !originalGroup) return false; 
+   try {
+    return JSON.stringify(editingGroup) !== JSON.stringify(originalGroup);
+    } catch (error) {
+      return false;
+    }
+  });
+  
+  // --- 3. Effects ---
+  // Initialize editing state when item changes
+  $effect(() => {
     if (!item) return;
-    
-    // Create deep copies to avoid reference issues
     try {
-      editingGroup = JSON.parse(JSON.stringify(item));
-      originalGroup = JSON.parse(JSON.stringify(item));
-    } catch (error) {
-      console.error("Error initializing group config:", error);
-    }
-  });
+     
+      const clone = JSON.parse(JSON.stringify(item));
 
-  // Check if there are unsaved changes
-  const hasChanges = $derived(() => {
-    if (!editingGroup || !originalGroup) return false;
-    
-    try {
-      return JSON.stringify(editingGroup) !== JSON.stringify(originalGroup);
-    } catch (error) {
-      console.error("Error comparing groups:", error);
-      return false;
-    }
-  });
-
-  // Reset to original values
-  function resetGroupConfig(): void {
-    if (!originalGroup) return;
-    
-    try {
-      editingGroup = JSON.parse(JSON.stringify(originalGroup));
-    } catch (error) {
-      console.error("Error resetting group config:", error);
-    }
-  }
-
-  // Handle save action
-  function handleSave(): void {
-    if (editingGroup) {
-      onSave(editingGroup);
-    }
-  }
-
-  // Handle cancel action
-  function handleCancel(): void {
-    resetGroupConfig();
-    onCancel();
-  }
-  
-  function handleAlertDialogChange(open: boolean): void {
-    // alertDialogOpen = open;
-  }
-  
-  // Helper function to determine if a group is Delta type
-  function isDeltaGroup(group: any | null): boolean {
-    return group?.group_type && 'Delta' in group.group_type;
-  }
-  
-  // Helper function to determine if a group is Gantry type
-  function isGantryGroup(group: any | null): boolean {
-    return group?.group_type && 'Gantry' in group.group_type;
-  }
-
-  // Helper funcion to determine if a group is SerialDH type
-  function isSerialDHGroup(group: any | null): boolean {
-     return group?.group_type && 'SerialDH' in group.group_type;
-  }
-  
-  // Helper function to determine if a group has cylindrical limits
-  function hasCylindricalLimits(group: any | null): boolean {
-    return group?.world_limits_type && 'CylindricalZ' in group.world_limits_type;
-  }
-  
-  // Helper function to determine if a group has cuboid limits
-  function hasCuboidLimits(group: any | null): boolean {
-    return group?.world_limits_type && 'Cuboid' in group.world_limits_type;
-  }
-  
-  // Function to switch the group type
-  function switchGroupType(type: 'Delta' | 'Gantry' | SerialDH): void {
-    if (!editingGroup) return;
-    
-    if (type === 'Delta') {
-      editingGroup.group_type = {
-        Delta: {
-          base_radius: 250.0,
-          base_offset: 90.0,
-          upper_arm_length: 415.0,
-          lower_arm_length: 800.0,
-          platform_offset: 75.0,
-          platform_radius: 75.0,
-          motor_angles: [0.0, 120.0, 240.0] as [number, number, number],
-          upper_arm_mass: 1.5,
-          lower_arm_mass: 0.75,
-          lower_plate_mass: 1.25,
-          upper_arm_cm_radius: 175.0,
-          upper_arm_cm_inertia: 35000.0
-        }
-      };
-    } else if (type === 'Gantry') {
-      editingGroup.group_type = {
-        Gantry: {
-          x_len: 500.0,
-          y_len: 500.0,
-          z_len: 300.0
-        }
-      };
-    } else if (type === 'SerialDH') {
-    editingGroup.group_type = {
-      SerialDH: {
-        theta: [0, 0, 0, 0, 0, 0, 0],
-        a: [0, 0, 0, 0, 0, 0, 0],
-        d: [340, 0, 400, 0, 400, 0, 130],
-        alpha: [-90, 90, 0, -90, -90, 90, 0],
-        joint_type: [
-          'Revolute', 'Revolute', 'Revolute',
-          'Revolute', 'Revolute', 'Revolute', 'Revolute'
-        ],
-        model_name: 'SerialDH Example'
+      if (clone.blending === null || clone.blending === undefined) {
+        clone.blending = ""; 
       }
-    };
-  }
-  }
+      
+      if (!clone.axs_idx_vec) clone.axs_idx_vec = [];
+      editingGroup = clone;
+      originalGroup = JSON.parse(JSON.stringify(clone));
+    } catch (error) {
+       console.error("Error initializing group config:", error);
+    }
+  });
   
-  // Function to switch the world limits type
-  function switchWorldLimitsType(type: 'CylindricalZ' | 'Cuboid'): void {
-    if (!editingGroup) return;
+  // --- 4. Functions ---
+
+  //the function private for add and delete Joint
+  function addJoint() {
+  //Check if editingGroup and SerialDH type exist   
+  if (!isSerialDHGroup(editingGroup)) return;
+      const dh = editingGroup.group_type.SerialDH;
+      
+      dh.theta = [...dh.theta, 0];
+      dh.d = [...dh.d, 0];
+      dh.a = [...dh.a, 0];
+      dh.alpha = [...dh.alpha, 0];
+      dh.joint_type = [...dh.joint_type, 'Revolute'];
+  }
+
+  function removeJoint() {
+      if (!editingGroup || !editingGroup.group_type || !('SerialDH' in editingGroup.group_type)) return;
+      
+      const dh = editingGroup.group_type.SerialDH;
+      
+      if (dh.theta.length <= 1) return;
+
+      dh.theta = dh.theta.slice(0, -1);
+      dh.d = dh.d.slice(0, -1);
+      dh.a = dh.a.slice(0, -1);
+      dh.alpha = dh.alpha.slice(0, -1);
+      dh.joint_type = dh.joint_type.slice(0, -1);
+  }
+
+
+  // Reset to original values
+  function resetGroupConfig(): void {
+    if (!originalGroup) return;
+    
+    try {
+      editingGroup = JSON.parse(JSON.stringify(originalGroup));
+    } catch (error) {
+      console.error("Error resetting group config:", error);
+    }
+  }
+
+  // Handle save action
+  function handleSave(): void {
+  if (editingGroup) {
+    const cleanData = JSON.parse(JSON.stringify(editingGroup));
     
-    if (type === 'CylindricalZ') {
-      editingGroup.world_limits_type = {
-        CylindricalZ: {
-          z_min: 650.0,
-          z_max: 850.0,
-          r_xy_max: 400.0
+    // 1. clean and ensure strict typing for serialDH
+    if (isSerialDHGroup(editingGroup)) {
+      const dh = editingGroup.group_type.SerialDH;
+      
+      cleanData.group_type = {
+        SerialDH: {
+          theta: dh.theta?.map((v: any) => Number(v) || 0) || [],
+          a: dh.a?.map((v: any) => Number(v) || 0) || [],
+          d: dh.d?.map((v: any) => Number(v) || 0) || [],
+          alpha: dh.alpha?.map((v: any) => Number(v) || 0) || [],
+          joint_type: dh.joint_type || [], 
+          model_name: dh.model_name || 'KUKA 7-Axis',
         }
       };
-    } else if (type === 'Cuboid') {
-      editingGroup.world_limits_type = {
-        Cuboid: {
-          x_min: -500.0,
-          x_max: 500.0,
-          y_min: -500.0,
-          y_max: 500.0,
-          z_min: 0.0,
-          z_max: 1000.0
+
+        // Ensure strict typing for Delta and Gantry
+      } else if (isDeltaGroup(editingGroup)) {
+        cleanData.group_type = {
+          Delta: cleanData.group_type.Delta
+        };
+      } 
+      // Ensure strict typing for Gantry
+      else if (isGantryGroup(editingGroup)) {
+        cleanData.group_type = {
+          Gantry: cleanData.group_type.Gantry
+        };
+      }
+
+      // 2. Fix issues for cameras and axis indices
+      cleanData.cameras = Array.isArray(cleanData.cameras) ? cleanData.cameras : [];
+      cleanData.axs_idx_vec = Array.isArray(cleanData.axs_idx_vec) ? cleanData.axs_idx_vec : [];
+
+      // Send clean data
+      onSave(cleanData);
+    }
+  } 
+
+  // Handle cancel action
+  function handleCancel(): void {
+    resetGroupConfig();
+    onCancel();
+  }
+ 
+  // Helper function to determine if a group is Delta type
+function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group_type: { Delta: DeltaType } }
+  {
+  return !!(group?.group_type && 'Delta' in group.group_type);
+}
+  
+  // Helper function to determine if a group is Gantry type
+  function isGantryGroup(
+  group: GroupConfig | null
+): group is GroupConfig & {
+  group_type: { Gantry: GantryType }
+} {
+  return !!(group?.group_type && 'Gantry' in group.group_type);
+}
+
+  // Helper funcion to determine if a group is SerialDH type
+  function isSerialDHGroup(group: GroupConfig | null): group is GroupConfig & { group_type: { SerialDH: SerialDHType } } {
+    return !!(group?.group_type && 'SerialDH' in group.group_type);
+  }
+  
+  // Helper function to determine if a group has cylindrical limits
+  function hasCylindricalLimits(group: GroupConfig | null ): group is GroupConfig & { world_limits_type: { CylindricalZ: CylindricalZ}
+} { 
+  return !!(group?.world_limits_type && 'CylindricalZ' in group.world_limits_type);
+}
+  
+  // Helper function to determine if a group has cuboid limits
+  function hasCuboidLimits(group: GroupConfig | null): group is GroupConfig & { world_limits_type: { Cuboid: Cuboid } } {
+    return !!(group?.world_limits_type && 'Cuboid' in group.world_limits_type);
+  }
+
+  // Function to switch the group type
+  function switchGroupType(type: 'Delta' | 'Gantry' | 'SerialDH'): void {
+    if (!editingGroup) return;
+     
+// A simple warning to prevent accidental changes
+    const confirmChange = confirm(`Are you sure you want to change robot type to ${type}? Current parameters will be reset.`);
+  if (!confirmChange) return;
+
+    if (type === 'Delta') {
+      editingGroup.group_type = {
+        Delta: {
+          base_radius: 250.0,
+          base_offset: 90.0,
+          upper_arm_length: 415.0,
+          lower_arm_length: 800.0,
+          platform_offset: 75.0,
+          platform_radius: 75.0,
+          motor_angles: [0.0, 120.0, 240.0] as [number, number, number],
+          upper_arm_mass: 1.5,
+          lower_arm_mass: 0.75,
+          lower_plate_mass: 1.25,
+          upper_arm_cm_radius: 175.0,
+          upper_arm_cm_inertia: 35000.0
+        }
+      };
+    } else if (type === 'Gantry') {
+      editingGroup.group_type = {
+        Gantry: {
+          x_len: 500.0,
+          y_len: 500.0,
+          z_len: 300.0
+        }
+      };
+    } else if (type === 'SerialDH') {
+  const isKuka = item.name.toLowerCase().includes('kuka');
+    const numJoints = isKuka ? 7 : 1;
+
+    editingGroup.group_type = {
+        SerialDH: {
+          theta: Array(numJoints).fill(0),
+          a: Array(numJoints).fill(0),
+          d: Array(numJoints).fill(0),
+          alpha: Array(numJoints).fill(0),
+          joint_type: Array(numJoints).fill('Revolute'),
+          model_name: isKuka ? 'KUKA 7-Axis' : 'SerialDH Robot'
         }
       };
     }
   }
+  
+  // Function to switch the world limits type
+  function switchWorldLimitsType(type: 'CylindricalZ' | 'Cuboid'): void {
+    if (!editingGroup) return;
+    
+    if (type === 'CylindricalZ') {
+      editingGroup.world_limits_type = {
+        CylindricalZ: {
+          z_min: 650.0,
+          z_max: 850.0,
+          r_xy_max: 400.0
+        }
+      };
+    } else if (type === 'Cuboid') {
+      editingGroup.world_limits_type = {
+        Cuboid: {
+          x_min: -500.0,
+          x_max: 500.0,
+          y_min: -500.0,
+          y_max: 500.0,
+          z_min: 0.0,
+          z_max: 1000.0
+        }
+      };
+    }
+  }
 
-  // Handle axis indices input with proper typing
-  function handleAxisIndicesInput(e: Event & { currentTarget: HTMLInputElement }): void {
-    if (!editingGroup) return;
-    const value = e.currentTarget.value;
-    const indices = value.split(',').map((v: string) => parseInt(v.trim())).filter((v: number) => !isNaN(v));
-    editingGroup.axs_idx_vec = indices;
-  }
+  // Handle axis indices input with proper typing
+  function handleAxisIndicesInput(e: Event & { currentTarget: HTMLInputElement }): void {
+    if (!editingGroup) return;
+    const value = e.currentTarget.value;
+    const indices = value.split(',').map((v: string) => parseInt(v.trim())).filter((v: number) => !isNaN(v));
+    editingGroup.axs_idx_vec = indices;
+  }
 
-  // Handle motor angles input with proper typing
-  function handleMotorAnglesInput(e: Event & { currentTarget: HTMLInputElement }): void {
-    if (!editingGroup?.group_type || !('Delta' in editingGroup.group_type)) return;
-    const value = e.currentTarget.value;
-    const angles = value.split(',').map((v: string) => parseFloat(v.trim())).filter((v: number) => !isNaN(v));
-    editingGroup.group_type.Delta.motor_angles = angles as [number, number, number];
-  }
+  // Handle motor angles input with proper typing
+  function handleMotorAnglesInput(e: Event & { currentTarget: HTMLInputElement }): void {
+    if (!editingGroup?.group_type || !('Delta' in editingGroup.group_type)) return;
+    const value = e.currentTarget.value;
+    const angles = value.split(',').map((v: string) => parseFloat(v.trim())).filter((v: number) => !isNaN(v));
+    editingGroup.group_type.Delta.motor_angles = angles as [number, number, number];
+  }
 </script>
 
 <!-- Group Config Component -->
@@ -276,7 +357,7 @@
     </span>
   </div>
 
-  {#if editingGroup}
+ {#if editingGroup}
     <div class="grid gap-6">
       <!-- Basic Group Info Section -->
       <div class="grid gap-4">
@@ -658,53 +739,129 @@
   {/if}
 </div>
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!-- SerialDH Parameters -->
-{#if isSerialDHGroup(editingGroup) && editingGroup.group_type && 'SerialDH' in editingGroup.group_type}
-  <div class="grid grid-cols-3 gap-4">
-     <div class="grid gap-2">
-        <Label>Theta (°):</Label>
-        <Input 
-          type="number"
-          bind:value={editingGroup.group_type.SerialDH.Theta}
-          disabled={!editMode}
-        />
-      </div>
-      <div class="grid gap-2">
-        <Label>a (mm):</Label>
-        <Input 
-          type="number"
-          bind:value={editingGroup.group_type.SerialDH.a}
-          disabled={!editMode}
-        />
-      </div>
-      <div class="grid gap-2">
-        <Label>d (mm):</Label>
-        <Input 
-          type="number"
-          bind:value={editingGroup.group_type.SerialDH.d}
-          disabled={!editMode}
-        />
-      </div>
-      <div class="grid gap-2">
-        <Label>alpha (°):</Label>
-        <Input 
-          type="number"
-          bind:value={editingGroup.group_type.SerialDH.alpha}
-          disabled={!editMode}
-        />
-      </div>
-    </div>
-
-    <div class="grid gap-2">
-      <Label>Joint Types:</Label>
-      <Input 
-        type="text"
-        bind:value={editingGroup.group_type.SerialDH.joint_type}
+{#if editingGroup && isSerialDHGroup(editingGroup) && editingGroup.group_type && 'SerialDH' in editingGroup.group_type}
+  {@const dh = editingGroup.group_type.SerialDH}
+  
+  <div class="flex justify-end mb-4 space-x-2">
+      <Button 
+        size="sm" 
+        onclick={addJoint} 
         disabled={!editMode}
-      />
+      >
+          Add Joint
+      </Button>
+       <Button 
+        size="sm" 
+        variant="outline" 
+        onclick={removeJoint} 
+        disabled={!editMode || dh.theta.length <= 1}
+      >
+          Remove Joint
+      </Button>
+  </div>
+    <div class="border p-4 rounded-md bg-gray-50/50">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+
+        <div class="flex flex-col gap-2">
+          <Label class="text-center font-bold text-gray-700 mb-1 ml-18">Theta:</Label>
+          {#each dh.theta as _, i}
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-gray-700 w-16 pt-0 text-center">Joint {i}</span>
+              <Input 
+                class="rounded-md border-gray-300 flex-4"
+                type="number"
+                bind:value={editingGroup.group_type.SerialDH.theta[i]} 
+                disabled={!editMode}
+                step="any"
+              />
+            </div>
+          {/each}
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <Label class="text-center font-bold text-gray-700 mb-1">a (Link)</Label>
+          {#each dh.a as _, i}
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-mono text-gray-400 w-6 pt-1 md:hidden text-center">Joint {i}</span>
+              <Input 
+                type="number"
+                bind:value={editingGroup.group_type.SerialDH.a[i]} 
+                disabled={!editMode}
+                step="any"
+              />
+            </div>
+          {/each}
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <Label class="text-center font-bold text-gray-700 mb-1">d (Offset)</Label>
+          {#each dh.d as _, i}
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-mono text-gray-400 w-6 pt-1 md:hidden text-center">Joint {i}</span>
+              <Input 
+                type="number"
+                bind:value={editingGroup.group_type.SerialDH.d[i]} 
+                disabled={!editMode}
+                step="any"
+              />
+            </div>
+          {/each}
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <Label class="text-center font-bold text-gray-700 mb-1">Alpha:</Label>
+          {#each dh.alpha as _, i}
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-mono text-gray-400 w-6 pt-1 md:hidden text-center">Joint {i}</span>
+              <Input 
+                type="number"
+                bind:value={editingGroup.group_type.SerialDH.alpha[i]} 
+                disabled={!editMode}
+                step="any"
+              />
+            </div>
+          {/each}
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <Label class="text-center font-bold text-gray-700 mb-1">Type</Label>
+          {#each dh.joint_type as _, i}
+            <div class="flex items-center gap-1 h-9">
+              <span class="text-sm font-mono text-gray-400 w-6 pt-1 md:hidden text-center">Joint {i}</span>
+            <select 
+          bind:value={editingGroup.group_type.SerialDH.joint_type[i]} 
+          disabled={!editMode}
+          class="h-9 w-28 rounded-md border border-input bg-background px-1 py-0 text-[14px] focus:ring-1 focus:ring-ring disabled:opacity-50 cursor-pointer"
+        >
+          <option value="Revolute">Revolute</option>
+          <option value="Prismatic">Prismatic</option>
+        </select>
+      </div>
+    {/each}
+  </div>
+
+      </div>
     </div>
 
-    <div class="grid gap-2">
+    <div class="grid gap-2 mt-4">
       <Label>Model Name:</Label>
       <Input 
         type="text"
@@ -712,5 +869,4 @@
         disabled={!editMode}
       />
     </div>
-  
-{/if}
+  {/if}

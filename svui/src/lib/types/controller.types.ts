@@ -58,7 +58,7 @@ export interface Camera {
     /** Camera position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
     /** Path to fixed test image */
-    fixed_image_path: string;
+    fixed_image_path?: string;
 }
 
 export interface Conveyor {
@@ -72,6 +72,8 @@ export interface Conveyor {
     pos: [number, number, number, number, number, number];
     /** Descend distance in millimeters */
     descend_dist: number;
+    /** End effector delay in seconds */
+    end_eff_delay?: number;
 }
 
 export interface Container {
@@ -145,8 +147,8 @@ export interface Cycle {
   done_signal: Signal;
     /** World limits type */
   word_limits_type?: {
-    Conveyor?: any; 
-    Container?: any;
+    CnvToCnt?: any; 
+    CntToCnv?: any;
   };
 }
 
@@ -210,7 +212,7 @@ export interface GantryType {
     /** Z-axis length in millimeters */
     z_len: number;
 }
-
+export type JointType = 'Revolute' | 'Prismatic';
 export interface SerialDHType {
     /** DH parameters */
     theta: number[];
@@ -218,7 +220,7 @@ export interface SerialDHType {
     d: number[];
     alpha: number[];
     /** Type of each joint (e.g., Revolute, Prismatic, etc.) */
-    joint_type: SerialDHType[];
+    joint_type: JointType[];
     /** Optional descriptive model name */
     model_name?: string;
 }
@@ -249,8 +251,9 @@ export type GroupType = {
 } | {
     'Gantry': GantryType;
 }    
-  | { 'SerialDH': SerialDHType ;
+  | { 'SerialDH': SerialDHType;
 };
+
 
 
 
@@ -317,12 +320,15 @@ export enum CfgType {
     GROUP = 'GROUP',
     CAMERA = 'CAMERA',
     CONVEYOR = 'CONVEYOR',
-    CONTAINER = 'container',
+    CONTAINER = 'CONTAINER',
     PART = 'PART',
     CYCLE = 'CYCLE',
     ETHERCAT = 'ETHERCAT',
     ETHERNET = 'ETHERNET',
-    CONTROLLER = 'CONTROLLER'
+    CONTROLLER = 'CONTROLLER',
+    Delta='DELTA',
+    Gantry=  'GANTRY',
+    SerialDH=  'SERIAL_DH'
 }
 
 // Type Guards

@@ -1,150 +1,174 @@
 {
-    "ethernet": {
-        "interface_name": "enp86s0",
-        "interface_name_mac": "en7",
-        "interface_name_win": "ASIX USB to Gigabit Ethernet Family Adapter",
-        "interface_name_win_belkin": "Realtek Gaming USB 2.5GbE Family Controller",
-        "prioritize_usr_space_eth_drv": true
+  "ethernet": {
+    "interface_name": "enp86s0",
+    "interface_name_mac": "en7",
+    "interface_name_win": "ASIX USB to Gigabit Ethernet Family Adapter",
+    "interface_name_win_belkin": "Realtek Gaming USB 2.5GbE Family Controller",
+    "prioritize_usr_space_eth_drv": true
+  },
+  "ethercat": {
+    "esi_file_path": "ESI/",
+    "prioritize_esi_config": true,
+    "cycle_time": 4000,
+    "shift_time": 30,
+    "rx_frame_timeout": 750
+  },
+  "axes": [
+    {
+      "enco_offst": 0,
+      "enco_resol": 1048576,
+      "gear_ratio": 50.0,
+      "slv_idx": 0,
+      "linear": false,
+      "min_pos": -45.0,
+      "max_pos": 90.0,
+      "network_idx": 0
     },
-    "ethercat": {
-        "esi_file_path": "ESI/",
-        "prioritize_esi_config": true,
-        "cycle_time": 4000,
-        "shift_time": 30,
-        "rx_frame_timeout": 750
+    {
+      "enco_offst": 1,
+      "enco_resol": 1048576,
+      "gear_ratio": 50,
+      "slv_idx": 1,
+      "linear": false,
+      "min_pos": -45.0,
+      "max_pos": 90.0
     },
-    "axes": [
-        {
-            "enco_offst": 0,
-            "enco_resol": 1048576,
-            "gear_ratio": 50.0,
-            "slv_idx": 0,
-            "linear": false,
-            "min_pos": -45.0,
-            "max_pos": 90.0,
-            "network_idx": 0
-        },
-        {
-            "enco_offst": 1,
-            "enco_resol": 1048576,
-            "gear_ratio": 50,
-            "slv_idx": 1,
-            "linear": false,
-            "min_pos": -45.0,
-            "max_pos": 90.0
-        },
-        {
-            "enco_offst": 2,
-            "enco_resol": 1048576,
-            "gear_ratio": 50,
-            "slv_idx": 2,
-            "linear": false,
-            "min_pos": -45.0,
-            "max_pos": 90.0
-        },
-        {
-            "enco_offst": 3,
-            "enco_resol": 1048576,
-            "gear_ratio": 10,
-            "slv_idx": 3,
-            "linear": false,
-            "min_pos": -90.0,
-            "max_pos": 90.0
-        },
-        {
-            "enco_offst": 4,
-            "enco_resol": 1048576,
-            "gear_ratio": 10,
-            "slv_idx": 4,
-            "linear": false,
-            "min_pos": -90.0,
-            "max_pos": 90.0
+    {
+      "enco_offst": 2,
+      "enco_resol": 1048576,
+      "gear_ratio": 50,
+      "slv_idx": 2,
+      "linear": false,
+      "min_pos": -45.0,
+      "max_pos": 90.0
+    },
+    {
+      "enco_offst": 3,
+      "enco_resol": 1048576,
+      "gear_ratio": 10,
+      "slv_idx": 3,
+      "linear": false,
+      "min_pos": -90.0,
+      "max_pos": 90.0
+    },
+    {
+      "enco_offst": 4,
+      "enco_resol": 1048576,
+      "gear_ratio": 10,
+      "slv_idx": 4,
+      "linear": false,
+      "min_pos": -90.0,
+      "max_pos": 90.0
+    }
+  ],
+  "groups": [
+    {
+      "axs_idx_vec": [0, 1, 2, 3],
+      "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "blending": "quintic",
+      "world_limits_type": {
+        "CylindricalZ": {
+          "z_min": 665.0,
+          "z_max": 820.0,
+          "r_xy_max": 400.0
         }
-    ],
-    "groups": [
-        {
-            "axs_idx_vec": [0, 1, 2, 3],
-            "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            "blending": "quintic",
-            "world_limits_type": {
-                "CylindricalZ": {
-                    "z_min": 665.0,
-                    "z_max": 820.0,
-                    "r_xy_max": 400.0
-                }
-            },
-            "group_type": {
-                "Delta": {
-                    "model_name": "ARC1000",
-                    "base_radius": 255.0,
-                    "base_offset": 60.0,
-                    "upper_arm_length": 416.92325433,
-                    "lower_arm_length": 808.0,
-                    "platform_offset": 65.0,
-                    "platform_radius": 76.0,
-                    "motor_angles": [0.0, 120, 240],
-                    "upper_arm_mass": 3.09,
-                    "lower_arm_mass": 0.815,
-                    "lower_plate_mass": 0.828,
-                    "upper_arm_cm_radius": 135.66,
-                    "upper_arm_cm_inertia": 88819.45
-                }
-            }
-        },
-        {
-            "axs_idx_vec": [0, 1, 2, 3],
-            "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            "blending": "quintic",
-            "group_type": {
-                "Gantry": {}
-            }
+      },
+      "group_type": {
+        "Delta": {
+          "model_name": "ARC1000",
+          "base_radius": 255.0,
+          "base_offset": 60.0,
+          "upper_arm_length": 416.92325433,
+          "lower_arm_length": 808.0,
+          "platform_offset": 65.0,
+          "platform_radius": 76.0,
+          "motor_angles": [0.0, 120, 240],
+          "upper_arm_mass": 3.09,
+          "lower_arm_mass": 0.815,
+          "lower_plate_mass": 0.828,
+          "upper_arm_cm_radius": 135.66,
+          "upper_arm_cm_inertia": 88819.45
         }
-    ],
-    "cameras": [
-        {
-            "id": "Basler-23095347",
-            "exposure_time": 30000,
-            "pixel_size": 3.45,
-            "focal_length": 3.5,
-            "pos": [0.0, 580.0, -200.0, 35.0, 0.0, 0.0],
-            "fixed_image_path": "demo_stand_test_img.png"
+      }
+    },
+    {
+      "axs_idx_vec": [0, 1, 2, 3, 4, 5],
+      "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "blending": "quintic",
+      "group_type": {
+        "SerialDH": {
+          "model_name": "KUKA_KR6",
+          "theta": [0, 0, 0, 0, 0, 0],
+          "a": [25, 315, 35, 0, 0, 0],
+          "d": [400, 0, 0, 670, 0, 158],
+          "alpha": [-90, 0, 90, -90, 90, 0],
+          "joint_type": [
+            "Revolute",
+            "Revolute",
+            "Revolute",
+            "Revolute",
+            "Revolute",
+            "Revolute"
+          ]
         }
-    ],
-    "conveyors": [
-        {
-            "width": 300.0,
-            "length": 1030.0,
-            "cam_idx_vec": [0],
-            "pos": [-530.0, -160.0, 665.40, 0.0, 0.0, 0.5],
-            "descend_dist": 30.0,
-            "end_eff_delay": 0.1
+      }
+    },
+    {
+      "axs_idx_vec": [0, 1, 2, 3],
+      "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "blending": "quintic",
+      "group_type": {
+        "Gantry": {
+           "x_len": 500,
+           "y_len": 500,
+           "z_len": 500
         }
-    ],
-    "containers": [
-        {
-            "width": 80.0,        
-            "length": 325.0,      
-            "height": 3.0,        
-            "width_space": 0.0,   
-            "length_space": 15.0, 
-            "cam_idx_vec": [0],                             
-            "pos": [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0],
-            "descend_dist": 30.0  
-       } 
-    ],
-    "parts": [
-        {
-            "width": 54.0,
-            "length": 85.6,
-            "height": 0.8,
-            "mass": 0.5,
-            "inertia_zz": 0.1,
-            "label": "sample_part",
-            "max_linear_error": 1.0
-        }
-    ],
-
-   "cycles": [
+      }
+    }
+  ],
+  "cameras": [
+    {
+      "id": "Basler-23095347",
+      "exposure_time": 30000,
+      "pixel_size": 3.45,
+      "focal_length": 3.5,
+      "pos": [0.0, 580.0, -200.0, 35.0, 0.0, 0.0],
+      "fixed_image_path": "demo_stand_test_img.png"
+    }
+  ],
+  "conveyors": [
+    {
+      "width": 300.0,
+      "length": 1030.0,
+      "cam_idx_vec": [0],
+      "pos": [-530.0, -160.0, 665.4, 0.0, 0.0, 0.5],
+      "descend_dist": 30.0
+    }
+  ],
+  "containers": [
+    {
+      "width": 80.0,
+      "length": 325.0,
+      "height": 3.0,
+      "width_space": 0.0,
+      "length_space": 15.0,
+      "cam_idx_vec": [0],
+      "pos": [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0],
+      "descend_dist": 30.0
+    }
+  ],
+  "parts": [
+    {
+      "width": 54.0,
+      "length": 85.6,
+      "height": 0.8,
+      "mass": 0.5,
+      "inertia_zz": 0.1,
+      "label": "sample_part",
+      "max_linear_error": 1.0
+    }
+  ],
+  "cycles": [
     {
       "grp_idx": 0,
       "cnv_idx": 0,
@@ -166,5 +190,4 @@
       }
     }
   ]
-
 }

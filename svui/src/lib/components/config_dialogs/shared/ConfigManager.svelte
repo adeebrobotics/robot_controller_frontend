@@ -67,8 +67,14 @@
     if (id === null) return null;
     // Ensure items is treated as an array
     const itemsArray = Array.isArray(items) ? items : [];
-    return itemsArray.find((item: any) => item.id === id);
+  if (itemsArray.length > 0 && typeof itemsArray[0] === 'object' && 'id' in itemsArray[0]) {
+      return itemsArray.find((item: any) => item.id === id) || null;
+    }
+    // If array is simple list (no id property), allow numeric index lookup
+    if (typeof id === 'number') return itemsArray[id] ?? null;
+    return null;
   }
+  
   
   // View handlers
   function showList() {
@@ -99,6 +105,11 @@
     
     // Add to store and get the new ID
     let newId;
+    if (itemType === 'group') {
+      newId = store.addGroup(newItem);
+      items = store.getGroups();
+      } else {
+    }
     switch (itemType) {
       case 'axis': 
         newId = store.addAxis(newItem); 
@@ -130,7 +141,7 @@
   // Handle save operation
   function handleSave(data: any) {
     // Update store with consistent parameter signatures
-    console.log("Saving item:", {...data});
+    console.log("Saving item type:", itemType, "Data:", data);
     console.log("Selected ID:", selectedId);
     if (selectedId !== null && selectedId !== data.id) {
       logger.error("Selected ID does not match item ID, aborting save");
@@ -169,16 +180,14 @@ function handleRemove(data: { id: string | number, item: any }) {
       if (typeof store.removeCycle === 'function') {
          store.removeCycle(data.id);
       } 
-      else {
-         items = items.filter(item => item.id !== data.id);
-      }
-
+      
     } else {
       const storeMethod = `removeLast${itemType.charAt(0).toUpperCase() + itemType.slice(1)}`;
       if (typeof store[storeMethod] === 'function') {
         store[storeMethod](data.id);
       }
     }
+    loadConfigData();
     showList();
     confirmDialogOpen = false;
   };
@@ -410,7 +419,7 @@ function handleRemove(data: { id: string | number, item: any }) {
       title={`Remove ${itemType}`}
       message={`Are you sure you want to remove this ${itemType}? This action cannot be undone.`}
       confirmLabel="Remove"
-      onConfirm={pendingAction}
+      onConfirm={() => pendingAction?.()}
       destructive={true}
     />
 

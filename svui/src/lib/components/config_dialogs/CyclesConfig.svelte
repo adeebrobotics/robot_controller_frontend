@@ -2,7 +2,7 @@
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
-  import type { Cycle } from "$lib/types/controller/cycle.svelte";
+  import type { Cycle as CycleConfig, Signal as SignalConfig } from "$lib/types/controller.types";
   
   $effect(() => {
     console.log("Active:", { isCnvToCntActive, isCntToCnvActive });
@@ -63,9 +63,9 @@
       newOriginal.start_signal = { ...defaultSignal, ...newOriginal.start_signal };
       newOriginal.done_signal = { ...defaultSignal, ...newOriginal.done_signal };
       
-      if (!newCycle.world_limits_type) {
-        newCycle.world_limits_type = {};
-        newOriginal.world_limits_type = {};
+      if (!newCycle.word_limits_type) {
+        newCycle.word_limits_type = {};
+        newOriginal.word_limits_type = {};
       }
       
       editingCycle = newCycle;
@@ -126,17 +126,17 @@
     
     // world_limits_type
     if (type === 'CnvToCnt') {
-      editingCycle.world_limits_type = { 
+      editingCycle.word_limits_type = { 
         CnvToCnt: {} 
       };
     } else if (type === 'CntToCnv') {
-      editingCycle.world_limits_type = { 
+      editingCycle.word_limits_type = { 
         CntToCnv: {}
       };
     }
     
     console.log('Cycle Type AFTER:', editingCycle.cycle_type);
-    console.log('World Limits AFTER:', JSON.stringify(editingCycle.world_limits_type));
+    console.log('World Limits AFTER:', JSON.stringify(editingCycle.word_limits_type));
   }
 </script>
 

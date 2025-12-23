@@ -20,6 +20,9 @@ const config = {
 		paths: {
 			base: ''
 		},
+		// prerender: {
+        //     handleHttpError: 'warn' // or 'fail' or 'ignore'  then build will fail on http error to help catch broken links
+        // }
 		// alias: {
 			// '@/*': '/src/*'
 		// }
