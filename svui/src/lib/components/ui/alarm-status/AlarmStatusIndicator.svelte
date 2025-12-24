@@ -20,7 +20,7 @@
       currentStatus.axes_status.forEach((axis, index) => {
         if (axis.alarms.length > 0) {
           alarms.push({
-            source: `Axis ${index + 1}`,
+            source: `Axis ${index}`,
             codes: axis.alarms
           });
         }
