@@ -1,4 +1,5 @@
 // Controller configuration store
+import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
 import { loadConfiguration, writeConfiguration } from '$lib/api/config';
 import defaultConfig from '$lib/config/default_config.json';
@@ -39,7 +40,7 @@ export function createConfigStore() {
       _configurationError = null;
       _configurationErrorDetails = null;
       
-      logger.debug('Default configuration loaded');
+      if (DEBUG) console.log('Default configuration loaded');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error('Failed to load default configuration:', errorMessage);
@@ -75,7 +76,7 @@ export function createConfigStore() {
       _configurationError = null;
       _configurationErrorDetails = null;
       
-      logger.debug('Configuration loaded from server');
+      if (DEBUG) console.log('Configuration loaded from server');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error('Failed to load configuration from server:', errorMessage);
@@ -111,7 +112,7 @@ export function createConfigStore() {
       _configurationError = null;
       _configurationErrorDetails = null;
       
-      logger.debug('Configuration written to server');
+      if (DEBUG) console.log('Configuration written to server');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error('Failed to write configuration to server:', errorMessage);
@@ -130,7 +131,7 @@ export function createConfigStore() {
       _configurationError = null;
       _configurationErrorDetails = null;
       
-      logger.debug('Configuration reset to server state');
+      if (DEBUG) console.log('Configuration reset to server state');
     }
   }
 
@@ -149,12 +150,12 @@ export function createConfigStore() {
     }
 
     if (!modelName) {
-      logger.warn('Robot model not found in configuration');
+      console.warn('Robot model not found in configuration');
       return null;
     }
 
     if (!robotLoader.isModelSupported(modelName)) {
-      logger.warn(`Unsupported robot model '${modelName}' in configuration`);
+      console.warn(`Unsupported robot model '${modelName}' in configuration`);
       return null;
     }
 
@@ -190,7 +191,7 @@ export function createConfigStore() {
       // Update the configuration
       const success = updateConfiguration({ groups: updatedGroups });
       if (success) {
-        logger.info(`Robot model set to: ${modelName}`);
+        if (DEBUG) console.log(`Robot model set to: ${modelName}`);
       }
 
       return success;
@@ -237,7 +238,7 @@ export function createConfigStore() {
       _configurationError = null;
       _configurationErrorDetails = null;
       
-      logger.debug('Configuration updated');
+      if (DEBUG) console.log('Configuration updated');
       return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
@@ -283,7 +284,7 @@ export function createConfigStore() {
       // Update the configuration
       const success = updateConfiguration(update);
       if (success) {
-        logger.debug(`Added ${type} component`);
+        if (DEBUG) console.log(`Added ${type} component`);
       }
       
       return success;
@@ -333,7 +334,7 @@ export function createConfigStore() {
       // Update the configuration
       const success = updateConfiguration(update);
       if (success) {
-        logger.debug(`Updated ${type} component at index ${index}`);
+        if (DEBUG) console.log(`Updated ${type} component at index ${index}`);
       }
       
       return success;
@@ -383,7 +384,7 @@ export function createConfigStore() {
       // Update the configuration
       const success = updateConfiguration(update);
       if (success) {
-        logger.debug(`Removed last ${type} component`);
+        if (DEBUG) console.log(`Removed last ${type} component`);
       }
       
       return success;
@@ -402,7 +403,7 @@ export function createConfigStore() {
     _configurationError = null;
     _configurationErrorDetails = null;
     
-    logger.debug('Controller config store reset to initial state');
+    if (DEBUG) console.log('Controller config store reset to initial state');
   }
 
   // Return public API
@@ -435,5 +436,3 @@ export function createConfigStore() {
 
 // Create and export config store instance
 export const config = createConfigStore();
-
-logger.debug('Controller config store created');

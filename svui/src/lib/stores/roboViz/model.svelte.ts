@@ -93,5 +93,3 @@ export function createModelStore() {
 
 // Create and export the model store instance
 export const model = createModelStore();
-
-logger.debug('RoboViz model store created');

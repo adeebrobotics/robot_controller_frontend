@@ -143,8 +143,6 @@ export const controllerStore = {
   reset: () => {
     config.reset();
     validation.clearErrors();
-    logger.debug('Controller store reset to initial state');
+    if (DEBUG) console.log('Controller store reset to initial state');
   }
 };
-
-logger.debug('Controller store initialized');

@@ -1,4 +1,5 @@
 // stores/connection.svelte.ts
+import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
 import { getServerInstance, initServer } from '$lib/api/server';
 import { get, derived } from 'svelte/store';
@@ -19,7 +20,7 @@ export function createConnectionStore() {
   
   // Initialize connection with server address and port
   async function initConnection(address: string, port: string) {
-    logger.debug('Initializing connection with', { address, port });
+    if (DEBUG) console.log('Initializing connection with', { address, port });
     _serverAddress = address;
     _serverPort = port;
     
@@ -38,9 +39,9 @@ export function createConnectionStore() {
         throw new Error(error.error || 'Failed to configure server');
       }
       
-      logger.info('Server configuration updated:', { address, port });
+      logger.info('Server connected', { address, port });
     } catch (error) {
-      logger.error('Failed to configure server:', error);
+      console.error('Failed to configure server:', error);
       throw error;
     }
     
@@ -61,7 +62,7 @@ export function createConnectionStore() {
       _connectionError = 'Server address and port are not set';
       return;
     }
-    logger.debug('Checking server connection...');
+    if (DEBUG) console.log('Checking server connection...');
     _connectionError = null;
     
     try {
@@ -81,7 +82,7 @@ export function createConnectionStore() {
           String(response.error) : 'Failed to connect to server';
       }
     } catch (error: unknown) {
-      logger.error('Server connection error', { error });
+      console.error('Server connection error', { error });
       _isConnected = false;
       _connectionError = error instanceof Error ? error.message : "Failed to connect to server";
     }
@@ -129,7 +130,6 @@ export function createConnectionStore() {
     }
   }
   
-  logger.debug("System.Connection store created.");
   _isInitDone = true;
   
   // Return the public API with readonly state exports

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DEBUG } from '$lib/config/debug';
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
@@ -28,7 +29,7 @@
   // Using $effect for immediate execution when item changes
   $effect(() => {
     if (!item) return;
-    console.log({...item});
+    if (DEBUG) console.log({...item});
     
     // Create deep copies to avoid reference issues
     try {
@@ -66,7 +67,7 @@
 
   // Handle save action
   function handleSave(): void {
-    console.log("Saving camera config:", {...editingCamera});
+    if (DEBUG) console.log("Saving camera config:", {...editingCamera});
     if (editingCamera) {
       onSave(editingCamera);
     }

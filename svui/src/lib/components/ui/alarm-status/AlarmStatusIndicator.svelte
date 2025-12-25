@@ -2,8 +2,9 @@
   import { Badge } from '$lib/components/ui/badge';
   import { Button } from '$lib/components/ui/button';
   import * as Popover from '$lib/components/ui/popover';
-  import { AlertTriangle, CheckCircle, ChevronDown } from '@lucide/svelte';
+  import { AlertTriangle, CheckCircle, ChevronDown, BellOff } from '@lucide/svelte';
   import { controllerStatus } from '$lib/stores/controller/status.svelte';
+  import { motionService } from '$lib/services/motion.service';
   import { formatAlarmCode, getAlarmSeverity } from '$lib/utils/alarm-formatter';
   
   // Reactive alarm data from the controller status store
@@ -62,6 +63,27 @@
   
   // Popover state
   let isOpen = $state(false);
+  
+  // Clear alarms state
+  let isClearing = $state(false);
+  
+  // Handle clear alarms
+  async function handleClearAlarms() {
+    if (!confirm('Clear all alarms? This will reset all alarm states across axes and groups.')) {
+      return;
+    }
+    
+    isClearing = true;
+    try {
+      await motionService.clearAlarms();
+      console.log('All alarms cleared successfully');
+    } catch (error) {
+      console.error('Failed to clear alarms:', error);
+      alert('Failed to clear alarms. Please try again or contact support.');
+    } finally {
+      isClearing = false;
+    }
+  }
 </script>
 
 <Popover.Root bind:open={isOpen}>
@@ -95,7 +117,17 @@
           <h3 class="font-semibold text-green-700">System Status: Healthy</h3>
         {:else}
           <AlertTriangle class="h-5 w-5 text-red-600" />
-          <h3 class="font-semibold text-red-700">Active Alarms ({totalAlarmCount})</h3>
+          <h3 class="font-semibold text-red-700 flex-1">Active Alarms ({totalAlarmCount})</h3>
+          <Button 
+            onclick={handleClearAlarms} 
+            variant="outline" 
+            size="sm" 
+            disabled={isClearing}
+            class="h-7 px-2 text-xs"
+          >
+            <BellOff class="h-3.5 w-3.5 mr-1" />
+            {isClearing ? 'Clearing...' : 'Clear All'}
+          </Button>
         {/if}
       </div>
       
@@ -104,27 +136,20 @@
           All systems are operating normally. No alarms detected.
         </p>
       {:else}
-        <div class="space-y-3 max-h-64 overflow-y-auto">
+        <div class="space-y-1 max-h-64 overflow-y-auto">
           {#each allAlarms as alarm}
-            <div class="border rounded-md p-3 {getAlarmSeverityClass(alarm.codes[0])}">
-              <div class="font-medium text-sm mb-1">
-                {alarm.source}
+            {#each alarm.codes as code}
+              <div class="text-sm font-mono py-1">
+                <span class="inline-block w-24">{alarm.source}</span>
+                <span class="text-muted-foreground">code: {code}</span>
               </div>
-              <div class="space-y-1">
-                {#each alarm.codes as code}
-                  <div class="text-xs flex items-center gap-2">
-                    <div class="w-1 h-1 bg-current rounded-full opacity-70"></div>
-                    {formatAlarmCode(code)}
-                  </div>
-                {/each}
-              </div>
-            </div>
+            {/each}
           {/each}
         </div>
         
         <div class="mt-3 pt-3 border-t border-gray-200">
           <p class="text-xs text-muted-foreground">
-            Contact system administrator if alarms persist.
+            Some alarms might require restarting the controller...
           </p>
         </div>
       {/if}
