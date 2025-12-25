@@ -3,12 +3,20 @@
 Download Pyodide packages from CDN based on lockfile
 Usage: python3 scripts/download-packages.py requests numpy pandas
 """
-
+import ssl
 import json
 import sys
 import urllib.request
 import hashlib
 from pathlib import Path
+
+
+try:
+    _create_unverified_https_context = ssl._create_unverified_context
+except AttributeError:
+    pass
+else:
+    ssl._create_default_https_context = _create_unverified_https_context
 
 # Paths
 SCRIPT_DIR = Path(__file__).parent
