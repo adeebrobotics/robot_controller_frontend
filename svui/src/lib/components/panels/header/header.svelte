@@ -3,7 +3,7 @@
     import { toggleMode } from "mode-watcher";
     import { getServerInstance } from '$lib/api/server';
     import { toolbarVisible, setToolbarVisible } from '$lib/stores/toolbar.svelte';
-    
+    import AdeebLogo from '$lib/assets/Adeeb.png';
     import { Button } from "$lib/components/ui/button/index.js";
     import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
 
@@ -28,7 +28,7 @@
 <header
   class="bg-background sticky top-0 z-10 flex h-[57px] items-center gap-1 border-b px-4"
 >
-  <h1 class="text-xl font-semibold">ADEEB Robotics</h1>
+   <img src={AdeebLogo} alt="Adeeb Logo" class="h-10 w-auto" />
   <!-- <Drawer.Root>
     <Drawer.Trigger asChild let:builder>
       <Button builders={[builder]} variant="ghost" size="icon" class="md:hidden">
