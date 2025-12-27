@@ -16,7 +16,7 @@ export function getContainers(): ContainerConfig[] {
   const containers = config.configuration()?.containers || [];
   return containers.map((container, idx) => ({
     ...container,
-    id: `container-${idx}`,
+    id: `${idx}`,
   }));
 }
 

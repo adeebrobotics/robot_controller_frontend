@@ -1,4 +1,5 @@
 // Controller store index
+import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
 import { server } from './server.svelte';
 import { config } from './config.svelte';

@@ -16,7 +16,7 @@ export function getConveyors(): ConveyorConfig[] {
   const conveyors = config.configuration()?.conveyors || [];
   return conveyors.map((conveyor, idx) => ({
     ...conveyor,
-    id: `conveyor-${idx}`,
+    id: `${idx}`,
   }));
 }
 

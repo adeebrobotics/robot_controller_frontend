@@ -781,7 +781,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
 
         <div class="flex flex-col gap-2">
-          <Label class="text-center font-bold text-gray-700 mb-1 ml-18">Theta:</Label>
+          <Label class="text-center font-bold text-gray-700 mb-1 ml-18">Theta (degrees)</Label>
           {#each dh.theta as _, i}
             <div class="flex items-center gap-2">
               <span class="text-sm font-bold text-gray-700 w-16 pt-0 text-center">Joint {i}</span>
@@ -797,7 +797,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label class="text-center font-bold text-gray-700 mb-1">a (Link)</Label>
+          <Label class="text-center font-bold text-gray-700 mb-1">a (mm)</Label>
           {#each dh.a as _, i}
             <div class="flex items-center gap-2">
               <span class="text-sm font-mono text-gray-400 w-6 pt-1 md:hidden text-center">Joint {i}</span>
@@ -827,7 +827,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         </div>
 
         <div class="flex flex-col gap-2">
-          <Label class="text-center font-bold text-gray-700 mb-1">Alpha:</Label>
+          <Label class="text-center font-bold text-gray-700 mb-1">Alpha (degrees)</Label>
           {#each dh.alpha as _, i}
             <div class="flex items-center gap-2">
               <span class="text-sm font-mono text-gray-400 w-6 pt-1 md:hidden text-center">Joint {i}</span>

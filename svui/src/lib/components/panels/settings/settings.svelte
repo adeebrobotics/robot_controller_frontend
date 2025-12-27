@@ -167,11 +167,12 @@
 
 <div class="relative flex flex-col items-start gap-8">
   <form class="grid w-full items-start gap-6">
-    <fieldset class="grid gap-6 rounded-lg border p-4 min-w-80">
-      <legend class="-ml-1 px-1 text-sm font-medium">Connection Settings</legend>
+
+    <!-- <fieldset class="grid gap-6 rounded-lg border p-4 min-w-80">
+      <legend class="-ml-1 px-1 text-sm font-medium">Connection Setting</legend> -->
       
       <!-- Server Connection -->
-      <div class="grid gap-4">
+      <!-- <div class="grid gap-4">
           <div class="flex items-end gap-4">
             <div class="grid gap-2 flex-1">
               <Input 
@@ -203,7 +204,7 @@
             {connection.isConnected() ? "Disconnect" : "Connect"}
           </Button>
         </div>
-    </fieldset>
+    </fieldset> -->
 
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">

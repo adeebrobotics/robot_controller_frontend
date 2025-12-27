@@ -16,7 +16,7 @@ export function getParts(): PartConfig[] {
   const parts = config.configuration()?.parts || [];
   return parts.map((part, idx) => ({
     ...part,
-    id: `part-${idx}`,
+    id: `${idx}`,
   }));
 }
 

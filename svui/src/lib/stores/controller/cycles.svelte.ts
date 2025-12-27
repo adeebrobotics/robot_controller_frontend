@@ -16,7 +16,7 @@ export function getCycles(): CycleConfig[] {
   const cycles = config.configuration()?.cycles || [];
   return cycles.map((cycle, idx) => ({
     ...cycle,
-    id: `cycle-${idx}`,
+    id: `${idx}`,
   }));
 }
 
@@ -29,13 +29,14 @@ export function getCycle(id: string): CycleConfig | null {
 // Get cycle index by ID
 export function getCycleIndex(id: string): number {
   // Extract index from ID (format: cycle-{index})
-  const match = id.match(/^cycle-(\d+)$/);
-  if (!match) {
+  const index = parseInt(id, 10);
+
+  if (isNaN(index)) {
     logger.error(`Invalid cycle ID format: ${id}`);
     return -1;
   }
 
-  return parseInt(match[1], 10);
+  return index;
 }
 
 // Add a new cycle to the configuration
