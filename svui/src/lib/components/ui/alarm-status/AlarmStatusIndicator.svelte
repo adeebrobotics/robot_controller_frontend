@@ -141,7 +141,7 @@
             {#each alarm.codes as code}
               <div class="text-sm font-mono py-1">
                 <span class="inline-block w-24">{alarm.source}</span>
-                <span class="text-muted-foreground">code: {code}</span>
+                <span class="text-muted-foreground">code: 0x{code.toString(16).toUpperCase()}</span>
               </div>
             {/each}
           {/each}
