@@ -1,11 +1,12 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import { ARC1000RobotModel } from '../robo_models/ARC1000/ARC1000_model';
+import { kuka7AxisModel } from '../robo_models/kuka_7_axis/kuka_7_axis_model';
 import { logger } from '$lib/utils/logger';
 
 /**
  * Available robot model types for position tracking
  */
-export type RobotModelType = 'ARC1000';
+export type RobotModelType = 'ARC1000' | 'kuka_7_axis';
 
 /**
  * Error thrown when attempting to load an unsupported robot model
@@ -71,7 +72,10 @@ export class RobotLoader {
         switch (modelName) {
             case 'ARC1000':
                 // Use the simplified ARC1000RobotModel that implements the unified interface
-                return new ARC1000RobotModel();
+                return kuka7AxisModel;
+
+            case 'kuka_7_axis':
+                return kuka7AxisModel;
             default:
                 throw new UnsupportedRobotModelError(modelName);
         }
@@ -93,14 +97,14 @@ export class RobotLoader {
      * Check if a model type is supported
      */
     public isModelSupported(modelName: string): modelName is RobotModelType {
-        return modelName === 'ARC1000';
+        return modelName === 'ARC1000' || modelName === 'kuka_7_axis';
     }
 
     /**
      * Get a list of all supported robot model types
      */
     public getSupportedModels(): RobotModelType[] {
-        return ['ARC1000'];
+        return ['kuka_7_axis', 'ARC1000'];
     }
 
     /**
