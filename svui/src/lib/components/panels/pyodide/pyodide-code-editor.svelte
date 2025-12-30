@@ -55,7 +55,7 @@
   }
   
   .editor-container :global(.cm-gutters) {
-    background: hsl(var(--muted));
+    background: #f0f0f0;
     border-right: 1px solid hsl(var(--border));
   }
   
