@@ -74,6 +74,13 @@
         if (!container) return;
         if (isInitialized) return;
 
+        // Check if configuration is loaded
+        const config = controller.configuration();
+        if (!config) {
+            logger.info('No configuration loaded, skipping initialization');
+            return;
+        }
+
         try {
             // Use default configuration values directly
             const backgroundColor = '#e5e5e5';
@@ -86,21 +93,22 @@
                 cameraTarget: [0, 0, 0]
             });
 
-            // ✅ Get model name from controller store
-            let modelName = controller.getRobotModelName();
-            if (!modelName) {
-                logger.info('No robot model specified, using default model: ARC1000');
-                modelName = "ARC1000";
-            }
-            
-            logger.info(`Initializing 3D simulation with model: ${modelName}`);
-            
-            // Check if we have a valid model name
-            if (!modelName) {
-                logger.info('No robot model specified, skipping model initialization');
+            // ✅ Get groups from controller store
+            const groups = controller.getGroups();
+            if (!groups || groups.length === 0) {
+                logger.info('No groups found in configuration');
                 // Don't set isInitialized = true, so the warning message can show
                 return;
             }
+            
+            // Get model name from first group
+            let modelName = groups[0].model_name;
+            if (!modelName) {
+                logger.info('No robot model specified in group[0], using default model: ARC1000');
+                modelName = "ARC1000";
+            }
+            
+            logger.info(`Initializing 3D simulation with model: ${modelName} (from group[0])`);
             
             try {
                 // Initialize the model via the store
@@ -135,26 +143,32 @@
         }
     });
 
-    // Track the last initialized model to prevent redundant initialization
-    let lastInitializedModel = $state<string | null>(null);
+    // Track config to detect changes
+    let lastConfig = $state<any>(null);
     
-    // Watch for changes in robot model name and re-initialize only when needed
+    // Watch for configuration changes and re-initialize when needed
     $effect(() => {
-        const modelName = controller.getRobotModelName();
+        const currentConfig = controller.configuration();
         
-        // Only re-initialize if:
-        // 1. Component is mounted (container exists)
-        // 2. Model name has actually changed from what we last initialized
-        // 3. We have a valid model name
-        if (modelName && modelName !== lastInitializedModel) {
-            logger.info(`Robot model changed from '${lastInitializedModel}' to '${modelName}', re-initializing visualization`);
+        // Config changed (loaded, reloaded, or updated)
+        if (currentConfig && currentConfig !== lastConfig) {
+            logger.info('Configuration changed, re-initializing visualization');
+            
+            // Clean up existing renderer if it exists
+            if (renderer) {
+                renderer.dispose();
+                renderer = null;
+            }
             
             // Reset state for re-initialization
             isInitialized = false;
             loadError = null;
-            lastInitializedModel = modelName;
+            lastConfig = currentConfig;
 
-            initializeSimulation();
+            // Re-initialize if we have container
+            if (container) {
+                initializeSimulation();
+            }
         }
     });
 
@@ -185,7 +199,7 @@
                         {#if !connection.lastHeartbeatTstamp()}
                             <p class="text-lg font-semibold">Not connected to server</p>
                             <p class="text-muted-foreground">Please connect to the server to load the robot visualization.</p>
-                        {:else if !controller.getRobotModelName()}
+                        {:else if !controller.getGroups() || controller.getGroups().length === 0 || !controller.getGroups()[0].model_name}
                             <div class="text-center space-y-4">
                                 <div class="text-yellow-600 dark:text-yellow-400">
                                     <svg class="w-12 h-12 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
