@@ -2,58 +2,57 @@
 import { config } from './config.svelte';
 import type { Part } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
-
-// Define UI-specific interface with id field
-export interface PartConfig extends Part {
-  id: string;
-}
+import { nanoid } from 'nanoid';
 
 // Re-export types
 export type { Part };
 
-// Get all parts from configuration
-export function getParts(): PartConfig[] {
-  const parts = config.configuration()?.parts || [];
-  return parts.map((part, idx) => ({
-    ...part,
-    id: `${idx}`,
-  }));
+// Get all parts from configuration with UI-specific IDs
+export function getParts(): Part[] {
+  const configuration = config.configuration();
+  return configuration?.parts || [];
 }
 
 // Get a specific part by ID
-export function getPart(id: string): PartConfig | null {
+export function getPart(id: string): Part | null {
   const parts = getParts();
   return parts.find(part => part.id === id) || null;
 }
 
 // Get part index by ID
 export function getPartIndex(id: string): number {
-  // Extract index from ID (format: part-{index})
-  const match = id.match(/^part-(\d+)$/);
-  if (!match) {
-    logger.error(`Invalid part ID format: ${id}`);
-    return -1;
-  }
-  
-  return parseInt(match[1], 10);
+  const parts = getParts();
+  return parts.findIndex(part => part.id === id);
+}
+
+// Generate a new part with default values
+export function createNewPart(): Part {
+  return {
+    id: nanoid(6),
+    label: 'New Part',
+    width: 10,
+    length: 10,
+    height: 10,
+    mass: 0.1,
+    inertia_zz: 0.01,
+    max_linear_error: 1.0
+  };
 }
 
 // Add a new part to the configuration
-export function addPart(part: Omit<Part, 'id'>) {
+export function addPart(part: Part) {
   return config.addComponent('parts', part);
 }
 
 // Update an existing part
-export function updatePart(part: PartConfig) {
+export function updatePart(part: Part) {
   const index = getPartIndex(part.id);
   if (index === -1) {
     logger.error(`Part with ID ${part.id} not found`);
     return false;
   }
   
-  // Remove the id field before updating the backend
-  const { id, ...partData } = part;
-  return config.updateComponent('parts', index, partData);
+  return config.updateComponent('parts', index, part);
 }
 
 // Remove a part by ID
@@ -81,6 +80,7 @@ export const part = {
   getParts,
   getPart,
   getPartIndex,
+  createNewPart,
   addPart,
   updatePart,
   removePart,

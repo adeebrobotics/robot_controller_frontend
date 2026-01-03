@@ -2,59 +2,68 @@
 import { config } from './config.svelte';
 import type { Cycle } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
-
-// Define UI-specific interface with id field
-export interface CycleConfig extends Cycle {
-  id: string;
-}
+import { nanoid } from 'nanoid';
 
 // Re-export types
 export type { Cycle };
 
 // Get all cycles from configuration
-export function getCycles(): CycleConfig[] {
+export function getCycles(): Cycle[] {
   const cycles = config.configuration()?.cycles || [];
-  return cycles.map((cycle, idx) => ({
-    ...cycle,
-    id: `${idx}`,
-  }));
+  return cycles;
 }
 
 // Get a specific cycle by ID
-export function getCycle(id: string): CycleConfig | null {
+export function getCycle(id: string): Cycle | null {
   const cycles = getCycles();
   return cycles.find(cycle => cycle.id === id) || null;
 }
 
 // Get cycle index by ID
 export function getCycleIndex(id: string): number {
-  // Extract index from ID (format: cycle-{index})
-  const index = parseInt(id, 10);
+  const cycles = getCycles();
+  return cycles.findIndex(cycle => cycle.id === id);
+}
 
-  if (isNaN(index)) {
-    logger.error(`Invalid cycle ID format: ${id}`);
-    return -1;
-  }
-
-  return index;
+// Generate a new cycle with default values
+export function createNewCycle(): Cycle {
+  return {
+    id: nanoid(6),
+    grp_idx: 0,
+    cnv_idx: 0,
+    cnt_idx: 0,
+    prt_idx: 0,
+    prcn: 100,
+    cnv_pickup_timeout: 5.0,
+    cnv_spd: 100,
+    cycle_type: 'CnvToCnt',
+    start_signal: {
+      axs_idx: 0,
+      bit_off: 0,
+      delay: 0
+    },
+    done_signal: {
+      axs_idx: 0,
+      bit_off: 0,
+      delay: 0
+    }
+  };
 }
 
 // Add a new cycle to the configuration
-export function addCycle(cycle: Omit<Cycle, 'id'>) {
+export function addCycle(cycle: Cycle) {
   return config.addComponent('cycles', cycle);
 }
 
 // Update an existing cycle
-export function updateCycle(cycle: CycleConfig) {
+export function updateCycle(cycle: Cycle) {
   const index = getCycleIndex(cycle.id);
   if (index === -1) {
     logger.error(`Cycle with ID ${cycle.id} not found`);
     return false;
   }
 
-  // Remove the id field before sending to backend
-  const { id, ...cycleData } = cycle;
-  return config.updateComponent('cycles', index, cycleData);
+  return config.updateComponent('cycles', index, cycle);
 }
 
 // Remove a cycle by ID
@@ -82,6 +91,7 @@ export const cycle = {
   getCycles,
   getCycle,
   getCycleIndex,
+  createNewCycle,
   addCycle,
   updateCycle,
   removeCycle,

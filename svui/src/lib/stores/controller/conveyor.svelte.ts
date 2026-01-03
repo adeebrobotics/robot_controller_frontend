@@ -2,58 +2,56 @@
 import { config } from './config.svelte';
 import type { Conveyor } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
-
-// Define UI-specific interface with id field
-export interface ConveyorConfig extends Conveyor {
-  id: string;
-}
+import { nanoid } from 'nanoid';
 
 // Re-export types
 export type { Conveyor };
 
 // Get all conveyors from configuration
-export function getConveyors(): ConveyorConfig[] {
+export function getConveyors(): Conveyor[] {
   const conveyors = config.configuration()?.conveyors || [];
-  return conveyors.map((conveyor, idx) => ({
-    ...conveyor,
-    id: `${idx}`,
-  }));
+  return conveyors;
 }
 
 // Get a specific conveyor by ID
-export function getConveyor(id: string): ConveyorConfig | null {
+export function getConveyor(id: string): Conveyor | null {
   const conveyors = getConveyors();
   return conveyors.find(conveyor => conveyor.id === id) || null;
 }
 
 // Get conveyor index by ID
 export function getConveyorIndex(id: string): number {
-  // Extract index from ID (format: conveyor-{index})
-  const match = id.match(/^conveyor-(\d+)$/);
-  if (!match) {
-    logger.error(`Invalid conveyor ID format: ${id}`);
-    return -1;
-  }
-  
-  return parseInt(match[1], 10);
+  const conveyors = getConveyors();
+  return conveyors.findIndex(conveyor => conveyor.id === id);
+}
+
+// Generate a new conveyor with default values
+export function createNewConveyor(): Conveyor {
+  return {
+    id: nanoid(6),
+    width: 100,
+    length: 200,
+    cam_idx_vec: [],
+    pos: [0, 0, 0, 0, 0, 0],
+    descend_dist: 10,
+    end_eff_delay: 0.5
+  };
 }
 
 // Add a new conveyor to the configuration
-export function addConveyor(conveyor: Omit<Conveyor, 'id'>) {
+export function addConveyor(conveyor: Conveyor) {
   return config.addComponent('conveyors', conveyor);
 }
 
 // Update an existing conveyor
-export function updateConveyor(conveyor: ConveyorConfig) {
+export function updateConveyor(conveyor: Conveyor) {
   const index = getConveyorIndex(conveyor.id);
   if (index === -1) {
     logger.error(`Conveyor with ID ${conveyor.id} not found`);
     return false;
   }
   
-  // Remove the id field before updating the backend
-  const { id, ...conveyorData } = conveyor;
-  return config.updateComponent('conveyors', index, conveyorData);
+  return config.updateComponent('conveyors', index, conveyor);
 }
 
 // Remove a conveyor by ID
@@ -81,6 +79,7 @@ export const conveyor = {
   getConveyors,
   getConveyor,
   getConveyorIndex,
+  createNewConveyor,
   addConveyor,
   updateConveyor,
   removeConveyor,

@@ -2,6 +2,7 @@
 import { config } from './config.svelte';
 import type { Camera } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
+import { generateHashId, validateCameraId, isDuplicateId } from '$lib/utils/id-generator';
 
 // Re-export types
 export type { Camera };
@@ -24,11 +25,35 @@ export function getCameraIndex(id: string): number {
   return cameras.findIndex(camera => camera.id === id);
 }
 
+// Generate a new camera with default values and hash ID
+export function createNewCamera(): Camera {
+  return {
+    id: generateHashId(6),
+    exposure_time: 0.01,
+    pixel_size: 0.0055,
+    focal_length: 16,
+    pos: [0, 0, 0, 0, 0, 0],
+    fixed_image_path: ''
+  };
+}
+
+// Check if camera ID is duplicate
+export function isCameraIdDuplicate(id: string, excludeIndex?: number): boolean {
+  const cameras = getCameras();
+  return cameras.some((c, idx) => c.id === id && idx !== excludeIndex);
+}
+
 // Add a new camera to the configuration
 export function addCamera(camera: Camera) {
+  // Validate camera ID format
+  if (!validateCameraId(camera.id)) {
+    logger.error(`Invalid camera ID format: ${camera.id}`);
+    return false;
+  }
+  
   // Check if camera with this ID already exists
   const cameras = getCameras();
-  if (cameras.some(c => c.id === camera.id)) {
+  if (isDuplicateId(camera.id, cameras)) {
     logger.error(`Camera with ID ${camera.id} already exists`);
     return false;
   }
@@ -59,6 +84,8 @@ export const camera = {
   getCameras,
   getCamera,
   getCameraIndex,
+  createNewCamera,
+  isCameraIdDuplicate,
   addCamera,
   updateCamera,
   removeLastCamera

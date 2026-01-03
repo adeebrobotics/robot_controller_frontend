@@ -7,6 +7,57 @@ import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
 import { robotLoader } from '$lib/services/robot_loader';
+import { nanoid } from 'nanoid';
+
+/**
+ * Injects UI-only hash IDs into config arrays that need them.
+ * Called once when config is loaded from server or default.
+ */
+function injectUIIds(config: Controller): void {
+  // Parts don't have backend IDs - inject them
+  config.parts?.forEach((part: any) => {
+    if (!part.id) {
+      part.id = nanoid(6);
+    }
+  });
+  
+  // Containers don't have backend IDs - inject them
+  config.containers?.forEach((container: any) => {
+    if (!container.id) {
+      container.id = nanoid(6);
+    }
+  });
+  
+  // Conveyors don't have backend IDs - inject them
+  config.conveyors?.forEach((conveyor: any) => {
+    if (!conveyor.id) {
+      conveyor.id = nanoid(6);
+    }
+  });
+  
+  // Cycles don't have backend IDs - inject them
+  config.cycles?.forEach((cycle: any) => {
+    if (!cycle.id) {
+      cycle.id = nanoid(6);
+    }
+  });
+}
+
+/**
+ * Strips UI-only IDs from config before saving to backend.
+ * Returns a clean copy without modifying the original.
+ */
+function stripUIIds(config: Controller): Controller {
+  const cleaned = deepClone(config);
+  
+  // Remove UI-only IDs before sending to backend
+  cleaned.parts?.forEach((part: any) => delete part.id);
+  cleaned.containers?.forEach((container: any) => delete container.id);
+  cleaned.conveyors?.forEach((conveyor: any) => delete conveyor.id);
+  cleaned.cycles?.forEach((cycle: any) => delete cycle.id);
+  
+  return cleaned;
+}
 
 // Create configuration store
 export function createConfigStore() {
@@ -34,8 +85,12 @@ export function createConfigStore() {
         throw new Error(error);
       }
       
-      _configuration = defaultConfig as unknown as Controller;
-      _originalConfiguration = deepClone(defaultConfig) as unknown as Controller;
+      // Clone default config and inject UI-only IDs
+      const config = deepClone(defaultConfig) as unknown as Controller;
+      injectUIIds(config);
+      
+      _configuration = config;
+      _originalConfiguration = deepClone(config);
       _configVersion = 'default';
       _configurationError = null;
       _configurationErrorDetails = null;
@@ -69,6 +124,9 @@ export function createConfigStore() {
       
       // Extract version if it exists or use timestamp
       const version = 'version' in config ? String(config.version) : new Date().toISOString();
+      
+      // Inject UI-only IDs
+      injectUIIds(config);
       
       _configuration = config as Controller;
       _originalConfiguration = deepClone(config) as Controller;
@@ -105,7 +163,9 @@ export function createConfigStore() {
     }
 
     try {
-      await writeConfiguration(_configuration);
+      // Strip UI-only IDs before sending to backend
+      const configToSave = stripUIIds(_configuration);
+      await writeConfiguration(configToSave);
       
       // Update original configuration to match current after successful save
       _originalConfiguration = deepClone(_configuration);

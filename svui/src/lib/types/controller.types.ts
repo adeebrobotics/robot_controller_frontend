@@ -62,6 +62,8 @@ export interface Camera {
 }
 
 export interface Conveyor {
+    /** UI-only hash ID (not saved to backend) */
+    id: string;
     /** Conveyor width in millimeters */
     width: number;
     /** Conveyor length in millimeters */
@@ -77,6 +79,8 @@ export interface Conveyor {
 }
 
 export interface Container {
+    /** UI-only hash ID (not saved to backend) */
+    id: string;
     /** Container width in millimeters */
     width: number;
     /** Container length in millimeters */
@@ -97,6 +101,8 @@ export interface Container {
 
 
 export interface Part {
+    /** UI-only hash ID (not saved to backend) */
+    id: string;
     /** Part width in millimeters */
     width: number;
     /** Part length in millimeters */
@@ -125,6 +131,8 @@ export interface Signal {
 
 /** Represents a cycle configuration entry */
 export interface Cycle {
+  /** UI-only hash ID (not saved to backend) */
+  id: string;
   /** Group index */
   grp_idx: number;
   /** Conveyor index */

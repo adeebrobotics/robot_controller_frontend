@@ -4,7 +4,6 @@
   import { Label } from "$lib/components/ui/label";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import type { Conveyor } from "$lib/types/controller.types";
-  import type { ConveyorConfig } from "$lib/stores/controller/conveyor.svelte";
 
   // Props using Svelte 5 runes
   let {
@@ -14,16 +13,16 @@
     onCancel, 
     onEdit
   } = $props<{
-    item: ConveyorConfig;
+    item: Conveyor;
     editMode?: boolean;
-    onSave: (data: ConveyorConfig) => void;
+    onSave: (data: Conveyor) => void;
     onCancel: () => void;
     onEdit: () => void;
   }>();
   
   // Local state for editing - using $state for reactivity
-  let editingConveyor = $state<ConveyorConfig | null>(null);
-  let originalConveyor = $state<ConveyorConfig | null>(null);
+  let editingConveyor = $state<Conveyor | null>(null);
+  let originalConveyor = $state<Conveyor | null>(null);
   let alertDialogOpen = $state(false);
 
   // Initialize editing state when item changes

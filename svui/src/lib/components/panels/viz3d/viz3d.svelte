@@ -120,6 +120,12 @@
                 
                 // ✅ One-time setup only (no model dependency in renderer)
                 renderer.setupRobotVisuals(roboVizStore.currentModel()!);
+                
+                // Setup conveyors and containers
+                const conveyors = controller.getConveyors();
+                const containers = controller.getContainers();
+                renderer.setupWorkspaceObjects(conveyors, containers);
+                
                 renderer.startRendering();
                 logger.info('Sim3d initialized successfully');
                 isInitialized = true;
@@ -169,6 +175,19 @@
             if (container) {
                 initializeSimulation();
             }
+        }
+    });
+
+    // Watch for workspace object changes (conveyors/containers) and update
+    $effect(() => {
+        if (!isInitialized || !renderer) return;
+        
+        const conveyors = controller.getConveyors();
+        const containers = controller.getContainers();
+        
+        // Update workspace objects when config changes
+        if (conveyors || containers) {
+            renderer.setupWorkspaceObjects(conveyors || [], containers || []);
         }
     });
 
