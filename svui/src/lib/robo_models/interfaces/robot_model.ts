@@ -36,12 +36,6 @@ export interface RobotModel {
     readonly modelId: string;
     readonly config: RobotConfig;
     
-    // ========== State Management ==========
-    reset(): void;
-    
-    // ========== Position Validation ==========
-    validatePosition(position: any): boolean;  // Model-specific position validation
-    
     // ========== Position Processing ==========
     /**
      * Extract coordinates from worldPos array based on model-specific structure
@@ -64,7 +58,6 @@ export interface RobotModel {
     
     // ========== Simulation ==========
     getDefaultPosition(): RobotPosition;
-    getNextSamplePosition(): Record<string, any> | null;
     
     // ========== Lifecycle ==========
     dispose(): void;

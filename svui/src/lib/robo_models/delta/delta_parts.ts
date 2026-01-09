@@ -15,9 +15,9 @@ export interface PartModel {
 }
 
 /**
- * Valid part names for the D1000Z robot
+ * Valid part names for the Delta robot
  */
-export type D1000ZPartName = 
+export type DeltaPartName = 
     | 'base'
     | 'platform'
     | 'upperArm1'
@@ -33,7 +33,7 @@ export type D1000ZPartName =
     | 'lowerRz';
 
 /**
- * Default paths to 3D model files for D1000Z robot parts
+ * Default paths to 3D model files for Delta robot parts
  */
 import UpperPlateGltf from '$lib/assets/glb_files/D1000Z/upper_plate.glb?url';
 import UpperArmGltf from '$lib/assets/glb_files/D1000Z/upper_arm.glb?url';
@@ -43,12 +43,6 @@ import UpperRzGltf from '$lib/assets/glb_files/D1000Z/upper_rz.glb?url';
 import LowerRzGltf from '$lib/assets/glb_files/D1000Z/lower_rz.glb?url';
 
 const MODEL_PATHS = {
-    // BASE: '/models/D1000Z/base.glb',
-    // UPPER_ARM: '/models/D1000Z/upper_arm.glb',
-    // LOWER_ARM: '/models/D1000Z/lower_arm.glb',
-    // PLATFORM: '/models/D1000Z/platform.glb',
-    // UPPER_RZ: '/models/D1000Z/upper_rz.glb',
-    // LOWER_RZ: '/models/D1000Z/lower_rz.glb'
     BASE: UpperPlateGltf,
     PLATFORM: LowerPlateGltf,
     UPPER_ARM: UpperArmGltf,
@@ -58,13 +52,12 @@ const MODEL_PATHS = {
 } as const;
 
 /**
- * Parts configuration for the D1000Z Delta Robot
+ * Parts configuration for the Delta Robot
  */
-export const D1000ZParts: RobotParts & {
-    models: Record<D1000ZPartName, PartModel | undefined>
+export const DeltaParts: RobotParts & {
+    models: Record<DeltaPartName, PartModel | undefined>
 } = {
-    partsId: 'D1000Z_standard',
-    version: '1.0.0',
+    partsId: 'Delta_standard',
     
     models: {
         // Base/static parts
@@ -128,10 +121,3 @@ export const D1000ZParts: RobotParts & {
     },
 
 };
-
-/**
- * Helper function to get the part model configuration
- */
-export function getD1000ZPartModel(partName: D1000ZPartName): PartModel | undefined {
-    return D1000ZParts.models[partName];
-}

@@ -75,7 +75,7 @@ import { sim3dStore, getRobotModel } from '$lib/stores/sim3d';
 1. **Position Tracking Models** (`IRobotModel<T>` in `robotState.ts`)
    - Used by `GenericPositionUpdater`
    - Handles position data and kinematics
-   - Example: `D1000ZRobotModel`
+   - Example: `DeltaRobotModel`
 
 2. **3D Visual Models** (`RobotModel` in `robot_model.ts`)
    - Used by `Sim3dRenderer`
@@ -111,7 +111,7 @@ The robot loading should use a proper factory pattern:
 // Current: Direct instantiation in switch statement
 switch (modelName) {
   case 'D1000Z':
-    return new D1000ZRobotModel();
+    return new DeltaRobotModel();
 }
 
 // Better: Registry-based factory

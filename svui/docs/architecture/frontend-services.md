@@ -346,7 +346,7 @@ Motion Service → Position Store → RoboViz Store → 3D Renderer
 ## Integration Points
 
 ### 1. Robot Model Integration
-- Services adapt to different robot models (D1000Z, etc.)
+- Services adapt to different robot models (Delta, etc.)
 - Coordinate system transformations handled by model classes
 - Position validation and interpretation model-specific
 

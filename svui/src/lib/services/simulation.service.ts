@@ -263,22 +263,6 @@ export class SimulationService extends BaseService implements IMotionService {
         logger.debug(`[SIM] Group ${groupIndex} world position requested: ${worldPos}`);
         return { success: true, data: worldPos };
     }
-    
-    // Additional simulation methods using robot model
-    
-    public getNextSamplePosition(): RobotPosition | null {
-        const sampleData = this.robotModel.getNextSamplePosition();
-        if (!sampleData) return null;
-        
-        // Convert sample data to RobotPosition format if needed
-        return sampleData as RobotPosition;
-    }
-    
-    public getDefaultPosition(): RobotPosition {
-        return this.robotModel.getDefaultPosition();
-    }
-
-    // ========== Export Functions ==========
 }
 
 // Export a factory function to create the singleton with robot model

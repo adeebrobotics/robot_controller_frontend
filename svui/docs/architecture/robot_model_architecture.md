@@ -78,20 +78,17 @@ export class RobotLoader {
 ### 3. Robot Model Components
 
 #### 3.1 Configuration Component
-**Location**: `src/lib/robo_models/D1000Z/D1000Z_config.ts`
+**Location**: `src/lib/robo_models/delta/delta_config.ts`
 
 ```typescript
-export const D1000ZConfig: RobotConfig = {
+export const DeltaConfig: RobotConfig = {
     modelId: 'D1000Z',
-    displayName: 'D1000Z Delta Robot',
-    version: '1.0.0',
     units: 'meters',
     params: {
         // Physical constraints
         maxReach: 1.2,
         maxPayload: 5,
         dof: 3,
-        jointLimits: [[-45, 45], [-45, 45], [-45, 45]],
         
         // Delta-specific kinematics parameters
         baseRadius: 0.255,
@@ -103,11 +100,11 @@ export const D1000ZConfig: RobotConfig = {
 ```
 
 #### 3.2 3D Parts Component
-**Location**: `src/lib/robo_models/D1000Z/D1000Z_parts.ts`
+**Location**: `src/lib/robo_models/delta/delta_parts.ts`
 
 ```typescript
-export const D1000ZParts: RobotParts = {
-    partsId: 'D1000Z_standard',
+export const DeltaParts: RobotParts = {
+    partsId: 'delta_standard',
     version: '1.0.0',
     models: {
         base: { path: UpperPlateGltf, scale: [1, 1, 1] },
@@ -127,11 +124,11 @@ export const D1000ZParts: RobotParts = {
 - Material definitions for visual customization
 
 #### 3.3 Kinematics Component
-**Location**: `src/lib/robo_models/D1000Z/D1000Z_kinematics.ts`
+**Location**: `src/lib/robo_models/delta/delta_kinematics.ts`
 
 ```typescript
-export class D1000ZKinematics {
-    private readonly params: D1000ZParams;
+export class DeltaKinematics {
+    private readonly params: DeltaParams;
     
     // Core calculations
     private calcBaseJointPositions(): Vector3[]
@@ -141,7 +138,7 @@ export class D1000ZKinematics {
     
     // Public interface
     public updateState(jointAngles: number[], eep: Vector3, rzAngle: number): void
-    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): D1000ZPartOrientations
+    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): DeltaPartOrientations
 }
 ```
 
@@ -151,10 +148,10 @@ export class D1000ZKinematics {
 - Part orientation calculations for 3D visualization
 
 #### 3.4 Unified Model Implementation
-**Location**: `src/lib/robo_models/D1000Z/D1000Z_model.ts`
+**Location**: `src/lib/robo_models/delta/delta_model.ts`
 
 ```typescript
-export class D1000ZRobotModel implements RobotModel<ID1000ZPos> {
+export class DeltaRobotModel implements RobotModel<ID1000ZPos> {
     // Position tracking methods
     updatePosition(pos: IGenericRobotPos<ID1000ZPos>): void
     getCurrentPosition(): IGenericRobotPos<ID1000ZPos> | null
@@ -313,9 +310,9 @@ RobotLoader                        // Model-agnostic loading
 sim3dStore                        // Model-agnostic state management
 
 // Model-specific implementations
-D1000ZRobotModel                 // D1000Z-specific logic
-D1000ZKinematics                 // D1000Z-specific calculations
-D1000ZConfig                     // D1000Z-specific parameters
+DeltaRobotModel                 // Delta-specific logic
+DeltaKinematics                 // Delta-specific calculations
+DeltaConfig                     // Delta-specific parameters
 ```
 
 ### 4. Data Source Abstraction
@@ -372,14 +369,14 @@ if (autoUpdate) {
 
 ### 1. Missing Components
 
-1. **D1000ZPartOrientations Interface**: Referenced but not defined
-2. **Complete 3D Integration**: D1000Z model has placeholder 3D methods
+1. **DeltaPartOrientations Interface**: Referenced but not defined
+2. **Complete 3D Integration**: Delta model has placeholder 3D methods
 3. **getRobotModel Function**: Missing from sim3d store (noted in architecture review)
 
 ### 2. Dual Model Systems
 
 Currently there are two separate systems:
-- **Position Tracking Models**: `D1000ZRobotModel` (functional)
+- **Position Tracking Models**: `DeltaRobotModel` (functional)
 - **3D Visualization Models**: Partial implementation
 
 ### 3. Legacy Store Updates

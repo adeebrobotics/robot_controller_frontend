@@ -1,5 +1,5 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
-import { D1000ZRobotModel } from '../robo_models/D1000Z/D1000Z_model';
+import { DeltaRobotModel } from '../robo_models/delta/delta_model';
 import { logger } from '$lib/utils/logger';
 
 /**
@@ -70,22 +70,10 @@ export class RobotLoader {
     private async createModel(modelName: RobotModelType): Promise<RobotModel> {
         switch (modelName) {
             case 'D1000Z':
-                // Use the simplified D1000ZRobotModel that implements the unified interface
-                return new D1000ZRobotModel();
+                // Use the simplified DeltaRobotModel that implements the unified interface
+                return new DeltaRobotModel();
             default:
                 throw new UnsupportedRobotModelError(modelName);
-        }
-    }
-
-    /**
-     * Dispose of a loaded model
-     */
-    public disposeModel(modelName: RobotModelType): void {
-        const model = this.loadedModels.get(modelName);
-        if (model) {
-            model.dispose();
-            model.reset();
-            this.loadedModels.delete(modelName);
         }
     }
 
@@ -94,24 +82,6 @@ export class RobotLoader {
      */
     public isModelSupported(modelName: string): modelName is RobotModelType {
         return modelName === 'D1000Z';
-    }
-
-    /**
-     * Get a list of all supported robot model types
-     */
-    public getSupportedModels(): RobotModelType[] {
-        return ['D1000Z'];
-    }
-
-    /**
-     * Reset all loaded models
-     */
-    public reset(): void {
-        this.loadedModels.forEach((model, modelName) => {
-            model.dispose();
-            model.reset();
-        });
-        this.loadedModels.clear();
     }
 }
 

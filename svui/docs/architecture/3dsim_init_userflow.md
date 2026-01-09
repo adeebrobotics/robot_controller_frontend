@@ -473,4 +473,4 @@ is3DSimRunning: import.meta.env.DEV ? true : false,
 - **3D Panel**: `src/lib/components/panels/sim3d/sim3d.svelte` - Contains blocked effects
 - **Server Store**: `src/lib/stores/server.ts` - Manages `is3DSimRunning` flag
 - **Robot Store**: `src/lib/stores/sim3d.ts` - Position tracking and orientation calculations
-- **Kinematics**: `src/lib/robo_models/D1000Z/D1000Z_kinematics.ts` - `getOrientations()` method 
+- **Kinematics**: `src/lib/robo_models/delta/delta_kinematics.ts` - `getOrientations()` method 

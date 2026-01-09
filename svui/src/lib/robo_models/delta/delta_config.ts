@@ -18,24 +18,15 @@ const DEFAULT_RZ_ANGLE = 0;
  * RobotConfig: High-level robot metadata and basic parameters
  * Used for: UI display, basic validation, model identification
  * 
- * Configuration for the D1000Z Delta Robot
+ * Configuration for the Delta Robot
  */
-export const D1000ZConfig: RobotConfig = {
+export const DeltaConfig: RobotConfig = {
     modelId: 'D1000Z',
-    displayName: 'D1000Z Delta Robot',
-    version: '1.0.0',
     units: 'meters',
     params: {
         maxReach: 1.2,  // Approximate based on arm lengths
         maxPayload: 5,  // kg, placeholder - should be updated with actual value
         dof: 3,         // 3 degrees of freedom for delta robot
-
-        // Joint limits in degrees
-        jointLimits: [
-            [-45, 45],  // Joint 1
-            [-45, 45],  // Joint 2
-            [-45, 45]   // Joint 3
-        ],
 
         // Delta-specific parameters
         baseRadius: DEFAULT_BASE_RADIUS,
@@ -53,20 +44,19 @@ export const D1000ZConfig: RobotConfig = {
 };
 
 /**
- * D1000ZParams: Detailed kinematics parameters for calculations
+ * DeltaParams: Detailed kinematics parameters for calculations
  * Used for: Mathematical calculations, 3D visualization, physics
  * 
  * Type definition for D1000Z-specific parameters
  * Includes both base robot parameters and D1000Z-specific ones
  */
-export interface D1000ZParams {
+export interface DeltaParams {
     // Base robot parameters - used for general robot operation
     maxReach: number;        // Maximum reach distance in meters
     maxPayload: number;      // Maximum payload capacity in kg
     dof: number;            // Degrees of freedom
-    jointLimits: [number, number][];  // Joint angle limits in degrees
 
-    // D1000Z-specific parameters - used for delta robot kinematics calculations
+    // Delta-specific parameters - used for delta robot kinematics calculations
     baseRadius: number;      // Distance from center to motor positions
     baseHeight: number;      // Height of the base plate
     platformRadius: number;  // Radius of the moving platform
@@ -84,15 +74,14 @@ export interface D1000ZParams {
 }
 
 /**
- * Type guard to check if params are D1000ZParams
+ * Type guard to check if params are DeltaParams
  */
-export function isD1000ZParams(params: Record<string, any>): params is D1000ZParams {
+export function isDeltaParams(params: Record<string, any>): params is DeltaParams {
     const requiredParams = [
         // Base robot parameters
         'maxReach',
         'maxPayload',
         'dof',
-        'jointLimits',
         // D1000Z-specific parameters
         'baseRadius',
         'baseHeight',
@@ -107,12 +96,5 @@ export function isD1000ZParams(params: Record<string, any>): params is D1000ZPar
         'rzAngle'
     ];
     
-    return requiredParams.every(param => param in params) &&
-           Array.isArray(params.jointLimits) &&
-           params.jointLimits.every((limit: any) => 
-               Array.isArray(limit) && 
-               limit.length === 2 &&
-               typeof limit[0] === 'number' &&
-               typeof limit[1] === 'number'
-           );
+    return requiredParams.every(param => param in params);
 }

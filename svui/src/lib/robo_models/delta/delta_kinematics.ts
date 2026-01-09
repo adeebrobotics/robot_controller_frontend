@@ -1,21 +1,21 @@
 import { Vector3, Quaternion, MathUtils, Matrix4 } from 'three';
 import type { Orientation } from '../interfaces/orientation';
-import type { D1000ZParams } from './D1000Z_config';
-import type { D1000ZPartOrientations } from './D1000Z_types';
+import type { DeltaParams } from './delta_config';
+import type { DeltaPartOrientations } from './delta_types';
 
 /**
- * Encapsulates the kinematics calculations for the D1000Z Delta robot.
+ * Encapsulates the kinematics calculations for the Delta robot.
  * This class preserves the core mathematical logic from the original D1000Z.ts implementation
  * while making it more modular and easier to test.
  */
-export class D1000ZKinematics {
-    private readonly params: D1000ZParams;
+export class DeltaKinematics {
+    private readonly params: DeltaParams;
     private baseJointPositions: Vector3[];
     private armJointPositions: Vector3[];
     private platformJointPositions: Vector3[];
     private jointAngles: number[];
 
-    constructor(params: D1000ZParams) {
+    constructor(params: DeltaParams) {
         this.params = params;
         this.jointAngles = [0, 0, 0];
         
@@ -172,13 +172,10 @@ export class D1000ZKinematics {
         return new Vector3(0, 0, z);
     }
 
-    public getDefaultEndEffectorPosition(): Vector3 {
-        return this.defaultEndEffectorPosition();
-    }
     /**
      * Get the current orientations of all robot parts
      */
-    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): D1000ZPartOrientations {
+    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): DeltaPartOrientations {
         // Convert angles to radians
         this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
@@ -195,8 +192,8 @@ export class D1000ZKinematics {
         const upperArmOrientations = this.calcUpperArmOrientations(radAngles);
         const lowerArmOrientations = this.calcLowerArmOrientations(armJoints, eep);
         
-        // Create the D1000Z-specific part orientations with individual naming
-        const orientations: D1000ZPartOrientations = {
+        // Create the Delta-specific part orientations with individual naming
+        const orientations: DeltaPartOrientations = {
             // Individual upper arms
             upperArm1: upperArmOrientations[0],
             upperArm2: upperArmOrientations[1],
@@ -226,20 +223,5 @@ export class D1000ZKinematics {
         };
         
         return orientations;
-    }
-
-    /** Get current base joint positions */
-    public getBaseJointPositions(): Vector3[] {
-        return this.baseJointPositions.map(pos => pos.clone());
-    }
-
-    /** Get current arm joint positions */
-    public getArmJointPositions(): Vector3[] {
-        return this.armJointPositions.map(pos => pos.clone());
-    }
-
-    /** Get current platform joint positions */
-    public getPlatformJointPositions(): Vector3[] {
-        return this.platformJointPositions.map(pos => pos.clone());
     }
 }
