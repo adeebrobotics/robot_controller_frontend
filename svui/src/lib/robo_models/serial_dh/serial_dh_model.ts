@@ -6,7 +6,7 @@ import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
 
 import { Kuka7Config } from '$lib/config/kuka_7_axis_config';
-import { Kuka7Parts, type Kuka7PartName } from './kuka_7_axis_parts';
+import { Kuka7Parts, type Kuka7PartName } from './serial_dh_parts';
 
 //(modified DH)
 import { computeForwardKinematics, DOF, mat4ToThree } from './serial_dh_kinematics';

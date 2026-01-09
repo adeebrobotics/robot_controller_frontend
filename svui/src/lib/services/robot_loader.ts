@@ -1,6 +1,6 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import { DeltaRobotModel } from '../robo_models/delta/delta_model';
-import { kuka7AxisModel } from '../robo_models/kuka_7_axis/kuka_7_axis_model';
+import { kuka7AxisModel } from '../robo_models/serial_dh/serial_dh_model';
 import { logger } from '$lib/utils/logger';
 
 /**

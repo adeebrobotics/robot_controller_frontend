@@ -9,13 +9,13 @@ import Link7Gltf from '$lib/assets/glb_files/kuka_7_axis/link_7.glb?url';
 
 type Vec3 = [number, number, number];
 
-interface Kuka7PartDef {
+interface SerialDHPartDef {
   path: string;
   scale?: Vec3;
   rotation?: Vec3; // optional extra rotation when loading the GLB
 }
 
-export const Kuka7Parts: { models: Record<string, Kuka7PartDef> } = {
+export const Kuka7Parts: { models: Record<string, SerialDHPartDef> } = {
   models: {
     base: {
       path: Link0Gltf,
@@ -62,7 +62,3 @@ export const Kuka7Parts: { models: Record<string, Kuka7PartDef> } = {
 };
 
 export type Kuka7PartName = keyof typeof Kuka7Parts.models;
-
-export function getKuka7PartModel(name: Kuka7PartName) {
-  return Kuka7Parts.models[name];
-}
