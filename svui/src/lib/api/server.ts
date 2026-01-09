@@ -24,6 +24,7 @@ import type {
   GroupBoolData,
   MotnCmdData,
   ConvSpdData,
+  ConvCamData,
   GroupConvInterceptData,
   GroupConvData,
   CoeU8Data,
@@ -433,6 +434,10 @@ class ServerApi extends BaseApi {
   // ================================
   async convSetSpd(convIdx: number, speed: number): Promise<ApiResponse<ConvSpdData>> {
     return this.reqAndWait<ConvSpdData>('conv_set_spd', { ...DEFAULT_PAYLOADS.conveyor, cnv_idx: convIdx, cnv_spd: speed });
+  }
+
+  async convCalibratePos(convIdx: number, camIdx: number): Promise<ApiResponse<ConvCamData>> {
+    return this.reqAndWait<ConvCamData>('conv_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnv_idx: convIdx, cam_idx: camIdx });
   }
 
   async groupConvIntercept(
