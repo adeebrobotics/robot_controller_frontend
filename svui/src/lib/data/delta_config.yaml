@@ -59,7 +59,7 @@ groups:
     
     group_type: !Delta
       # AR1000 delta robot model
-      model_name: ARC1000
+      model_name: D1000Z
       # kinematics params
       base_radius: 255.0                      # [mm]
       base_offset: 90.0                       # [mm]

@@ -144,7 +144,7 @@ systemStore.state.environment.mode // "dev" | "build" | "release"
 ### Status Bar Integration
 The system information appears in the status bar format:
 ```
-UI: v0.0.1 [dev] | Model: ARC1000 | Status: Connected | ...
+UI: v0.0.1 [dev] | Model: D1000Z | Status: Connected | ...
 ```
 
 ### Visual Design

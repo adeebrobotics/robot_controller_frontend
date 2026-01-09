@@ -89,8 +89,8 @@
             // ✅ Get model name from controller store
             let modelName = controller.getRobotModelName();
             if (!modelName) {
-                logger.info('No robot model specified, using default model: ARC1000');
-                modelName = "ARC1000";
+                logger.info('No robot model specified, using default model: D1000Z');
+                modelName = "D1000Z";
             }
             
             logger.info(`Initializing 3D simulation with model: ${modelName}`);
@@ -200,13 +200,13 @@
                                     class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
                                     onclick={async () => {
                                         try {
-                                            const success = controller.setRobotModelName('ARC1000');
+                                            const success = controller.setRobotModelName('D1000Z');
                                             if (success) {
                                                 // Trigger re-initialization of the visualization
                                                 isInitialized = false;
                                                 loadError = null;
                                             } else {
-                                                loadError = 'Failed to set robot model to ARC1000';
+                                                loadError = 'Failed to set robot model to D1000Z';
                                             }
                                         } catch (error) {
                                             const errorMessage = error instanceof Error ? error.message : String(error);
@@ -214,7 +214,7 @@
                                         }
                                     }}
                                 >
-                                    Load Default Model (ARC1000)
+                                    Load Default Model (D1000Z)
                                 </button>
                                 <p class="text-xs text-muted-foreground">Or load a robot configuration to specify a different model.</p>
                             </div>

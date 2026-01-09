@@ -150,7 +150,7 @@ async function initializeSimulation() {
     // 1. Create renderer
     renderer = new Sim3dRenderer(container, config);
     
-    // 2. Get model name from controller (defaults to 'ARC1000')
+    // 2. Get model name from controller (defaults to 'D1000Z')
     const modelName = controller.getRobotModelName();
     
     // 3. Load robot model
@@ -473,4 +473,4 @@ is3DSimRunning: import.meta.env.DEV ? true : false,
 - **3D Panel**: `src/lib/components/panels/sim3d/sim3d.svelte` - Contains blocked effects
 - **Server Store**: `src/lib/stores/server.ts` - Manages `is3DSimRunning` flag
 - **Robot Store**: `src/lib/stores/sim3d.ts` - Position tracking and orientation calculations
-- **Kinematics**: `src/lib/robo_models/ARC1000/ARC1000_kinematics.ts` - `getOrientations()` method 
+- **Kinematics**: `src/lib/robo_models/D1000Z/D1000Z_kinematics.ts` - `getOrientations()` method 

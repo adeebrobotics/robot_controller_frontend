@@ -110,7 +110,7 @@ interface JogState {
 - `isModelSupported(modelName)` - Check model support
 - `getSupportedModels()` - List available models
 
-**Supported Models**: `ARC1000` (extensible architecture)
+**Supported Models**: `D1000Z` (extensible architecture)
 **Caching**: Models cached after first load for performance
 
 ### 6. RoboViz Visualization System
@@ -346,7 +346,7 @@ Motion Service → Position Store → RoboViz Store → 3D Renderer
 ## Integration Points
 
 ### 1. Robot Model Integration
-- Services adapt to different robot models (ARC1000, etc.)
+- Services adapt to different robot models (D1000Z, etc.)
 - Coordinate system transformations handled by model classes
 - Position validation and interpretation model-specific
 

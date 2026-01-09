@@ -1,21 +1,21 @@
 import { Vector3, Quaternion, MathUtils, Matrix4 } from 'three';
 import type { Orientation } from '../interfaces/orientation';
-import type { ARC1000Params } from './ARC1000_config';
-import type { ARC1000PartOrientations } from './ARC1000_types';
+import type { D1000ZParams } from './D1000Z_config';
+import type { D1000ZPartOrientations } from './D1000Z_types';
 
 /**
- * Encapsulates the kinematics calculations for the ARC1000 Delta robot.
- * This class preserves the core mathematical logic from the original ARC1000.ts implementation
+ * Encapsulates the kinematics calculations for the D1000Z Delta robot.
+ * This class preserves the core mathematical logic from the original D1000Z.ts implementation
  * while making it more modular and easier to test.
  */
-export class ARC1000Kinematics {
-    private readonly params: ARC1000Params;
+export class D1000ZKinematics {
+    private readonly params: D1000ZParams;
     private baseJointPositions: Vector3[];
     private armJointPositions: Vector3[];
     private platformJointPositions: Vector3[];
     private jointAngles: number[];
 
-    constructor(params: ARC1000Params) {
+    constructor(params: D1000ZParams) {
         this.params = params;
         this.jointAngles = [0, 0, 0];
         
@@ -178,7 +178,7 @@ export class ARC1000Kinematics {
     /**
      * Get the current orientations of all robot parts
      */
-    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): ARC1000PartOrientations {
+    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): D1000ZPartOrientations {
         // Convert angles to radians
         this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
@@ -195,8 +195,8 @@ export class ARC1000Kinematics {
         const upperArmOrientations = this.calcUpperArmOrientations(radAngles);
         const lowerArmOrientations = this.calcLowerArmOrientations(armJoints, eep);
         
-        // Create the ARC1000-specific part orientations with individual naming
-        const orientations: ARC1000PartOrientations = {
+        // Create the D1000Z-specific part orientations with individual naming
+        const orientations: D1000ZPartOrientations = {
             // Individual upper arms
             upperArm1: upperArmOrientations[0],
             upperArm2: upperArmOrientations[1],

@@ -51,12 +51,12 @@ private async updatePosition(): Promise<void> {
 Strong typing throughout with robot-specific parameter types:
 
 ```typescript
-interface IARC1000Pos {
+interface ID1000ZPos {
   Rz: number;
   jointAngles?: number[];
 }
 
-type ARC1000RobotPos = IGenericRobotPos<IARC1000Pos>;
+type D1000ZRobotPos = IGenericRobotPos<ID1000ZPos>;
 ```
 
 ### ⚠️ **Issues Identified**
@@ -75,7 +75,7 @@ import { sim3dStore, getRobotModel } from '$lib/stores/sim3d';
 1. **Position Tracking Models** (`IRobotModel<T>` in `robotState.ts`)
    - Used by `GenericPositionUpdater`
    - Handles position data and kinematics
-   - Example: `ARC1000RobotModel`
+   - Example: `D1000ZRobotModel`
 
 2. **3D Visual Models** (`RobotModel` in `robot_model.ts`)
    - Used by `Sim3dRenderer`
@@ -110,8 +110,8 @@ The robot loading should use a proper factory pattern:
 ```typescript
 // Current: Direct instantiation in switch statement
 switch (modelName) {
-  case 'ARC1000':
-    return new ARC1000RobotModel();
+  case 'D1000Z':
+    return new D1000ZRobotModel();
 }
 
 // Better: Registry-based factory

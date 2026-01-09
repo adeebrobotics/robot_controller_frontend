@@ -12,7 +12,7 @@ This review analyzes the 3D robot controller architecture focusing on UI+Store+S
 **Current Issue:**
 ```typescript
 function getRobotModelName(): RobotModelType {
-    const defaultModel: RobotModelType = 'ARC1000';
+    const defaultModel: RobotModelType = 'D1000Z';
     const config = $controller.configuration;
     if (config?.model && robotLoader.isModelSupported(config.model)) {
         return config.model as RobotModelType;
@@ -27,7 +27,7 @@ function getRobotModelName(): RobotModelType {
 export const controller = {
     // ... existing methods
     getRobotModelName(): RobotModelType {
-        return this.configuration?.model || 'ARC1000';
+        return this.configuration?.model || 'D1000Z';
     }
 }
 

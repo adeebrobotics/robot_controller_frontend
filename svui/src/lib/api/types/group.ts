@@ -53,7 +53,7 @@ export interface GroupBgnPosData extends GroupData {
 export interface GroupCurrPosData extends GroupData {
   joint_pos: number[]; // float64[]
   world_pos: number[]; // float64[]
-  rz?: number;         // float64 - Z-axis rotation (optional for ARC1000)
+  rz?: number;         // float64 - Z-axis rotation (optional for D1000Z)
 }
 
 /**

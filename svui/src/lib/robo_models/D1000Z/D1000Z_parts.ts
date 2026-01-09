@@ -15,9 +15,9 @@ export interface PartModel {
 }
 
 /**
- * Valid part names for the ARC1000 robot
+ * Valid part names for the D1000Z robot
  */
-export type ARC1000PartName = 
+export type D1000ZPartName = 
     | 'base'
     | 'platform'
     | 'upperArm1'
@@ -33,22 +33,22 @@ export type ARC1000PartName =
     | 'lowerRz';
 
 /**
- * Default paths to 3D model files for ARC1000 robot parts
+ * Default paths to 3D model files for D1000Z robot parts
  */
-import UpperPlateGltf from '$lib/assets/glb_files/ARC1000/upper_plate.glb?url';
-import UpperArmGltf from '$lib/assets/glb_files/ARC1000/upper_arm.glb?url';
-import LowerRodGltf from '$lib/assets/glb_files/ARC1000/lower_rod.glb?url';
-import LowerPlateGltf from '$lib/assets/glb_files/ARC1000/lower_plate.glb?url';
-import UpperRzGltf from '$lib/assets/glb_files/ARC1000/upper_rz.glb?url';
-import LowerRzGltf from '$lib/assets/glb_files/ARC1000/lower_rz.glb?url';
+import UpperPlateGltf from '$lib/assets/glb_files/D1000Z/upper_plate.glb?url';
+import UpperArmGltf from '$lib/assets/glb_files/D1000Z/upper_arm.glb?url';
+import LowerRodGltf from '$lib/assets/glb_files/D1000Z/lower_rod.glb?url';
+import LowerPlateGltf from '$lib/assets/glb_files/D1000Z/lower_plate.glb?url';
+import UpperRzGltf from '$lib/assets/glb_files/D1000Z/upper_rz.glb?url';
+import LowerRzGltf from '$lib/assets/glb_files/D1000Z/lower_rz.glb?url';
 
 const MODEL_PATHS = {
-    // BASE: '/models/ARC1000/base.glb',
-    // UPPER_ARM: '/models/ARC1000/upper_arm.glb',
-    // LOWER_ARM: '/models/ARC1000/lower_arm.glb',
-    // PLATFORM: '/models/ARC1000/platform.glb',
-    // UPPER_RZ: '/models/ARC1000/upper_rz.glb',
-    // LOWER_RZ: '/models/ARC1000/lower_rz.glb'
+    // BASE: '/models/D1000Z/base.glb',
+    // UPPER_ARM: '/models/D1000Z/upper_arm.glb',
+    // LOWER_ARM: '/models/D1000Z/lower_arm.glb',
+    // PLATFORM: '/models/D1000Z/platform.glb',
+    // UPPER_RZ: '/models/D1000Z/upper_rz.glb',
+    // LOWER_RZ: '/models/D1000Z/lower_rz.glb'
     BASE: UpperPlateGltf,
     PLATFORM: LowerPlateGltf,
     UPPER_ARM: UpperArmGltf,
@@ -58,12 +58,12 @@ const MODEL_PATHS = {
 } as const;
 
 /**
- * Parts configuration for the ARC1000 Delta Robot
+ * Parts configuration for the D1000Z Delta Robot
  */
-export const ARC1000Parts: RobotParts & {
-    models: Record<ARC1000PartName, PartModel | undefined>
+export const D1000ZParts: RobotParts & {
+    models: Record<D1000ZPartName, PartModel | undefined>
 } = {
-    partsId: 'ARC1000_standard',
+    partsId: 'D1000Z_standard',
     version: '1.0.0',
     
     models: {
@@ -132,6 +132,6 @@ export const ARC1000Parts: RobotParts & {
 /**
  * Helper function to get the part model configuration
  */
-export function getARC1000PartModel(partName: ARC1000PartName): PartModel | undefined {
-    return ARC1000Parts.models[partName];
+export function getD1000ZPartModel(partName: D1000ZPartName): PartModel | undefined {
+    return D1000ZParts.models[partName];
 }

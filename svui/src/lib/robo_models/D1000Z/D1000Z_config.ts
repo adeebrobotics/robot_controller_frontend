@@ -1,7 +1,7 @@
 import type { RobotConfig } from '../interfaces/robot_config';
 import * as THREE from 'three';
 
-// Constants from original ARC1000.ts
+// Constants from original D1000Z.ts
 const DEFAULT_BASE_RADIUS = 0.255;
 const DEFAULT_BASE_HEIGHT = 0.09;
 const DEFAULT_PLTF_RADIUS = 0.076;
@@ -18,11 +18,11 @@ const DEFAULT_RZ_ANGLE = 0;
  * RobotConfig: High-level robot metadata and basic parameters
  * Used for: UI display, basic validation, model identification
  * 
- * Configuration for the ARC1000 Delta Robot
+ * Configuration for the D1000Z Delta Robot
  */
-export const ARC1000Config: RobotConfig = {
-    modelId: 'ARC1000',
-    displayName: 'ARC1000 Delta Robot',
+export const D1000ZConfig: RobotConfig = {
+    modelId: 'D1000Z',
+    displayName: 'D1000Z Delta Robot',
     version: '1.0.0',
     units: 'meters',
     params: {
@@ -53,20 +53,20 @@ export const ARC1000Config: RobotConfig = {
 };
 
 /**
- * ARC1000Params: Detailed kinematics parameters for calculations
+ * D1000ZParams: Detailed kinematics parameters for calculations
  * Used for: Mathematical calculations, 3D visualization, physics
  * 
- * Type definition for ARC1000-specific parameters
- * Includes both base robot parameters and ARC1000-specific ones
+ * Type definition for D1000Z-specific parameters
+ * Includes both base robot parameters and D1000Z-specific ones
  */
-export interface ARC1000Params {
+export interface D1000ZParams {
     // Base robot parameters - used for general robot operation
     maxReach: number;        // Maximum reach distance in meters
     maxPayload: number;      // Maximum payload capacity in kg
     dof: number;            // Degrees of freedom
     jointLimits: [number, number][];  // Joint angle limits in degrees
 
-    // ARC1000-specific parameters - used for delta robot kinematics calculations
+    // D1000Z-specific parameters - used for delta robot kinematics calculations
     baseRadius: number;      // Distance from center to motor positions
     baseHeight: number;      // Height of the base plate
     platformRadius: number;  // Radius of the moving platform
@@ -84,16 +84,16 @@ export interface ARC1000Params {
 }
 
 /**
- * Type guard to check if params are ARC1000Params
+ * Type guard to check if params are D1000ZParams
  */
-export function isARC1000Params(params: Record<string, any>): params is ARC1000Params {
+export function isD1000ZParams(params: Record<string, any>): params is D1000ZParams {
     const requiredParams = [
         // Base robot parameters
         'maxReach',
         'maxPayload',
         'dof',
         'jointLimits',
-        // ARC1000-specific parameters
+        // D1000Z-specific parameters
         'baseRadius',
         'baseHeight',
         'platformRadius',
