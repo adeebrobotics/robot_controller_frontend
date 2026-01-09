@@ -1,12 +1,12 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
-import { ARC1000RobotModel } from '../robo_models/ARC1000/ARC1000_model';
+import { DeltaRobotModel } from '../robo_models/delta/delta_model';
 import { kuka7AxisModel } from '../robo_models/kuka_7_axis/kuka_7_axis_model';
 import { logger } from '$lib/utils/logger';
 
 /**
  * Available robot model types for position tracking
  */
-export type RobotModelType = 'ARC1000' | 'kuka_7_axis';
+export type RobotModelType = 'D1000Z' | 'kuka_7_axis';
 
 /**
  * Error thrown when attempting to load an unsupported robot model
@@ -70,9 +70,10 @@ export class RobotLoader {
      */
     private async createModel(modelName: RobotModelType): Promise<RobotModel> {
         switch (modelName) {
-            case 'ARC1000':
-                // Use the simplified ARC1000RobotModel that implements the unified interface
-                return kuka7AxisModel;
+            case 'D1000Z':
+                // Use the simplified DeltaRobotModel that implements the unified interface
+                //return new DeltaRobotModel();
+                return kuka7AxisModel; // hardcode it to 7 axis kuka
 
             case 'kuka_7_axis':
                 return kuka7AxisModel;
@@ -82,40 +83,10 @@ export class RobotLoader {
     }
 
     /**
-     * Dispose of a loaded model
-     */
-    public disposeModel(modelName: RobotModelType): void {
-        const model = this.loadedModels.get(modelName);
-        if (model) {
-            model.dispose();
-            model.reset();
-            this.loadedModels.delete(modelName);
-        }
-    }
-
-    /**
      * Check if a model type is supported
      */
     public isModelSupported(modelName: string): modelName is RobotModelType {
         return modelName === 'ARC1000' || modelName === 'kuka_7_axis';
-    }
-
-    /**
-     * Get a list of all supported robot model types
-     */
-    public getSupportedModels(): RobotModelType[] {
-        return ['kuka_7_axis', 'ARC1000'];
-    }
-
-    /**
-     * Reset all loaded models
-     */
-    public reset(): void {
-        this.loadedModels.forEach((model, modelName) => {
-            model.dispose();
-            model.reset();
-        });
-        this.loadedModels.clear();
     }
 }
 

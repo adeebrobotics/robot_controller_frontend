@@ -51,7 +51,7 @@ function getRobotModelName(): RobotModelType {
     if (config?.model && robotLoader.isModelSupported(config.model)) {
         return config.model as RobotModelType;
     }
-    return 'ARC1000'; // Default fallback
+    return 'D1000Z'; // Default fallback
 }
 ```
 
@@ -73,25 +73,22 @@ export class RobotLoader {
 }
 ```
 
-**Supported Models**: Currently `'ARC1000'` with extensible architecture for additional models.
+**Supported Models**: Currently `'D1000Z'` with extensible architecture for additional models.
 
 ### 3. Robot Model Components
 
 #### 3.1 Configuration Component
-**Location**: `src/lib/robo_models/ARC1000/ARC1000_config.ts`
+**Location**: `src/lib/robo_models/delta/delta_config.ts`
 
 ```typescript
-export const ARC1000Config: RobotConfig = {
-    modelId: 'ARC1000',
-    displayName: 'ARC1000 Delta Robot',
-    version: '1.0.0',
+export const DeltaConfig: RobotConfig = {
+    modelId: 'D1000Z',
     units: 'meters',
     params: {
         // Physical constraints
         maxReach: 1.2,
         maxPayload: 5,
         dof: 3,
-        jointLimits: [[-45, 45], [-45, 45], [-45, 45]],
         
         // Delta-specific kinematics parameters
         baseRadius: 0.255,
@@ -103,11 +100,11 @@ export const ARC1000Config: RobotConfig = {
 ```
 
 #### 3.2 3D Parts Component
-**Location**: `src/lib/robo_models/ARC1000/ARC1000_parts.ts`
+**Location**: `src/lib/robo_models/delta/delta_parts.ts`
 
 ```typescript
-export const ARC1000Parts: RobotParts = {
-    partsId: 'ARC1000_standard',
+export const DeltaParts: RobotParts = {
+    partsId: 'delta_standard',
     version: '1.0.0',
     models: {
         base: { path: UpperPlateGltf, scale: [1, 1, 1] },
@@ -127,11 +124,11 @@ export const ARC1000Parts: RobotParts = {
 - Material definitions for visual customization
 
 #### 3.3 Kinematics Component
-**Location**: `src/lib/robo_models/ARC1000/ARC1000_kinematics.ts`
+**Location**: `src/lib/robo_models/delta/delta_kinematics.ts`
 
 ```typescript
-export class ARC1000Kinematics {
-    private readonly params: ARC1000Params;
+export class DeltaKinematics {
+    private readonly params: DeltaParams;
     
     // Core calculations
     private calcBaseJointPositions(): Vector3[]
@@ -141,7 +138,7 @@ export class ARC1000Kinematics {
     
     // Public interface
     public updateState(jointAngles: number[], eep: Vector3, rzAngle: number): void
-    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): ARC1000PartOrientations
+    public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): DeltaPartOrientations
 }
 ```
 
@@ -151,14 +148,14 @@ export class ARC1000Kinematics {
 - Part orientation calculations for 3D visualization
 
 #### 3.4 Unified Model Implementation
-**Location**: `src/lib/robo_models/ARC1000/ARC1000_model.ts`
+**Location**: `src/lib/robo_models/delta/delta_model.ts`
 
 ```typescript
-export class ARC1000RobotModel implements RobotModel<IARC1000Pos> {
+export class DeltaRobotModel implements RobotModel<ID1000ZPos> {
     // Position tracking methods
-    updatePosition(pos: IGenericRobotPos<IARC1000Pos>): void
-    getCurrentPosition(): IGenericRobotPos<IARC1000Pos> | null
-    extractSpecificParams(rawData: any): IARC1000Pos
+    updatePosition(pos: IGenericRobotPos<ID1000ZPos>): void
+    getCurrentPosition(): IGenericRobotPos<ID1000ZPos> | null
+    extractSpecificParams(rawData: any): ID1000ZPos
     
     // 3D visualization methods (placeholder - needs implementation)
     async loadAssets(): Promise<void>
@@ -188,11 +185,11 @@ export interface IGenericRobotPos<TSpecific = {}> {
 **Location**: `src/lib/stores/robotState.ts`
 
 ```typescript
-export interface IARC1000Pos {
-    Rz: number; // Rotation around Z-axis specific to ARC1000
+export interface ID1000ZPos {
+    Rz: number; // Rotation around Z-axis specific to D1000Z
 }
 
-type ARC1000RobotPos = IGenericRobotPos<IARC1000Pos>;
+type D1000ZRobotPos = IGenericRobotPos<ID1000ZPos>;
 ```
 
 #### 4.3 State Store Management
@@ -300,7 +297,7 @@ All robot models implement the unified `RobotModel<TSpecific>` interface:
 
 ```typescript
 // Robot model determination is configuration-driven
-const modelName = config?.model || 'ARC1000';
+const modelName = config?.model || 'D1000Z';
 const robotModel = await robotLoader.loadModel(modelName);
 ```
 
@@ -313,9 +310,9 @@ RobotLoader                        // Model-agnostic loading
 sim3dStore                        // Model-agnostic state management
 
 // Model-specific implementations
-ARC1000RobotModel                 // ARC1000-specific logic
-ARC1000Kinematics                 // ARC1000-specific calculations
-ARC1000Config                     // ARC1000-specific parameters
+DeltaRobotModel                 // Delta-specific logic
+DeltaKinematics                 // Delta-specific calculations
+DeltaConfig                     // Delta-specific parameters
 ```
 
 ### 4. Data Source Abstraction
@@ -345,7 +342,7 @@ export async function initializeApplication(config?: InitializationConfig): Prom
     }
     
     // 3. Model initialization
-    const modelType = config?.defaultModelType || 'ARC1000';
+    const modelType = config?.defaultModelType || 'D1000Z';
     // Initialize robot models based on configuration
 }
 ```
@@ -372,14 +369,14 @@ if (autoUpdate) {
 
 ### 1. Missing Components
 
-1. **ARC1000PartOrientations Interface**: Referenced but not defined
-2. **Complete 3D Integration**: ARC1000 model has placeholder 3D methods
+1. **DeltaPartOrientations Interface**: Referenced but not defined
+2. **Complete 3D Integration**: Delta model has placeholder 3D methods
 3. **getRobotModel Function**: Missing from sim3d store (noted in architecture review)
 
 ### 2. Dual Model Systems
 
 Currently there are two separate systems:
-- **Position Tracking Models**: `ARC1000RobotModel` (functional)
+- **Position Tracking Models**: `DeltaRobotModel` (functional)
 - **3D Visualization Models**: Partial implementation
 
 ### 3. Legacy Store Updates
@@ -396,7 +393,7 @@ this.updateLegacyStore(position);
 
 ```typescript
 // 1. Add to supported types
-export type RobotModelType = 'ARC1000' | 'NEW_ROBOT';
+export type RobotModelType = 'D1000Z' | 'NEW_ROBOT';
 
 // 2. Create model components
 src/lib/robo_models/NEW_ROBOT/

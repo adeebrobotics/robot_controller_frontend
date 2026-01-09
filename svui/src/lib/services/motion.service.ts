@@ -297,7 +297,7 @@ export class MotionService extends BaseService {
                     throw new Error(`Failed to get position for group ${groupIndex}`);
                 }
                 // Return raw position data in standard format
-                // worldPos contains model-dependent structure (e.g., [x,y,z,rz] for ARC1000)
+                // worldPos contains model-dependent structure (e.g., [x,y,z,rz] for D1000Z)
                 return {
                     jointAngles: response.data.joint_pos,
                     worldPos: response.data.world_pos,  // Raw array - model will interpret structure

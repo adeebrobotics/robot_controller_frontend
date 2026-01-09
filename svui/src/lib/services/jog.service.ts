@@ -48,14 +48,6 @@ export class JogService {
     return JogService.instance;
   }
 
-  get store() {
-    return { subscribe: this.state.subscribe };
-  }
-
-  get stepSize() {
-    return this.currentStepSize;
-  }
-
   public async refreshPosition(): Promise<void> {
     try {
       const response = await motionService.groupGetPosition(this.groupIndex);
@@ -89,10 +81,6 @@ export class JogService {
         lastError: error instanceof Error ? error.message : String(error)
       }));
     }
-  }
-  
-  public setStepSize(size: StepSizeKey): void {
-    this.currentStepSize = size;
   }
   
   public getStepValue(axisValue: number, isLinear?: boolean): number {

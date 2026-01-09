@@ -37,9 +37,6 @@ export interface RobotParts {
     /** Unique identifier for this parts configuration */
     partsId: string;
 
-    /** Version of the parts configuration */
-    version: string;
-
     /**
      * Map of part names to their 3D model files.
      * The keys should match the part names used in the robot's kinematic calculations.

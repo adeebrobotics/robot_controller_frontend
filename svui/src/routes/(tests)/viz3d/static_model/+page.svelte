@@ -35,7 +35,7 @@
         loadError = null;
 
         try {
-            if (DEBUG) console.log('Initializing test simulation with static ARC1000 model');
+            if (DEBUG) console.log('Initializing test simulation with static D1000Z model');
 
             // Load default configuration first
             await controller.loadDefaultConfig();
@@ -45,12 +45,12 @@
             const config = controller.configuration();
             if (DEBUG) console.log('Configuration state:', config);
 
-            // Set the robot model to ARC1000 explicitly
-            const modelSet = controller.setRobotModelName('ARC1000');
+            // Set the robot model to D1000Z explicitly
+            const modelSet = controller.setRobotModelName('D1000Z');
             if (DEBUG) console.log('Model set result:', modelSet);
             
             if (!modelSet) {
-                throw new Error('Failed to set robot model to ARC1000');
+                throw new Error('Failed to set robot model to D1000Z');
             }
             
             // Verify model name was set
@@ -69,10 +69,10 @@
             
             if (DEBUG) console.log('3D renderer initialized');
 
-            // Load the ARC1000 model with detailed logging
-            if (DEBUG) console.log('Starting model load for ARC1000');
+            // Load the D1000Z model with detailed logging
+            if (DEBUG) console.log('Starting model load for D1000Z');
             try {
-                await roboVizStore.loadModel('ARC1000');
+                await roboVizStore.loadModel('D1000Z');
                 if (DEBUG) console.log('Model load completed');
             } catch (modelError) {
                 console.error('Model loading failed:', modelError);
@@ -83,7 +83,7 @@
             if (DEBUG) console.log('Current model after load:', currentModel);
             
             if (!currentModel) {
-                throw new Error('Failed to load ARC1000 model - currentModel is null');
+                throw new Error('Failed to load D1000Z model - currentModel is null');
             }
             
             
@@ -145,7 +145,7 @@
         <div class="mb-6">
             <h1 class="text-3xl font-bold text-foreground mb-2">Viz3D Static Model Test</h1>
             <p class="text-muted-foreground">
-                Test page for the 3D visualization canvas with static ARC1000 robot model
+                Test page for the 3D visualization canvas with static D1000Z robot model
             </p>
         </div>
 
@@ -157,7 +157,7 @@
                 {:else if isLoading}
                     Loading...
                 {:else if isInitialized}
-                    ✅ ARC1000 Model Loaded
+                    ✅ D1000Z Model Loaded
                 {:else}
                     Initializing...
                 {/if}
@@ -168,7 +168,7 @@
         <div class="bg-card border rounded-lg shadow-sm overflow-hidden">
             <div class="p-4 border-b bg-muted/50">
                 <h2 class="text-lg font-semibold">3D Visualization Canvas</h2>
-                <p class="text-sm text-muted-foreground">Static ARC1000 robot model with grid</p>
+                <p class="text-sm text-muted-foreground">Static D1000Z robot model with grid</p>
             </div>
             
             <div class="relative" style="height: 600px;">
@@ -180,7 +180,7 @@
                         <div class="absolute inset-0 flex items-center justify-center bg-background/80">
                             <div class="text-center p-4">
                                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                                <p class="text-lg font-semibold">Loading ARC1000 Model...</p>
+                                <p class="text-lg font-semibold">Loading D1000Z Model...</p>
                                 <p class="text-muted-foreground">Initializing 3D visualization</p>
                             </div>
                         </div>
@@ -222,7 +222,7 @@
             <div class="bg-card border rounded-lg p-4">
                 <h3 class="font-semibold mb-2">Test Configuration</h3>
                 <ul class="text-sm text-muted-foreground space-y-1">
-                    <li>• Model: ARC1000 (Default)</li>
+                    <li>• Model: D1000Z (Default)</li>
                     <li>• Configuration: Default Config</li>
                     <li>• Grid: Enabled (2x2 units, 20 divisions)</li>
                     <li>• Camera: Positioned at [1.5, 1.5, 1.5]</li>

@@ -6,12 +6,6 @@ export interface RobotConfig {
     /** Unique identifier for this robot model */
     modelId: string;
 
-    /** Display name for the robot model */
-    displayName: string;
-
-    /** Version of the robot model configuration */
-    version: string;
-
     /** Units used for dimensions (e.g., 'meters', 'millimeters') */
     units: string;
 
@@ -31,9 +25,6 @@ export interface RobotConfig {
 
         /** Number of degrees of freedom */
         dof?: number;
-
-        /** Joint limits in degrees [min, max] for each joint */
-        jointLimits?: [number, number][];
 
         /**
          * Generic parameter structure for model-specific configuration

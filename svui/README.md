@@ -141,7 +141,7 @@ pnpm install
 
 3. Copy the Robot Model 3D assets to the static directory
 ```bash
-cp -R models/glb_files/ARC1000 src/lib/assets/glb_files/
+cp -R models/glb_files/D1000Z src/lib/assets/glb_files/
 ```
 
 ### Development Workflow
@@ -199,7 +199,7 @@ pnpm run copy:micropython   # Copy MicroPython WASM
 **Asset Details:**
 - **PyScript**: Browser-based Python runtime from `@pyscript/core`
 - **MicroPython**: WASM-based Python interpreter from `@micropython/micropython-webassembly-pyscript`
-- **3D Models**: Robot GLB files (should be in `src/lib/assets/glb_files/ARC1000/`)
+- **3D Models**: Robot GLB files (should be in `src/lib/assets/glb_files/D1000Z/`)
 
 #### Web Build
 
@@ -307,7 +307,7 @@ Environment information is displayed in the status bar during development.
 ### Default Settings
 
 - **Server Address**: `127.0.0.1:5000`
-- **Default Robot Model**: ARC1000 (Delta robot)
+- **Default Robot Model**: D1000Z (Delta robot)
 - **Simulation Mode**: Enabled by default for development
 
 ### Runtime Configuration

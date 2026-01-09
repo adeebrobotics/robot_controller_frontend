@@ -45,7 +45,7 @@ if (downloadPkgs.status !== 0) {
     process.exit(1);
 }
 
-console.log("Step 3: 3D models already in place at src/lib/assets/glb_files/ARC1000/");
+console.log("Step 3: 3D models already in place at src/lib/assets/glb_files/D1000Z/");
 
 console.log("\n✅ All assets copied successfully!\n");
 console.log("Pyodide packages installed:");
