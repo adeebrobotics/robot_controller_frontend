@@ -54,6 +54,12 @@ export const apiEndpoints = [
         payload: {} // Empty payload for POST request
     },
     {
+        name: 'Request PreOperational Mode',
+        group: 'Network',
+        handler: () => systemService.requestPreOperational(),
+        payload: {} // Empty payload for POST request
+    },
+    {
         name: 'Request Operational Mode',
         group: 'Network',
         handler: () => systemService.requestOperational(),
