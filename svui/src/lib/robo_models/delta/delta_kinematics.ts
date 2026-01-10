@@ -64,7 +64,7 @@ export class DeltaKinematics {
         // Initial rotation to orient z-axis downwards
         const Rx = new Quaternion().setFromAxisAngle(
             new Vector3(1, 0, 0),
-            -Math.PI / 2
+            Math.PI / 2
         );
 
         const orientations = this.baseJointPositions.map((baseJoint, i) => {
