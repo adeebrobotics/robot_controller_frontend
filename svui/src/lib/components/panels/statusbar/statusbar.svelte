@@ -38,8 +38,8 @@
     <div class="flex items-center gap-3">
         <!-- UI Version Information -->
         <div class="flex items-center gap-1">
-            <span class="font-medium">UI:</span>
-            <span>{systemStore.displayVersion}</span>
+            <span class="font-medium">Software Version:</span>
+            <span>{connection.softwareVersion()}</span>
             {#if systemStore.isDevelopment}
                 <Badge variant="secondary" class="h-4 px-1 py-0 text-[10px] font-normal bg-orange-500/10 text-orange-600 border-orange-600/20">
                     {systemStore.state.environment.mode}

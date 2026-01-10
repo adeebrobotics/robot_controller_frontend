@@ -106,6 +106,12 @@ export const apiEndpoints = [
         group: 'Conveyor',
         handler: () => conveyorService.setSpeed(0, 100),
         payload: { cnv_idx: 0, spd: 100 }
+    },
+    {
+        name: 'Conveyor Calibrate Pos (Conveyor 0, Camera 0)',
+        group: 'Conveyor',
+        handler: () => conveyorService.calibratePos(0, 0),
+        payload: { cnv_idx: 0, cam_idx: 0 }
     }
 ];
 
