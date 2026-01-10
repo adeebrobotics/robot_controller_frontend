@@ -4,7 +4,7 @@
     import { systemStore, apiStore, connection } from '$lib/stores/system/index.svelte';
     
     // Status information
-    let modelStatus = "D1000Z";
+    let modelStatus = "Adeeb-D1000Z";
     
     // Derive connection status from connection store
     let connectionStatus = $derived.by(() => {

@@ -317,4 +317,3 @@ export class Kuka7AxisRobotModel implements RobotModel {
   }
 }
 
-export const kuka7AxisModel = new Kuka7AxisRobotModel();

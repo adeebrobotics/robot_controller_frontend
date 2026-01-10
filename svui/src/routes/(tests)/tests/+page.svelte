@@ -39,10 +39,10 @@
                                     Static Model Test
                                 </h3>
                                 <p class="text-sm text-muted-foreground mt-1">
-                                    Test the viz3d canvas with static D1000Z robot model and grid
+                                    Test the viz3d canvas with static Adeeb-D1000Z robot model and grid
                                 </p>
                                 <div class="flex gap-2 mt-2">
-                                    <Badge variant="secondary" class="text-xs">D1000Z</Badge>
+                                    <Badge variant="secondary" class="text-xs">Adeeb-D1000Z</Badge>
                                     <Badge variant="secondary" class="text-xs">Static</Badge>
                                     <Badge variant="secondary" class="text-xs">Grid</Badge>
                                 </div>

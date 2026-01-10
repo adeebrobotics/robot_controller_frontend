@@ -21,7 +21,7 @@ export interface DeltaPosition extends RobotPosition {
  * Position state is managed externally by the store
  */
 export class DeltaRobotModel implements RobotModel {
-  readonly modelId = 'D1000Z';
+  readonly modelId = 'Adeeb-D1000Z';
   readonly config = DeltaConfig;
   
   private kinematics = new DeltaKinematics(DeltaConfig.params as DeltaParams);

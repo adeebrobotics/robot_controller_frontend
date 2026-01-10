@@ -1,12 +1,12 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import { DeltaRobotModel } from '../robo_models/delta/delta_model';
-import { kuka7AxisModel } from '../robo_models/serial_dh/serial_dh_model';
+import { Kuka7AxisRobotModel } from '../robo_models/serial_dh/serial_dh_model';
 import { logger } from '$lib/utils/logger';
 
 /**
  * Available robot model types for position tracking
  */
-export type RobotModelType = 'D1000Z' | 'kuka_7_axis';
+export type RobotModelType = 'Adeeb-D1000Z' | 'KUKA-LBR-iiwa-14-R820';
 
 /**
  * Error thrown when attempting to load an unsupported robot model
@@ -70,13 +70,12 @@ export class RobotLoader {
      */
     private async createModel(modelName: RobotModelType): Promise<RobotModel> {
         switch (modelName) {
-            case 'D1000Z':
+            case 'Adeeb-D1000Z':
                 // Use the simplified DeltaRobotModel that implements the unified interface
-                //return new DeltaRobotModel();
-                return kuka7AxisModel; // hardcode it to 7 axis kuka
+                return new DeltaRobotModel();
 
-            case 'kuka_7_axis':
-                return kuka7AxisModel;
+            case 'KUKA-LBR-iiwa-14-R820':
+                return new Kuka7AxisRobotModel();
             default:
                 throw new UnsupportedRobotModelError(modelName);
         }
@@ -86,7 +85,7 @@ export class RobotLoader {
      * Check if a model type is supported
      */
     public isModelSupported(modelName: string): modelName is RobotModelType {
-        return modelName === 'ARC1000' || modelName === 'kuka_7_axis';
+        return modelName === 'Adeeb-D1000Z' || modelName === 'KUKA-LBR-iiwa-14-R820';
     }
 }
 

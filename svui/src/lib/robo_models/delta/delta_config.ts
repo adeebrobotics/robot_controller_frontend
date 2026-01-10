@@ -21,7 +21,7 @@ const DEFAULT_RZ_ANGLE = 0;
  * Configuration for the Delta Robot
  */
 export const DeltaConfig: RobotConfig = {
-    modelId: 'D1000Z',
+    modelId: 'Adeeb-D1000Z',
     units: 'meters',
     params: {
         maxReach: 1.2,  // Approximate based on arm lengths
@@ -47,8 +47,8 @@ export const DeltaConfig: RobotConfig = {
  * DeltaParams: Detailed kinematics parameters for calculations
  * Used for: Mathematical calculations, 3D visualization, physics
  * 
- * Type definition for D1000Z-specific parameters
- * Includes both base robot parameters and D1000Z-specific ones
+ * Type definition for Delta-specific parameters
+ * Includes both base robot parameters and Delta-specific ones
  */
 export interface DeltaParams {
     // Base robot parameters - used for general robot operation
@@ -82,7 +82,7 @@ export function isDeltaParams(params: Record<string, any>): params is DeltaParam
         'maxReach',
         'maxPayload',
         'dof',
-        // D1000Z-specific parameters
+        // Delta-specific parameters
         'baseRadius',
         'baseHeight',
         'platformRadius',

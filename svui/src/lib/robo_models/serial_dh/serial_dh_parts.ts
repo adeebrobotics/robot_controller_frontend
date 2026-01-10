@@ -1,11 +1,11 @@
-import Link0Gltf from '$lib/assets/glb_files/kuka_7_axis/link_0.glb?url';
-import Link1Gltf from '$lib/assets/glb_files/kuka_7_axis/link_1.glb?url';
-import Link2Gltf from '$lib/assets/glb_files/kuka_7_axis/link_2.glb?url';
-import Link3Gltf from '$lib/assets/glb_files/kuka_7_axis/link_3.glb?url';
-import Link4Gltf from '$lib/assets/glb_files/kuka_7_axis/link_4.glb?url';
-import Link5Gltf from '$lib/assets/glb_files/kuka_7_axis/link_5.glb?url';
-import Link6Gltf from '$lib/assets/glb_files/kuka_7_axis/link_6.glb?url';
-import Link7Gltf from '$lib/assets/glb_files/kuka_7_axis/link_7.glb?url';
+import Link0Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_0.glb?url';
+import Link1Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_1.glb?url';
+import Link2Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_2.glb?url';
+import Link3Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_3.glb?url';
+import Link4Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_4.glb?url';
+import Link5Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_5.glb?url';
+import Link6Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_6.glb?url';
+import Link7Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_7.glb?url';
 
 type Vec3 = [number, number, number];
 

@@ -51,12 +51,12 @@ private async updatePosition(): Promise<void> {
 Strong typing throughout with robot-specific parameter types:
 
 ```typescript
-interface ID1000ZPos {
+interface IDeltaPos {
   Rz: number;
   jointAngles?: number[];
 }
 
-type D1000ZRobotPos = IGenericRobotPos<ID1000ZPos>;
+type DeltaRobotPos = IGenericRobotPos<IDeltaPos>;
 ```
 
 ### ⚠️ **Issues Identified**
@@ -110,7 +110,7 @@ The robot loading should use a proper factory pattern:
 ```typescript
 // Current: Direct instantiation in switch statement
 switch (modelName) {
-  case 'D1000Z':
+  case 'Adeeb-D1000Z':
     return new DeltaRobotModel();
 }
 

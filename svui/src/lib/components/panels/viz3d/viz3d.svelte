@@ -89,8 +89,8 @@
             // ✅ Get model name from controller store
             let modelName = controller.getRobotModelName();
             if (!modelName) {
-                logger.info('No robot model specified, using default model: D1000Z');
-                modelName = "D1000Z";
+                logger.info('No robot model specified, using default model: Adeeb-D1000Z');
+                modelName = "Adeeb-D1000Z";
             }
             
             logger.info(`Initializing 3D simulation with model: ${modelName}`);
@@ -127,13 +127,6 @@
             loadError = error instanceof Error ? error.message : 'Failed to initialize simulation';
         }
     }
-
-    onMount(() => {
-        // ✅ Initialize immediately when component mounts
-        if (container) {
-            initializeSimulation();
-        }
-    });
 
     // Track the last initialized model to prevent redundant initialization
     let lastInitializedModel = $state<string | null>(null);
@@ -200,13 +193,13 @@
                                     class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
                                     onclick={async () => {
                                         try {
-                                            const success = controller.setRobotModelName('D1000Z');
+                                            const success = controller.setRobotModelName('Adeeb-D1000Z');
                                             if (success) {
                                                 // Trigger re-initialization of the visualization
                                                 isInitialized = false;
                                                 loadError = null;
                                             } else {
-                                                loadError = 'Failed to set robot model to D1000Z';
+                                                loadError = 'Failed to set robot model to Adeeb-D1000Z';
                                             }
                                         } catch (error) {
                                             const errorMessage = error instanceof Error ? error.message : String(error);
@@ -214,7 +207,7 @@
                                         }
                                     }}
                                 >
-                                    Load Default Model (D1000Z)
+                                    Load Default Model (Adeeb-D1000Z)
                                 </button>
                                 <p class="text-xs text-muted-foreground">Or load a robot configuration to specify a different model.</p>
                             </div>
