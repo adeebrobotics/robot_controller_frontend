@@ -1,6 +1,6 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import { DeltaRobotModel } from '../robo_models/delta/delta_model';
-import { Kuka7AxisRobotModel } from '../robo_models/serial_dh/serial_dh_model';
+import { SerialDHRobotModel } from '../robo_models/serial_dh/serial_dh_model';
 import { logger } from '$lib/utils/logger';
 
 /**
@@ -75,7 +75,7 @@ export class RobotLoader {
                 return new DeltaRobotModel();
 
             case 'KUKA-LBR-iiwa-14-R820':
-                return new Kuka7AxisRobotModel();
+                return new SerialDHRobotModel();
             default:
                 throw new UnsupportedRobotModelError(modelName);
         }

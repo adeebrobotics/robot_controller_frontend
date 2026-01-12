@@ -6,22 +6,32 @@ import Link4Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_4.glb?ur
 import Link5Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_5.glb?url';
 import Link6Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_6.glb?url';
 import Link7Gltf from '$lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_7.glb?url';
+import type { PartModel, RobotParts } from '../interfaces/robot_parts';
 
-type Vec3 = [number, number, number];
 
-interface SerialDHPartDef {
-  path: string;
-  scale?: Vec3;
-  rotation?: Vec3; // optional extra rotation when loading the GLB
-}
+/**
+ * Valid part names for the Delta robot
+ */
+export type SerialDHPartName = 
+    | 'base'
+    | 'link1'
+    | 'link2'
+    | 'link3'
+    | 'link4'
+    | 'link5'
+    | 'link6'
+    | 'link7';
 
-export const Kuka7Parts: { models: Record<string, SerialDHPartDef> } = {
+export const SerialDHParts: RobotParts & {
+    models: Record<SerialDHPartName, PartModel | undefined>
+} = {
+
+  partsId: 'SerialDH_standard',
+
   models: {
     base: {
       path: Link0Gltf,
       scale: [1, 1, 1],
-     
-       rotation: [0, 0, 0],
     },
 
     link1: {
@@ -61,4 +71,3 @@ export const Kuka7Parts: { models: Record<string, SerialDHPartDef> } = {
   }
 };
 
-export type Kuka7PartName = keyof typeof Kuka7Parts.models;

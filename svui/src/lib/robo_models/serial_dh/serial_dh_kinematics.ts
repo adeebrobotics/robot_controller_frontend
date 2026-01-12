@@ -117,19 +117,7 @@ function calcDhMat(alpha: number, a: number, d: number, theta: number): Mat4 {
   ];
 }
 
-function transMatToPos(m: Mat4): [number, number, number, number, number, number] {
-  const rot: Mat3 = [
-    [m[0][0], m[0][1], m[0][2]],
-    [m[1][0], m[1][1], m[1][2]],
-    [m[2][0], m[2][1], m[2][2]]
-  ];
-
-  const [alpha, betta, gamma] = rotMatToEuler(rot);
-
-  return [m[0][3], m[1][3], m[2][3], alpha, betta, gamma];
-}
-
-function transMatToRotMat(m: Mat4): Mat3 {
+export function transMatToRotMat(m: Mat4): Mat3 {
   return [
     [m[0][0], m[0][1], m[0][2]],
     [m[1][0], m[1][1], m[1][2]],
@@ -137,20 +125,19 @@ function transMatToRotMat(m: Mat4): Mat3 {
   ];
 }
 
-export interface ForwardKinematicsResult {
-  frames: Mat4[]; // A_00..A_0n
-  endEffector: {
-    position: { x: number; y: number; z: number };
-    euler: [number, number, number];
-    rotMat: Mat3;
-  };
+export function transMatToPos(m: Mat4): [number, number, number, number, number, number] {
+  
+  const rot = transMatToRotMat(m);
+
+  const [alpha, betta, gamma] = rotMatToEuler(rot);
+
+  return [m[0][3], m[1][3], m[2][3], alpha, betta, gamma];
 }
 
-// joint angles in radians
-export function forwardKin(
+export function forwardKinematicsRad(
   joint: number[],
   dhConfig = SERIAL_DH_CONFIG
-): ForwardKinematicsResult {
+): Mat4[] {
   const dof = dhConfig.length;
   if (joint.length !== dof) {
     throw new Error(`Expected ${dof} joints, got ${joint.length}`);
@@ -159,7 +146,7 @@ export function forwardKin(
   const frames: Mat4[] = new Array(dof + 1);
   frames[0] = identity4();
 
-  // Transformation from Tool Plate CS to Tool CS (هلق identity)
+  // Transformation from Tool Plate CS to Tool CS (identity)
   const transMatTcs = posToTransMat([0, 0, 0, 0, 0, 0]);
 
   for (let i = 0; i < dof; i++) {
@@ -175,30 +162,14 @@ export function forwardKin(
     frames[i + 1] = mat4Multiply(frames[i], dhMat);
   }
 
-  const transMat = mat4Multiply(frames[dof], transMatTcs);
-  const [x, y, z, alpha, betta, gamma] = transMatToPos(transMat);
-  const rotMatCur = transMatToRotMat(transMat);
-
-  return {
-    frames,
-    endEffector: {
-      position: { x, y, z },
-      euler: [alpha, betta, gamma],
-      rotMat: rotMatCur
-    }
-  };
+  return frames;
 }
 
 export const DOF = SERIAL_DH_CONFIG.length;
 
-export function computeForwardKinematics(jointAnglesRad: number[]) {
-  const { frames } = forwardKin(jointAnglesRad);
-  return frames; // Mat4[]
-}
-
 import { Matrix4 } from "three";
 
-export function mat4ToThree(mat: Mat4): Matrix4 {
+export function mat4ToMatrix4(mat: Mat4): Matrix4 {
   const m = new Matrix4();
 
   m.set(
