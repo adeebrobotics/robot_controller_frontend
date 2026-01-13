@@ -8,8 +8,7 @@ import type { Orientation } from '../interfaces/orientation';
 
 import { SerialDHParts, type SerialDHPartName } from './serial_dh_parts';
 
-import { DOF, forwardKinematicsRad, mat4ToMatrix4, transMatToPos } from './serial_dh_kinematics';
-import type { Mat4 } from './serial_dh_kinematics';
+import { DOF, forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
 
 
 /**
@@ -88,9 +87,8 @@ export class SerialDHRobotModel implements RobotModel {
       const mat = global[i + 1];
       if (!mat) continue;
 
-      const threeMat = mat4ToMatrix4(mat);
-      const o = new Vector3().setFromMatrixPosition(threeMat);
-      const R = new Quaternion().setFromRotationMatrix(threeMat);
+      const o = new Vector3().setFromMatrixPosition(mat);
+      const R = new Quaternion().setFromRotationMatrix(mat);
 
       result[partName] = { o, R };
     }
@@ -109,7 +107,7 @@ export class SerialDHRobotModel implements RobotModel {
     return orientations;
   }
 
-  private forwardKinematicsDeg(jointAnglesDeg: number[]): Mat4[] {
+  private forwardKinematicsDeg(jointAnglesDeg: number[]): Matrix4[] {
     const jointAnglesRad = jointAnglesDeg.map(deg2rad);
     return forwardKinematicsRad(jointAnglesRad);
   }
@@ -159,10 +157,8 @@ export class SerialDHRobotModel implements RobotModel {
 
       if (!linkGroup || !Ti) continue;
 
-      const transTi = mat4ToMatrix4(Ti);
-
       linkGroup.matrixAutoUpdate = false;
-      linkGroup.matrix.copy(transTi);
+      linkGroup.matrix.copy(Ti);
     }
 
     // update world once
