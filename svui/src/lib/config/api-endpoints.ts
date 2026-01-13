@@ -1,6 +1,7 @@
 import { systemService } from '$lib/services/system.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
+import { containerService } from '$lib/services/container.service';
 import { connection, connectionStatus } from '$lib/stores/system/index.svelte';
 import { get } from 'svelte/store';
 
@@ -118,6 +119,24 @@ export const apiEndpoints = [
         group: 'Conveyor',
         handler: () => conveyorService.calibratePos(0, 0),
         payload: { cnv_idx: 0, cam_idx: 0 }
+    },
+    {
+        name: 'Conveyor Camera Calibrate Pos (Conveyor 0, Camera 0)',
+        group: 'Conveyor',
+        handler: () => conveyorService.convCamCalibratePos(0, 0),
+        payload: { cnv_idx: 0, cam_idx: 0 }
+    },
+    {
+        name: 'Container Calibrate Pos (Container 0, Camera 0)',
+        group: 'Container',
+        handler: () => containerService.calibratePos(0, 0),
+        payload: { cnt_idx: 0, cam_idx: 0 }
+    },
+    {
+        name: 'Container Camera Calibrate Pos (Container 0, Camera 0)',
+        group: 'Container',
+        handler: () => containerService.contCamCalibratePos(0, 0),
+        payload: { cnt_idx: 0, cam_idx: 0 }
     }
 ];
 

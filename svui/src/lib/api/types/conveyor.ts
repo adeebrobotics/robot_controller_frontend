@@ -17,6 +17,11 @@ export interface ConvCamData extends BaseResponse {
   cam_idx: number;
 }
 
+export interface ContCamData extends BaseResponse {
+  cnt_idx: number;
+  cam_idx: number;
+}
+
 /**
  * Group conveyor intercept data
  */
