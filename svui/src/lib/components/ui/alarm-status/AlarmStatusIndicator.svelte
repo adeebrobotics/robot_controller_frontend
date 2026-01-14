@@ -33,7 +33,7 @@
       currentStatus.groups_status.forEach((group, index) => {
         if (group.alarms.length > 0) {
           alarms.push({
-            source: `Group ${index + 1}`,
+            source: `Group ${index}`,
             codes: group.alarms
           });
         }
