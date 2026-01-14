@@ -42,11 +42,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async convCamCalibratePos(conveyorIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
+    public async convCamCalibratePos(groupIndex: number, conveyorIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.convCamCalibratePos(conveyorIndex, cameraIndex);
+                const response = await server.convCamCalibratePos(groupIndex, conveyorIndex, cameraIndex);
                 if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to calibrate conveyor camera position for conveyor ${conveyorIndex} using camera ${cameraIndex}`);
                 }

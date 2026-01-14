@@ -28,11 +28,11 @@ export class ContainerService extends BaseService {
         );
     }
 
-    public async contCamCalibratePos(containerIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
+    public async contCamCalibratePos(groupIndex: number, containerIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.contCamCalibratePos(containerIndex, cameraIndex);
+                const response = await server.contCamCalibratePos(groupIndex, containerIndex, cameraIndex);
                 if (!response.success || response.data?.rslt !== 0) {
                     throw new Error(`Failed to calibrate container camera position for container ${containerIndex} using camera ${cameraIndex}`);
                 }
