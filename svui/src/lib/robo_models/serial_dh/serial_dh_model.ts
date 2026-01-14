@@ -4,72 +4,61 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { logger } from '$lib/utils/logger';
 
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
+import type { Orientation } from '../interfaces/orientation';
 
-import { Kuka7Config } from '$lib/config/kuka_7_axis_config';
-import { Kuka7Parts, type Kuka7PartName } from './serial_dh_parts';
+import { SerialDHParts, type SerialDHPartName } from './serial_dh_parts';
 
-//(modified DH)
-import { computeForwardKinematics, DOF, mat4ToThree } from './serial_dh_kinematics';
-import type { Mat4 } from './serial_dh_kinematics';
+import { DOF, forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
+
 
 /**
- * KUKA 7-axis position format
+ * Delta-specific part orientations for 3D visualization
+ * Individual part naming to match mesh names
  */
-export interface Kuka7AxisPosition extends RobotPosition {
-  // joint angles in degrees
-  jointAngles: number[];
-  // world position of base frame (meters)
-  worldPos: [number, number, number];
+export interface SerialDHPartOrientations extends RobotPartOrientations {
+  base: Orientation;
+  link1: Orientation;
+  link2: Orientation;
+  link3: Orientation;
+  link4: Orientation;
+  link5: Orientation;
+  link6: Orientation;
+  link7: Orientation;
 }
 
 // helper: deg → rad
 const deg2rad = (d: number) => (d * Math.PI) / 180;
 
-
-const VISUAL_OFFSETS: Record<Kuka7PartName | 'base', Matrix4> = {
-  base: new Matrix4().identity(),
-  link1: new Matrix4().identity(),
-  link2: new Matrix4().identity(),
-  link3: new Matrix4().identity(),
-  link4: new Matrix4().identity(),
-  link5: new Matrix4().identity(),
-  link6: new Matrix4().identity(),
-  link7: new Matrix4().identity()
-};
-
-export class Kuka7AxisRobotModel implements RobotModel {
+export class SerialDHRobotModel implements RobotModel {
   readonly modelId = 'kuka_7_axis';
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly config: any = Kuka7Config;
+  // todo: this is wrong, the model should not have information about the configuration, the configuration should be determined at run time
+  // there could be hundreds of robots that use the same model but each has a different configuration, same goes for delta robots
+  readonly config: any = {};
 
   private rootGroup: Group = new Group();
-  private partGroups: Map<string, Group> = new Map(); 
+  private partGroups = new Map<SerialDHPartName, Group>();
   private isAssetsLoaded = false;
-
-  // temp matrices to avoid allocations every frame
-  private _tmpFinalMat = new Matrix4();
 
   // ========== 3D Visualization Methods ==========
 
   async loadAssets(): Promise<void> {
     if (this.isAssetsLoaded) {
-      logger.debug('KUKA 7-axis assets already loaded');
+      logger.debug('Serial DH assets already loaded');
       return;
     }
 
-    logger.info('Loading KUKA 7-axis 3D parts...');
+    logger.info('Loading Serial DH 3D parts...');
 
     try {
       await this.load3DParts();
       this.isAssetsLoaded = true;
 
-
       this.updateFromJointAngles(this.getDefaultPosition().jointAngles);
 
-      logger.info('KUKA 7-axis 3D assets loaded successfully');
+      logger.info('Serial DH 3D assets loaded successfully');
     } catch (error) {
-      logger.error('Failed to load KUKA 7-axis 3D assets:', error);
+      logger.error('Failed to load Serial DH 3D assets:', error);
       throw error;
     }
   }
@@ -78,25 +67,17 @@ export class Kuka7AxisRobotModel implements RobotModel {
     return this.rootGroup;
   }
 
+  getPartOrientations(position?: any): SerialDHPartOrientations {
   
-  getPartOrientations(position?: any): RobotPartOrientations {
-    
-    const pos = position as Partial<Kuka7AxisPosition> | undefined;
+    this.updateFromJointAngles(position.jointAngles);
 
-    const jointAnglesDeg = Array.isArray(pos?.jointAngles)
-      ? pos!.jointAngles
-      : this.getDefaultPosition().jointAngles;
+    const jointAnglesDeg = position.jointAngles;
+    //const jointAnglesRad = jointAnglesDeg.map(deg2rad);
+    const global = this.forwardKinematicsDeg(jointAnglesDeg);
 
-    const joints = jointAnglesDeg.slice(0, DOF);
-    while (joints.length < DOF) joints.push(0);
+    let result: any = {};
 
-    const jointAnglesRad = joints.map(deg2rad);
-    const global = computeForwardKinematics(jointAnglesRad); // Mat4[]
-
-    const result: any = {};
-
-    // base frame 0
-    result.base = {
+    result['base'] = {
       o: new Vector3(0, 0, 0),
       R: new Quaternion()
     };
@@ -106,59 +87,38 @@ export class Kuka7AxisRobotModel implements RobotModel {
       const mat = global[i + 1];
       if (!mat) continue;
 
-      const threeMat = mat4ToThree(mat);
-      const o = new Vector3().setFromMatrixPosition(threeMat);
-      const R = new Quaternion().setFromRotationMatrix(threeMat);
+      const o = new Vector3().setFromMatrixPosition(mat);
+      const R = new Quaternion().setFromRotationMatrix(mat);
 
       result[partName] = { o, R };
     }
 
-    return result as RobotPartOrientations;
+    const orientations: SerialDHPartOrientations = {
+      base: result['base'],
+      link1: result['link1'],
+      link2: result['link2'],
+      link3: result['link3'],
+      link4: result['link4'],
+      link5: result['link5'],
+      link6: result['link6'],
+      link7: result['link7'],
+    };
+
+    return orientations;
   }
 
-  private computeFkFromDegrees(jointAnglesDeg: number[]): Mat4[] {
+  private forwardKinematicsDeg(jointAnglesDeg: number[]): Matrix4[] {
     const jointAnglesRad = jointAnglesDeg.map(deg2rad);
-    return computeForwardKinematics(jointAnglesRad);
+    return forwardKinematicsRad(jointAnglesRad);
   }
 
-  getDefaultPosition(): Kuka7AxisPosition {
-    const base = [10, 20, 30, 90, -50, 70, 70];
-    const jointAngles = base.slice(0, DOF);
-    while (jointAngles.length < DOF) jointAngles.push(0);
-
+  getDefaultPosition(): RobotPosition {
+    const jointAnglesDeg = [0, 0, 0, -90, 0, 0, 0];
     return {
-      jointAngles,
-      worldPos: [0, 0, 0],
+      jointAngles: jointAnglesDeg,
+      worldPos: transMatToPos(this.forwardKinematicsDeg(jointAnglesDeg)[DOF]),
       timestamp: Date.now()
     };
-  }
-
-  getNextSamplePosition(): Kuka7AxisPosition | null {
-    return null;
-  }
-
-  reset(): void {
-    logger.debug('KUKA 7-axis model reset');
-    this.updateFromJointAngles(this.getDefaultPosition().jointAngles);
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  validatePosition(position: any): boolean {
-    if (!position) return false;
-    if (!Array.isArray(position.jointAngles)) return false;
-    if (position.jointAngles.length !== DOF) return false;
-
-    const wp = position.worldPos;
-    if (!Array.isArray(wp) || wp.length !== 3) return false;
-
-    return true;
-  }
-
-  getCoordinates(position: RobotPosition) {
-    const anyPos = position as any;
-    const wp = anyPos.worldPos ?? [0, 0, 0];
-    const [x = 0, y = 0, z = 0] = wp;
-    return { x, y, z };
   }
 
   dispose(): void {
@@ -179,72 +139,30 @@ export class Kuka7AxisRobotModel implements RobotModel {
     this.isAssetsLoaded = false;
   }
 
- 
   updateFromJointAngles(jointAnglesDeg: number[]): void {
     if (!this.partGroups.size) return;
 
-    const joints = jointAnglesDeg.slice(0, DOF);
-    while (joints.length < DOF) joints.push(0);
+    const frames = this.forwardKinematicsDeg(jointAnglesDeg);
 
-    const frames = this.computeFkFromDegrees(joints); // Mat4[]
-
-    // base
     const base = this.partGroups.get('base');
     if (base) {
       base.matrixAutoUpdate = false;
       base.matrix.identity();
-      base.matrix.multiply(VISUAL_OFFSETS.base);
     }
 
-    // links (T_0i)
     for (let i = 0; i < DOF; i++) {
-      const partName = `link${i + 1}` as Kuka7PartName;
+      const partName = `link${i + 1}` as SerialDHPartName
       const linkGroup = this.partGroups.get(partName);
       const Ti = frames[i + 1];
 
       if (!linkGroup || !Ti) continue;
 
-      const threeTi = mat4ToThree(Ti);
-      const visual = VISUAL_OFFSETS[partName] ?? new Matrix4().identity();
-
-      // finalMat = T_0i * visual
-      this._tmpFinalMat.copy(threeTi).multiply(visual);
-
       linkGroup.matrixAutoUpdate = false;
-      linkGroup.matrix.copy(this._tmpFinalMat);
+      linkGroup.matrix.copy(Ti);
     }
 
     // update world once
     this.rootGroup.updateMatrixWorld(true);
-  }
-
-  updateFromPosition(position: Kuka7AxisPosition): void {
-    const { worldPos, jointAngles } = position;
-
-    this.rootGroup.position.set(worldPos[0], worldPos[1], worldPos[2]);
-    this.updateFromJointAngles(jointAngles);
-  }
-
-  // ------------------------------------------------------------------
-
-  // ------------------------------------------------------------------
-
-  updatePose(jointAngles: number[]): void {
-    this.updateFromJointAngles(jointAngles);
-  }
-
-  updateVisuals(position?: any): void {
-    if (position?.jointAngles) {
-      this.updateFromPosition(position as Kuka7AxisPosition);
-    } else {
-      this.updateFromJointAngles(this.getDefaultPosition().jointAngles);
-    }
-  }
-
-  updateKinematics(state: any): void {
-    if (state?.jointAngles) {
-      this.updateFromJointAngles(state.jointAngles);
-    }
   }
 
   // ========== Private Implementation ==========
@@ -257,7 +175,7 @@ export class Kuka7AxisRobotModel implements RobotModel {
     loader.setDRACOLoader(dracoLoader);
 
     try {
-      const loadPromises = Object.entries(Kuka7Parts.models).map(
+      const loadPromises = Object.entries(SerialDHParts.models).map(
         async ([partName, partModel]) => {
           if (!partModel) return;
 
@@ -269,11 +187,6 @@ export class Kuka7AxisRobotModel implements RobotModel {
             model.scale.set(sx, sy, sz);
           }
 
-          if (partModel.rotation) {
-            const [rx, ry, rz] = partModel.rotation;
-            model.rotation.set(rx, ry, rz);
-          }
-
           const group = new Group();
           group.name = partName;
           group.add(model);
@@ -281,35 +194,25 @@ export class Kuka7AxisRobotModel implements RobotModel {
           group.matrixAutoUpdate = false;
           group.matrix.identity();
 
-          this.partGroups.set(partName, group);
+          this.partGroups.set(partName as SerialDHPartName, group);
+
+          this.rootGroup.add(group);
         }
       );
 
       await Promise.all(loadPromises);
 
       if (this.partGroups.size === 0) {
-        throw new Error('No parts loaded for KUKA model');
+        throw new Error('No parts loaded for Serial DH model');
       }
-
-      this.rootGroup.clear();
-
-      const baseGroup = this.partGroups.get('base');
-      if (!baseGroup) throw new Error('Base part (base) not loaded');
-
-      this.rootGroup.add(baseGroup);
-
-      for (let i = 1; i <= DOF; i++) {
-        const name = `link${i}`;
-        const g = this.partGroups.get(name);
-        if (g) this.rootGroup.add(g);
-      }
-
       
+      // todo: this should be a global rotation outside serial_dh_model, bec  right now, robot is upside down wrt global coord frame in threejs window
+      // rotate entire robot by 180 degrees around x, i.e flip z direction
       this.rootGroup.rotation.x = Math.PI;
 
       this.rootGroup.updateMatrixWorld(true);
 
-      logger.info(`Loaded ${this.partGroups.size} KUKA parts and built hierarchy`);
+      logger.info(`Loaded ${this.partGroups.size} Serial DH parts and built hierarchy`);
     } catch (error) {
       logger.error('Critical error loading parts:', error);
       throw error;

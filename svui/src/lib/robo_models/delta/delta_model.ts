@@ -78,18 +78,6 @@ export class DeltaRobotModel implements RobotModel {
     };
   }
 
-  /**
-   * Extract coordinates from Delta worldPos format: [x, y, z, rz]
-   * For Delta, the API returns worldPos as [x, y, z, rz] where rz is Z-axis rotation
-   */
-  getCoordinates(position: RobotPosition): {
-    x: number; y: number; z: number; rz: number;
-  } {
-    const [x = 0, y = 0, z = 0, rz = 0] = position.worldPos;
-    
-    return { x, y, z, rz };
-  }
-
   dispose(): void {
     // Clean up 3D resources
     this.rootGroup.traverse((object: any) => {

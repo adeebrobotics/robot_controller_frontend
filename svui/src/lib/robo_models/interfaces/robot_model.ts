@@ -36,21 +36,6 @@ export interface RobotModel {
     readonly modelId: string;
     readonly config: RobotConfig;
     
-    // ========== Position Processing ==========
-    /**
-     * Extract coordinates from worldPos array based on model-specific structure
-     * @param position - Robot position with model-specific worldPos format
-     * @returns Coordinate object with x, y, z and optional rotation values
-     */
-    getCoordinates(position: RobotPosition): {
-        x: number;
-        y: number; 
-        z: number;
-        rz?: number;
-        rx?: number;
-        ry?: number;
-    };
-    
     // ========== 3D Visualization ==========
     loadAssets(): Promise<void>;
     getObject3D(): Group;
