@@ -108,12 +108,13 @@ export const apiEndpoints = [
         handler: () => motionService.groupGetPosition(0),
         payload: { grp_idx: 0 }
     },
-    {
-        name: 'Set Conveyor Speed (Conveyor 0)',
-        group: 'Conveyor',
-        handler: () => conveyorService.setSpeed(0, 100),
-        payload: { cnv_idx: 0, spd: 100 }
-    },
+    // this isn't very usefull unless the user can modify the speed value
+    // {
+    //     name: 'Set Conveyor Speed (Conveyor 0)',
+    //     group: 'Conveyor',
+    //     handler: () => conveyorService.setSpeed(0, 100),
+    //     payload: { cnv_idx: 0, spd: 100 }
+    // },
     {
         name: 'Conveyor Calibrate Pos (Conveyor 0, Camera 0)',
         group: 'Conveyor',
