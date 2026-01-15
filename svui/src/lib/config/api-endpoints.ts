@@ -121,10 +121,10 @@ export const apiEndpoints = [
         payload: { cnv_idx: 0, cam_idx: 0 }
     },
     {
-        name: 'Conveyor Camera Calibrate Pos (Conveyor 0, Camera 0)',
+        name: 'Conveyor Camera Calibrate Pos (Group0, Conveyor 0, Camera 0)',
         group: 'Conveyor',
-        handler: () => conveyorService.convCamCalibratePos(0, 0),
-        payload: { cnv_idx: 0, cam_idx: 0 }
+        handler: () => conveyorService.convCamCalibratePos(0, 0, 0),
+        payload: { grp_idx: 0, cnv_idx: 0, cam_idx: 0 }
     },
     {
         name: 'Container Calibrate Pos (Container 0, Camera 0)',
@@ -133,10 +133,10 @@ export const apiEndpoints = [
         payload: { cnt_idx: 0, cam_idx: 0 }
     },
     {
-        name: 'Container Camera Calibrate Pos (Container 0, Camera 0)',
+        name: 'Container Camera Calibrate Pos (Group0, Container 0, Camera 0)',
         group: 'Container',
-        handler: () => containerService.contCamCalibratePos(0, 0),
-        payload: { cnt_idx: 0, cam_idx: 0 }
+        handler: () => containerService.contCamCalibratePos(0, 0, 0),
+        payload: { grp_idx: 0, cnt_idx: 0, cam_idx: 0 }
     }
 ];
 
