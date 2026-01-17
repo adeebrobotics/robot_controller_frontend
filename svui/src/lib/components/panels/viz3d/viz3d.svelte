@@ -15,6 +15,7 @@
     import { logger } from "$lib/utils/logger";
 
     const { showSplashScreen = false } = $props();
+    const DEFAULT_MODEL_NAME = "Adeeb-D1000Z";
 
     let container: HTMLDivElement;
     let renderer = $state<Viz3dRenderer | null>(null);
@@ -97,26 +98,16 @@
                 cameraTarget: [0, 0, 0],
             });
 
-            // ✅ Get groups from controller store
-            const groups = controller.getGroups();
-            if (!groups || groups.length === 0) {
-                logger.info("No groups found in configuration");
-                // Don't set isInitialized = true, so the warning message can show
-                return;
-            }
-
-            // Get model name from first group
-            let modelName = groups[0].model_name;
+            // ✅ Get model name from controller store
+            let modelName = controller.getRobotModelName();
             if (!modelName) {
                 logger.info(
-                    "No robot model specified in group[0], using default model: D1000Z",
+                    "No robot model specified, using default model: Adeeb-D1000Z",
                 );
-                modelName = "D1000Z";
+                modelName = DEFAULT_MODEL_NAME;
             }
 
-            logger.info(
-                `Initializing 3D simulation with model: ${modelName} (from group[0])`,
-            );
+            logger.info(`Initializing 3D simulation with model: ${modelName}`);
 
             try {
                 // Initialize the model via the store
@@ -272,7 +263,7 @@
                                         try {
                                             const success =
                                                 controller.setRobotModelName(
-                                                    "D1000Z",
+                                                    "Adeeb-D1000Z",
                                                 );
                                             if (success) {
                                                 // Trigger re-initialization of the visualization
@@ -280,7 +271,7 @@
                                                 loadError = null;
                                             } else {
                                                 loadError =
-                                                    "Failed to set robot model to D1000Z";
+                                                    "Failed to set robot model to Adeeb-D1000Z";
                                             }
                                         } catch (error) {
                                             const errorMessage =
@@ -291,7 +282,7 @@
                                         }
                                     }}
                                 >
-                                    Load Default Model (D1000Z)
+                                    Load Default Model (Adeeb-D1000Z)
                                 </button>
                                 <p class="text-xs text-muted-foreground">
                                     Or load a robot configuration to specify a

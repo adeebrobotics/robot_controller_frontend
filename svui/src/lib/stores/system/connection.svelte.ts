@@ -11,7 +11,7 @@ export function createConnectionStore() {
   let _isConnected = $state(false);
   let _serverAddress = $state('127.0.0.1');
   let _serverPort = $state('5000');
-  let _softwareVersion = $state<string | null>(null);
+  let _softwareVersion = $state("");
   let _connectionError = $state<string | null>(null);
   let _lastHeartbeatTstamp = $state<number | null>(null);
   
@@ -122,7 +122,7 @@ export function createConnectionStore() {
     if (_isConnected) {
       stopConnectionCheck();
       _isConnected = false;
-      _softwareVersion = null;
+      _softwareVersion = "";
       _connectionError = null;
       _lastHeartbeatTstamp = null;
     } else {

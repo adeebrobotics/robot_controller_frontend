@@ -21,7 +21,7 @@ export interface DeltaPosition extends RobotPosition {
  * Position state is managed externally by the store
  */
 export class DeltaRobotModel implements RobotModel {
-  readonly modelId = 'D1000Z';
+  readonly modelId = 'Adeeb-D1000Z';
   readonly config = DeltaConfig;
   
   private kinematics = new DeltaKinematics(DeltaConfig.params as DeltaParams);
@@ -76,18 +76,6 @@ export class DeltaRobotModel implements RobotModel {
       rz: 0.0,                          // Default Z rotation
       timestamp: Date.now()
     };
-  }
-
-  /**
-   * Extract coordinates from Delta worldPos format: [x, y, z, rz]
-   * For Delta, the API returns worldPos as [x, y, z, rz] where rz is Z-axis rotation
-   */
-  getCoordinates(position: RobotPosition): {
-    x: number; y: number; z: number; rz: number;
-  } {
-    const [x = 0, y = 0, z = 0, rz = 0] = position.worldPos;
-    
-    return { x, y, z, rz };
   }
 
   dispose(): void {

@@ -51,7 +51,7 @@ function getRobotModelName(): RobotModelType {
     if (config?.model && robotLoader.isModelSupported(config.model)) {
         return config.model as RobotModelType;
     }
-    return 'D1000Z'; // Default fallback
+    return 'Adeeb-D1000Z'; // Default fallback
 }
 ```
 
@@ -73,7 +73,7 @@ export class RobotLoader {
 }
 ```
 
-**Supported Models**: Currently `'D1000Z'` with extensible architecture for additional models.
+**Supported Models**: Currently `'Adeeb-D1000Z'` with extensible architecture for additional models.
 
 ### 3. Robot Model Components
 
@@ -82,7 +82,7 @@ export class RobotLoader {
 
 ```typescript
 export const DeltaConfig: RobotConfig = {
-    modelId: 'D1000Z',
+    modelId: 'Adeeb-D1000Z',
     units: 'meters',
     params: {
         // Physical constraints
@@ -151,11 +151,11 @@ export class DeltaKinematics {
 **Location**: `src/lib/robo_models/delta/delta_model.ts`
 
 ```typescript
-export class DeltaRobotModel implements RobotModel<ID1000ZPos> {
+export class DeltaRobotModel implements RobotModel<IDeltaPos> {
     // Position tracking methods
-    updatePosition(pos: IGenericRobotPos<ID1000ZPos>): void
-    getCurrentPosition(): IGenericRobotPos<ID1000ZPos> | null
-    extractSpecificParams(rawData: any): ID1000ZPos
+    updatePosition(pos: IGenericRobotPos<IDeltaPos>): void
+    getCurrentPosition(): IGenericRobotPos<IDeltaPos> | null
+    extractSpecificParams(rawData: any): IDeltaPos
     
     // 3D visualization methods (placeholder - needs implementation)
     async loadAssets(): Promise<void>
@@ -185,11 +185,11 @@ export interface IGenericRobotPos<TSpecific = {}> {
 **Location**: `src/lib/stores/robotState.ts`
 
 ```typescript
-export interface ID1000ZPos {
-    Rz: number; // Rotation around Z-axis specific to D1000Z
+export interface IDeltaPos {
+    Rz: number; // Rotation around Z-axis specific to Delta
 }
 
-type D1000ZRobotPos = IGenericRobotPos<ID1000ZPos>;
+type DeltaRobotPos = IGenericRobotPos<IDeltaPos>;
 ```
 
 #### 4.3 State Store Management
@@ -297,7 +297,7 @@ All robot models implement the unified `RobotModel<TSpecific>` interface:
 
 ```typescript
 // Robot model determination is configuration-driven
-const modelName = config?.model || 'D1000Z';
+const modelName = config?.model || 'Adeeb-D1000Z';
 const robotModel = await robotLoader.loadModel(modelName);
 ```
 
@@ -342,7 +342,7 @@ export async function initializeApplication(config?: InitializationConfig): Prom
     }
     
     // 3. Model initialization
-    const modelType = config?.defaultModelType || 'D1000Z';
+    const modelType = config?.defaultModelType || 'Adeeb-D1000Z';
     // Initialize robot models based on configuration
 }
 ```
@@ -393,7 +393,7 @@ this.updateLegacyStore(position);
 
 ```typescript
 // 1. Add to supported types
-export type RobotModelType = 'D1000Z' | 'NEW_ROBOT';
+export type RobotModelType = 'Adeeb-D1000Z' | 'NEW_ROBOT';
 
 // 2. Create model components
 src/lib/robo_models/NEW_ROBOT/

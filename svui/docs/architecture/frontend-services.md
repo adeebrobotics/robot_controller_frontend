@@ -110,7 +110,7 @@ interface JogState {
 - `isModelSupported(modelName)` - Check model support
 - `getSupportedModels()` - List available models
 
-**Supported Models**: `D1000Z` (extensible architecture)
+**Supported Models**: `Adeeb-D1000Z` (extensible architecture)
 **Caching**: Models cached after first load for performance
 
 ### 6. RoboViz Visualization System

@@ -11,8 +11,6 @@ import type { DeltaPartOrientations } from './delta_types';
 export class DeltaKinematics {
     private readonly params: DeltaParams;
     private baseJointPositions: Vector3[];
-    private armJointPositions: Vector3[];
-    private platformJointPositions: Vector3[];
     private jointAngles: number[];
 
     constructor(params: DeltaParams) {
@@ -20,8 +18,6 @@ export class DeltaKinematics {
         this.jointAngles = [0, 0, 0];
         
         this.baseJointPositions = this.calcBaseJointPositions();
-        this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
-        this.platformJointPositions = this.calcPlatformJointPositions(this.defaultEndEffectorPosition());
     }
 
     /** Apply the given rotations to the point, and return a clone. */
@@ -64,7 +60,7 @@ export class DeltaKinematics {
         // Initial rotation to orient z-axis downwards
         const Rx = new Quaternion().setFromAxisAngle(
             new Vector3(1, 0, 0),
-            -Math.PI / 2
+            Math.PI / 2
         );
 
         const orientations = this.baseJointPositions.map((baseJoint, i) => {
@@ -178,8 +174,6 @@ export class DeltaKinematics {
     public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): DeltaPartOrientations {
         // Convert angles to radians
         this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
-        this.armJointPositions = this.calcJointPosFromAngles(this.jointAngles);
-        this.platformJointPositions = this.calcPlatformJointPositions(eep);
 
         const radAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
         const radRzAngle = MathUtils.degToRad(rzAngle);

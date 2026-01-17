@@ -29,6 +29,32 @@ export class ConveyorService extends BaseService {
         );
     }
 
+    public async calibratePos(conveyorIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.convCalibratePos(conveyorIndex, cameraIndex);
+
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to calibrate position for conveyor ${conveyorIndex} using camera ${cameraIndex}`);
+                }
+            })
+        );
+    }
+
+    public async convCamCalibratePos(groupIndex: number, conveyorIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.convCamCalibratePos(groupIndex, conveyorIndex, cameraIndex);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to calibrate conveyor camera position for conveyor ${conveyorIndex} using camera ${cameraIndex}`);
+                }
+            })
+        );
+    }
+
+
     public async interceptTarget(groupIndex: number, conveyorIndex: number, partIndex: number, label: string, dropRz: number): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {

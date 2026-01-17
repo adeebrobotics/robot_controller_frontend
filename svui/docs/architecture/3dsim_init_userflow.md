@@ -150,7 +150,7 @@ async function initializeSimulation() {
     // 1. Create renderer
     renderer = new Sim3dRenderer(container, config);
     
-    // 2. Get model name from controller (defaults to 'D1000Z')
+    // 2. Get model name from controller (defaults to 'Adeeb-D1000Z')
     const modelName = controller.getRobotModelName();
     
     // 3. Load robot model

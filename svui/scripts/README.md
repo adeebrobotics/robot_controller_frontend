@@ -148,7 +148,7 @@ The following npm/pnpm scripts are available:
 ## Asset Paths
 
 - **Pyodide**: `node_modules/pyodide/` → `static/pyodide/` (runtime only, packages downloaded separately)
-- **3D Models**: Already in `src/lib/assets/glb_files/D1000Z/`
+- **3D Models**: Already in `src/lib/assets/glb_files/Adeeb-D1000Z/`
 
 ### Pyodide Local Setup
 

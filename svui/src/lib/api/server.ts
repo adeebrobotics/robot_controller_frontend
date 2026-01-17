@@ -24,6 +24,8 @@ import type {
   GroupBoolData,
   MotnCmdData,
   ConvSpdData,
+  ConvCamData,
+  ContCamData,
   GroupConvInterceptData,
   GroupConvData,
   CoeU8Data,
@@ -435,6 +437,50 @@ class ServerApi extends BaseApi {
     return this.reqAndWait<ConvSpdData>('conv_set_spd', { ...DEFAULT_PAYLOADS.conveyor, cnv_idx: convIdx, cnv_spd: speed });
   }
 
+
+  async convCalibratePos(convIdx: number, camIdx: number): Promise<ApiResponse<ConvCamData>> {
+    return this.reqAndWait<ConvCamData>('conv_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnv_idx: convIdx, cam_idx: camIdx });
+  }
+
+     async contCalibratePos(contIdx: number, camIdx: number): Promise<ApiResponse<ContCamData>> {
+    return this.reqAndWait<ContCamData>('cont_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnt_idx: contIdx, cam_idx: camIdx });
+  }
+  
+  // Conveyor + Camera + Group
+  async convCamCalibratePos(
+  grpIdx: number = 0,
+  convIdx: number = 0,
+  camIdx: number = 0
+): Promise<ApiResponse<ConvCamData>> {
+  return this.reqAndWait<ConvCamData>(
+    'conv_cam_calibrate_pos',
+    {
+      ...DEFAULT_PAYLOADS.base,
+      grp_idx: grpIdx,
+      cnv_idx: convIdx,
+      cam_idx: camIdx
+    }
+  );
+}
+
+// Container + Camera + Group
+async contCamCalibratePos(
+  grpIdx: number = 0,
+  contIdx: number = 0,
+  camIdx: number = 0
+): Promise<ApiResponse<ContCamData>> {
+  return this.reqAndWait<ContCamData>(
+    'cont_cam_calibrate_pos',
+    {
+      ...DEFAULT_PAYLOADS.base,
+      grp_idx: grpIdx,
+      cnt_idx: contIdx,
+      cam_idx: camIdx
+    }
+  );
+}
+
+
   async groupConvIntercept(
     groupIdx: number,
     convIdx: number,
@@ -446,6 +492,23 @@ class ServerApi extends BaseApi {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
+      prt_idx: prtIdx,
+      label,
+      drop_rz: dropRz
+    });
+  }
+
+  groupContIntercept(
+    groupIdx: number,
+    contIdx: number,
+    prtIdx: number,
+    label: string,
+    dropRz: number  
+  ): Promise<ApiResponse<GroupContInterceptData>> {
+    return this.reqAndWait<GroupContInterceptData>('group_cont_intercept', {
+      ...DEFAULT_PAYLOADS.group,
+      grp_idx: groupIdx,
+      cnt_idx: contIdx,
       prt_idx: prtIdx,
       label,
       drop_rz: dropRz

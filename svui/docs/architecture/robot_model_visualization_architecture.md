@@ -40,7 +40,7 @@ This document outlines the architecture of the robot model loading and 3D visual
 ┌─────────────────────────────────────────────────────────────────┐
 │                   Model Layer                                   │
 ├─────────────────────────────────────────────────────────────────┤
-│  ARC1000RobotModel                                             │
+│  DeltaRobotModel                                             │
 │  ├─ 3D Asset loading (GLB files)                               │
 │  ├─ Kinematics calculations                                    │
 │  ├─ Part management & transforms                               │
@@ -76,7 +76,7 @@ This document outlines the architecture of the robot model loading and 3D visual
 ```typescript
 // roboVizStore.loadModel() → model.loadModel() → robotLoader.loadModel()
 1. Dispose any existing model
-2. Create new model instance (e.g., ARC1000RobotModel)
+2. Create new model instance (e.g., DeltaRobotModel)
 3. Call model.loadAssets() to load GLB files
 4. Update store state with loaded model
 5. Apply default position via position.applyDefaultPosition()
@@ -237,7 +237,7 @@ function getRobotModelName(): RobotModelType | null {
 groups:
   - axs_idx_vec: [0, 1, 2, 3]
     group_type: !Delta
-      model_name: ARC1000  # ← Robot model specification
+      model_name: Adeeb-D1000Z  # ← Robot model specification
       base_radius: 255.0
       # ... other kinematics parameters
 ```
@@ -287,7 +287,7 @@ async function loadModel(modelName: string): Promise<RobotModel> {
 
 ### 4. Asset Loading
 ```typescript
-// ARC1000RobotModel
+// DeltaRobotModel
 async function loadAssets(): Promise<void> {
   await this.load3DParts();
   this.setupKinematics();
@@ -296,7 +296,7 @@ async function loadAssets(): Promise<void> {
 async function load3DParts(): Promise<void> {
   const loader = new GLTFLoader();
   
-  for (const [partName, config] of Object.entries(ARC1000_PARTS)) {
+  for (const [partName, config] of Object.entries(DELTA_PARTS)) {
     const gltf = await loader.loadAsync(config.path);
     this.parts.set(partName, gltf.scene);
   }
@@ -353,8 +353,8 @@ controller.position → roboVizStore.position → renderer.updateRobotPose()
 - **Key Methods**: `loadModel()`, `isModelSupported()`
 
 ### Robot Model Implementation
-- **File**: `robo_models/ARC1000/ARC1000_model.ts`
-- **Purpose**: ARC1000-specific model with kinematics and 3D assets
+- **File**: `robo_models/Delta/Delta_model.ts`
+- **Purpose**: Delta-specific model with kinematics and 3D assets
 - **Key Methods**: `loadAssets()`, `updatePose()`, `load3DParts()`
 
 ### Visualization Store
@@ -370,12 +370,12 @@ controller.position → roboVizStore.position → renderer.updateRobotPose()
 ## Asset Management
 
 ### 3D Model Assets
-- **Location**: `/src/lib/assets/glb_files/ARC1000/`
+- **Location**: `/src/lib/assets/glb_files/Adeeb-D1000Z/`
 - **Format**: GLB (binary glTF)
 - **Parts**: Base, upper arms, lower arms, platform, end effector
 
 ### Part Configuration
-- **File**: `robo_models/ARC1000/ARC1000_parts.ts`
+- **File**: `robo_models/Delta/delta_parts.ts`
 - **Purpose**: Maps part names to GLB file paths and properties
 - **Structure**: `{ [partName]: { path: string, ... } }`
 

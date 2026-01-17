@@ -1,0 +1,93 @@
+import { BaseService, type ServiceResponse } from './base.service';
+import { getServerInstance } from '../api/server';
+import { logger } from '$lib/utils/logger';
+
+export class ContainerService extends BaseService {
+    private static instance: ContainerService;
+
+    private constructor() {
+        super();
+    }
+
+    public static getInstance(): ContainerService {
+        if (!ContainerService.instance) {
+            ContainerService.instance = new ContainerService();
+        }
+        return ContainerService.instance;
+    }
+
+    public async calibratePos(containerIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.contCalibratePos(containerIndex, cameraIndex);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to calibrate position for container ${containerIndex} using camera ${cameraIndex}`);
+                }
+            })
+        );
+    }
+
+    public async contCamCalibratePos(groupIndex: number, containerIndex: number, cameraIndex: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.contCamCalibratePos(groupIndex, containerIndex, cameraIndex);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to calibrate container camera position for container ${containerIndex} using camera ${cameraIndex}`);
+                }
+            })
+        );
+    }
+
+    public async interceptTarget(groupIndex: number, containerIndex: number, partIndex: number, label: string, dropRz: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupContIntercept(groupIndex, containerIndex, partIndex, label, dropRz);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to intercept target for group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async descendToTarget(groupIndex: number, containerIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupContDescend(groupIndex, containerIndex);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to descend to target for group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async trackTarget(groupIndex: number, containerIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupContTrackPickup(groupIndex, containerIndex);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to track target for group ${groupIndex}`);
+                }
+            })
+        );
+    }
+
+    public async ascendFromTarget(groupIndex: number, containerIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupContAscend(groupIndex, containerIndex);
+                if (!response.success || response.data?.rslt !== 0) {
+                    throw new Error(`Failed to ascend from target for group ${groupIndex}`);
+                }
+            })
+        );
+    }
+}
+
+// Export a singleton instance
+export const containerService = ContainerService.getInstance();

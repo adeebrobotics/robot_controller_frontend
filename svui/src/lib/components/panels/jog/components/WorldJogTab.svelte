@@ -202,9 +202,9 @@
       type: 'tiltedCircle',
       center: [centerX, centerY + 100],
       radius: 80,
-      tiltAngle: tiltAngle + 15 - 90, // The canvas tiltAngle, then 
-      startAngle: 180,
-      endAngle: 360
+      tiltAngle: tiltAngle + 15 + 90, // The canvas tiltAngle, then 
+      startAngle: 0,
+      endAngle: 180
     };
     const tiltedAxisRz = SimpleAxisFactory.createAxis(
       'rz',

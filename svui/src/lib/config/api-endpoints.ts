@@ -1,6 +1,7 @@
 import { systemService } from '$lib/services/system.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
+import { containerService } from '$lib/services/container.service';
 import { connection, connectionStatus } from '$lib/stores/system/index.svelte';
 import { get } from 'svelte/store';
 
@@ -54,6 +55,12 @@ export const apiEndpoints = [
         payload: {} // Empty payload for POST request
     },
     {
+        name: 'Request PreOperational Mode',
+        group: 'Network',
+        handler: () => systemService.requestPreOperational(),
+        payload: {} // Empty payload for POST request
+    },
+    {
         name: 'Request Operational Mode',
         group: 'Network',
         handler: () => systemService.requestOperational(),
@@ -101,11 +108,36 @@ export const apiEndpoints = [
         handler: () => motionService.groupGetPosition(0),
         payload: { grp_idx: 0 }
     },
+    // this isn't very usefull unless the user can modify the speed value
+    // {
+    //     name: 'Set Conveyor Speed (Conveyor 0)',
+    //     group: 'Conveyor',
+    //     handler: () => conveyorService.setSpeed(0, 100),
+    //     payload: { cnv_idx: 0, spd: 100 }
+    // },
     {
-        name: 'Set Conveyor Speed (Conveyor 0)',
+        name: 'Conveyor Calibrate Pos (Conveyor 0, Camera 0)',
         group: 'Conveyor',
-        handler: () => conveyorService.setSpeed(0, 100),
-        payload: { cnv_idx: 0, spd: 100 }
+        handler: () => conveyorService.calibratePos(0, 0),
+        payload: { cnv_idx: 0, cam_idx: 0 }
+    },
+    {
+        name: 'Conveyor Camera Calibrate Pos (Group0, Conveyor 0, Camera 0)',
+        group: 'Conveyor',
+        handler: () => conveyorService.convCamCalibratePos(0, 0, 0),
+        payload: { grp_idx: 0, cnv_idx: 0, cam_idx: 0 }
+    },
+    {
+        name: 'Container Calibrate Pos (Container 0, Camera 0)',
+        group: 'Container',
+        handler: () => containerService.calibratePos(0, 0),
+        payload: { cnt_idx: 0, cam_idx: 0 }
+    },
+    {
+        name: 'Container Camera Calibrate Pos (Group0, Container 0, Camera 0)',
+        group: 'Container',
+        handler: () => containerService.contCamCalibratePos(0, 0, 0),
+        payload: { grp_idx: 0, cnt_idx: 0, cam_idx: 0 }
     }
 ];
 

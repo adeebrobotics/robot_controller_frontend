@@ -144,7 +144,7 @@ systemStore.state.environment.mode // "dev" | "build" | "release"
 ### Status Bar Integration
 The system information appears in the status bar format:
 ```
-UI: v0.0.1 [dev] | Model: D1000Z | Status: Connected | ...
+Software Version: v0.0.1 [dev] | Model: Adeeb-D1000Z | Status: Connected | ...
 ```
 
 ### Visual Design
