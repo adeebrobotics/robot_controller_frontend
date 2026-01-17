@@ -62,11 +62,29 @@ export function addCamera(camera: Camera) {
 }
 
 // Update an existing camera
-export function updateCamera(camera: Camera) {
-  const index = getCameraIndex(camera.id);
+export function updateCamera(camera: Camera, originalId?: string) {
+  // Use originalId if provided (for when ID was changed), otherwise use current ID
+  const idToFind = originalId || camera.id;
+  const index = getCameraIndex(idToFind);
+  
   if (index === -1) {
-    logger.error(`Camera with ID ${camera.id} not found`);
+    logger.error(`Camera with ID ${idToFind} not found`);
     return false;
+  }
+  
+  // If ID changed, validate the new ID
+  if (originalId && originalId !== camera.id) {
+    if (!validateCameraId(camera.id)) {
+      logger.error(`Invalid camera ID format: ${camera.id}`);
+      return false;
+    }
+    
+    // Check if new ID conflicts with another camera (excluding current index)
+    const cameras = getCameras();
+    if (cameras.some((c, idx) => c.id === camera.id && idx !== index)) {
+      logger.error(`Camera with ID ${camera.id} already exists`);
+      return false;
+    }
   }
   
   return config.updateComponent('cameras', index, camera);

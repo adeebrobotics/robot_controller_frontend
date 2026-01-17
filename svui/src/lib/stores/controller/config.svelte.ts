@@ -14,32 +14,44 @@ import { nanoid } from 'nanoid';
  * Called once when config is loaded from server or default.
  */
 function injectUIIds(config: Controller): void {
-  // Parts don't have backend IDs - inject them
+  // Parts don't have backend IDs - inject hash IDs
   config.parts?.forEach((part: any) => {
     if (!part.id) {
       part.id = nanoid(6);
     }
   });
   
-  // Containers don't have backend IDs - inject them
+  // Containers don't have backend IDs - inject hash IDs
   config.containers?.forEach((container: any) => {
     if (!container.id) {
       container.id = nanoid(6);
     }
   });
   
-  // Conveyors don't have backend IDs - inject them
+  // Conveyors don't have backend IDs - inject hash IDs
   config.conveyors?.forEach((conveyor: any) => {
     if (!conveyor.id) {
       conveyor.id = nanoid(6);
     }
   });
   
-  // Cycles don't have backend IDs - inject them
+  // Cycles don't have backend IDs - inject hash IDs
   config.cycles?.forEach((cycle: any) => {
     if (!cycle.id) {
       cycle.id = nanoid(6);
     }
+  });
+  
+  // Axes use numeric IDs (array index) - inject them
+  config.axes?.forEach((axis: any, idx: number) => {
+    axis.id = idx;
+    axis.name = `Axis ${idx}`;
+  });
+  
+  // Groups use numeric IDs (array index) - inject them
+  config.groups?.forEach((group: any, idx: number) => {
+    group.id = idx;
+    group.name = `Group ${idx}`;
   });
 }
 
@@ -50,11 +62,21 @@ function injectUIIds(config: Controller): void {
 function stripUIIds(config: Controller): Controller {
   const cleaned = deepClone(config);
   
-  // Remove UI-only IDs before sending to backend
+  // Remove UI-only hash IDs before sending to backend
   cleaned.parts?.forEach((part: any) => delete part.id);
   cleaned.containers?.forEach((container: any) => delete container.id);
   cleaned.conveyors?.forEach((conveyor: any) => delete conveyor.id);
   cleaned.cycles?.forEach((cycle: any) => delete cycle.id);
+  
+  // Remove UI-only numeric IDs before sending to backend
+  cleaned.axes?.forEach((axis: any) => {
+    delete axis.id;
+    delete axis.name;
+  });
+  cleaned.groups?.forEach((group: any) => {
+    delete group.id;
+    delete group.name;
+  });
   
   return cleaned;
 }

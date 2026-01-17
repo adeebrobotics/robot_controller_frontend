@@ -12,31 +12,42 @@ export interface GroupConfig extends Group {
 // Re-export types
 export type { Group };
 
-// Get all groups from configuration
-export function getGroups() {
+// Get all groups from configuration (IDs already injected by config store)
+export function getGroups(): GroupConfig[] {
   const groups = config.configuration()?.groups || [];
-  return groups.map((group, idx) => ({
-    name: `Group ${idx}`,
-    ...group,
-    id: idx,
-  }));
+  return groups as GroupConfig[];
 }
 
 // Get a specific group by index
-export function getGroup(index: number) {
+export function getGroup(index: number): GroupConfig | null {
   const groups = getGroups();
-  const group = (index >= 0 && index < groups.length) ? groups[index] : null;
-  return group;
+  return (index >= 0 && index < groups.length) ? groups[index] : null;
+}
+
+// Create a new group with ID (used when adding new groups)
+export function createNewGroup(groupData: Omit<GroupConfig, 'id' | 'name'>): GroupConfig {
+  const groups = getGroups();
+  const newId = groups.length; // New ID is the next array index
+  
+  return {
+    id: newId,
+    name: `Group ${newId}`,
+    ...groupData
+  };
 }
 
 // Add a new group to the configuration
-export function addGroup(group: Group) {
-  return config.addComponent('groups', group);
+export function addGroup(group: Omit<GroupConfig, 'id' | 'name'>) {
+  const newGroup = createNewGroup(group);
+  return config.addComponent('groups', newGroup);
 }
 
-// Update an existing group
-export function updateGroup(index: number, group: Group) {
-  if (index < 0) {
+// Update an existing group by ID
+export function updateGroup(group: GroupConfig) {
+  const index = group.id;
+  const groups = getGroups();
+  
+  if (index < 0 || index >= groups.length) {
     logger.error(`Invalid group index: ${index}`);
     return false;
   }

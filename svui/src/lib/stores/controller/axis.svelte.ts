@@ -9,36 +9,33 @@ export interface AxisConfig extends Axis {
   name: string;
 }
 
-// Get all axes from configuration
-export function getAxes() {
+// Get all axes from configuration (IDs already injected by config store)
+export function getAxes(): AxisConfig[] {
   const axes = config.configuration()?.axes || [];
-  return axes.map((axis, idx) => ({
-    name: `Axis ${idx}`,
-    ...axis,
-    id: idx,
-  }));
+  return axes as AxisConfig[];
 }
 
 // Get a specific axis by index
-export function getAxis(index: number) {
+export function getAxis(index: number): AxisConfig | null {
   const axes = getAxes();
-  const axis = (index >= 0 && index < axes.length) ? axes[index] : null;
-  return {name: `Axis ${index}`, ...axis, id: index};
+  return (index >= 0 && index < axes.length) ? axes[index] : null;
+}
+
+// Create a new axis with ID (used when adding new axes)
+export function createNewAxis(axisData: Omit<AxisConfig, 'id' | 'name'>): AxisConfig {
+  const axes = getAxes();
+  const newId = axes.length; // New ID is the next array index
+  
+  return {
+    id: newId,
+    name: `Axis ${newId}`,
+    ...axisData
+  };
 }
 
 // Add a new axis to the configuration
-export function addAxis(axis: Omit<AxisConfig, 'id'>) {
-  // Get current axes to determine next ID
-  const axes = getAxes();
-  const maxId = axes.length > 0 ? Math.max(...axes.map((a) => (a as AxisConfig).id || 0)) : 0;
-  const newId = maxId + 1;
-  
-  // Create new axis with ID
-  const newAxis: AxisConfig = {
-    id: newId,
-    ...axis
-  };
-  
+export function addAxis(axis: Omit<AxisConfig, 'id' | 'name'>) {
+  const newAxis = createNewAxis(axis);
   const result = config.addComponent('axes', newAxis);
   if (!result) {
     logger.error('Failed to add new axis');
@@ -46,20 +43,17 @@ export function addAxis(axis: Omit<AxisConfig, 'id'>) {
   return result;
 }
 
-// Update an existing axis
-export function updateAxis(index: number, axisUpdate: Partial<AxisConfig>) {
-  // TODO: the partial updates here doesn't match the pattern in Camera which uses the full data.
+// Update an existing axis by ID
+export function updateAxis(axis: AxisConfig) {
+  const index = axis.id;
   const axes = getAxes();
+  
   if (index < 0 || index >= axes.length) {
     logger.error(`Invalid axis index: ${index}`);
     return false;
   }
   
-  // Get the current axis and apply updates
-  const currentAxis = axes[index];
-  const updatedAxis = { ...currentAxis, ...axisUpdate };
-  
-  const result = config.updateComponent('axes', index, updatedAxis);
+  const result = config.updateComponent('axes', index, axis);
   if (!result) {
     logger.error(`Failed to update axis at index ${index}`);
   }
