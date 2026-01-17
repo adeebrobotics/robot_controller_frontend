@@ -54,6 +54,7 @@
   // State for view management
   let view = $state<'list' | 'detail' | 'edit'>('list');
   let selectedId = $state<string | number | null>(null);
+  let originalId = $state<string | number | null>(null); // Track original ID for camera ID changes
   let selectedItem = $state<any | null>(null);
   let pendingAction = $state<(() => void) | null>(null);
   let confirmDialogOpen = $state(false);
@@ -78,12 +79,14 @@
   function showList() {
     view = 'list';
     selectedId = null;
+    originalId = null;
     selectedItem = null;
   }
   
   function showDetail(id: number | string) {
     if (DEBUG) console.log("Showing detail for ID:", id);  
     selectedId = id;
+    originalId = id; // Track original ID
     selectedItem = findItemById(id);
     view = 'detail';
   }
@@ -91,6 +94,7 @@
   function showEdit(id: number | string | null = selectedId) {
     if (id !== null) {
       selectedId = id;
+      originalId = id; // Track original ID when entering edit mode
       selectedItem = findItemById(id);
       view = 'edit';
     }
@@ -139,22 +143,32 @@
   // Handle save operation
   function handleSave(data: any) {
     // Update store with consistent parameter signatures
-    if (DEBUG) console.log("Saving item:", {...data}, "Selected ID:", selectedId);
-    if (selectedId !== null && selectedId !== data.id) {
-      console.error("Selected ID does not match item ID, aborting save");
-      return;
-    }
-    switch (itemType) {
-      case 'axis': store.updateAxis(selectedId, data); break;
-      case 'part': store.updatePart(data); break;
-      case 'camera': store.updateCamera(data); break;
-      case 'conveyor': store.updateConveyor(data); break;
-      case 'container': store.updateContainer(data); break;
-      case 'cycle':store.updateCycle(data); break;
-      case 'group': store.updateGroup(selectedId, data); break;
-      case 'ethercat': store.updateEthercatConfig(data); break;
+    if (DEBUG) console.log("Saving item:", {...data}, "Original ID:", originalId, "New ID:", data.id);
+    
+    // For cameras, allow ID changes by passing originalId
+    if (itemType === 'camera') {
+      // Pass originalId as string if it changed
+      const origId = (originalId !== data.id) ? String(originalId) : undefined;
+      store.updateCamera(data, origId);
+    } else {
+      // For non-camera types, selectedId should match data.id
+      if (selectedId !== null && selectedId !== data.id) {
+        console.error("Selected ID does not match item ID, aborting save");
+        return;
+      }
+      switch (itemType) {
+        case 'axis': store.updateAxis(data); break;
+        case 'part': store.updatePart(data); break;
+        case 'conveyor': store.updateConveyor(data); break;
+        case 'container': store.updateContainer(data); break;
+        case 'cycle': store.updateCycle(data); break;
+        case 'group': store.updateGroup(data); break;
+        case 'ethercat': store.updateEthercatConfig(data); break;
+      }
     }
     
+    // Update selectedId to the new ID (in case it changed for cameras)
+    selectedId = data.id;
     view = 'detail';
   }
   

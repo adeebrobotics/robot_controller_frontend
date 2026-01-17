@@ -4,7 +4,6 @@
   import { Label } from "$lib/components/ui/label";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import type { Container } from "$lib/types/controller.types";
-  import type { ContainerConfig } from "$lib/stores/controller/container.svelte";
 
   // Props using Svelte 5 runes
   let { 
@@ -14,16 +13,16 @@
     onCancel, 
     onEdit
   } = $props<{
-    item: ContainerConfig;
+    item: Container;
     editMode?: boolean;
-    onSave: (data: ContainerConfig) => void;
+    onSave: (data: Container) => void;
     onCancel: () => void;
     onEdit: () => void;
   }>();
   
   // Local state for editing - using $state for reactivity
-  let editingContainer = $state<ContainerConfig | null>(null);
-  let originalContainer = $state<ContainerConfig | null>(null);
+  let editingContainer = $state<Container | null>(null);
+  let originalContainer = $state<Container | null>(null);
   let alertDialogOpen = $state(false);
 
   // Initialize editing state when item changes

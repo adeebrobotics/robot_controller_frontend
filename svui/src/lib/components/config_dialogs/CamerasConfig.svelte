@@ -5,6 +5,8 @@
   import { Label } from "$lib/components/ui/label";
   import { Badge } from "$lib/components/ui/badge";
   import type { Camera } from "$lib/types/controller.types";
+  import { isCameraIdDuplicate } from "$lib/stores/controller/camera.svelte";
+  import { validateCameraId } from "$lib/utils/id-generator";
 
   // Props using Svelte 5 runes
   let { 
@@ -24,6 +26,7 @@
   // Local state for editing - using $state for reactivity
   let editingCamera = $state<Camera | null>(null);
   let originalCamera = $state<Camera | null>(null);
+  let idError = $state<string>('');
 
   // Initialize editing state when item changes
   // Using $effect for immediate execution when item changes
@@ -35,11 +38,35 @@
     try {
       editingCamera = JSON.parse(JSON.stringify(item));
       originalCamera = JSON.parse(JSON.stringify(item));
+      idError = '';
       
     } catch (error) {
       console.error("Error initializing camera config:", error);
     }
   });
+
+  // Validate camera ID
+  function validateId(id: string): void {
+    idError = '';
+    
+    if (!validateCameraId(id)) {
+      idError = 'Invalid ID format. Use alphanumeric characters and hyphens only.';
+      return;
+    }
+    
+    // Check for duplicates only if ID changed from original
+    if (originalCamera && id !== originalCamera.id && isCameraIdDuplicate(id)) {
+      idError = 'Warning: A camera with this ID already exists.';
+    }
+  }
+
+  // Handle ID change
+  function handleIdChange(e: Event & { currentTarget: HTMLInputElement }): void {
+    if (editingCamera) {
+      editingCamera.id = e.currentTarget.value;
+      validateId(editingCamera.id);
+    }
+  }
 
   // Check if there are unsaved changes
   // Using $derived for lazy evaluation of computed state
@@ -52,6 +79,11 @@
       console.error("Error comparing cameras:", error);
       return false;
     }
+  });
+  
+  // Check if save button should be disabled
+  const canSave = $derived.by(() => {
+    return hasChanges() && !idError;
   });
 
   // Reset to original values
@@ -87,13 +119,22 @@
       <!-- Camera ID -->
       <div class="grid gap-2">
         <Label>Camera ID:</Label>
-        <!-- TODO: The ID shouldn't be editable.. ya? -->
         <Input 
           type="text" 
-          bind:value={editingCamera.id}
-          disabled
+          value={editingCamera.id}
+          oninput={handleIdChange}
+          disabled={!editMode}
         />
-        <Badge variant="outline">Camera ID cannot be changed.</Badge>
+        {#if editMode}
+          <Badge variant="outline" class="text-xs">
+            Alphanumeric hash or custom format (e.g., vendor-serial)
+          </Badge>
+        {/if}
+        {#if idError}
+          <Badge variant={idError.startsWith('Warning') ? 'secondary' : 'destructive'} class="text-xs">
+            {idError}
+          </Badge>
+        {/if}
       </div>
 
       <!-- Exposure Time -->
@@ -158,7 +199,7 @@
         {#if editMode}
           <Button variant="outline" onclick={resetCameraConfig}>Reset</Button>
           <Button variant="outline" onclick={handleCancel}>Cancel</Button>
-          <Button onclick={handleSave} disabled={!hasChanges}>Save</Button>
+          <Button onclick={handleSave} disabled={!canSave}>Save</Button>
         {:else}
           <Button onclick={onEdit}>Edit</Button>
         {/if}

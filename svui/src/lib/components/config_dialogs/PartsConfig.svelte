@@ -1,7 +1,6 @@
 <script lang="ts">
   import { logger } from "$lib/utils/logger";
   import type { Part } from "$lib/types/controller.types";
-  import type { PartConfig } from "$lib/stores/controller/part.svelte";
   
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
@@ -23,16 +22,15 @@
     onCancel,
     onEdit
   } = $props<{
-    item: PartConfig;
+    item: Part;
     editMode?: boolean;
-    onSave: (item: PartConfig) => void;
+    onSave: (item: Part) => void;
     onCancel: () => void;
     onEdit: () => void;
   }>();
   
-  // Local state using Svelte 5 $state
-  let editingPart = $state<PartConfig | null>(null);
-  let originalPart = $state<PartConfig | null>(null);
+  let editingPart = $state<Part | null>(null);
+  let originalPart = $state<Part | null>(null);
   let alertDialogOpen = $state(false);
   
   // Initialize edit buffer when item changes

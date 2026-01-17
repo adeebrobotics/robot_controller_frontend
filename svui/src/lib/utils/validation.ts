@@ -61,6 +61,12 @@ export const validateAxis = (axis: Axis): void => {
 
 export const validateCamera = (camera: Camera): void => {
     validateString(camera.id, 'id');
+    
+    // Validate ID format: alphanumeric and hyphens only
+    if (!/^[a-zA-Z0-9-]+$/.test(camera.id)) {
+        throw new ValidationError('camera ID must contain only alphanumeric characters and hyphens');
+    }
+    
     validateNumber(camera.exposure_time, 'exposure_time');
     validateNumber(camera.pixel_size, 'pixel_size');
     validateNumber(camera.focal_length, 'focal_length');

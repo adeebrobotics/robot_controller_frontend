@@ -10,7 +10,10 @@ import {
     Color,
     AxesHelper,
     Quaternion,
-    Euler
+    Euler,
+    BoxGeometry,
+    MeshStandardMaterial,
+    Mesh
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
@@ -121,6 +124,8 @@ export class Viz3dRenderer {
     
     // ✅ Pure visualization mapping (no model dependency)
     private partMeshes = new Map<string, Group>();
+    private conveyorMeshes = new Map<string, Group>();
+    private containerMeshes = new Map<string, Group>();
 
     // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
     // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
@@ -343,6 +348,141 @@ export class Viz3dRenderer {
     }
 
     /**
+     * Setup workspace objects (conveyors and containers)
+     */
+    public setupWorkspaceObjects(conveyors: any[], containers: any[]): void {
+        // Clear existing workspace objects
+        this.clearWorkspaceObjects();
+        
+        // Create conveyor meshes
+        conveyors.forEach((conveyor, idx) => {
+            const conveyorGroup = this.createConveyorMesh(conveyor, idx);
+            this.conveyorMeshes.set(conveyor.id || `${idx}`, conveyorGroup);
+            this.rootGroup.add(conveyorGroup);
+        });
+        
+        // Create container meshes
+        containers.forEach((container, idx) => {
+            const containerGroup = this.createContainerMesh(container, idx);
+            this.containerMeshes.set(container.id || `${idx}`, containerGroup);
+            this.rootGroup.add(containerGroup);
+        });
+        
+        this.needsUpdate = true;
+    }
+
+    /**
+     * Create a conveyor mesh from config
+     */
+    private createConveyorMesh(conveyor: any, index: number): Group {
+        const group = new Group();
+        group.name = `conveyor_${index}`;
+        
+        // Convert mm to meters for Three.js scene
+        const width = conveyor.width / 1000;
+        const length = conveyor.length / 1000;
+        const height = 0.01; // Thin height (10mm) for conveyor belt
+        
+        // Create box geometry (width, height, depth in Three.js)
+        const geometry = new BoxGeometry(width, length, height);
+        
+        const material = new MeshStandardMaterial({
+            color: 0x4a5568,  // Gray color
+            metalness: 0.3,
+            roughness: 0.7,
+            transparent: true,
+            opacity: 0.8
+        });
+        
+        const mesh = new Mesh(geometry, material);
+        group.add(mesh);
+        
+        // Apply position and rotation from config
+        // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
+        const x = conveyor.pos[0] / 1000; // mm to meters
+        const y = conveyor.pos[1] / 1000;
+        const z = conveyor.pos[2] / 1000;
+        group.position.set(x, y, z);
+        
+        // Convert degrees to radians for rotations
+        const rx = conveyor.pos[3] * Math.PI / 180;
+        const ry = conveyor.pos[4] * Math.PI / 180;
+        const rz = conveyor.pos[5] * Math.PI / 180;
+        const euler = new Euler(rx, ry, rz, 'XYZ');
+        group.quaternion.setFromEuler(euler);
+        
+        return group;
+    }
+
+    /**
+     * Create a container mesh from config
+     */
+    private createContainerMesh(container: any, index: number): Group {
+        const group = new Group();
+        group.name = `container_${index}`;
+        
+        // Convert mm to meters for Three.js scene
+        const width = container.width / 1000;
+        const length = container.length / 1000;
+        const height = container.height / 1000;
+        
+        // Create box geometry
+        const geometry = new BoxGeometry(width, length, height);
+        
+        const material = new MeshStandardMaterial({
+            color: 0x3b82f6,  // Blue color
+            metalness: 0.2,
+            roughness: 0.8,
+            transparent: true,
+            opacity: 0.6
+        });
+        
+        const mesh = new Mesh(geometry, material);
+        group.add(mesh);
+        
+        // Apply position and rotation from config
+        // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
+        const x = container.pos[0] / 1000; // mm to meters
+        const y = container.pos[1] / 1000;
+        const z = container.pos[2] / 1000;
+        group.position.set(x, y, z);
+        
+        // Convert degrees to radians for rotations
+        const rx = container.pos[3] * Math.PI / 180;
+        const ry = container.pos[4] * Math.PI / 180;
+        const rz = container.pos[5] * Math.PI / 180;
+        const euler = new Euler(rx, ry, rz, 'XYZ');
+        group.quaternion.setFromEuler(euler);
+        
+        return group;
+    }
+
+    /**
+     * Clear all workspace objects (conveyors and containers)
+     */
+    private clearWorkspaceObjects(): void {
+        // Clear conveyors
+        this.conveyorMeshes.forEach(mesh => {
+            this.rootGroup.remove(mesh);
+            mesh.traverse((obj: any) => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+            });
+        });
+        this.conveyorMeshes.clear();
+        
+        // Clear containers
+        this.containerMeshes.forEach(mesh => {
+            this.rootGroup.remove(mesh);
+            mesh.traverse((obj: any) => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+            });
+        });
+        this.containerMeshes.clear();
+    }
+
+    /**
      * Start the render loop - now event-driven
      */
     public startRendering(): void {
@@ -407,6 +547,9 @@ export class Viz3dRenderer {
      */
     public dispose(): void {
         this.stopRendering();
+        
+        // Clean up workspace objects
+        this.clearWorkspaceObjects();
         
         // Clean up ResizeObserver
         if (this.resizeObserver) {

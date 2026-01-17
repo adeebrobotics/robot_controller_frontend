@@ -2,58 +2,58 @@
 import { config } from './config.svelte';
 import type { Container } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
-
-// Define UI-specific interface with id field
-export interface ContainerConfig extends Container {
-  id: string;
-}
+import { nanoid } from 'nanoid';
 
 // Re-export types
 export type { Container };
 
 // Get all containers from configuration
-export function getContainers(): ContainerConfig[] {
+export function getContainers(): Container[] {
   const containers = config.configuration()?.containers || [];
-  return containers.map((container, idx) => ({
-    ...container,
-    id: `${idx}`,
-  }));
+  return containers;
 }
 
 // Get a specific container by ID
-export function getContainer(id: string): ContainerConfig | null {
+export function getContainer(id: string): Container | null {
   const containers = getContainers();
   return containers.find(container => container.id === id) || null;
 }
 
 // Get container index by ID
 export function getContainerIndex(id: string): number {
-  // Extract index from ID (format: container-{index})
-  const match = id.match(/^container-(\d+)$/);
-  if (!match) {
-    logger.error(`Invalid container ID format: ${id}`);
-    return -1;
-  }
+  const containers = getContainers();
+  return containers.findIndex(container => container.id === id);
+}
 
-  return parseInt(match[1], 10);
+// Generate a new container with default values
+export function createNewContainer(): Container {
+  return {
+    id: nanoid(6),
+    width: 100,
+    length: 100,
+    height: 50,
+    width_space: 10,
+    length_space: 10,
+    cam_idx_vec: [],
+    pos: [0, 0, 0, 0, 0, 0],
+    descend_dist: 10
+  };
 }
 
 // Add a new container to the configuration
-export function addContainer(container: Omit<Container, 'id'>) {
+export function addContainer(container: Container) {
   return config.addComponent('containers', container);
 }
 
 // Update an existing container
-export function updateContainer(container: ContainerConfig) {
+export function updateContainer(container: Container) {
   const index = getContainerIndex(container.id);
   if (index === -1) {
     logger.error(`Container with ID ${container.id} not found`);
     return false;
   }
 
-  // Remove the id field before updating the backend
-  const { id, ...containerData } = container;
-  return config.updateComponent('containers', index, containerData);
+  return config.updateComponent('containers', index, container);
 }
 
 // Remove a container by ID
@@ -81,6 +81,7 @@ export const container = {
   getContainers,
   getContainer,
   getContainerIndex,
+  createNewContainer,
   addContainer,
   updateContainer,
   removeContainer,
