@@ -69,7 +69,7 @@ interface JogState {
 - **Slave Management**: Handle EtherCAT slave operations
 
 **Main Operations**:
-- `getConfiguration()` / `setConfiguration()`: Controller config management
+- `getConfiguration()` / `saveConfiguration()`: Controller config management
 - `initNetwork()` / `initAxes()`: System initialization
 - `requestPreOperational()` / `requestOperational()`: EtherCAT state management
 - `getSoftwareVersion()`: Backend software version retrieval

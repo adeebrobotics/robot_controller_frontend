@@ -1,10 +1,9 @@
 import random
 from arc import *
 
-config = get_config()
 init_controller()
 
-labels       = ["A", "D", "", "", "B"]
+labels       = ["A", "D", "E", "E", "B"]
 conv_axs_idx = 4
 prcn         = 50    # group vel, acc, jrk, as % of max val
 cnv_spd      = 0     # [mm/s] conveyor speed
@@ -27,8 +26,7 @@ group_motion_done_wait()
 
 while 1:
     for i_idx in range(len(labels)):
-        group_conv_to_cont_cyc(config, labels[i_idx])
+        group_conv_to_cont_cyc(labels[i_idx])
 
     for i_idx in range(len(labels)):
-        cycle_config = config["cycles"][0]
-        group_cont_to_conv_idx_drop_rz_cyc(cycle_config, i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame
+        group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame

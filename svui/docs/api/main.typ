@@ -76,7 +76,7 @@ This API provides a robust and flexible interface for interacting with motion co
   columns: 4,
   [API Route], [Method], [Description], [Payload],
 
-  [`/set_config`], [POST], [Sets the configuration object in JSON format], [Config],
+  [`/save_config`], [POST], [Sets the configuration object in JSON format], [Config],
   [`/get_config`], [GET], [Returns the current configuration in JSON format], [],
 )
 

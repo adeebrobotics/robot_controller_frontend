@@ -31,6 +31,14 @@ export interface CmdRspRslt extends BaseResponse {
 }
 
 /**
+ * Configration save to file data
+ */
+export interface ConfigSaveData extends BaseResponse {
+  config:  unknown;
+  file_name: string;
+}
+
+/**
  * Common configuration interface
  */
 export interface ApiConfig {

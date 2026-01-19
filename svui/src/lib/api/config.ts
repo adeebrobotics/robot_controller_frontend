@@ -68,7 +68,7 @@ export async function writeConfiguration(config: Controller): Promise<void> {
             throw new ConfigError('Writing configuration to UI server is not supported', source);
         } else {
             const server = getServer();
-            const response = await server.setConfig(config);
+            const response = await server.saveConfig(config);
             if (!response.success) {
                 throw new ConfigError('Failed to write robot config', source);
             }

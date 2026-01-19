@@ -29,12 +29,11 @@
           "description": "Returns the current configuration in JSON format",
           "response": "Config"
         },
-        "set_config": {
+        "save_config": {
           "method": "POST",
-          "path": "/set_config",
-          "description": "Sets the configuration object in JSON format",
-          "payload": "Config",
-          "response": "&'static str"
+          "path": "/save_config",
+          "description": "Saves the configuration to the config file in JSON format",
+          "payload": "ConfigSaveData"
         }
       },
       "network_initialization": {
@@ -1415,6 +1414,12 @@
         "fields": {
           "rslt": "u16",
           "done": "bool"
+        }
+      },
+      "ConfigSaveData": {
+        "fields": {
+          "config": "Config",
+          "file_name": "String"
         }
       },
       "NumSlvsEcatData": {

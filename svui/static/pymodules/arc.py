@@ -16,6 +16,7 @@ def u16_to_str(val):
     return f"{val:#0{6}X}"
 
 def req_and_poll_rsp(path, payload = {}, output_error = True):
+
     cmd_idx = random.getrandbits(64)
 
     payload["cmd_idx"] = cmd_idx
@@ -23,7 +24,6 @@ def req_and_poll_rsp(path, payload = {}, output_error = True):
     payload["done"] = False
 
     server_path = server + path
-    # print("server command: " + path)
     requests.post(server_path, json=payload)
 
     while 1:
@@ -37,13 +37,27 @@ def req_and_poll_rsp(path, payload = {}, output_error = True):
 ######################################################################################################
 
 def get_config():
-    server_path = server + "/get_config"
-    response = requests.get(server_path)
+    response = requests.get(server + "/get_config")
     return json.loads(response.content)
 
-def set_config(config):
-    server_path = server + "/set_config"
-    response = requests.post(server_path, json=config)
+def save_config(config, file_name = ""):
+    cmd = {}
+    cmd["config"]    = config
+    cmd["file_name"] = file_name
+    requests.post(server + "/save_config", json=cmd)
+
+def get_config_files():
+    response = requests.get(server + "/get_config_files")
+    return json.loads(response.content)
+
+config = {}
+
+def get_config_cache():
+    global config
+    if not config:
+        config = get_config()
+    return config
+
 ######################################################################################################
 
 def init_network():
@@ -259,6 +273,37 @@ def conv_set_spd(cnv_spd, cnv_idx = 0):
     cmd["cnv_idx"] = cnv_idx
     cmd["cnv_spd"] = cnv_spd
     req_and_poll_rsp("/conv_set_spd", cmd)
+
+######################################################################################################
+
+def conv_calibrate_pos(cnv_idx = 0, cam_idx = 0):
+    cmd = {}
+    cmd["cnv_idx"] = cnv_idx
+    cmd["cam_idx"] = cam_idx
+    req_and_poll_rsp("/conv_calibrate_pos", cmd)
+
+def conv_cam_calibrate_pos(grp_idx = 0, cnv_idx = 0, cam_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnv_idx"] = cnv_idx
+    cmd["cam_idx"] = cam_idx
+    req_and_poll_rsp("/conv_cam_calibrate_pos", cmd)
+
+def cont_calibrate_pos(cnt_idx = 0, cam_idx = 0):
+    cmd = {}
+    cmd["cnt_idx"] = cnt_idx
+    cmd["cam_idx"] = cam_idx
+    req_and_poll_rsp("/cont_calibrate_pos", cmd)
+
+def cont_cam_calibrate_pos(grp_idx = 0, cnt_idx = 0, cam_idx = 0):
+    cmd = {}
+    cmd["grp_idx"] = grp_idx
+    cmd["cnt_idx"] = cnt_idx
+    cmd["cam_idx"] = cam_idx
+    req_and_poll_rsp("/cont_cam_calibrate_pos", cmd)
+
+######################################################################################################
+
 
 def cont_set_empty(cnt_idx = 0):
     cmd = {}
@@ -610,7 +655,8 @@ def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0,
 
 #########################################################
 
-def conv_set_spd_cyc(cycle_config):
+def conv_set_spd_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     cnv_idx = cycle_config["cnv_idx"]
     cnv_spd = cycle_config["cnv_spd"]
 
@@ -619,42 +665,51 @@ def conv_set_spd_cyc(cycle_config):
 
 #########################################################
 
-def group_set_spd_prcn_cyc(cycle_config):
+def group_set_spd_prcn_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     prcn    = cycle_config["prcn"]
     group_set_spd_prcn(prcn, grp_idx)
 
-def group_servo_on_cyc(cycle_config):
+def group_servo_on_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     group_servo_on(grp_idx)
 
-def group_move_home_cyc(cycle_config):
+def group_move_home_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     group_move_home(grp_idx)
 
-def cont_set_empty_cyc(cycle_config):
+def cont_set_empty_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     cnt_idx = cycle_config["cnt_idx"]
     cont_set_empty(cnt_idx)
 
-def cont_set_full_cyc(cycle_config, prt_idx = 0):
+def cont_set_full_cyc(cyc_idx = 0, prt_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     cnt_idx = cycle_config["cnt_idx"]
     prt_idx = cycle_config["prt_idx"]
     cont_set_full(cnt_idx, prt_idx)
 
-def cont_not_full_cyc(cycle_config):
+def cont_not_full_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     cnt_idx = cycle_config["cnt_idx"]
     return cont_not_full(cnt_idx)
 
-def cont_not_empty_cyc(cycle_config):
+def cont_not_empty_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     cnt_idx = cycle_config["cnt_idx"]
     return cont_not_empty(cnt_idx)
 
-def group_motion_done_wait_cyc(cycle_config):
+def group_motion_done_wait_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     group_motion_done_wait(grp_idx)
 
 # waits for a rising edge on the start signal
-def start_signal_wait_cyc(signal_config):
+def start_signal_wait_cyc(cyc_idx = 0):
+    signal_config = get_config_cache()["cycles"][cyc_idx]["start_signal"]
     axs_idx = signal_config["axs_idx"]
     bit_off = signal_config["bit_off"]
     delay   = signal_config["delay"]
@@ -667,7 +722,8 @@ def start_signal_wait_cyc(signal_config):
     return
 
 # generates a pulse output
-def done_signal_output_cyc(signal_config):
+def done_signal_output_cyc(cyc_idx = 0):
+    signal_config = get_config_cache()["cycles"][cyc_idx]["done_signal"]
     axs_idx = signal_config["axs_idx"]
     bit_off = signal_config["bit_off"]
     delay   = signal_config["delay"]
@@ -676,31 +732,31 @@ def done_signal_output_cyc(signal_config):
     axis_sleep(delay, axs_idx)
     axis_write_dig_out(axs_idx, bit_off, False)
 
-def group_conv_to_cont_cyc(config, label = "", cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_conv_to_cont_cyc(label = "", cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]
     cnt_idx = cycle_config["cnt_idx"]
     prt_idx = cycle_config["prt_idx"]
     timeout = cycle_config["cnv_pickup_timeout"]
 
-    rz_grp = config["groups"]    [grp_idx]["pos"][5]
-    rz_cnt = config["containers"][cnt_idx]["pos"][5]
+    rz_grp = get_config_cache()["groups"]    [grp_idx]["pos"][5]
+    rz_cnt = get_config_cache()["containers"][cnt_idx]["pos"][5]
 
     drop_rz = rz_cnt - rz_grp
     if group_conv_pickup_timeout(label, drop_rz, grp_idx, cnv_idx, prt_idx, timeout):
         group_cont_dropoff(grp_idx, cnt_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
-def group_cont_to_conv_cyc(config, cyc_idx = 0):
-    cycle_config = config["cycles"][cyc_idx]
+def group_cont_to_conv_cyc(cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]
     cnt_idx = cycle_config["cnt_idx"]
     prt_idx = cycle_config["prt_idx"]
 
-    rz_grp = config["groups"]   [grp_idx]["pos"][5]
-    rz_cnv = config["conveyors"][cnv_idx]["pos"][5]
+    rz_grp = get_config_cache()["groups"]   [grp_idx]["pos"][5]
+    rz_cnv = get_config_cache()["conveyors"][cnv_idx]["pos"][5]
 
     drop_rz = rz_cnv - rz_grp
 
@@ -708,7 +764,8 @@ def group_cont_to_conv_cyc(config, cyc_idx = 0):
         group_conv_dropoff(grp_idx, cnv_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
-def group_cont_to_conv_idx_drop_rz_cyc(cycle_config, i_idx, j_idx, k_idx, drop_rz = 0):
+def group_cont_to_conv_idx_drop_rz_cyc(i_idx, j_idx, k_idx, drop_rz = 0, cyc_idx = 0):
+    cycle_config = get_config_cache()["cycles"][cyc_idx]
     grp_idx = cycle_config["grp_idx"]
     cnv_idx = cycle_config["cnv_idx"]
     cnt_idx = cycle_config["cnt_idx"]
@@ -720,33 +777,34 @@ def group_cont_to_conv_idx_drop_rz_cyc(cycle_config, i_idx, j_idx, k_idx, drop_r
 
 #########################################################
 
-def autorun_cyc(config):
+def autorun_cyc(cyc_idx = 0):
 
-    cycle_config = config["cycles"][0]
-    cycle_type = cycle_config["cycle_type"]
+    cycle_type = get_config_cache()["cycles"][cyc_idx]["cycle_type"]
 
     init_controller()
 
-    group_set_spd_prcn_cyc(cycle_config)
-    group_servo_on_cyc(cycle_config)
-    group_move_home_cyc(cycle_config)
-    group_motion_done_wait_cyc(cycle_config)
+    group_set_spd_prcn_cyc(cyc_idx)
+    group_servo_on_cyc(cyc_idx)
+    group_move_home_cyc(cyc_idx)
+    group_motion_done_wait_cyc(cyc_idx)
 
-    conv_set_spd_cyc(cycle_config)
+    conv_set_spd_cyc(cyc_idx)
+
     while 1:
-        if start_signal_wait_cyc(cycle_config):
+        if start_signal_wait_cyc(cyc_idx):
 
             if cycle_type == "CnvToCnt":
-                cont_set_empty_cyc(cycle_config)
-                while cont_not_full_cyc(cycle_config):
-                    group_conv_to_cont_cyc(config, "", cyc_idx=0)
+                cont_set_empty_cyc(cyc_idx)
+                while cont_not_full_cyc(cyc_idx):
+                    group_conv_to_cont_cyc("", cyc_idx)
 
             elif cycle_type == "CntToCnv":
-                cont_set_full_cyc(cycle_config)
-                while cont_not_empty_cyc(cycle_config):
-                    group_cont_to_conv_cyc(cycle_config)
+                cont_set_full_cyc(cyc_idx)
+                while cont_not_empty_cyc(cyc_idx):
+                    group_cont_to_conv_cyc(cyc_idx)
 
-            done_signal_output_cyc(cycle_config)
+            done_signal_output_cyc(cyc_idx)
+
 #########################################################
 def u8_to_s8(val):
     if val > 0x7F:

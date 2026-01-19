@@ -46,6 +46,7 @@ import type {
   InterfacesData,
   ApiError,
   StatusData,
+  ConfigSaveData,
 } from './types';
 
 import { BaseApi } from './base';
@@ -180,8 +181,8 @@ class ServerApi extends BaseApi {
     return this.get<CmdRspRslt>('get_config');
   }
 
-  async setConfig(config: unknown): Promise<ApiResponse<CmdRspRslt>> {
-    return this.post<CmdRspRslt>('set_config', config);
+  async saveConfig(config: unknown, file_name: string = ""): Promise<ApiResponse<CmdRspRslt>> {
+    return this.post<ConfigSaveData>('save_config', {config, file_name});
   }
 
   // ================================

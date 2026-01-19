@@ -120,7 +120,7 @@ protected isSuccessful(response: unknown): boolean
 
 **Key Methods:**
 - `getSoftwareVersion()` - Retrieve controller software version
-- `getConfiguration()` / `setConfiguration()` - Configuration management
+- `getConfiguration()` / `saveConfiguration()` - Configuration management
 - `initNetwork()` / `initAxes()` - System initialization
 - `requestPreOperational()` / `requestOperational()` - State transitions
 
