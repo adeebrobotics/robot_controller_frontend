@@ -20,7 +20,7 @@
     
     // State for the splash screen using Svelte 5 runes
     let serverAddress = $state('127.0.0.1');
-    let serverPort = $state('5000');
+    let serverPort = $state('55000');
     
     // Operation states
     let isConnecting = $state(false);
@@ -309,7 +309,7 @@
                             <Input 
                                 id="server-port" 
                                 bind:value={serverPort} 
-                                placeholder="5000" 
+                                placeholder="55000" 
                                 disabled={isConnecting}
                             />
                         </div>

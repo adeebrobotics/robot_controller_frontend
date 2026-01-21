@@ -96,7 +96,7 @@ The application uses **Svelte 5 runes** (`$state`, `$derived`, `$effect`) for re
 ```
 UI Components → Stores → Services → API Layer → Robot Controller Backend
                                       ↓
-                              HTTP/WebSocket (127.0.0.1:5000)
+                              HTTP/WebSocket (127.0.0.1:55000)
 ```
 
 ## Development
@@ -306,7 +306,7 @@ Environment information is displayed in the status bar during development.
 
 ### Default Settings
 
-- **Server Address**: `127.0.0.1:5000`
+- **Server Address**: `127.0.0.1:55000`
 - **Default Robot Model**: Adeeb-D1000Z (Delta robot)
 - **Simulation Mode**: Enabled by default for development
 

@@ -35,8 +35,7 @@ export default defineConfig({
 		
 	],
     server: {
-        host: '127.0.0.1',
-	// TODO: is this needed?
+        host: '0.0.0.0', // using this ip address allows brodcast, and the port selected by vite is automatically set to 5173, 
 	// This is needed to allow importing gltf and glb files.
 	// assetsInclude: ['**/*.gltf', '**/*.glb'],
 	}

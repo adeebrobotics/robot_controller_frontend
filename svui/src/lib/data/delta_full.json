@@ -1,7 +1,7 @@
 {
   "server": {
     "ip": [127, 0, 0, 1],
-    "port": 5000
+    "port": 55000
   },
   "ethernet": {
     "interface_name": "enp86s0",
