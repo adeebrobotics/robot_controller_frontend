@@ -47,7 +47,7 @@
             disabled={isMoving}
             onclick={() => onStepSizeChange(size)}
           >
-            <span class="text-xs ml-1">({getStepSizeDisplayText(size)})</span>
+            <span class="text-xs ml-1">{getStepSizeDisplayText(size)}</span>
           </Button>
         {/each}
       </div>
