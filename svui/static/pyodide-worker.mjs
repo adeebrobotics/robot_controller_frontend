@@ -56,6 +56,8 @@ self.onmessage = async (event) => {
     // Create a Python dictionary from the context object
     const dict = pyodide.globals.get('dict');
     const globals = dict(Object.entries(context || {}));
+
+    pyodide.globals.set("SERVER_URL", `${baseURL}`);
     
     // Execute the Python code with the given context
     const result = await pyodide.runPythonAsync(python, { globals });

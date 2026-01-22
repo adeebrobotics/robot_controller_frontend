@@ -4,9 +4,9 @@ import time
 import random
 from math import pi
 from enum import Enum
+import sys
 
-from SERVER import SERVER_URL
-server = SERVER_URL + '/api'
+server = sys.modules['__main__'].SERVER_URL + '/api'
 
 class CoordType(Enum):
     Joint = 0

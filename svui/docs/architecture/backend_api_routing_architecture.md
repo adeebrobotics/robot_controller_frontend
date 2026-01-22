@@ -35,7 +35,7 @@ svui/src/routes/api/
 - **Purpose**: Manage robot controller server connection settings
 - **Storage**: HTTP-only cookies with 7-day expiry
 - **Validation**: Address/port validation with basic SSRF protection
-- **Default**: `localhost:5000`
+- **Default**: `localhost:55000`
 
 ## Request Flow Architecture
 
@@ -139,7 +139,7 @@ interface ServerConfig {
 - **Method**: HTTP-only cookies
 - **Expiry**: 7 days
 - **Security**: Basic SSRF protection
-- **Default**: `localhost:5000`
+- **Default**: `localhost:55000`
 
 ### Validation Rules
 - **Address**: Non-empty string, no protocols or @ symbols
@@ -249,7 +249,7 @@ await fetch('/api/config/server', {
     method: 'POST',
     body: JSON.stringify({
         address: '192.168.1.100',
-        port: '5000'
+        port: '55000'
     })
 });
 ```

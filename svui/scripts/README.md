@@ -41,7 +41,7 @@ pnpm run release
 bash scripts/build-and-release.sh
 
 # Customize server URL with environment variable:
-RELEASE_SERVER_URL=http://192.168.1.100:5000 pnpm run release
+RELEASE_SERVER_URL=http://192.168.1.100:55000 pnpm run release
 ```
 
 **What the unified build does:**
@@ -96,7 +96,7 @@ bash scripts/build-and-release.sh
 
 # Or individual steps for manual control:
 bash scripts/copy-assets.sh                                      # Copy assets
-echo "SERVER_URL='http://localhost:5000'" > static/pymodules/SERVER.py  # Update SERVER.py
+echo "SERVER_URL='http://localhost:55000'" > static/pymodules/SERVER.py  # Update SERVER.py
 pnpm run build                                                   # Build frontend
 ```
 
@@ -106,22 +106,22 @@ pnpm run build                                                   # Build fronten
 
 The `SERVER_URL` in `static/pymodules/SERVER.py` is automatically updated during the build process:
 
-- **Default (production)**: `http://localhost:5000`
+- **Default (production)**: `http://localhost:55000`
 - **Custom URL**: Set via `RELEASE_SERVER_URL` environment variable
   ```bash
-  RELEASE_SERVER_URL=http://192.168.1.100:5000 pnpm run release
+  RELEASE_SERVER_URL=http://192.168.1.100:55000 pnpm run release
   ```
 
 ### Build Options
 
 Control the build process with environment variables:
 
-- `RELEASE_SERVER_URL` - Set custom server URL (default: `http://localhost:5000`)
+- `RELEASE_SERVER_URL` - Set custom server URL (default: `http://localhost:55000`)
 
 **Example:**
 ```bash
 # Custom server URL
-RELEASE_SERVER_URL=http://production-server:5000 pnpm run release
+RELEASE_SERVER_URL=http://production-server:55000 pnpm run release
 ```
 
 ## Package.json Commands

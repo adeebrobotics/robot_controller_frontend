@@ -26,12 +26,12 @@ const log = {
 };
 
 
-const SERVER_URL_PROD = process.env.RELEASE_SERVER_URL || "http://127.0.0.1:5000";
+//const SERVER_URL_PROD = process.env.RELEASE_SERVER_URL || "http://127.0.0.1:5000";
 
 async function main() {
     console.log(`\n${colors.green}🚀 UNIFIED PRODUCTION RELEASE BUILD (Node.js Edition)${colors.reset}\n`);
     log.info(`Project Root: ${PROJECT_ROOT}`);
-    log.info(`Server URL: ${SERVER_URL_PROD}\n`);
+    //log.info(`Server URL: ${SERVER_URL_PROD}\n`);
 
     try {
       
@@ -56,15 +56,15 @@ async function main() {
         if (copyAssets.status !== 0) throw new Error("Asset copying failed");
 
         
-        log.step("STEP 4: Configuring SERVER.py for production");
-        const serverFile = path.join(PROJECT_ROOT, 'static', 'pymodules', 'SERVER.py');
-        if (fs.existsSync(serverFile)) {
-            fs.writeFileSync(serverFile, `SERVER_URL='${SERVER_URL_PROD}'`);
-            log.success("SERVER.py updated successfully");
-            console.log(fs.readFileSync(serverFile, 'utf8'));
-        } else {
-            log.error("SERVER.py not found!");
-        }
+        // log.step("STEP 4: Configuring SERVER.py for production");
+        // const serverFile = path.join(PROJECT_ROOT, 'static', 'pymodules', 'SERVER.py');
+        // if (fs.existsSync(serverFile)) {
+        //     fs.writeFileSync(serverFile, `SERVER_URL='${SERVER_URL_PROD}'`);
+        //     log.success("SERVER.py updated successfully");
+        //     console.log(fs.readFileSync(serverFile, 'utf8'));
+        // } else {
+        //     log.error("SERVER.py not found!");
+        // }
 
        
         log.step("STEP 5: Building frontend (SvelteKit)");

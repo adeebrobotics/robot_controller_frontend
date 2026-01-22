@@ -3,7 +3,7 @@
     "version": "0.0.8",
     "last_updated": "2025-01-15",
     "description": "Complete API reference for Adeeb Robotics Controller",
-    "base_url": "http://localhost:5000",
+    "base_url": "http://localhost:55000",
     "async_pattern_note": "Most endpoints follow POST (start) + GET (check completion) async pattern",
     "endpoints": {
       "root": {
