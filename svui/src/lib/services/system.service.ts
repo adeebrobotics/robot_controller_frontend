@@ -109,11 +109,11 @@ export class SystemService extends BaseService {
         );
     }
 
-    public async setConfiguration(config: Controller): Promise<ServiceResponse<Controller>> {
+    public async setConfiguration(config: Controller, fileName: string = ''): Promise<ServiceResponse<Controller>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.setConfig(config);
+                const response = await server.saveConfig(config, fileName);
                 if (!response.success) {
                     throw new Error('Failed to set configuration');
                 }

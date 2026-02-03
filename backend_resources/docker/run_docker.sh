@@ -1,65 +1,213 @@
 #!/bin/bash
 set -euo pipefail
+
+# Default configuration
 RUN_DIR="$(pwd)"
 SVUI_DIR="../../svui"
 SVUI_TARGET_DIR=$RUN_DIR/arc_controller/src/release/static
 ARC_RELEASE_DIR=$RUN_DIR/arc_controller/src/release
-RUN_BUILD="true"
+BUILD_SVUI="false"
+RUN_ONLY="false"
 ARC_ZIP=""
+DOCKER_TAG="arc:latest"
 
-# Parse flags
-while [ $# -gt 0 ]; do
-    case "$1" in
-        --docker-only)
-            RUN_BUILD="false"
-            shift
-            ;;
-        --arczip=*)
-            ARC_ZIP="${1#*=}"
-            shift
-            ;;
-        -h|--help)
-            echo "Usage: $0 [--docker-only] [--arczip=<path>]"
-            echo "  --docker-only       Skip the build step"
-            echo "  --arczip=<path>     Path to ARC controller zip file to extract"
-            exit 0
-            ;;
-        *)
-            echo "Unknown argument: $1" >&2
-            exit 1
-            ;;
-    esac
-done
+# Parse command-line arguments
+parse_args() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --build-svui)
+                BUILD_SVUI="true"
+                shift
+                ;;
+            --run-only)
+                RUN_ONLY="true"
+                shift
+                ;;
+            --arczip=*)
+                ARC_ZIP="${1#*=}"
+                shift
+                ;;
+            -t|--tag)
+                if [ $# -lt 2 ]; then
+                    echo "❌ ERROR: --tag requires a value" >&2
+                    exit 1
+                fi
+                DOCKER_TAG="$2"
+                shift 2
+                ;;
+            --tag=*)
+                DOCKER_TAG="${1#*=}"
+                shift
+                ;;
+            -h|--help)
+                echo "Usage: $0 [OPTIONS]"
+                echo ""
+                echo "Options:"
+                echo "  --build-svui        Build svui with pnpm release (default: skip)"
+                echo "  --run-only          Skip build/copy, only run existing container"
+                echo "  --arczip=<path>     Path to ARC controller zip file to extract"
+                echo "  -t, --tag <name>    Docker image tag (default: arc:latest)"
+                echo "  -h, --help          Show this help message"
+                echo ""
+                echo "Examples:"
+                echo "  $0                           # Copy existing svui build and run"
+                echo "  $0 --build-svui              # Build svui, then run"
+                echo "  $0 --tag arc:dev             # Use custom tag"
+                echo "  $0 --run-only                # Just run container"
+                exit 0
+                ;;
+            *)
+                echo "Unknown argument: $1" >&2
+                echo "Use -h or --help for usage information" >&2
+                exit 1
+                ;;
+        esac
+    done
+}
 
-command -v pnpm &> /dev/null && echo "✓ pnpm found" || { echo "❌ ERROR: pnpm not found" >&2; exit 1; }
-command -v docker &> /dev/null && echo "✓ docker found" || { echo "❌ ERROR: docker not found" >&2; exit 1; }
-[ -d "$SVUI_DIR" ] || { echo "ERROR: SVUI directory not found: $SVUI_DIR" >&2; exit 1; }
+# Check for required dependencies
+check_dependencies() {
+    local missing_deps=()
 
-# Handle ARC zip file extraction if provided
-if [ -n "$ARC_ZIP" ]; then
-    echo "📦 Extracting ARC controller from: $ARC_ZIP"
-    [ -f "$ARC_ZIP" ] || { echo "❌ ERROR: Zip file not found: $ARC_ZIP" >&2; exit 1; }
-    command -v unzip &> /dev/null || { echo "❌ ERROR: unzip command not found" >&2; exit 1; }
+    if [ "$BUILD_SVUI" = "true" ]; then
+        command -v pnpm &> /dev/null || missing_deps+=("pnpm")
+    fi
+
+    command -v docker &> /dev/null || missing_deps+=("docker")
+
+    if [ -n "$ARC_ZIP" ]; then
+        command -v unzip &> /dev/null || missing_deps+=("unzip")
+    fi
+
+    if [ ${#missing_deps[@]} -gt 0 ]; then
+        echo "❌ Missing dependencies: ${missing_deps[*]}" >&2
+        exit 1
+    fi
+}
+
+# Extract ARC controller from zip file
+extract_arc_controller() {
+    if [ -z "$ARC_ZIP" ]; then
+        return 0
+    fi
     
-    # Create release directory if it doesn't exist
+    echo "📦 Extracting ARC controller..."
+    
+    if [ ! -f "$ARC_ZIP" ]; then
+        echo "❌ ERROR: Zip file not found: $ARC_ZIP" >&2
+        exit 1
+    fi
+    
     mkdir -p "$ARC_RELEASE_DIR"
+    unzip -o -q "$ARC_ZIP" -d "$ARC_RELEASE_DIR" || {
+        echo "❌ ERROR: Failed to extract $ARC_ZIP" >&2
+        exit 1
+    }
     
-    # Extract the zip file to the release directory
-    unzip -o -q "$ARC_ZIP" -d "$ARC_RELEASE_DIR" || { echo "❌ ERROR: Failed to extract $ARC_ZIP" >&2; exit 1; }
-    echo "✓ ARC controller extracted successfully"
-fi
+    echo "📦 Extracted"
+}
 
-if [ "$RUN_BUILD" = "true" ]; then
-    cd "$SVUI_DIR" && pnpm release && [ -d "build" ] || { echo "ERROR: Build failed" >&2; exit 1; }
-fi
-cd "$RUN_DIR"
-[ -d "$(dirname "$SVUI_TARGET_DIR")" ] || { echo "ERROR: Target parent directory does not exist" >&2; exit 1; }
+# Build svui with pnpm release
+build_svui() {
+    if [ "$BUILD_SVUI" = "false" ]; then
+        echo "⏭️  Skipping svui build"
+        return 0
+    fi
 
-# echo " Downloading ARC from www.adeebrobotics.com..."
-# curl -L -o arc_controller.zip https://drive.google.com/uc?export=download&id=153K7uBPmSuOlVaWKHJl0oBJbGYoDz_SA || { echo "ERROR: Failed to download ARC" >&2; exit 1; }
-# unzip -o arc_controller.zip -d arc_controller/src/release || { echo "ERROR: Failed to unzip ARC" >&2; exit 1; }
-# rm -f arc_controller.zip
+    echo "🔨 Building svui..."
 
-rm -rf "$SVUI_TARGET_DIR" && cp -r "$SVUI_DIR/build" "$SVUI_TARGET_DIR" && [ -d "$SVUI_TARGET_DIR" ] || { echo "ERROR: Copy failed" >&2; exit 1; }
-docker build -t arc_tag . && echo "✓ Docker build successful" || { echo "ERROR: Docker build failed" >&2; exit 1; }
-docker run --rm -i --network host --privileged -v /sys/class/dmi/id:/sys/class/dmi/id --cap-add=sys_nice --ulimit rtprio=99 --ulimit memlock=-1 arc_tag
+    if [ ! -d "$SVUI_DIR" ]; then
+        echo "❌ ERROR: SVUI directory not found: $SVUI_DIR" >&2
+        exit 1
+    fi
+
+    (cd "$SVUI_DIR" && pnpm release) || {
+        echo "❌ ERROR: pnpm release failed" >&2
+        exit 1
+    }
+
+    if [ ! -d "$SVUI_DIR/build" ]; then
+        echo "❌ ERROR: Build directory not created" >&2
+        exit 1
+    fi
+}
+
+# Copy svui build to static directory
+copy_svui_build() {
+    echo "📋 Syncing svui build..."
+
+    if [ ! -d "$SVUI_DIR/build" ]; then
+        echo "❌ ERROR: SVUI build directory not found: $SVUI_DIR/build" >&2
+        echo "   Run with --build-svui to build first" >&2
+        exit 1
+    fi
+    
+    if [ ! -d "$(dirname "$SVUI_TARGET_DIR")" ]; then
+        echo "❌ ERROR: Target parent directory does not exist" >&2
+        exit 1
+    fi
+    
+    rm -rf "$SVUI_TARGET_DIR"
+    cp -r "$SVUI_DIR/build" "$SVUI_TARGET_DIR" || {
+        echo "❌ ERROR: Failed to copy svui build" >&2
+        exit 1
+    }
+}
+
+# Build base image if it doesn't exist
+ensure_base_image() {
+    if ! docker image inspect arc_base:latest &> /dev/null; then
+        echo "🏗️  Building base image (first time only)..."
+        docker build -f Dockerfile.base -t arc_base:latest . || {
+            echo "❌ ERROR: Base image build failed" >&2
+            exit 1
+        }
+    fi
+}
+
+# Build Docker image
+build_docker_image() {
+    ensure_base_image
+    echo "🐳 Building image: $DOCKER_TAG"
+
+    docker build -t "$DOCKER_TAG" . || {
+        echo "❌ ERROR: Docker build failed" >&2
+        exit 1
+    }
+}
+
+# Run Docker container
+run_docker_container() {
+    echo "🚀 Running container: $DOCKER_TAG"
+
+    docker run --rm -i \
+        --network host \
+        --privileged \
+        -v /sys/class/dmi/id:/sys/class/dmi/id \
+        --cap-add=sys_nice \
+        --ulimit rtprio=99 \
+        --ulimit memlock=-1 \
+        "$DOCKER_TAG"
+}
+
+# Main execution flow
+main() {
+    parse_args "$@"
+
+    if [ "$RUN_ONLY" = "true" ]; then
+        check_dependencies
+        run_docker_container
+        exit 0
+    fi
+
+    # Full build/copy/run workflow
+    check_dependencies
+    extract_arc_controller
+    build_svui
+    copy_svui_build
+    build_docker_image
+    run_docker_container
+}
+
+# Run main function with all arguments
+main "$@"

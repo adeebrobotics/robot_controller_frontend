@@ -59,8 +59,11 @@ export async function loadConfiguration(): Promise<Controller> {
 
 /**
  * Write configuration to the appropriate server
+ * @param config - Configuration to save
+ * @param fileName - Optional filename (empty string = overwrite current file)
  */
-export async function writeConfiguration(config: Controller): Promise<void> {
+export async function writeConfiguration(config: Controller, fileName: string = ''): Promise<void> {
+    console.log('Writing configuration to server', config, fileName);
     const source = getConfigSource();
     try {
         if (source === ConfigSource.UI) {
@@ -68,7 +71,8 @@ export async function writeConfiguration(config: Controller): Promise<void> {
             throw new ConfigError('Writing configuration to UI server is not supported', source);
         } else {
             const server = getServer();
-            const response = await server.setConfig(config);
+            console.log('Writing configuration to server', config, fileName);
+            const response = await server.saveConfig(config, fileName);
             if (!response.success) {
                 throw new ConfigError('Failed to write robot config', source);
             }
@@ -79,6 +83,35 @@ export async function writeConfiguration(config: Controller): Promise<void> {
         }
         throw new ConfigError(
             `Failed to write configuration to ${source}: ${error instanceof Error ? error.message : String(error)}`,
+            source,
+            error
+        );
+    }
+}
+
+/**
+ * List available configuration files
+ */
+export async function listConfigurationFiles(): Promise<string[]> {
+    const source = getConfigSource();
+    try {
+        if (source === ConfigSource.UI) {
+            // UI server doesn't have config files
+            return [];
+        } else {
+            const server = getServer();
+            const response = await server.getConfigFiles();
+            if (!response.success) {
+                throw new ConfigError('Failed to list config files', source);
+            }
+            return response.data || [];
+        }
+    } catch (error) {
+        if (error instanceof ConfigError) {
+            throw error;
+        }
+        throw new ConfigError(
+            `Failed to list configuration files from ${source}: ${error instanceof Error ? error.message : String(error)}`,
             source,
             error
         );

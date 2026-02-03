@@ -119,3 +119,12 @@ export interface StatusData extends BaseResponse {
   axes_status: AxisStatus[];    // Status for all axes
   groups_status: GroupStatus[]; // Status for all groups
 }
+
+/**
+ * Configuration save data with filename
+ * Matches backend ConfigSaveData structure
+ */
+export interface ConfigSaveData {
+  config: unknown;     // Full configuration object
+  file_name: string;   // Filename to save to (empty string = overwrite current)
+}

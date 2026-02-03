@@ -9,8 +9,6 @@ export function getUpdateIntervals() {
     if (env.mode === 'test') {
         return {
             position: 1000,        // 1s for position tracking
-            apiPolling: 1000,      // 1s for API polling
-            services: 1000,        // 1s for service provider polling
             positionThreshold: 800 // 800ms threshold for position updates
         };
     }
@@ -18,17 +16,13 @@ export function getUpdateIntervals() {
     if (env.mode === 'dev') {
         return {
             position: 1000,        // 1000ms (1s) for position tracking in dev mode
-            apiPolling: 100,       // 100ms for API polling  
-            services: 100,         // 100ms for service provider polling
             positionThreshold: 800 // 800ms threshold for position updates
         };
     }
     
-    // Default intervals for build/release
+    // Default intervals for build/release (slower to reduce dropped frames)
     return {
-        position: 100,         // 100ms for position tracking
-        apiPolling: 100,       // 100ms for API polling  
-        services: 100,         // 100ms for service provider polling
-        positionThreshold: 250 // 250ms threshold for position updates
+        position: 200,         // 200ms for position tracking
+        positionThreshold: 350 // 350ms threshold for position updates
     };
 }

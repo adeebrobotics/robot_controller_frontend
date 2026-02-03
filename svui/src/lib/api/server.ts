@@ -2,6 +2,7 @@ import type {
   ApiResponse,
   BaseResponse,
   CmdRspRslt,
+  ConfigSaveData,
   AxisData,
   AxisCurrPosData,
   AxisMovePosData,
@@ -176,12 +177,26 @@ class ServerApi extends BaseApi {
   // ================================
   // Configuration
   // ================================
-  async getConfig(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.get<CmdRspRslt>('get_config');
+  async getConfig(): Promise<ApiResponse<unknown>> {
+    return this.get<unknown>('get_config');
   }
 
+  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<void>> {
+    const payload: ConfigSaveData = {
+      config,
+      file_name: fileName
+    };
+    return this.post<void>('save_config', payload);
+  }
+
+  async getConfigFiles(): Promise<ApiResponse<string[]>> {
+    return this.get<string[]>('get_config_files');
+  }
+
+  // Deprecated: Use saveConfig instead
   async setConfig(config: unknown): Promise<ApiResponse<CmdRspRslt>> {
-    return this.post<CmdRspRslt>('set_config', config);
+    console.warn('setConfig is deprecated. Use saveConfig instead.');
+    return this.saveConfig(config, '') as Promise<ApiResponse<CmdRspRslt>>;
   }
 
   // ================================
