@@ -1,7 +1,7 @@
 // Controller configuration store
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { loadConfiguration, writeConfiguration } from '$lib/api/config';
+import { loadConfiguration, writeConfiguration, listConfigurationFiles } from '$lib/api/config';
 import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
@@ -89,6 +89,8 @@ export function createConfigStore() {
   let _configVersion = $state<string | null>(null);
   let _configurationError = $state<string | null>(null);
   let _configurationErrorDetails = $state<ErrorDetails | null>(null);
+  let _availableConfigFiles = $state<string[]>([]);
+  let _currentConfigFile = $state<string | null>(null);
   
   // Computed state
   const _hasChanges = $derived(_configuration && _originalConfiguration ? 
@@ -170,7 +172,7 @@ export function createConfigStore() {
   }
 
   // Write current configuration to server
-  async function writeToServer() {
+  async function writeToServer(fileName: string = '') {
     if (!_configuration) {
       const error = 'No configuration to write to server';
       logger.error(error);
@@ -187,17 +189,39 @@ export function createConfigStore() {
     try {
       // Strip UI-only IDs before sending to backend
       const configToSave = stripUIIds(_configuration);
-      await writeConfiguration(configToSave);
+      await writeConfiguration(configToSave, fileName);
+      
+      // If a filename was provided, update the current config file
+      if (fileName) {
+        _currentConfigFile = fileName;
+      }
       
       // Update original configuration to match current after successful save
       _originalConfiguration = deepClone(_configuration);
       _configurationError = null;
       _configurationErrorDetails = null;
       
-      if (DEBUG) console.log('Configuration written to server');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error('Failed to write configuration to server:', errorMessage);
+      
+      _configurationError = errorMessage;
+      _configurationErrorDetails = createErrorDetails(error);
+      
+      throw error;
+    }
+  }
+
+  // List available configuration files
+  async function listConfigFiles() {
+    try {
+      const files = await listConfigurationFiles();
+      _availableConfigFiles = files;
+      
+      if (DEBUG) console.log(`Found ${files.length} config files`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error('Failed to list configuration files:', errorMessage);
       
       _configurationError = errorMessage;
       _configurationErrorDetails = createErrorDetails(error);
@@ -497,11 +521,14 @@ export function createConfigStore() {
     configurationError: () => _configurationError,
     configurationErrorDetails: () => _configurationErrorDetails,
     hasChanges: () => _hasChanges,
+    availableConfigFiles: () => _availableConfigFiles,
+    currentConfigFile: () => _currentConfigFile,
     
     // Methods
     loadDefaultConfig,
     loadFromServer,
     writeToServer,
+    listConfigFiles,
     resetConfig,
     updateConfiguration,
     getRobotModelName,

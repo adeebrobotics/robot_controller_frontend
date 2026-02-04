@@ -6,6 +6,8 @@
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
   import { Input } from "$lib/components/ui/input";
+  import * as Select from "$lib/components/ui/select";
+  import * as Dialog from "$lib/components/ui/dialog";
   import ConfigManager from "$lib/components/config_dialogs/shared/ConfigManager.svelte";
   import { connection } from '$lib/stores/system/index.svelte';
   import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
@@ -23,6 +25,13 @@
   let loading = $state(false);
   let saving = $state(false);
   let hasChanges = $state(false);
+
+  // Config file management
+  let configFiles = $state<string[]>([]);
+  let selectedConfigFile = $state<string>("");
+  let defaultConfigConfirmOpen = $state(false);
+  let saveAsDialogOpen = $state(false);
+  let saveAsFilename = $state("");
 
   $effect(() => {
     hasChanges = controller.hasChanges();
@@ -44,19 +53,24 @@
   ];
 
   // Initialize from system store on mount
-  // TODO: Use $effect instead of onMount?
+  // Use connection store values directly - baseUrl is a proxy path (/api), not a full URL
   onMount(async () => {
-    // Initialize server address and port from current settings if connected
+    if (DEBUG) logger.debug('Settings panel mounted', { isConnected: connection.isConnected() });
     if (connection.isConnected()) {
       try {
-        const server = connection.getServer();
-        // Access baseUrl from the config property
-        const baseUrl = new URL(server.config.baseUrl);
-        serverAddress = baseUrl.hostname;
-        serverPort = baseUrl.port;
+        // Use connection store values directly - they are the source of truth for address/port
+        const addr = connection.serverAddress();
+        const port = connection.serverPort();
+        if (DEBUG) logger.debug('Settings: initializing from connection store', { serverAddress: addr, serverPort: port });
+        if (addr != null && addr !== '') serverAddress = addr;
+        if (port != null && port !== '') serverPort = port;
         await updateStatus();
+        if (DEBUG) logger.debug('Settings initialized with server config', { serverAddress, serverPort });
       } catch (error) {
-        console.warn('Could not parse server URL', error);
+        const msg = error instanceof Error ? error.message : String(error);
+        const stack = error instanceof Error ? error.stack : undefined;
+        logger.warn('Settings: could not initialize server config', { error: msg, stack });
+        // Keep existing serverAddress/serverPort from initial state; no user-facing error for mount
       }
     }
   });
@@ -118,37 +132,88 @@
   }
 
   function openConfigDialog(type: string) {
+    // #region agent log
+    logger.debug('[DEBUG-H3,H4] Settings button clicked', { type, beforeState: configDialogOpen });
+    // #endregion
+    
     selectedComponentType = type;
     configDialogOpen = true;
+    
+    // #region agent log
+    logger.debug('[DEBUG-H3,H4] Dialog state set', { afterState: configDialogOpen, selectedType: selectedComponentType });
+    // #endregion
   }
 
   function closeConfigDialog() {
     configDialogOpen = false;
   }
 
-  // Server operations
-  async function loadFromServer() {
-    loading = true;
+  // Load config files list from server
+  async function loadConfigFiles() {
+    if (DEBUG) logger.debug('Settings: loading config files');
     try {
-      await controller.loadFromServer();
-      hasChanges = false;
-      toast.success("Configuration loaded successfully");
+      await controller.listConfigFiles();
+      configFiles = controller.availableConfigFiles();
+      if (DEBUG) logger.debug('Settings: config files loaded', { count: configFiles.length });
     } catch (e) {
-      const errorMessage = e instanceof Error ? e.message : String(e);
-      toast.error(`Failed to load configuration: ${errorMessage}`);
-    } finally {
-      loading = false;
+      const msg = e instanceof Error ? e.message : String(e);
+      logger.error('Settings: failed to load config files', { error: msg, detail: e });
     }
   }
 
+  // Handle config file selection from dropdown
+  function handleConfigFileSelect(value: string | undefined) {
+    if (value && value !== "") {
+      selectedConfigFile = value;
+      if (DEBUG) logger.debug('Settings: config file selected', { file: value });
+      // Show confirmation dialog only - no save
+      defaultConfigConfirmOpen = true;
+    }
+  }
+
+  // Save Config: save current config to same file (overwrite)
   async function writeToServer() {
     saving = true;
+    if (DEBUG) logger.debug('Settings: saving config to same file');
     try {
-      await controller.writeToServer();
+      await controller.writeToServer('');
       hasChanges = false;
       toast.success("Configuration saved successfully");
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : String(e);
+      logger.error('Settings: failed to save configuration', { error: errorMessage, detail: e });
+      toast.error(`Failed to save configuration: ${errorMessage}`);
+    } finally {
+      saving = false;
+    }
+  }
+
+  // Save As: save current config to a new file
+  async function saveAsConfig() {
+    if (!saveAsFilename.trim()) {
+      toast.error('Please enter a filename');
+      return;
+    }
+
+    // Ensure filename ends with .yml
+    let filename = saveAsFilename.trim();
+    if (!filename.endsWith('.yml') && !filename.endsWith('.yaml')) {
+      filename = filename + '.yml';
+    }
+
+    saving = true;
+    if (DEBUG) logger.debug('Settings: saving config as new file', { filename });
+    try {
+      await controller.writeToServer(filename);
+      hasChanges = false;
+      toast.success(`Configuration saved as ${filename}`);
+      saveAsDialogOpen = false;
+      saveAsFilename = '';
+      // Refresh file list
+      await loadConfigFiles();
+    } catch (e) {
+      const errorMessage = e instanceof Error ? e.message : String(e);
+      logger.error('Settings: failed to save configuration as', { error: errorMessage, detail: e });
       toast.error(`Failed to save configuration: ${errorMessage}`);
     } finally {
       saving = false;
@@ -186,7 +251,7 @@
               <Input 
                 id="server-port"
                 bind:value={serverPort}
-                placeholder="5000"
+                placeholder="55000"
                 disabled={connection.isConnected()}
                 class="w-24"
               />
@@ -215,22 +280,32 @@
       </legend>
 
       <!-- Server Operations -->
-      <div class="flex items-center gap-4 mb-4">
-        <div class="flex items-center gap-2">
-          <!-- TODO: Do we need this? -->
-          <!-- {#if connection.isConnected() && !connection.connectionError()}
-            <Badge variant="outline" class="bg-green-50">
-              Ready
-            </Badge>
-          {/if} -->
-          <Button
-            variant="default"
-            size="sm"
-            onclick={loadFromServer}
-            disabled={loading || saving || !connection.isConnected()}
+      <div class="grid gap-4 mb-4">
+        <!-- Load Config: Dropdown -->
+        <div class="flex flex-col gap-2">
+          <Label for="config-file-select">Load Config File</Label>
+          <Select.Root
+            type="single"
+            onValueChange={(v) => handleConfigFileSelect(v)}
+            disabled={!connection.isConnected() || configFiles.length === 0}
           >
-            {loading ? "Loading..." : "Load Config"}
-          </Button>
+            <Select.Trigger class="w-full">
+              {selectedConfigFile || "Select config file to set as default..."}
+            </Select.Trigger>
+            <Select.Content>
+              {#if configFiles.length === 0}
+                <Select.Item value="" disabled>No config files available</Select.Item>
+              {:else}
+                {#each configFiles as file}
+                  <Select.Item value={file}>{file}</Select.Item>
+                {/each}
+              {/if}
+            </Select.Content>
+          </Select.Root>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2">
           <Button
             variant="default"
             size="sm"
@@ -238,6 +313,14 @@
             disabled={loading || saving || !hasChanges || !connection.isConnected()}
           >
             {saving ? "Saving..." : "Save Config"}
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            onclick={() => saveAsDialogOpen = true}
+            disabled={loading || saving || !connection.isConnected()}
+          >
+            Save As...
           </Button>
           <Button
             variant="secondary"
@@ -276,4 +359,65 @@
     createNewItem={createNewItem}
     bind:open={configDialogOpen}
   />
+
+  <!-- Default Config Confirmation Dialog -->
+  <Dialog.Root bind:open={defaultConfigConfirmOpen}>
+    <Dialog.Content>
+      <Dialog.Header>
+        <Dialog.Title>Config File Selected</Dialog.Title>
+        <Dialog.Description>
+          This config ({selectedConfigFile}) will be loaded next time automatically as default.
+        </Dialog.Description>
+      </Dialog.Header>
+      <Dialog.Footer>
+        <Button onclick={() => defaultConfigConfirmOpen = false}>
+          OK
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog.Root>
+
+  <!-- Save As Dialog -->
+  <Dialog.Root bind:open={saveAsDialogOpen}>
+    <Dialog.Content>
+      <Dialog.Header>
+        <Dialog.Title>Save Configuration As</Dialog.Title>
+        <Dialog.Description>
+          Enter a filename to save the configuration. The file will be saved in the config_files/ directory.
+        </Dialog.Description>
+      </Dialog.Header>
+      <div class="grid gap-4 py-4">
+        <div class="grid gap-2">
+          <Label for="save-as-filename">Filename</Label>
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-muted-foreground">config_files/</span>
+            <Input
+              id="save-as-filename"
+              bind:value={saveAsFilename}
+              placeholder="my_config.yml"
+              onkeydown={(e) => {
+                if (e.key === 'Enter' && saveAsFilename.trim()) {
+                  saveAsConfig();
+                }
+              }}
+            />
+          </div>
+          <p class="text-sm text-muted-foreground">
+            Must end with .yml or .yaml (will be added automatically if missing)
+          </p>
+        </div>
+      </div>
+      <Dialog.Footer>
+        <Button variant="outline" onclick={() => { saveAsDialogOpen = false; saveAsFilename = ''; }}>
+          Cancel
+        </Button>
+        <Button 
+          onclick={saveAsConfig}
+          disabled={!saveAsFilename.trim() || saving}
+        >
+          {saving ? "Saving..." : "Save"}
+        </Button>
+      </Dialog.Footer>
+    </Dialog.Content>
+  </Dialog.Root>
 </div>

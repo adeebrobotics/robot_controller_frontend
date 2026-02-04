@@ -2,6 +2,7 @@
     import { logger } from '$lib/utils/logger';
     import { connection } from '$lib/stores/system/index.svelte';
     import { start } from '$lib/stores/system/runtime.svelte';
+    import { DEBUG } from '$lib/config/debug';
     
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
@@ -20,7 +21,7 @@
     
     // State for the splash screen using Svelte 5 runes
     let serverAddress = $state('127.0.0.1');
-    let serverPort = $state('5000');
+    let serverPort = $state('55000');
     
     // Operation states
     let isConnecting = $state(false);
@@ -41,9 +42,29 @@
     
     import { onMount } from 'svelte';
 
-    onMount(() => {
+    onMount(async () => {
         // Initialize error state from connection store
         currentError = connection.connectionError();
+        
+        // Load saved server configuration from cookie if available
+        try {
+            const response = await fetch('/api/config/server');
+            if (response.ok) {
+                const result = await response.json();
+                if (result.success && result.data) {
+                    serverAddress = result.data.address || '127.0.0.1';
+                    serverPort = result.data.port || '55000';
+                    logger.info('Loaded saved server configuration:', result.data);
+                }
+            }
+        } catch (error) {
+            logger.warn('Failed to load saved server configuration, using defaults:', error);
+        }
+        
+        // In non-dev mode, automatically connect to server on mount
+        if (!DEBUG && !connection.isConnected()) {
+            await connectToServer();
+        }
     });
 
     // Derived UI states using Svelte 5 runes
@@ -289,55 +310,57 @@
         
         <Card.Content>
             <div class="space-y-6">
-                <!-- Server Connection Section -->
-                <div class="space-y-4">
-                    <h3 class="text-lg font-medium">Server Connection</h3>
-                    
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <Label for="server-address">Server Address</Label>
-                            <Input 
-                                id="server-address" 
-                                bind:value={serverAddress} 
-                                placeholder="127.0.0.1" 
-                                disabled={isConnecting}
-                            />
+                {#if DEBUG}
+                    <!-- Server Connection Section (Dev Mode Only) -->
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-medium">Server Connection</h3>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <Label for="server-address">Server Address</Label>
+                                <Input 
+                                    id="server-address" 
+                                    bind:value={serverAddress} 
+                                    placeholder="127.0.0.1" 
+                                    disabled={isConnecting}
+                                />
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <Label for="server-port">Port</Label>
+                                <Input 
+                                    id="server-port" 
+                                    bind:value={serverPort} 
+                                    placeholder="55000" 
+                                    disabled={isConnecting}
+                                />
+                            </div>
                         </div>
                         
-                        <div class="space-y-2">
-                            <Label for="server-port">Port</Label>
-                            <Input 
-                                id="server-port" 
-                                bind:value={serverPort} 
-                                placeholder="5000" 
-                                disabled={isConnecting}
-                            />
-                        </div>
-                    </div>
-                    
-                    <Button
-                        class="w-full"
-                        disabled={!canConnect}
-                        onclick={connectToServer}
-                    >
-                        {#if isConnecting}
-                            <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
-                            {connectButtonText}
-                        {:else if connection.isConnected()}
-                            <CheckCircle class="h-4 w-4 mr-2" />
-                            {connectButtonText}
-                        {:else}
-                            {connectButtonText}
+                        <Button
+                            class="w-full"
+                            disabled={!canConnect}
+                            onclick={connectToServer}
+                        >
+                            {#if isConnecting}
+                                <div class="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2"></div>
+                                {connectButtonText}
+                            {:else if connection.isConnected()}
+                                <CheckCircle class="h-4 w-4 mr-2" />
+                                {connectButtonText}
+                            {:else}
+                                {connectButtonText}
+                            {/if}
+                        </Button>
+                        
+                        {#if !connection.isConnected() && currentError && !isConnecting}
+                            <div class="flex items-center text-destructive text-sm">
+                                <AlertCircle class="h-4 w-4 mr-2" />
+                                {currentError}
+                            </div>
                         {/if}
-                    </Button>
-                    
-                    {#if !connection.isConnected() && currentError && !isConnecting}
-                        <div class="flex items-center text-destructive text-sm">
-                            <AlertCircle class="h-4 w-4 mr-2" />
-                            {currentError}
-                        </div>
-                    {/if}
-                </div>
+                    </div>
+                {/if}
                 
                 <!-- Master Timeout Error Section -->
                 {#if apiStore.isServerDisabled && apiStore.serverErrorMessage}
