@@ -10,7 +10,7 @@ export function createConnectionStore() {
   let _isInitDone = $state(false);
   let _isConnected = $state(false);
   let _serverAddress = $state('127.0.0.1');
-  let _serverPort = $state('55000');
+  let _serverPort = $state('5000');
   let _softwareVersion = $state("");
   let _connectionError = $state<string | null>(null);
   let _lastHeartbeatTstamp = $state<number | null>(null);

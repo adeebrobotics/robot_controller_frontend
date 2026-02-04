@@ -186,7 +186,7 @@
               <Input 
                 id="server-port"
                 bind:value={serverPort}
-                placeholder="55000"
+                placeholder="5000"
                 disabled={connection.isConnected()}
                 class="w-24"
               />
