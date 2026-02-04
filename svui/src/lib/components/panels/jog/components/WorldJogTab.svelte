@@ -72,6 +72,23 @@
     executeMovement(event);
   }
 
+
+      async function handleGroupMoveHome() { 
+    isMoving = true;
+        console.log('Starting move home operation...');
+
+    try {
+      await motionService.groupMoveHome(0);
+      console.log('All alarms cleared successfully');
+    } catch (error) {
+      console.error('Failed to clear alarms:', error);
+      alert('Failed to clear alarms. Please try again or contact support.');
+    } finally {
+      isMoving = false;
+    }
+  }
+
+
   function executeMovement(event: MarkerClickEvent) {
     // Get step value based on current step size and axis type
     const isLinear = ['x', 'y', 'z'].includes(event.axisName);
@@ -240,7 +257,18 @@
 <div class="flex flex-col h-full gap-2">
   <!-- Controls -->
   <div class="w-full px-2">
-    <div class="flex items-start justify-end gap-4 mb-2">
+    <div class="flex flex-row items-end justify-between mb-2">
+      <!-- Move Home Button -->
+      <div>
+        <Button
+          disabled={isMoving}
+          onclick={() => handleGroupMoveHome()}
+          class="bg-white text-black border border-gray-300 hover:bg-gray-100"
+        >
+          Move home
+        </Button>
+      </div>
+      
       <!-- Step size controls -->
       <div class="flex flex-col items-end">
         <div class="text-xs text-muted-foreground mb-1 font-medium">World Step Size</div>

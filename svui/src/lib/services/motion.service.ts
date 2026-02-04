@@ -1,3 +1,11 @@
+// It acts as an intermediary (service layer) between the user interface (UI) and a server that controls the engines/robots.
+// The UI doesn't communicate directly with the server.
+// Instead, it communicates with MotionService.
+// MotionService:
+// Sends commands
+// Handles errors
+// Returns a unified result
+
 import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from '../api/server';
 import { logger } from '$lib/utils/logger';
@@ -327,6 +335,17 @@ export class MotionService extends BaseService {
                 const response = await server.clearAlarms();
                 if (!response.success || !response.data || response.data.rslt !== 0) {
                     throw new Error('Failed to clear alarms');
+                }
+            })
+        );
+    }
+    public async groupMoveHome(groupIndex: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.groupMoveHome(groupIndex);
+                if (!response.success || !response.data || response.data.rslt !== 0) {
+                    throw new Error('Failed to move robot to home position');
                 }
             })
         );

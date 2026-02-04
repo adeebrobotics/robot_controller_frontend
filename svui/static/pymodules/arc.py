@@ -6,7 +6,8 @@ from math import pi
 from enum import Enum
 import sys
 
-server = sys.modules['__main__'].SERVER_URL + '/api'
+#server = "http://127.0.0.1:55000/api"                 # for running python scripts on local machine
+server = sys.modules['__main__'].SERVER_URL + '/api'  # for running python scripts in web based UI
 
 class CoordType(Enum):
     Joint = 0
@@ -423,11 +424,12 @@ def group_conv_intercept_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 
     cmd["drop_rz"] = drop_rz
     return req_and_poll_rsp("/group_conv_intercept_pickup", cmd, output_error)
 
-def group_conv_intercept_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
+def group_conv_intercept_dropoff(drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
     return req_and_poll_rsp("/group_conv_intercept_dropoff", cmd)
 
 def group_conv_descend(grp_idx = 0, cnv_idx = 0):
@@ -463,20 +465,22 @@ def group_conv_pickup(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx
     cmd["drop_rz"] = drop_rz
     return req_and_poll_rsp("/group_conv_pickup", cmd, output_error)
 
-def group_conv_dropoff(grp_idx = 0, cnv_idx = 0, prt_idx = 0):
+def group_conv_dropoff(drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnv_idx"] = cnv_idx
     cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
     return req_and_poll_rsp("/group_conv_dropoff", cmd)
 
 #########################################################
 
-def group_cont_intercept_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+def group_cont_intercept_dropoff(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
     return req_and_poll_rsp("/group_cont_intercept_dropoff", cmd)
 
 def group_cont_intercept_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -522,11 +526,12 @@ def group_cont_ascend(grp_idx = 0, cnt_idx = 0):
     cmd["cnt_idx"] = cnt_idx
     req_and_poll_rsp("/group_cont_ascend", cmd)
 
-def group_cont_dropoff(grp_idx = 0, cnt_idx = 0, prt_idx = 0):
+def group_cont_dropoff(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
     cmd = {}
     cmd["grp_idx"] = grp_idx
     cmd["cnt_idx"] = cnt_idx
     cmd["prt_idx"] = prt_idx
+    cmd["drop_rz"] = drop_rz
     return req_and_poll_rsp("/group_cont_dropoff", cmd)
 
 def group_cont_pickup(drop_rz = 0, grp_idx = 0, cnt_idx = 0, prt_idx = 0):
@@ -745,7 +750,7 @@ def group_conv_to_cont_cyc(label = "", cyc_idx = 0):
 
     drop_rz = rz_cnt - rz_grp
     if group_conv_pickup_timeout(label, drop_rz, grp_idx, cnv_idx, prt_idx, timeout):
-        group_cont_dropoff(grp_idx, cnt_idx, prt_idx)
+        group_cont_dropoff(drop_rz, grp_idx, cnt_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
 def group_cont_to_conv_cyc(cyc_idx = 0):
@@ -759,9 +764,8 @@ def group_cont_to_conv_cyc(cyc_idx = 0):
     rz_cnv = get_config_cache()["conveyors"][cnv_idx]["pos"][5]
 
     drop_rz = rz_cnv - rz_grp
-
     if group_cont_pickup(drop_rz, grp_idx, cnt_idx, prt_idx):
-        group_conv_dropoff(grp_idx, cnv_idx, prt_idx)
+        group_conv_dropoff(drop_rz, grp_idx, cnv_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
 def group_cont_to_conv_idx_drop_rz_cyc(i_idx, j_idx, k_idx, drop_rz = 0, cyc_idx = 0):
@@ -772,7 +776,7 @@ def group_cont_to_conv_idx_drop_rz_cyc(i_idx, j_idx, k_idx, drop_rz = 0, cyc_idx
     prt_idx = cycle_config["prt_idx"]
 
     if group_cont_pickup_idx(i_idx, j_idx, k_idx, drop_rz, grp_idx, cnt_idx, prt_idx):
-        group_conv_dropoff(grp_idx, cnv_idx, prt_idx)
+        group_conv_dropoff(drop_rz, grp_idx, cnv_idx, prt_idx)
         group_motion_done_wait(grp_idx)
 
 #########################################################

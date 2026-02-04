@@ -47,6 +47,18 @@ export class JogService {
     }
     return JogService.instance;
   }
+    
+   get store () {
+    return { subscribe: this.state.subscribe };  
+   }
+
+   get stepSize() {
+    return this.currentStepSize; 
+  }
+
+  public setStepSize(stepSize: StepSizeKey): void {
+    this.currentStepSize = stepSize;
+  }
 
   public async refreshPosition(): Promise<void> {
     try {

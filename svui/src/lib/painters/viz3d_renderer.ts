@@ -379,12 +379,12 @@ export class Viz3dRenderer {
         group.name = `conveyor_${index}`;
         
         // Convert mm to meters for Three.js scene
-        const width = conveyor.width / 1000;
         const length = conveyor.length / 1000;
+        const width = conveyor.width / 1000;
         const height = 0.01; // Thin height (10mm) for conveyor belt
         
         // Create box geometry (width, height, depth in Three.js)
-        const geometry = new BoxGeometry(width, length, height);
+        const geometry = new BoxGeometry(length, width, height);
         
         const material = new MeshStandardMaterial({
             color: 0x4a5568,  // Gray color
@@ -396,13 +396,9 @@ export class Viz3dRenderer {
         
         const mesh = new Mesh(geometry, material);
         group.add(mesh);
-        
+
         // Apply position and rotation from config
         // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
-        const x = conveyor.pos[0] / 1000; // mm to meters
-        const y = conveyor.pos[1] / 1000;
-        const z = conveyor.pos[2] / 1000;
-        group.position.set(x, y, z);
         
         // Convert degrees to radians for rotations
         const rx = conveyor.pos[3] * Math.PI / 180;
@@ -410,6 +406,17 @@ export class Viz3dRenderer {
         const rz = conveyor.pos[5] * Math.PI / 180;
         const euler = new Euler(rx, ry, rz, 'XYZ');
         group.quaternion.setFromEuler(euler);
+
+        // unfortunetly, BoxGeometry places the orgin of the part at the center, while Adeeb robotics places the origin at the corner
+        // so a rotation of the part is done againts the center and not the corner, which requires that we not only apply a translation
+        // vector from the center to the corner, but also it needs to be rotated
+        const corner_to_center = new Vector3(length/2.0, width/2.0, height/2.0);
+        corner_to_center.applyEuler(euler);
+
+        const x = conveyor.pos[0] / 1000 + corner_to_center.x; // mm to meters
+        const y = conveyor.pos[1] / 1000 + corner_to_center.y;
+        const z = conveyor.pos[2] / 1000 + corner_to_center.z;
+        group.position.set(x, y, z);
         
         return group;
     }
@@ -422,12 +429,12 @@ export class Viz3dRenderer {
         group.name = `container_${index}`;
         
         // Convert mm to meters for Three.js scene
-        const width = container.width / 1000;
         const length = container.length / 1000;
+        const width = container.width / 1000;
         const height = container.height / 1000;
         
         // Create box geometry
-        const geometry = new BoxGeometry(width, length, height);
+        const geometry = new BoxGeometry(length, width, height);
         
         const material = new MeshStandardMaterial({
             color: 0x3b82f6,  // Blue color
@@ -442,10 +449,6 @@ export class Viz3dRenderer {
         
         // Apply position and rotation from config
         // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
-        const x = container.pos[0] / 1000; // mm to meters
-        const y = container.pos[1] / 1000;
-        const z = container.pos[2] / 1000;
-        group.position.set(x, y, z);
         
         // Convert degrees to radians for rotations
         const rx = container.pos[3] * Math.PI / 180;
@@ -453,6 +456,17 @@ export class Viz3dRenderer {
         const rz = container.pos[5] * Math.PI / 180;
         const euler = new Euler(rx, ry, rz, 'XYZ');
         group.quaternion.setFromEuler(euler);
+
+        // unfortunetly, BoxGeometry places the orgin of the part at the center, while Adeeb robotics places the origin at the corner
+        // so a rotation of the part is done againts the center and not the corner, which requires that we not only apply a translation
+        // vector from the center to the corner, but also it needs to be rotated
+        const corner_to_center = new Vector3(length/2.0, width/2.0, -height/2.0); // use -height/2 bec container height extends in neg z dir of the container frame
+        corner_to_center.applyEuler(euler);
+
+        const x = container.pos[0] / 1000 + corner_to_center.x; // mm to meters
+        const y = container.pos[1] / 1000 + corner_to_center.y;
+        const z = container.pos[2] / 1000 + corner_to_center.z;
+        group.position.set(x, y, z);
         
         return group;
     }
