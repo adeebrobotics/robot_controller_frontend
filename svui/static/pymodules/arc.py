@@ -102,7 +102,9 @@ def get_coe_object_info(slv_idx, obj_idx, sub_index):
     return rsp
 
 def get_interfaces():
-    rsp = req_and_poll_rsp("/get_interfaces")
+    cmd = {}
+    cmd["interfaces"] = []
+    rsp = req_and_poll_rsp("/get_interfaces", cmd)
     return rsp["interfaces"]
 
 def set_cia402_op_mode(slv_idx, op_mode):

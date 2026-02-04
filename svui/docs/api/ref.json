@@ -1320,6 +1320,7 @@
           "grp_idx": "usize",
           "cnv_idx": "usize",
           "prt_idx": "usize",
+          "drop_rz": "f64",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1337,6 +1338,7 @@
           "grp_idx": "usize",
           "cnt_idx": "usize",
           "prt_idx": "usize",
+          "drop_rz": "f64",
           "rslt": "u16",
           "done": "bool"
         }
