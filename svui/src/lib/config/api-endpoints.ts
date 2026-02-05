@@ -65,6 +65,12 @@ export const apiEndpoints = [
         group: 'Network',
         handler: () => systemService.requestOperational(),
         payload: {} // Empty payload for POST request
+    },       
+    {
+        name: 'Get network interfaces',
+        group: 'Network',
+        handler: () => systemService.getInterfaceList(),
+        payload: null // No payload for this GET request
     },
     {
         name: 'Get Slave Count',

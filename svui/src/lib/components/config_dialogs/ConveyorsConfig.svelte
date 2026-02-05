@@ -23,7 +23,7 @@
   // Local state for editing - using $state for reactivity
   let editingConveyor = $state<Conveyor | null>(null);
   let originalConveyor = $state<Conveyor | null>(null);
-  let alertDialogOpen = $state(false);
+  // let alertDialogOpen = $state(false);
 
   // Initialize editing state when item changes
   $effect(() => {

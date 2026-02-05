@@ -320,7 +320,6 @@ export type ConfigType =
     | Cycle
     | Ethernet
     | Ethercat
-    | { ethernet: Ethernet; ethercat: Ethercat }
     | Controller;
 
 export enum CfgType {

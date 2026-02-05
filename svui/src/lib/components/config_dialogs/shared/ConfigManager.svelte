@@ -17,7 +17,10 @@
   import PartsConfig from '$lib/components/config_dialogs/PartsConfig.svelte';
   import CyclesConfig from '$lib/components/config_dialogs/CyclesConfig.svelte';
   // Import other specialized config dialogs as needed
+  import EthernetConfig from '$lib/components/config_dialogs/EthernetConfig.svelte';
+    import { any } from 'three/tsl';
 
+  // Import other specialized config dialogs as needed
   // Props
   let { 
     store,
@@ -164,13 +167,24 @@
         case 'cycle': store.updateCycle(data); break;
         case 'group': store.updateGroup(data); break;
         case 'ethercat': store.updateEthercatConfig(data); break;
+        case 'ethernet': store.updateEthernetConfig(data); break; 
       }
     }
     
+    // ADD THIS: Save to YAML file after updating store
+    store.writeToServer()
+      .then(() => {
+        console.log('Configuration saved to YAML file');
+      
     // Update selectedId to the new ID (in case it changed for cameras)
     selectedId = data.id;
     view = 'detail';
-  }
+  })
+  .catch((error: unknown) => {
+      console.error('Failed to save configuration:', error);
+      alert('Failed to save configuration to file');
+    });
+}
   
   // Handle cancel operation
   function handleCancel() {
@@ -220,12 +234,12 @@ function handleRemove(data: { id: string | number, item: any }) {
   function loadConfigData() {
     if (DEBUG) console.log(`Loading config data for itemType: ${itemType}`);
     
-    // Reset view state first
-    if (itemType !== 'ethercat') {
-      view = 'list';
-      selectedId = null;
-      selectedItem = null;
-    }
+   // Reset view state first
+  if (itemType !== 'ethercat' && itemType !== 'ethernet') { 
+    view = 'list';
+    selectedId = null;
+    selectedItem = null;
+  }
     
     // Then load the appropriate data
     switch (itemType) {
@@ -258,6 +272,13 @@ function handleRemove(data: { id: string | number, item: any }) {
         selectedItem = config;
         view = 'detail';
         break;
+      case 'ethernet':
+      // For ethernet, same approach as ethercat
+      const ethernetConfig = store.getEthernetConfig?.();
+      selectedId = 'ethernet';
+      selectedItem = ethernetConfig;
+      view = 'detail';
+      break;
     }
   }
 
@@ -272,17 +293,14 @@ function handleRemove(data: { id: string | number, item: any }) {
 <Dialog.Root 
   bind:open
   onOpenChange={(isOpen) => {
-    if (DEBUG) console.log(`[ConfigManager] onOpenChange called with isOpen=${isOpen}, current open=${open}`);
-    open = isOpen;
-    
-    // When dialog is closed, reset state appropriately
     if (!isOpen) {
-      if (DEBUG) console.log(`[ConfigManager] Dialog closed, resetting state`);
-      // Don't reset the view immediately as it might be jarring if visible
-      // The view will be reset next time the dialog opens with a different itemType
-      
-      // Clear any pending actions
-      pendingAction = null;
+      // Reset state when closing 
+      if (itemType === 'etherenet' || itemType === 'ethercat') {
+        view = 'detail'; // or 'list' depending on your preference 
+        selectedId = null; 
+        selectedItem = null; 
+      }
+      pendingAction = null; 
       confirmDialogOpen = false;
     }
   }}
@@ -312,7 +330,7 @@ function handleRemove(data: { id: string | number, item: any }) {
         itemName={itemType.charAt(0).toUpperCase() + itemType.slice(1)}
       />
     {:else if selectedItem}
-      {#if itemType !== 'ethercat'}
+      {#if itemType !== 'ethercat' && itemType !== 'ethernet'}
         <div class="mb-4">
           <button 
             class="flex items-center text-sm text-blue-600 hover:text-blue-800"
@@ -328,6 +346,14 @@ function handleRemove(data: { id: string | number, item: any }) {
       {#if itemType === 'ethercat'}
       <EthercatConfig
         editMode={view === 'edit'}
+        onSave={handleSave}
+        onCancel={handleCancel}
+        onEdit={() => showEdit()}
+      />
+      {:else if itemType === 'ethernet'}
+      <EthernetConfig
+        item={selectedItem}  
+        editMode={true}
         onSave={handleSave}
         onCancel={handleCancel}
         onEdit={() => showEdit()}

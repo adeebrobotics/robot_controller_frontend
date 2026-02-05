@@ -174,6 +174,19 @@ export class SystemService extends BaseService {
         );
     }
 
+    public async getInterfaceList(): Promise<ServiceResponse<string[]>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.getInterfaces();
+                if (!response.success || !response.data?.done) {
+                    throw new Error('Failed to get interface status');
+                }
+                 return response.data.interfaces ?? [];
+            })
+        );
+    }
+
     // Slave Management
     
     public async getSlaveCount(): Promise<ServiceResponse<number>> {
