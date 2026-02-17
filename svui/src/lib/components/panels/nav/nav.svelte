@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 } from '@lucide/svelte';
+    import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 , Table  } from '@lucide/svelte';
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
@@ -59,6 +59,17 @@
           <SquareTerminal class="size-5" />
         </Tooltip.Trigger>
         <Tooltip.Content side="right" sideOffset={5}>Server State</Tooltip.Content>
+      </Tooltip.Root>
+    
+      <Tooltip.Root>
+        <Tooltip.Trigger 
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'ethercat' ? 'bg-muted' : ''}"
+          aria-label="EtherCAT"
+          onclick={() => setActivePanel('ethercat')}
+        >
+          <Table class="size-5" />
+        </Tooltip.Trigger>
+        <Tooltip.Content side="right" sideOffset={5}>EtherCAT</Tooltip.Content>
       </Tooltip.Root>
     
     </nav>

@@ -1,6 +1,7 @@
 <script lang="ts">
     import * as Resizable from "$lib/components/ui/resizable";
-    
+    import EtherCAT from "$lib/components/panels/ethercat/ethercat.svelte";
+
     import ServerState from "$lib/components/panels/server_state/server_state.svelte";
     import Settings from "$lib/components/panels/settings/settings.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
@@ -36,22 +37,27 @@
             >
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex h-full">
-                        <!-- Always mount Scripting panel to keep PyScript alive -->
-                        <div style:display={activePanel() === 'scripting' ? 'block' : 'none'} class="w-full h-full">
-                            <Scripting />
-                        </div>
-                        
-                        <!-- Conditional rendering for other panels -->
-                        {#if activePanel() === 'settings'}
-                            <Settings />
-                        {:else if activePanel() === 'jog'}
-                            <Jog />
-                        {:else if activePanel() === 'documentation'} 
-                            <!-- <Documentation /> -->
-                        {:else if activePanel() === 'server_state'} 
-                            <ServerState />
-                        {/if}
+                    <!-- Keep panels mounted and toggle visibility with CSS to prevent re-mounting -->
+                    <div style:display={activePanel() === 'scripting' ? 'block' : 'none'} class="w-full h-full">
+                        <Scripting />
                     </div>
+
+                    <div style:display={activePanel() === 'settings' ? 'block' : 'none'} class="w-full h-full">
+                        <Settings />
+                    </div>
+
+                    <div style:display={activePanel() === 'jog' ? 'block' : 'none'} class="w-full h-full">
+                        <Jog />
+                    </div>
+
+                    <div style:display={activePanel() === 'server_state' ? 'block' : 'none'} class="w-full h-full">
+                        <ServerState />
+                    </div>
+
+                    <div style:display={activePanel() === 'ethercat' ? 'block' : 'none'} class="w-full h-full">
+                        <EtherCAT />
+                    </div>
+
                 </div>
             </Resizable.Pane>
             <Resizable.Handle withHandle />
