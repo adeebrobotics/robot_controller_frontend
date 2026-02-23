@@ -174,23 +174,25 @@ class ServerApi extends BaseApi {
     return this.get<SwVersionResponse>('get_sw_release_version');
   }
 
-  // ================================
+    // ================================
   // Configuration
   // ================================
-  async getConfig(): Promise<ApiResponse<unknown>> {
-    return this.get<unknown>('get_config');
+  async getConfig(): Promise<ApiResponse<any>> {
+    return this.get<any>('get_config');
   }
 
-  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<void>> {
+  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<ConfigSaveData>> {
     const payload: ConfigSaveData = {
+      rslt: 0,
+      done: false,
       config,
       file_name: fileName
     };
-    return this.post<void>('save_config', payload);
+    return this.post<ConfigSaveData>('save_config', payload);
   }
 
-  async getConfigFiles(): Promise<ApiResponse<string[]>> {
-    return this.get<string[]>('get_config_files');
+  async getConfigFiles(): Promise<ApiResponse<{ rslt: number; done: boolean; files: string[] }>> {
+    return this.get<{ rslt: number; done: boolean; files: string[] }>('get_config_files');
   }
 
   // Deprecated: Use saveConfig instead

@@ -4,21 +4,18 @@
   import { DEBUG } from '$lib/config/debug';
   import { logger } from '$lib/utils/logger';
   import * as Dialog from "$lib/components/ui/dialog";
-
   import ConfigList from '$lib/components/config_dialogs/shared/ConfigList.svelte';
   import ConfirmDialog from '$lib/components/config_dialogs/shared/ConfirmDialog.svelte';
-  // Import specialized config dialogs
   import AxesConfig from '$lib/components/config_dialogs/AxesConfig.svelte';
   import CamerasConfig from '$lib/components/config_dialogs/CamerasConfig.svelte';
+  import EthernetConfig from '$lib/components/config_dialogs/EthernetConfig.svelte';
   import EthercatConfig from '$lib/components/config_dialogs/EthercatConfig.svelte';
   import GroupsConfig from '$lib/components/config_dialogs/GroupsConfig.svelte';
   import ConveyorsConfig from '$lib/components/config_dialogs/ConveyorsConfig.svelte';
   import ContainersConfig from '$lib/components/config_dialogs/ContainersConfig.svelte';
   import PartsConfig from '$lib/components/config_dialogs/PartsConfig.svelte';
   import CyclesConfig from '$lib/components/config_dialogs/CyclesConfig.svelte';
-  // Import other specialized config dialogs as needed
-  import EthernetConfig from '$lib/components/config_dialogs/EthernetConfig.svelte';
-    import { any } from 'three/tsl';
+  import { any } from 'three/tsl';
 
   // Import other specialized config dialogs as needed
   // Props
@@ -33,6 +30,7 @@
     description = "",
     widthClass = "sm:max-w-4xl"
   } = $props<{
+    item?: any;  // Generic item prop for detail/edit views - can be typed more specifically if needed
     store: any;
     itemType: string;
     returnToParent?: () => void;
@@ -68,8 +66,8 @@
   function findItemById(id: string | number | null) {
     if (id === null) return null;
     // Ensure items is treated as an array
-    const itemsArray = Array.isArray(items) ? items : [];
-  if (itemsArray.length > 0 && typeof itemsArray[0] === 'object' && 'id' in itemsArray[0]) {
+   const itemsArray = Array.isArray(items) ? items : [];
+     if (itemsArray.length > 0 && typeof itemsArray[0] === 'object' && 'id' in itemsArray[0]) {
       return itemsArray.find((item: any) => item.id === id) || null;
     }
     // If array is simple list (no id property), allow numeric index lookup
@@ -153,13 +151,33 @@
       // Pass originalId as string if it changed
       const origId = (originalId !== data.id) ? String(originalId) : undefined;
       store.updateCamera(data, origId);
-    } else {
-      // For non-camera types, selectedId should match data.id
-      if (selectedId !== null && selectedId !== data.id) {
-        console.error("Selected ID does not match item ID, aborting save");
-        return;
-      }
-      switch (itemType) {
+    } else if (itemType === 'ethercat') {
+       const origId = (originalId !== data.id) ? String(originalId) : undefined;
+       store.updateEthercatConfig(data, origId);
+    }
+    if (itemType === 'ethercat') {
+    const success = store.updateEthercatConfig(data); // just one arg
+    if (success) {
+      view = 'detail';
+    }
+     return;
+    }
+    if (itemType === 'ethernet') {
+    const success = store.updateEthernetConfig(data);
+    if (success) {
+      view = 'detail';
+    }
+    return;
+  } else 
+  {
+  // Perform ID check only for these types - for cameras, the store method will handle ID changes
+  if (selectedId !== null && selectedId !== data.id) {
+    console.error("Selected ID does not match item ID, aborting save");
+    return; // SAVE ABORTED due to ID mismatch - this should not happen if the UI is consistent
+  }
+
+    // Update the item in the store based on its type
+    switch (itemType) {
         case 'axis': store.updateAxis(data); break;
         case 'part': store.updatePart(data); break;
         case 'conveyor': store.updateConveyor(data); break;
@@ -198,15 +216,15 @@
   }
   
   // Handle remove operation
-// Handle remove operation
-function handleRemove(data: { id: string | number, item: any }) {
-  pendingAction = () => {
-    if (itemType === 'cycle') {
-      if (typeof store.removeCycle === 'function') {
+  // Handle remove operation
+  function handleRemove(data: { id: string | number, item: any }) {
+    pendingAction = () => {
+     if (itemType === 'cycle') {
+       if (typeof store.removeCycle === 'function') {
          store.removeCycle(data.id);
       } 
       
-    } else {
+  } else {
       const storeMethod = `removeLast${itemType.charAt(0).toUpperCase() + itemType.slice(1)}`;
       if (typeof store[storeMethod] === 'function') {
         store[storeMethod](data.id);
@@ -222,7 +240,7 @@ function handleRemove(data: { id: string | number, item: any }) {
   function confirmRemove() {
     pendingAction?.();
     pendingAction = null;
-    confirmDialogOpen = true;
+    confirmDialogOpen = false;
   }
   
   // Simple item content renderer for the list view
@@ -232,14 +250,13 @@ function handleRemove(data: { id: string | number, item: any }) {
 
   // Load configuration data based on the current itemType
   function loadConfigData() {
-    if (DEBUG) console.log(`Loading config data for itemType: ${itemType}`);
-    
-   // Reset view state first
-  if (itemType !== 'ethercat' && itemType !== 'ethernet') { 
-    view = 'list';
-    selectedId = null;
-    selectedItem = null;
-  }
+    if (DEBUG) console.log(`Loading config data for itemType: ${itemType}`); 
+    // Reset view state first
+    if (itemType !== 'ethercat' && itemType !== 'ethernet') { 
+      view = 'list';
+      selectedId = null;
+      selectedItem = null;
+    }
     
     // Then load the appropriate data
     switch (itemType) {
@@ -266,10 +283,10 @@ function handleRemove(data: { id: string | number, item: any }) {
         break;
       case 'ethercat': 
         // For ethercat, we'll use a single item approach
-        const config = store.getEthercatConfig?.();
+        const ethercatConfig = store.getEthercatConfig?.();
         // call the config dialog with the config
         selectedId = 'ethercat';
-        selectedItem = config;
+        selectedItem = ethercatConfig;
         view = 'detail';
         break;
       case 'ethernet':
@@ -295,7 +312,7 @@ function handleRemove(data: { id: string | number, item: any }) {
   onOpenChange={(isOpen) => {
     if (!isOpen) {
       // Reset state when closing 
-      if (itemType === 'etherenet' || itemType === 'ethercat') {
+      if (itemType === 'ethernet' || itemType === 'ethercat') {
         view = 'detail'; // or 'list' depending on your preference 
         selectedId = null; 
         selectedItem = null; 
@@ -345,15 +362,16 @@ function handleRemove(data: { id: string | number, item: any }) {
 
       {#if itemType === 'ethercat'}
       <EthercatConfig
-        editMode={view === 'edit'}
+        item={selectedItem}
+        editMode={true}
         onSave={handleSave}
         onCancel={handleCancel}
-        onEdit={() => showEdit()}
+        onEdit={() => showEdit()}   
       />
       {:else if itemType === 'ethernet'}
       <EthernetConfig
         item={selectedItem}  
-        editMode={true}
+        editMode={true} 
         onSave={handleSave}
         onCancel={handleCancel}
         onEdit={() => showEdit()}

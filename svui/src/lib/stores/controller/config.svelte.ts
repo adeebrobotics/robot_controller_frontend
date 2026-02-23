@@ -8,8 +8,6 @@ import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
 import { robotLoader } from '$lib/services/robot_loader';
 import { nanoid } from 'nanoid';
-import { ethernet } from './ethernet.svelte';
-import type { container } from './container.svelte';
 
 /**
  * Injects UI-only hash IDs into config arrays that need them.
@@ -27,6 +25,11 @@ function injectUIIds(config: Controller): void {
    // FIX: ethernet is a single object, not an array
   if (config.ethernet && !(config.ethernet as any).id) {
     (config.ethernet as any).id = nanoid(6);
+  }
+
+  // FIX: ethercat is also a single object, not an array
+  if (config.ethercat && !(config.ethercat as any).id) {
+    (config.ethercat as any).id = nanoid(6);
   }
 
   // Containers don't have backend IDs - inject hash IDs
@@ -79,6 +82,9 @@ function stripUIIds(config: Controller): Controller {
   // FIX: ethernet is a single object, not an array
   if (cleaned.ethernet) {
     delete (cleaned.ethernet as any).id;
+  }
+  if (cleaned.ethercat) {
+    delete (cleaned.ethercat as any).id;
   }
 
   // Remove UI-only numeric IDs before sending to backend
