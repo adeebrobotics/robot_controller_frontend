@@ -151,25 +151,25 @@
       // Pass originalId as string if it changed
       const origId = (originalId !== data.id) ? String(originalId) : undefined;
       store.updateCamera(data, origId);
-    } else if (itemType === 'ethercat') {
-       const origId = (originalId !== data.id) ? String(originalId) : undefined;
-       store.updateEthercatConfig(data, origId);
-    }
-    if (itemType === 'ethercat') {
-    const success = store.updateEthercatConfig(data); // just one arg
-    if (success) {
-      view = 'detail';
-    }
-     return;
-    }
-    if (itemType === 'ethernet') {
-    const success = store.updateEthernetConfig(data);
-    if (success) {
-      view = 'detail';
-    }
-    return;
-  } else 
-  {
+    // } else if (itemType === 'ethercat') {
+    //    const origId = (originalId !== data.id) ? String(originalId) : undefined;
+    //    store.updateEthercatConfig(data, origId);
+    // }
+    // if (itemType === 'ethercat') {
+    // const success = store.updateEthercatConfig(data); // just one arg
+    // if (success) {
+    //   view = 'detail';
+    // }
+    //  return;
+    // }
+    // if (itemType === 'ethernet') {
+    //   const success = store.updateEthernetConfig(data);
+    //     if (success) {
+    //     view = 'detail';
+    // }
+
+   
+  } else {
   // Perform ID check only for these types - for cameras, the store method will handle ID changes
   if (selectedId !== null && selectedId !== data.id) {
     console.error("Selected ID does not match item ID, aborting save");
@@ -189,20 +189,25 @@
       }
     }
     
-    // ADD THIS: Save to YAML file after updating store
-    store.writeToServer()
-      .then(() => {
-        console.log('Configuration saved to YAML file');
+//     // ADD THIS: Save to YAML file after updating store
+//     store.writeToServer()
+//       .then(() => {
+//         console.log('Configuration saved to YAML file');
       
-    // Update selectedId to the new ID (in case it changed for cameras)
-    selectedId = data.id;
-    view = 'detail';
-  })
-  .catch((error: unknown) => {
-      console.error('Failed to save configuration:', error);
-      alert('Failed to save configuration to file');
-    });
-}
+//     // Update selectedId to the new ID (in case it changed for cameras)
+//     selectedId = data.id;
+//     view = 'detail';
+//   })
+//   .catch((error: unknown) => {
+//       console.error('Failed to save configuration:', error);
+//       alert('Failed to save configuration to file');
+//     });
+// }
+
+ // Update selectedId to the new ID (in case it changed for cameras)
+ selectedId = data.id;
+     view = 'detail';
+ }
   
   // Handle cancel operation
   function handleCancel() {
@@ -215,7 +220,6 @@
     }
   }
   
-  // Handle remove operation
   // Handle remove operation
   function handleRemove(data: { id: string | number, item: any }) {
     pendingAction = () => {
