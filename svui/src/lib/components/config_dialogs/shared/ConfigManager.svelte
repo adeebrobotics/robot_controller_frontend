@@ -108,11 +108,11 @@
     
     // Add to store and get the new ID
     let newId;
-    if (itemType === 'group') {
-      newId = store.addGroup(newItem);
-      items = store.getGroups();
-      } else {
-    }
+    // if (itemType === 'group') {
+    //   newId = store.addGroup(newItem);
+    //   items = store.getGroups();
+    //   } else {
+    // }
     switch (itemType) {
       case 'axis': 
         newId = store.addAxis(newItem); 
