@@ -140,64 +140,8 @@
   }
 </script>
 
-  <div class="text-sm text-muted-foreground line-clamp-2">
-    <span>
-      Cycle Type: {cycle?.cycle_type || 'Unknown'} | 
-      Limits: {isCnvToCntActive ? 'CnvToCnt' : isCntToCnvActive ? 'CntToCnv' : 'None'}
-    </span>
-  </div>
-
 <div class="grid gap-4 py-4">
   <!-- Header with title and dimensions -->
-  <div class="flex justify-between items-center">
-    <div class="flex items-center gap-2">
-      <h3 class="text-lg font-medium">
-        {item?.name}
-      </h3>
-      <p class="text-sm text-muted-foreground">
-        Cycle {editingCycle?.grp_idx ?? 0}, Conveyor. {editingCycle?.cnv_idx ?? 0}
-      </p>
-    </div>
-
-    <!-- Action buttons -->
-    <div class="flex gap-2">
-      {#if editMode}
-       <!-- Save/Cancel/Reset buttons in edit mode -->
-        <Button 
-         size="sm"
-         variant="default"
-         disabled={!hasChanges}
-         onclick={handleSave}
-        >
-         Save
-        </Button>
-        <Button
-         size="sm"
-         variant="outline"
-         onclick={handleCancel}
-        >
-         Cancel
-       </Button>
-        <Button
-         size="sm"
-         variant="outline"
-         onclick={resetCycleConfig}
-        >
-         Reset
-        </Button>
-      {:else}
-         <!-- Edit buttons in view mode -->
-         <Button
-          size="sm"
-          variant="outline"
-          onclick={onEdit}
-         >
-          Edit
-         </Button>
-        {/if}
-       </div>
-      </div>
-
   {#if editingCycle}
     <div class="grid gap-6">
       <!-- Cycle Index -->
@@ -288,7 +232,7 @@
             }`}
         onclick={() => switchCycleType('CntToCnv')}
       >
-        CnttoCnv
+        CntToCnv
       </button>
     </div>
   {:else}
@@ -360,4 +304,47 @@
  </div>
  </div> 
  {/if}
+
+  <div class="flex justify-between items-center">
+    <div class="flex items-center gap-2">
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex gap-2">
+      {#if editMode}
+       <!-- Save/Cancel/Reset buttons in edit mode -->
+        <Button 
+         size="sm"
+         variant="default"
+         disabled={!hasChanges}
+         onclick={handleSave}
+        >
+         Save
+        </Button>
+        <Button
+         size="sm"
+         variant="outline"
+         onclick={handleCancel}
+        >
+         Cancel
+       </Button>
+        <Button
+         size="sm"
+         variant="outline"
+         onclick={resetCycleConfig}
+        >
+         Reset
+        </Button>
+      {:else}
+         <!-- Edit buttons in view mode -->
+         <Button
+          size="sm"
+          variant="outline"
+          onclick={onEdit}
+         >
+          Edit
+         </Button>
+        {/if}
+      </div>
+    </div>
 </div>

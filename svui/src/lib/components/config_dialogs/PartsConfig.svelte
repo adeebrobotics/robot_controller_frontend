@@ -98,48 +98,6 @@
 </script>
 
 <div class="grid gap-4 py-4">
-  <!-- Header with actions -->
-  <div class="flex justify-between items-center">
-    <div>
-      <h3 class="text-lg font-medium">
-        Part Configuration
-        {#if item?.id}
-          <Badge variant="outline" class="ml-2">{item.id}</Badge>
-        {/if}
-      </h3>
-      <p class="text-sm text-muted-foreground">
-        Configure part dimensions, mass, and other properties
-      </p>
-    </div>
-    
-    <div class="flex gap-2">
-      {#if editMode}
-        <Button 
-          size="sm" 
-          variant={hasChanges() ? "default" : "outline"} 
-          disabled={!hasChanges()} 
-          onclick={handleSave}
-        >
-          Save
-        </Button>
-        <Button size="sm" variant="outline" onclick={handleCancel}>
-          Cancel
-        </Button>
-        {#if hasChanges()}
-          <Button size="sm" variant="outline" onclick={resetChanges}>
-            Reset
-          </Button>
-        {/if}
-      {:else}
-        <Button size="sm" variant="default" onclick={handleEdit}>
-          Edit
-        </Button>
-      {/if}
-    </div>
-  </div>
-  
-  <Separator />
-  
   {#if editingPart}
     <div class="grid gap-6">
       <!-- Dimensions Section -->
@@ -248,4 +206,44 @@
       </div>
     </div>
   {/if}
+  <!-- Header with actions -->
+  <div class="flex justify-between items-center">
+    <div>
+     
+    </div>
+    
+    <div class="flex gap-2">
+      {#if editMode}
+        <!-- Save/Cancel/Reset buttons in edit mode -->
+        <Button 
+          size="sm" 
+          variant="default" 
+          disabled={!hasChanges} 
+          onclick={handleSave}
+        >
+          Save
+        </Button>
+        <Button size="sm" 
+          variant="outline" 
+          onclick={handleCancel}
+        >
+          Cancel
+        </Button>
+        <Button size="sm" 
+          variant="outline" 
+          onclick={resetChanges}
+        >
+            Reset
+          </Button>
+      {:else}
+        <Button size="sm" 
+          variant="outline" 
+          onclick={handleEdit}
+        >
+          Edit
+        </Button>
+      {/if}
+    </div>
+  </div>
+ <Separator />
 </div>

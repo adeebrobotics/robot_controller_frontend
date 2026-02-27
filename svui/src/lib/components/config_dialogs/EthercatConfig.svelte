@@ -132,53 +132,7 @@
 </script>
 
 <div class="grid gap-4 py-4">
-  <!-- Header with Edit/Save/Cancel buttons -->
-  <div class="flex justify-between items-center">
-    <div>
-      <h3 class="text-lg font-medium">EtherCAT Configuration</h3>
-      <p class="text-sm text-muted-foreground">
-        Configure EtherCAT communication parameters
-      </p>
-    </div>
-    
-    <div class="flex gap-2">
-      {#if editMode}
-        <!-- Save/Cancel buttons in edit mode -->
-        <Button 
-          size="sm" 
-          variant="default" 
-          disabled={!hasChanges} 
-          onclick={handleSave}
-        >
-          Save
-        </Button>
-        <Button 
-          size="sm" 
-          variant="outline" 
-          onclick={handleCancel}
-        >
-          Cancel
-        </Button>
-        <Button 
-          size="sm" 
-          variant="outline" 
-          onclick={resetEthercatConfig}
-        >
-          Reset
-        </Button>
-      {:else}
-        <!-- Edit button in view mode -->
-        <Button 
-          size="sm" 
-          variant="outline" 
-          onclick={onEdit}
-        >
-          Edit
-        </Button>
-      {/if}
-    </div>
-  </div>
-
+  
   {#if editingEthercat}
     <div class="grid gap-4">
       <!-- ESI File Path -->
@@ -246,4 +200,47 @@
       </div>
     </div>
   {/if}
+
+  <!-- Header with Edit/Save/Cancel buttons -->
+  <div class="flex justify-between items-center">
+    <div>
+    </div>
+    
+    <div class="flex gap-2">
+      {#if editMode}
+        <!-- Save/Cancel buttons in edit mode -->
+        <Button 
+          size="sm" 
+          variant="default" 
+          disabled={!hasChanges} 
+          onclick={handleSave}
+        >
+          Save
+        </Button>
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onclick={handleCancel}
+        >
+          Cancel
+        </Button>
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onclick={resetEthercatConfig}
+        >
+          Reset
+        </Button>
+      {:else}
+        <!-- Edit button in view mode -->
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onclick={onEdit}
+        >
+          Edit
+        </Button>
+      {/if}
+    </div>
+  </div>
 </div>

@@ -279,83 +279,6 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
 
 <!-- Group Config Component -->
 <div class="grid gap-4 py-4">
-  <!-- Header with Edit/Save/Cancel buttons -->
-  <div class="flex justify-between items-center">
-    <div class="flex items-center gap-2">
-      <h3 class="text-lg font-medium">
-        {item.name}
-      </h3>
-     <Badge variant="outline">
-  {#if isDeltaGroup(item)}
-    Delta
-  {:else if isGantryGroup(item)}
-    Gantry
-  {:else if isSerialDHGroup(item)}
-    SerialDH
-  {:else}
-    Unknown
-  {/if}
-</Badge>
-    </div>
-    
-    <div class="flex gap-2">
-      {#if editMode}
-        <!-- Save/Cancel buttons in edit mode -->
-        <Button 
-          size="sm" 
-          variant="default" 
-          disabled={!hasChanges} 
-          onclick={handleSave}
-        >
-          Save
-        </Button>
-        <Button 
-          size="sm" 
-          variant="outline" 
-          onclick={handleCancel}
-        >
-          Cancel
-        </Button>
-        <Button 
-          size="sm" 
-          variant="outline" 
-          onclick={resetGroupConfig}
-        >
-          Reset
-        </Button>
-      {:else}
-        <!-- Edit button in view mode -->
-        <Button 
-          size="sm" 
-          variant="outline" 
-          onclick={onEdit}
-        >
-          Edit
-        </Button>
-      {/if}
-    </div>
-  </div>
-  
-  <div class="text-sm text-muted-foreground line-clamp-2">
-    <span>
-      Type: {isDeltaGroup(group) ? 'Delta Robot' : isGantryGroup(group) ? 'Gantry' : isSerialDHGroup(group) ? 'SerialDH' : 'Unknown'} • 
-      Axes: [{group.axs_idx_vec?.join(', ') || '[]'}] • 
-      Blending: {group.blending || 'default'} •
-      Limits: {hasCylindricalLimits(group) ? 'Cylindrical' : hasCuboidLimits(group) ? 'Cuboid' : 'Unknown'}
-      {#if hasCylindricalLimits(group) && group.world_limits_type && 'CylindricalZ' in group.world_limits_type}
-        (Z: {group.world_limits_type.CylindricalZ.z_min} to {group.world_limits_type.CylindricalZ.z_max} mm)
-      {/if}
-      {#if isDeltaGroup(group) && group.group_type && 'Delta' in group.group_type} 
-        • Arm: {group.group_type.Delta.upper_arm_length}/{group.group_type.Delta.lower_arm_length} mm
-      {/if}
-      {#if isGantryGroup(group) && group.group_type && 'Gantry' in group.group_type}
-        • Size: {group.group_type.Gantry.x_len}×{group.group_type.Gantry.y_len}×{group.group_type.Gantry.z_len} mm
-      {/if}
-      {#if isSerialDHGroup(group) && group.group_type && 'SerialDH' in group.group_type}
-        • Size: {group.group_type.SerialDH.theta}×{group.group_type.SerialDH.a}×{group.group_type.SerialDH.d} mm
-      {/if}
-    </span>
-  </div>
 
  {#if editingGroup}
     <div class="grid gap-6">
@@ -739,23 +662,6 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
   {/if}
 </div>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <!-- SerialDH Parameters -->
 {#if editingGroup && isSerialDHGroup(editingGroup) && editingGroup.group_type && 'SerialDH' in editingGroup.group_type}
   {@const dh = editingGroup.group_type.SerialDH}
@@ -870,3 +776,45 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       />
     </div>
   {/if}
+  <!-- Header with Edit/Save/Cancel buttons -->
+  <div class="flex justify-between items-center">
+    <div class="flex items-center gap-2">
+    </div>
+    
+    <div class="flex gap-2">
+      {#if editMode}
+        <!-- Save/Cancel buttons in edit mode -->
+        <Button 
+          size="sm" 
+          variant="default" 
+          disabled={!hasChanges} 
+          onclick={handleSave}
+        >
+          Save
+        </Button>
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onclick={handleCancel}
+        >
+          Cancel
+        </Button>
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onclick={resetGroupConfig}
+        >
+          Reset
+        </Button>
+      {:else}
+        <!-- Edit button in view mode -->
+        <Button 
+          size="sm" 
+          variant="outline" 
+          onclick={onEdit}
+        >
+          Edit
+        </Button>
+      {/if}
+    </div>
+  </div>

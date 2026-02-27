@@ -183,9 +183,9 @@
       <!-- Action Buttons -->
       <div class="flex justify-end gap-2 mt-4">
         {#if editMode}
-          <Button variant="outline" onclick={resetAxisConfig}>Reset</Button>
-          <Button variant="outline" onclick={handleCancel}>Cancel</Button>
           <Button onclick={handleSave} disabled={!hasChanges}>Save</Button>
+          <Button variant="outline" onclick={handleCancel}>Cancel</Button>
+          <Button variant="outline" onclick={resetAxisConfig}>Reset</Button>
         {:else}
           <Button onclick={onEdit}>Edit</Button>
         {/if}
