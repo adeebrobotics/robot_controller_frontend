@@ -643,8 +643,8 @@ function formatValueForRow(row: CoeRow, rawText: string): string {
             try {
               const info0 = await withRetry(
                 () =>
-                  withTimeout(server.getCoeObjectInfo(slvIdx, objIdx, 0), META_TIMEOUT_MS, `getCoeObjectInfo(${objIdx},0)`),
-                `getCoeObjectInfo(${objIdx},0)`,
+                  withTimeout(server.getCoeObjectInfoInst(slvIdx, objIdx, 0), META_TIMEOUT_MS, `getCoeObjectInfoInst(${objIdx},0)`),
+                `getCoeObjectInfoInst(${objIdx},0)`,
                 META_RETRIES,
                 META_BACKOFF_MS
               );
@@ -892,8 +892,8 @@ function formatValueForRow(row: CoeRow, rawText: string): string {
 
             const sub = await withRetry(
               () =>
-                withTimeout(server.getCoeObjectInfo(slaveIdx, p.objIdx, si), META_TIMEOUT_MS, `getCoeObjectInfo(${p.objIdx},${si})`),
-              `getCoeObjectInfo(${p.objIdx},${si})`,
+                withTimeout(server.getCoeObjectInfoInst(slaveIdx, p.objIdx, si), META_TIMEOUT_MS, `getCoeObjectInfoInst(${p.objIdx},${si})`),
+              `getCoeObjectInfoInst(${p.objIdx},${si})`,
               META_RETRIES,
               META_BACKOFF_MS
             );

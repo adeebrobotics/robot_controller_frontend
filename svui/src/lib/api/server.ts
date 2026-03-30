@@ -731,18 +731,24 @@ class ServerApi extends BaseApi {
     }, COE_META_REQ_OPTS);
   }
 
-  async getCoeObjectInfo(slvIdx: number, objIdx: number, subIndex: number): Promise<ApiResponse<CoeObjInfoData>> {
-    return this.reqAndWait<CoeObjInfoData>('get_coe_object_info', {
-      ...DEFAULT_PAYLOADS.base,
-      slv_idx: slvIdx,
-      obj_idx: objIdx,
-      sub_index: subIndex,
-      index: 0xFFFF,
-      base_data_type: '',
-      name: '',
-      access: '',
-      elements: 0xFFFF
-    }, COE_META_REQ_OPTS);
+  async getCoeObjectInfoInst(slvIdx: number, objIdx: number, subIndex: number): Promise<ApiResponse<CoeObjInfoData>> {
+
+    // old non inst api, was too slow
+    //   return this.reqAndWait<CoeObjInfoData>('get_coe_object_info_inst', {
+    //   ...DEFAULT_PAYLOADS.base,
+    //   slv_idx: slvIdx,
+    //   obj_idx: objIdx,
+    //   sub_index: subIndex,
+    //   index: 0xFFFF,
+    //   base_data_type: '',
+    //   name: '',
+    //   access: '',
+    //   elements: 0xFFFF
+    // }, COE_META_REQ_OPTS);
+
+    const cacheKey = `coe_object_info_${slvIdx}_${objIdx}_${subIndex}`;
+    const endpoint = `get_coe_object_info_inst/${slvIdx}/${objIdx}/${subIndex}`;
+    return this.getCachedInstantQuery<CoeObjInfoData>(cacheKey, endpoint);
   }
   // ================================
   // Instant Query Routes (GET with path params)
