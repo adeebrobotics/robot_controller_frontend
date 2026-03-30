@@ -55,25 +55,32 @@
   // State for view management
   let view = $state<'list' | 'detail' | 'edit'>('list');
   let selectedId = $state<string | number | null>(null);
-  let originalId = $state<string | number | null>(null); // Track original ID for camera ID changes
+  let originalId = $state<string | number | null>(null); // Track original IDX for camera IDX changes
   let selectedItem = $state<any | null>(null);
   let pendingAction = $state<(() => void) | null>(null);
   let confirmDialogOpen = $state(false);
   
   let items = $state([]);
 
-  // Find item by ID
-  function findItemById(id: string | number | null) {
-    if (id === null) return null;
-    // Ensure items is treated as an array
-   const itemsArray = Array.isArray(items) ? items : [];
-     if (itemsArray.length > 0 && typeof itemsArray[0] === 'object' && 'id' in itemsArray[0]) {
-      return itemsArray.find((item: any) => item.id === id) || null;
-    }
-    // If array is simple list (no id property), allow numeric index lookup
-    if (typeof id === 'number') return itemsArray[id] ?? null;
-    return null;
+ // Find item by ID or IDX
+function findItemById(idx: string | number | null) {
+  if (idx === null) return null;
+  const itemsArray = Array.isArray(items) ? items : [];
+  
+  // For cameras: search by 'id' field
+  if (itemType === 'camera') {
+    return itemsArray.find((item: any) => item.idx === idx) || null;
   }
+  
+  // For other types: search by 'idx' field
+  if (itemsArray.length > 0 && typeof itemsArray[0] === 'object' && 'idx' in itemsArray[0]) {
+    return itemsArray.find((item: any) => item.idx === idx) || null;
+  }
+  
+  // Fallback: numeric index lookup
+  if (typeof idx === 'number') return itemsArray[idx] ?? null;
+  return null;
+}
   
   
   // View handlers
@@ -84,19 +91,19 @@
     selectedItem = null;
   }
   
-  function showDetail(id: number | string) {
-    if (DEBUG) console.log("Showing detail for ID:", id);  
-    selectedId = id;
-    originalId = id; // Track original ID
-    selectedItem = findItemById(id);
+  function showDetail(idx: number | string) {
+    if (DEBUG) console.log("Showing detail for IDX:", idx);  
+    selectedId = idx;
+    originalId = idx; // Track original IDX
+    selectedItem = findItemById(idx);
     view = 'detail';
   }
   
-  function showEdit(id: number | string | null = selectedId) {
-    if (id !== null) {
-      selectedId = id;
-      originalId = id; // Track original ID when entering edit mode
-      selectedItem = findItemById(id);
+  function showEdit(idx: number | string | null = selectedId) {
+    if (idx !== null) {
+      selectedId = idx;
+      originalId = idx; // Track original IDX when entering edit mode
+      selectedItem = findItemById(idx);
       view = 'edit';
     }
   }
@@ -106,7 +113,11 @@
     // Create new item using the provided function
     const newItem = createNewItem(itemType);
     
-    // Add to store and get the new ID
+    // 1. Determine the new index based on current items
+    const newIdx = items.length;
+    newItem.idx = newIdx;
+    let addResult: any = false;
+    // Add to store and get the new IDX
     let newId;
     // if (itemType === 'group') {
     //   newId = store.addGroup(newItem);
@@ -121,7 +132,10 @@
         newId = store.addPart(newItem); 
         break;
       case 'camera':
-        newId = store.addCamera(newItem);
+        // FIX: Pass current count so createNewCamera uses sequential ID
+        const cameraCount = store.getCameras?.()?.length ?? 0;
+        const newCamera = store.createNewCamera(cameraCount); // ← pass count
+        addResult = store.addCamera(newCamera);
         break;
       case 'conveyor':
         newId = store.addConveyor(newItem);
@@ -136,45 +150,33 @@
         newId = store.addGroup(newItem);
         break;
     }
-    
-    // Select and edit the new item
-    showEdit(newId !== undefined ? newId : items.length);
+      if (addResult === false) {
+    console.error(`Failed to add ${itemType}`);
+    return;
+  }
+
+    // 2. Refresh the local 'items' array so the list isn't empty
+    loadConfigData();
+    // 3. Use the ID returned by the store, or our calculated one
+    showEdit(newId !== undefined ? newId : newIdx); // Fallback to last item if newId is not returned
   }
   
   // Handle save operation
   function handleSave(data: any) {
     // Update store with consistent parameter signatures
-    if (DEBUG) console.log("Saving item:", {...data}, "Original ID:", originalId, "New ID:", data.id);
+    if (DEBUG) console.log("Saving item:", {...data}, "Original IDX:", originalId, "New IDX:", data.idx);
     
-    // For cameras, allow ID changes by passing originalId
+    // For cameras, allow IDX changes by passing originalId
     if (itemType === 'camera') {
       // Pass originalId as string if it changed
-      const origId = (originalId !== data.id) ? String(originalId) : undefined;
+      const origId = (originalId !== data.idx) ? String(originalId) : undefined;
       store.updateCamera(data, origId);
-    // } else if (itemType === 'ethercat') {
-    //    const origId = (originalId !== data.id) ? String(originalId) : undefined;
-    //    store.updateEthercatConfig(data, origId);
-    // }
-    // if (itemType === 'ethercat') {
-    // const success = store.updateEthercatConfig(data); // just one arg
-    // if (success) {
-    //   view = 'detail';
-    // }
-    //  return;
-    // }
-    // if (itemType === 'ethernet') {
-    //   const success = store.updateEthernetConfig(data);
-    //     if (success) {
-    //     view = 'detail';
-    // }
-
-   
-  } else {
-  // Perform ID check only for these types - for cameras, the store method will handle ID changes
-  if (selectedId !== null && selectedId !== data.id) {
-    console.error("Selected ID does not match item ID, aborting save");
-    return; // SAVE ABORTED due to ID mismatch - this should not happen if the UI is consistent
-  }
+    } else {
+      // Perform IDX check only for these types - for cameras, the store method will handle IDX changes
+      if (selectedId !== null && selectedId !== data.idx) {
+        console.error("Selected IDX does not match item IDX, aborting save");
+        return; // SAVE ABORTED due to IDX mismatch - this should not happen if the UI is consistent
+      }
 
     // Update the item in the store based on its type
     switch (itemType) {
@@ -188,26 +190,13 @@
         case 'ethernet': store.updateEthernetConfig(data); break; 
       }
     }
-    
-//     // ADD THIS: Save to YAML file after updating store
-//     store.writeToServer()
-//       .then(() => {
-//         console.log('Configuration saved to YAML file');
-      
-//     // Update selectedId to the new ID (in case it changed for cameras)
-//     selectedId = data.id;
-//     view = 'detail';
-//   })
-//   .catch((error: unknown) => {
-//       console.error('Failed to save configuration:', error);
-//       alert('Failed to save configuration to file');
-//     });
-// }
 
- // Update selectedId to the new ID (in case it changed for cameras)
- selectedId = data.id;
-     view = 'detail';
- }
+  // THE FIX: Refresh the list to catch the updated values
+  loadConfigData();
+  // For cameras use id, for others use idx
+  selectedId = itemType === 'camera' ? data.id : data.idx;
+  view = 'detail';
+}
   
   // Handle cancel operation
   function handleCancel() {
@@ -221,17 +210,17 @@
   }
   
   // Handle remove operation
-  function handleRemove(data: { id: string | number, item: any }) {
+  function handleRemove(data: { idx: string | number, item: any }) {
     pendingAction = () => {
      if (itemType === 'cycle') {
        if (typeof store.removeCycle === 'function') {
-         store.removeCycle(data.id);
+         store.removeCycle(data.idx);
       } 
       
   } else {
       const storeMethod = `removeLast${itemType.charAt(0).toUpperCase() + itemType.slice(1)}`;
       if (typeof store[storeMethod] === 'function') {
-        store[storeMethod](data.id);
+        store[storeMethod](data.idx);
       }
     }
     loadConfigData();
@@ -249,7 +238,9 @@
   
   // Simple item content renderer for the list view
   function getItemContent(item: any) {
-    return `${itemType} ${item.id}`;
+  const label = itemType.charAt(0).toUpperCase() + itemType.slice(1);
+    return `${label} ${item.idx ?? ''}`;
+    // return `${itemType} ${item.idx}`;
   }
 
   // Load configuration data based on the current itemType
@@ -303,6 +294,22 @@
     }
   }
 
+  function handleSelect(data: { idx: number | string, item: any }) {
+  selectedItem = data.item;
+  // For cameras, use the camera's id; for others use idx
+  selectedId = itemType === 'camera' ? data.item.id : data.idx;
+  originalId = selectedId;
+  view = 'detail';
+}
+
+  function handleEdit(data: { idx: number | string, item: any }) {
+  selectedItem = data.item;
+  selectedId = itemType === 'camera' ? data.item.id : data.idx;
+  originalId = selectedId;
+  view = 'edit';
+}
+
+
   // Track itemType changes to prepare for next dialog open
   $effect(() => {
     if (DEBUG) console.log(`itemType changed to: ${itemType}`);
@@ -343,14 +350,22 @@
     {#if view === 'list'}
       <ConfigList 
         {items}
-        onSelect={(data) => showDetail(data.id)}
+        onSelect={handleSelect}
         onAdd={handleAdd}
-        onEdit={(data) => showEdit(data.id)}
+        onEdit={handleEdit}
         onRemoveLast={handleRemove}
         title={`${itemType.charAt(0).toUpperCase() + itemType.slice(1)}s`}
         itemName={itemType.charAt(0).toUpperCase() + itemType.slice(1)}
-      />
-    {:else if selectedItem}
+         getItemContent={(item, index) => {
+      // For cameras: display the ID (e.g., "camera-1")
+      if (itemType === 'camera') {
+        return`Camera ${index}`;
+      }
+      // For others: display idx + 1
+      const label = itemType.charAt(0).toUpperCase() + itemType.slice(1);
+      return `${label} ${item.idx !== undefined ? item.idx : index}`;
+    }}
+  /> {:else if selectedItem}
       {#if itemType !== 'ethercat' && itemType !== 'ethernet'}
         <div class="mb-4">
           <button 

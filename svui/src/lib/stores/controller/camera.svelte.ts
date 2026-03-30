@@ -26,9 +26,9 @@ export function getCameraIndex(id: string): number {
 }
 
 // Generate a new camera with default values and hash ID
-export function createNewCamera(): Camera {
+export function createNewCamera(existingCount: number = 0): Camera {
   return {
-    id: generateHashId(6),
+    id: `Camera-${existingCount + 1}`,
     exposure_time: 0.01,
     pixel_size: 0.0055,
     focal_length: 16,

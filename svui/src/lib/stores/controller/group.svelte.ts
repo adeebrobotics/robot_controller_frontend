@@ -5,7 +5,7 @@ import { logger } from '$lib/utils/logger';
 
 // Define group interface with id and name fields
 export interface GroupConfig extends Group {
-  id: number;
+  idx: number;
   name: string;
 }
 
@@ -25,29 +25,29 @@ export function getGroup(index: number): GroupConfig | null {
 }
 
 // Create a new group with ID (used when adding new groups)
-export function createNewGroup(groupData: Omit<GroupConfig, 'id' | 'name'>): GroupConfig {
+export function createNewGroup(groupData: Omit<GroupConfig, 'idx' | 'name'>): GroupConfig {
   const groups = getGroups();
-  const newId = groups.length; // New ID is the next array index
+  const newIdx = groups.length; // New ID is the next array index
   
   return {
-    id: newId,
-    name: `Group ${newId}`,
+    idx: newIdx,
+    name: `Group ${newIdx}`,
     ...groupData
   };
 }
 
 // Add a new group to the configuration
-export function addGroup(group: Omit<GroupConfig, 'id' | 'name'>) {
+export function addGroup(group: Omit<GroupConfig, 'idx' | 'name'>) {
   const newGroup = createNewGroup(group);
   return config.addComponent('groups', newGroup);
 }
 
 // Update an existing group by ID
 export function updateGroup(group: GroupConfig) {
-  const index = group.id;
+  const index = group.idx;
   const groups = getGroups();
   
-  if (index < 0 || index >= groups.length) {
+  if (index === undefined || index < 0 || index >= groups.length) {
     logger.error(`Invalid group index: ${index}`);
     return false;
   }

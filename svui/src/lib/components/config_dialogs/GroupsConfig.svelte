@@ -29,7 +29,7 @@ type EditableGroup = GroupConfig & {
   // --- 2. Local State for Editing ---
   // Variables $state must be defined before being used in any functions or effects
   let editingGroup = $state<EditableGroup | null>(null);
-let originalGroup = $state<EditableGroup | null>(null);
+  let originalGroup = $state<EditableGroup | null>(null);
   
   // Derived group that's never null - fallback to item when not editing
   let group = $derived(editingGroup || item);
@@ -218,9 +218,9 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         }
       };
     } else if (type === 'SerialDH') {
-  const isKuka = item.name.toLowerCase().includes('kuka');
-    const numJoints = isKuka ? 7 : 1;
-
+      const isKuka = item.name?.toLowerCase().includes('kuka') ?? false;
+      const numJoints = isKuka ? 7 : 1;
+  
     editingGroup.group_type = {
         SerialDH: {
           theta: Array(numJoints).fill(0),
@@ -687,7 +687,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
 
         <div class="flex flex-col gap-2">
-          <Label class="text-center font-bold text-gray-700 mb-1 ml-18">Theta (degrees)</Label>
+          <Label class="text-center font-bold text-gray-700 mb-1 ml-18">Theta(°)</Label>
           {#each dh.theta as _, i}
             <div class="flex items-center gap-2">
               <span class="text-sm font-bold text-gray-700 w-16 pt-0 text-center">Joint {i}</span>

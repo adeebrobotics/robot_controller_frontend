@@ -45,10 +45,10 @@ export function addAxis(axis: Omit<AxisConfig, 'id' | 'name'>) {
 
 // Update an existing axis by ID
 export function updateAxis(axis: AxisConfig) {
-  const index = axis.id;
+  const index = axis.idx;
   const axes = getAxes();
   
-  if (index < 0 || index >= axes.length) {
+if (index === undefined || index < 0 || index >= axes.length) {
     logger.error(`Invalid axis index: ${index}`);
     return false;
   }
