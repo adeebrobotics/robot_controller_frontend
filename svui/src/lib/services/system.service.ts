@@ -2,7 +2,7 @@ import { BaseService, type ServiceResponse } from './base.service';
 import type { Controller } from '../types/controller.types';
 import { getServerInstance } from '../api/server';
 import { logger } from '$lib/utils/logger';
-import type { SwVersionResponse } from '../api/types';
+import type { InterfacesData, SwVersionResponse } from '../api/types';
 import { dev } from '$app/environment';
 
 export interface EnvironmentInfo {
@@ -174,7 +174,7 @@ export class SystemService extends BaseService {
         );
     }
 
-    public async getInterfaceList(): Promise<ServiceResponse<string[]>> {
+    public async getInterfaceList(): Promise<ServiceResponse<InterfacesData>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -182,7 +182,7 @@ export class SystemService extends BaseService {
                 if (!response.success || !response.data?.done) {
                     throw new Error('Failed to get interface status');
                 }
-                 return response.data.interfaces ?? [];
+                 return response.data;
             })
         );
     }

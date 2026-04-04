@@ -73,7 +73,8 @@ const DEFAULT_PAYLOADS = {
   ecat: { rslt: 0, done: false } as CmdRspRslt,
   conveyor: { rslt: 0, done: false, cnv_idx: 0, cnv_spd: 0 } as ConvSpdData,
   coe: { rslt: 0, done: false, slv_idx: 0, index: 0, sub_index: 0, val: 0 },
-  slaves: { rslt: 0, done: false, num_slaves: 0 }
+  slaves: { rslt: 0, done: false, num_slaves: 0 },
+  network: { interfaces: [] } 
 } as const;
 
 /**
@@ -231,7 +232,7 @@ class ServerApi extends BaseApi {
   }
 
   async getInterfaces(): Promise<ApiResponse<InterfacesData>> {
-    return this.reqAndWait<InterfacesData>('get_interfaces', DEFAULT_PAYLOADS.motion);
+    return this.reqAndWait<InterfacesData>('get_interfaces', DEFAULT_PAYLOADS.network);
   }
 
   // ================================

@@ -4,6 +4,7 @@
   import type { Ethernet } from '$lib/types/controller.types';
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
+  import { systemService } from '$lib/services/system.service';
 
     
   // import { json } from 'stream/consumers';
@@ -136,20 +137,18 @@
    loading=true;
    console.log('Loading interfaces...')
 
-   try {
-    // TODO: Replace with real API call
-    // interfaces = await systemService.getNetworkInterfaces();
-    interfaces = [
-      "Realtek PCIe GbE Family Controller", 
-      "en7", 
-      "ASIX USB to Gigabit Ethernet Family Adapter", 
-      "Realtek Gaming USB 2.5GbE Family Controller"
-    ];
-   }  catch (e) {
-       console.error(e);
-      }  finally {
-          loading = false;
-         }
+  try {
+      const response = await systemService.getInterfaceList();
+      
+      // Access the data property provided by your ServiceResponse wrapper
+      if (response.success && response.data) {
+        interfaces = response.data.interfaces || [];
+      }
+    } catch (e) {
+      console.error("Error:", e);
+    } finally {
+      loading = false;
+    }
   });
 
 </script>
