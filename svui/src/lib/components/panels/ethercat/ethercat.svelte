@@ -118,9 +118,19 @@
   // Slaves UI state
   // =========================
   let slaveIdx = 0;
-  let slaveCount = 1;
-  let slaveList: number[] = [0];
-
+  let slaveCount = 0;
+  let slaveList: number[] = [];
+$: {
+    // This watches slaveCount. If it is 0, slaveList becomes empty [].
+    if (slaveCount <= 0) {
+      slaveList = [];
+    } else {
+      // If slaveCount is 2, slaveList becomes [0, 1]
+      if (slaveList.length !== slaveCount) {
+        slaveList = Array.from({ length: slaveCount }, (_, i) => i);
+      }
+    }
+  }
   // =========================
   // Active slave (from cache)
   // =========================
@@ -471,8 +481,8 @@ function formatValueForRow(row: CoeRow, rawText: string): string {
       const fn = (server as any).getNumberOfSlaves ?? (server as any).get_number_of_slaves ?? (server as any).getSlaveCount;
 
       if (!fn) {
-        slaveCount = 1;
-        slaveList = [0];
+        slaveCount = 0;
+        slaveList = [];
         return;
       }
 
@@ -482,16 +492,22 @@ function formatValueForRow(row: CoeRow, rawText: string): string {
           ? resp.data
           : typeof resp === 'number'
             ? resp
-            : toNumber(resp?.data?.count ?? resp?.data?.num_slaves ?? resp?.count ?? resp?.num_slaves, 1);
+            : toNumber(resp?.data?.count ?? resp?.data?.num_slaves ?? resp?.count ?? resp?.num_slaves, 0);
 
-      slaveCount = Math.max(1, n);
-      slaveList = Array.from({ length: slaveCount }, (_, i) => i);
-
-      // Keep selected slave valid
-      if (slaveIdx >= slaveCount) switchSlave(0);
-    } catch {
-      slaveCount = 1;
-      slaveList = [0];
+      if (n > 0) {
+        slaveCount = n;
+        slaveList = Array.from({ length: slaveCount }, (_, i) => i);
+        
+        // Keep selected slave valid
+        if (slaveIdx >= slaveCount) switchSlave(0);
+      } else {
+        slaveCount = 0;
+        slaveList = [];
+      }
+    } catch (e) {
+      // If error (laptop not connected / master down), show "No slave found"
+      slaveCount = 0;
+      slaveList = [];
     }
   }
 
@@ -1214,22 +1230,28 @@ function formatValueForRow(row: CoeRow, rawText: string): string {
     <aside class="h-full rounded-xl border bg-background/30 overflow-hidden sticky top-0 self-start">
       <div class="h-full p-2 flex flex-col overflow-hidden">
         <div class="flex-1 overflow-auto pr-1">
-          <div class="flex flex-col gap-2">
-            {#each slaveList as s (s)}
-              <button
-                class="w-full px-3 py-2 rounded-xl border text-xs transition
-                       hover:bg-muted/30
-                       {s === slaveIdx
-                         ? 'bg-muted/40 border-foreground/40 ring-1 ring-foreground/30 shadow-sm'
-                         : 'bg-transparent border-border/60'}"
-                on:click={() => switchSlave(s)}
-                title={`Select Slave ${s}`}
-              >
-                Slave {s}
-              </button>
-            {/each}
-          </div>
-        </div>
+  <div class="flex flex-col gap-2">
+    {#if slaveList.length > 0}
+      {#each slaveList as s (s)}
+        <button
+          class="w-full px-3 py-2 rounded-xl border text-xs transition
+                 hover:bg-muted/30
+                 {s === slaveIdx
+                   ? 'bg-muted/40 border-foreground/40 ring-1 ring-foreground/30 shadow-sm'
+                   : 'bg-transparent border-border/60'}"
+          on:click={() => switchSlave(s)}
+          title={`Select Slave ${s}`}
+        >
+          Slave {s}
+        </button>
+      {/each}
+    {:else}
+      <div class="px-3 py-4 text-xs text-center text-muted-foreground border border-dashed rounded-xl">
+        No slave found
+      </div>
+    {/if}
+  </div>
+</div>
 
         <!-- Removed "Count" label (not needed in UI). -->
       </div>
