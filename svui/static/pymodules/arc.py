@@ -28,7 +28,7 @@ def req_and_poll_rsp(path, payload = {}, output_error = True):
     requests.post(server_path, json=payload)
 
     while 1:
-        time.sleep(0.1)
+        time.sleep(0.05)
         response = json.loads(requests.get(server_path + "/" + str(cmd_idx) ).content)
         if response["done"]:
             if output_error and response["rslt"] != 0:
@@ -851,6 +851,9 @@ def get_coe_val_as_str(rsp):
     else:
         return ""
 
+def get_coe_object_info_inst(slv_idx, obj_idx, sub_index):
+    return json.loads(requests.get(server + "/get_coe_object_info_inst/" + str(slv_idx) + "/" + str(obj_idx) + "/" + str(sub_index) ).content)
+
 def print_coe_object_rsp(rsp):
 
     if rsp["rslt"] == 0:
@@ -871,13 +874,13 @@ def print_coe_objects(slv_idx):
     print("Index       Name                                                                                     Flags   Type   Value")
 
     for obj_idx in range(num_objects):
-        rsp = get_coe_object_info(slv_idx, obj_idx, 0)
+        rsp = get_coe_object_info_inst(slv_idx, obj_idx, 0)
 
         if print_coe_object_rsp(rsp):
             elements = rsp["elements"]
 
             for sub_index in range(1, elements):
-                rsp = get_coe_object_info(slv_idx, obj_idx, sub_index)
+                rsp = get_coe_object_info_inst(slv_idx, obj_idx, sub_index)
                 print_coe_object_rsp(rsp)
 
 #########################################################
@@ -886,5 +889,3 @@ ERROR_ALARM_OFFSET = 0x1000
 
 JOINT_VEL_LIMITS_ERR = 0x100B
 JOINT_VEL_LIMITS_ALM = JOINT_VEL_LIMITS_ERR + ERROR_ALARM_OFFSET
-
-session_id = None
