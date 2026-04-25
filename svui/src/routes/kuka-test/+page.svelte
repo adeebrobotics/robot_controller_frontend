@@ -37,7 +37,7 @@
     const loader = new GLTFLoader();
 
     const modelUrl = new URL(
-      "../../lib/assets/glb_files/kuka_7_axis/link_0.glb",
+      "../../lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_0.glb",
       import.meta.url
     ).href;
 

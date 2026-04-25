@@ -1,6 +1,5 @@
 <script lang="ts">
     import { motionService } from '$lib/services/motion.service';
-    import { stop } from '$lib/stores/system/runtime.svelte';
     import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
     import { base } from '$app/paths';
 
