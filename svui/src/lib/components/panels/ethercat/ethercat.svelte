@@ -60,10 +60,10 @@
   import type { ApiResponse } from '$lib/api/types';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────
-  const META_CONCURRENCY  = 8;   // reduced to avoid overwhelming the server
-  const UI_FLUSH_EVERY    = 8;
-  const READ_TIMEOUT_MS   = 6000;
-  const COOLDOWN_MAJOR_MS = 5000;
+  const META_CONCURRENCY  = 1;   // reduced to avoid overwhelming the server
+  const UI_FLUSH_EVERY    = 2;
+  const READ_TIMEOUT_MS   = 10000;
+  const COOLDOWN_MAJOR_MS = 1500;
   const COOLDOWN_MINOR_MS = 1000;
 
   // ─── State ────────────────────────────────────────────────────────────────────
@@ -95,9 +95,78 @@
   let editValue   = '';
   let writeError  = '';
   let isWriting   = false;
-
+  let globalBusy = false;
   let tableScrollEl: HTMLElement;
+   
+let schedulerRunning = false;
+let schedulerIndex = 0;
 
+const SCHEDULER_INTERVAL = 100; // ms (adjust based on master capability)
+
+function getVisibleKeys(): string[] {
+  return Array.from(observedElements.keys());
+}
+
+async function safeCall<T>(fn: () => Promise<T>): Promise<T | null> {
+  if (globalBusy) return null;
+
+  globalBusy = true;
+  try {
+    return await fn();
+  } finally {
+    globalBusy = false;
+  }
+}
+
+async function schedulerLoop() {
+  console.log('[scheduler] tick');
+  if (schedulerRunning) return;
+  schedulerRunning = true;
+
+  while (!destroyed) {
+    try {
+      // CRITICAL: do nothing while metadaa is loading
+      if (isLoadingMeta || inCooldown()){
+        await new Promise(r => setTimeout)
+        continue;
+      }
+
+      const keys = getVisibleKeys();
+
+      if (keys.length > 0) {
+        const key = keys[schedulerIndex % keys.length];
+        schedulerIndex++;
+
+        const c = getOrCreateCache(slaveIdx);
+
+        if (!c.values.has(key) && !c.valuePendingKeys.has(key)) {
+          c.valuePendingKeys.add(key);
+
+          const row = findRowByKey(key);
+          if (row) {
+            const val = await readRowValue(row, slaveIdx);
+
+            c.values.set(key, val);
+            c.valuePendingKeys.delete(key);
+            c.valueVersion++;
+
+            values = new Map(c.values);
+            valueVersion = c.valueVersion;
+          } else {
+            c.valuePendingKeys.delete(key);
+          }
+        }
+      }
+    } catch (e: any) {
+      console.warn('[Scheduler]', e.message);
+      await new Promise(r => setTimeout(r, 200)); // backoff
+    }
+
+    await new Promise(r => setTimeout(r, SCHEDULER_INTERVAL));
+  }
+
+  schedulerRunning = false;
+}
   // ─── IntersectionObserver state ───────────────────────────────────────────────
   let observer: IntersectionObserver | null = null;
   const observedElements = new Map<string, Element>();
@@ -161,13 +230,21 @@
     return isFinite(n) ? n : fallback;
   }
 
-  async function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
-    let t: ReturnType<typeof setTimeout>;
-    const timer = new Promise<never>((_, rej) =>
-      (t = setTimeout(() => rej(new Error(`${label} timed out after ${ms}ms`)), ms))
-    );
-    return Promise.race([p, timer]).finally(() => clearTimeout(t!));
+ async function withSoftTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+  }, ms);
+
+  try {
+    const result = await p;
+    if (timedOut) return null;
+    return result;
+  } finally {
+    clearTimeout(timer);
   }
+}
 
   function formatIndex(index: number, sub: number): string {
     const b = `0x${index.toString(16).toUpperCase().padStart(4, '0')}`;
@@ -213,52 +290,68 @@
 
   // ─── Read one CoE value ───────────────────────────────────────────────────────
   async function readRowValue(row: CoeRow, slv: number): Promise<string> {
-    if (inCooldown()) return '--';
-    try {
-      const s    = server();
-      const bits = bitsFromType(row.baseDataType);
+  console.log('[read]', row.key);
 
-      // FIXED: These methods return ApiResponse<CoeU8Data> etc., not raw data
-      const apiResp = await withTimeout(
-        bits <= 8  ? s.coeReadU8 (slv, row.index, row.subIndex)
-        : bits <= 16 ? s.coeReadU16(slv, row.index, row.subIndex)
-        :              s.coeReadU32(slv, row.index, row.subIndex),
-        READ_TIMEOUT_MS,
-        'CoE Read'
-      );
+  if (inCooldown()) return '--';
 
-      const payload = unwrapApiResponse(apiResp);
-      if (!payload) return '--';
-      if (getRslt(payload) !== 0) return '--';
+  try {
+    const bits = bitsFromType(row.baseDataType);
 
-      const num = extractNumVal(payload);
-      if (num === null) return '--';
-      return formatRawValue(row.baseDataType, num, row.subIndex, row.elements);
-    } catch (e: any) {
-      markBusy(e.message || String(e));
-      return '--';
-    }
+    const apiResp = await withSoftTimeout(
+      safeCall(async () => {
+        const s = server();
+
+        return bits <= 8
+          ? await s.coeReadU8(slv, row.index, row.subIndex)
+          : bits <= 16
+          ? await s.coeReadU16(slv, row.index, row.subIndex)
+          : await s.coeReadU32(slv, row.index, row.subIndex);
+      }),
+      READ_TIMEOUT_MS
+    );
+
+    if (!apiResp) return '--';
+
+    const payload = unwrapApiResponse(apiResp);
+    if (!payload) return '--';
+    if (getRslt(payload) !== 0) return '--';
+
+    const num = extractNumVal(payload);
+    if (num === null) return '--';
+
+    return formatRawValue(
+      row.baseDataType,
+      num,
+      row.subIndex,
+      row.elements
+    );
+
+  } catch (e: any) {
+    markBusy(e.message || String(e));
+    return '--';
   }
+}
 
   // ─── Write one CoE value ──────────────────────────────────────────────────────
   async function writeRowValue(row: CoeRow, slv: number, val: number): Promise<void> {
-    if (inCooldown()) throw new Error('System cooling down — try again shortly');
-    const s    = server();
-    const bits = bitsFromType(row.baseDataType);
+  if (inCooldown()) throw new Error('System cooling down — try again shortly');
 
-    // FIXED: Unwrap ApiResponse before checking rslt
-    const apiResp = await withTimeout(
-      bits <= 8  ? s.coeWriteU8 (slv, row.index, row.subIndex, val)
-      : bits <= 16 ? s.coeWriteU16(slv, row.index, row.subIndex, val)
-      :              s.coeWriteU32(slv, row.index, row.subIndex, val),
-      READ_TIMEOUT_MS,
-      'CoE Write'
-    );
+  const s    = server();
+  const bits = bitsFromType(row.baseDataType);
 
-    const payload = unwrapApiResponse(apiResp);
-    if (!payload) throw new Error('Write failed — no response from server');
-    if (getRslt(payload) !== 0) throw new Error(`Write failed (rslt=${getRslt(payload)})`);
-  }
+  const apiResp = await withSoftTimeout(
+    bits <= 8  ? s.coeWriteU8 (slv, row.index, row.subIndex, val)
+    : bits <= 16 ? s.coeWriteU16(slv, row.index, row.subIndex, val)
+    :              s.coeWriteU32(slv, row.index, row.subIndex, val),
+    READ_TIMEOUT_MS
+  );
+
+  if (!apiResp) throw new Error('Write timeout');
+
+  const payload = unwrapApiResponse(apiResp);
+  if (!payload) throw new Error('Write failed — no response from server');
+  if (getRslt(payload) !== 0) throw new Error(`Write failed (rslt=${getRslt(payload)})`);
+}
 
   // ─── INTERSECTION OBSERVER ────────────────────────────────────────────────────
   function setupObserver() {
@@ -274,7 +367,7 @@
           const c = getOrCreateCache(slaveIdx);
           if (!c.values.has(key) && !c.valuePendingKeys.has(key)) {
             c.valuePendingKeys.add(key);
-            fetchOneValue(key);
+           
           }
         }
       },
@@ -309,20 +402,6 @@
     };
   }
 
-  async function fetchOneValue(key: string) {
-    const c   = getOrCreateCache(slaveIdx);
-    const row = findRowByKey(key);
-    if (!row) { c.valuePendingKeys.delete(key); return; }
-
-    const val = await readRowValue(row, slaveIdx);
-
-    c.valuePendingKeys.delete(key);
-    c.values.set(key, val);
-    c.valueVersion++;
-    values       = new Map(c.values);
-    valueVersion = c.valueVersion;
-  }
-
   function findRowByKey(key: string): CoeRow | null {
     for (const p of parents) {
       if (p.key === key) return p;
@@ -348,11 +427,12 @@
 
       if (c.metaTotal === 0) {
         // FIXED: Unwrap ApiResponse from getNumberOfCoeObjects
-        const apiResp = await withTimeout(
-          s.getNumberOfCoeObjects(slv),
-          READ_TIMEOUT_MS,
-          'NumObjects'
-        );
+        const apiResp = await withSoftTimeout(
+  s.getNumberOfCoeObjects(slv),
+  READ_TIMEOUT_MS
+);
+
+if (!apiResp) return;
 
         const payload = unwrapApiResponse(apiResp);
         if (!payload) {
@@ -381,11 +461,12 @@
           if (destroyed || tok !== sessionToken) return null;
           try {
             // FIXED: getCoeObjectInfoInst returns ApiResponse (GET instant query)
-            const apiResp = await withTimeout(
-              s.getCoeObjectInfoInst(slv, objIdx, 0),
-              READ_TIMEOUT_MS,
-              `Meta ${objIdx}`
-            );
+            const apiResp = await withSoftTimeout(
+  s.getCoeObjectInfoInst(slv, objIdx, 0),
+  READ_TIMEOUT_MS
+);
+
+if (!apiResp) return null;
 
             const rsp = unwrapApiResponse(apiResp) as any;
             if (!rsp) return null;
@@ -411,6 +492,7 @@
             } satisfies CoeParentRow;
           } catch (e: any) {
             markBusy(e.message || String(e));
+            await new Promise(r => setTimeout(r, COOLDOWN_MINOR_MS));
             return null;
           }
         },
@@ -461,11 +543,12 @@
             if (destroyed) return null;
             try {
               // FIXED: Same ApiResponse unwrapping for children
-              const apiResp = await withTimeout(
+              const apiResp = await withSoftTimeout(
                 s.getCoeObjectInfoInst(slaveIdx, parent.objIdx, sub),
                 READ_TIMEOUT_MS,
-                `Child ${parent.index}:${sub}`
+              
               );
+              if (!apiResp) return null;
 
               const rsp = unwrapApiResponse(apiResp) as any;
               if (!rsp || getRslt(rsp) !== 0 || !rsp.name) return null;
@@ -485,7 +568,7 @@
               };
             } catch (e: any) {
               markBusy(e.message || String(e));
-              return null;
+              return null; // MUST be null, not string
             }
           },
           (_sub, child) => { collected.push(child as CoeRow); },
@@ -607,11 +690,14 @@
     try {
       // FIXED: Unwrap ApiResponse from getNumberOfSlaves
       // FIXED: field is num_slvs per SlaveCountResponse type (not num_slaves)
-      const apiResp = await withTimeout(
+      const apiResp = await withSoftTimeout(
         server().getNumberOfSlaves(),
-        READ_TIMEOUT_MS,
-        'SlaveCount'
+        READ_TIMEOUT_MS
       );
+      if (!apiResp) {
+        slaveList = [0];
+        return;
+      }
 
       const payload = unwrapApiResponse(apiResp) as any;
       if (!payload) {
@@ -639,6 +725,9 @@
     await switchSlave(0);
     await tick();
     setupObserver();
+
+    schedulerLoop(); // ONLY HERE
+
   });
 
   onDestroy(() => {
