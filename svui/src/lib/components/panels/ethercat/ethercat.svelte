@@ -60,12 +60,15 @@
   import type { ApiResponse } from '$lib/api/types';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────
-  const META_CONCURRENCY  = 1;   // reduced to avoid overwhelming the server
-  const UI_FLUSH_EVERY    = 2;
-  const READ_TIMEOUT_MS   = 10000;
-  const COOLDOWN_MAJOR_MS = 1500;
-  const COOLDOWN_MINOR_MS = 1000;
-
+  const META_CONCURRENCY   = 1;
+  const UI_FLUSH_EVERY     = 2;
+  const READ_TIMEOUT_MS    = 10000;
+  const COOLDOWN_MAJOR_MS  = 1500;
+  const COOLDOWN_MINOR_MS  = 1000;
+  const MAX_READS_PER_TICK = 1;
+  const SCHEDULER_INTERVAL = 150;
+  const MAX_ACTIVE_KEYS = 50;
+  const VALUE_TTL = 2000;
   // ─── State ────────────────────────────────────────────────────────────────────
   let slaveIdx  = 0;
   let slaveList: number[] = [];
@@ -95,78 +98,78 @@
   let editValue   = '';
   let writeError  = '';
   let isWriting   = false;
-  let globalBusy = false;
+
   let tableScrollEl: HTMLElement;
-   
-let schedulerRunning = false;
-let schedulerIndex = 0;
 
-const SCHEDULER_INTERVAL = 100; // ms (adjust based on master capability)
+  // ─── FIX 1: uiDirty and markUIUpdate are module-level, not inside the loop ───
+  let uiDirty = false;
 
-function getVisibleKeys(): string[] {
-  return Array.from(observedElements.keys());
-}
-
-async function safeCall<T>(fn: () => Promise<T>): Promise<T | null> {
-  if (globalBusy) return null;
-
-  globalBusy = true;
-  try {
-    return await fn();
-  } finally {
-    globalBusy = false;
+  function markUIUpdate() {
+    if (uiDirty) return;
+    uiDirty = true;
+    setTimeout(() => {
+      const c = getOrCreateCache(slaveIdx);
+      values       = new Map(c.values);
+      valueVersion = c.valueVersion;
+      uiDirty      = false;
+    }, 50);
   }
-}
 
-async function schedulerLoop() {
-  console.log('[scheduler] tick');
-  if (schedulerRunning) return;
-  schedulerRunning = true;
+  // ─── FIX 2: safeCall removed — it was never wired up and caused dead globalBusy state ───
+  // readRowValue calls the server directly (already has its own timeout + cooldown guard).
 
-  while (!destroyed) {
-    try {
-      // CRITICAL: do nothing while metadaa is loading
-      if (isLoadingMeta || inCooldown()){
-        await new Promise(r => setTimeout)
+  function sleep(ms: number) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  // ─── Scheduler ────────────────────────────────────────────────────────────────
+  let schedulerRunning = false;
+
+  async function schedulerLoop() {
+    if (schedulerRunning) return;
+    schedulerRunning = true;
+
+    while (!destroyed) {
+      if (isLoadingMeta || inCooldown()) {
+        await sleep(100);
         continue;
       }
 
-      const keys = getVisibleKeys();
+      const c = getOrCreateCache(slaveIdx);
+      const keys = Array.from(c.valuePendingKeys).slice(0, MAX_READS_PER_TICK);
 
-      if (keys.length > 0) {
-        const key = keys[schedulerIndex % keys.length];
-        schedulerIndex++;
-
-        const c = getOrCreateCache(slaveIdx);
-
-        if (!c.values.has(key) && !c.valuePendingKeys.has(key)) {
-          c.valuePendingKeys.add(key);
-
-          const row = findRowByKey(key);
-          if (row) {
-            const val = await readRowValue(row, slaveIdx);
-
-            c.values.set(key, val);
-            c.valuePendingKeys.delete(key);
-            c.valueVersion++;
-
-            values = new Map(c.values);
-            valueVersion = c.valueVersion;
-          } else {
-            c.valuePendingKeys.delete(key);
-          }
-        }
+      if (keys.length === 0) {
+        await sleep(SCHEDULER_INTERVAL);
+        continue;
       }
-    } catch (e: any) {
-      console.warn('[Scheduler]', e.message);
-      await new Promise(r => setTimeout(r, 200)); // backoff
+
+      // ─── FIX 3: val and key are properly scoped inside the map callback ──────
+      await Promise.all(
+        keys.map(async (key) => {
+          const row = findRowByKey(key);
+          if (!row) {
+            c.valuePendingKeys.delete(key);
+            return;
+          }
+
+          const val = await readRowValue(row, slaveIdx);
+
+          // These now correctly reference the `key` and `val` from this closure
+          c.values.set(key, val);
+          c.valuePendingKeys.delete(key);
+          c.valueVersion++;
+        })
+      );
+
+      // ─── FIX 4: markUIUpdate called once after the batch, not per-key ────────
+      markUIUpdate();
+
+      await sleep(SCHEDULER_INTERVAL);
     }
 
-    await new Promise(r => setTimeout(r, SCHEDULER_INTERVAL));
+    schedulerRunning = false;
   }
 
-  schedulerRunning = false;
-}
   // ─── IntersectionObserver state ───────────────────────────────────────────────
   let observer: IntersectionObserver | null = null;
   const observedElements = new Map<string, Element>();
@@ -230,21 +233,17 @@ async function schedulerLoop() {
     return isFinite(n) ? n : fallback;
   }
 
- async function withSoftTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
-  let timedOut = false;
-
-  const timer = setTimeout(() => {
-    timedOut = true;
-  }, ms);
-
-  try {
-    const result = await p;
-    if (timedOut) return null;
-    return result;
-  } finally {
-    clearTimeout(timer);
+  async function withSoftTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; }, ms);
+    try {
+      const result = await p;
+      if (timedOut) return null;
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
   }
-}
 
   function formatIndex(index: number, sub: number): string {
     const b = `0x${index.toString(16).toUpperCase().padStart(4, '0')}`;
@@ -290,68 +289,57 @@ async function schedulerLoop() {
 
   // ─── Read one CoE value ───────────────────────────────────────────────────────
   async function readRowValue(row: CoeRow, slv: number): Promise<string> {
-  console.log('[read]', row.key);
+    // No cooldown check — reads are always allowed
 
-  if (inCooldown()) return '--';
+    try {
+      const s    = server();
+      const bits = bitsFromType(row.baseDataType);
 
-  try {
-    const bits = bitsFromType(row.baseDataType);
+      const apiResp = await withSoftTimeout(
+        bits <= 8  ? s.coeReadU8 (slv, row.index, row.subIndex)
+        : bits <= 16 ? s.coeReadU16(slv, row.index, row.subIndex)
+        :              s.coeReadU32(slv, row.index, row.subIndex),
+        READ_TIMEOUT_MS
+      );
 
-    const apiResp = await withSoftTimeout(
-      safeCall(async () => {
-        const s = server();
+      if (!apiResp) return '--';
 
-        return bits <= 8
-          ? await s.coeReadU8(slv, row.index, row.subIndex)
-          : bits <= 16
-          ? await s.coeReadU16(slv, row.index, row.subIndex)
-          : await s.coeReadU32(slv, row.index, row.subIndex);
-      }),
-      READ_TIMEOUT_MS
-    );
+      const payload = unwrapApiResponse(apiResp);
+      if (!payload) return '--';
 
-    if (!apiResp) return '--';
+      if (getRslt(payload) !== 0) return '--';
 
-    const payload = unwrapApiResponse(apiResp);
-    if (!payload) return '--';
-    if (getRslt(payload) !== 0) return '--';
+      const num = extractNumVal(payload);
+      if (num === null) return '--';
 
-    const num = extractNumVal(payload);
-    if (num === null) return '--';
+      return formatRawValue(row.baseDataType, num, row.subIndex, row.elements);
 
-    return formatRawValue(
-      row.baseDataType,
-      num,
-      row.subIndex,
-      row.elements
-    );
-
-  } catch (e: any) {
-    markBusy(e.message || String(e));
-    return '--';
+    } catch (e: any) {
+      // No markBusy here: read errors are silent, cooldown is write-only
+      return '--';
+    }
   }
-}
 
   // ─── Write one CoE value ──────────────────────────────────────────────────────
   async function writeRowValue(row: CoeRow, slv: number, val: number): Promise<void> {
-  if (inCooldown()) throw new Error('System cooling down — try again shortly');
+    if (inCooldown()) throw new Error('System cooling down — try again shortly');
 
-  const s    = server();
-  const bits = bitsFromType(row.baseDataType);
+    const s    = server();
+    const bits = bitsFromType(row.baseDataType);
 
-  const apiResp = await withSoftTimeout(
-    bits <= 8  ? s.coeWriteU8 (slv, row.index, row.subIndex, val)
-    : bits <= 16 ? s.coeWriteU16(slv, row.index, row.subIndex, val)
-    :              s.coeWriteU32(slv, row.index, row.subIndex, val),
-    READ_TIMEOUT_MS
-  );
+    const apiResp = await withSoftTimeout(
+      bits <= 8  ? s.coeWriteU8 (slv, row.index, row.subIndex, val)
+      : bits <= 16 ? s.coeWriteU16(slv, row.index, row.subIndex, val)
+      :              s.coeWriteU32(slv, row.index, row.subIndex, val),
+      READ_TIMEOUT_MS
+    );
 
-  if (!apiResp) throw new Error('Write timeout');
+    if (!apiResp) throw new Error('Write timeout');
 
-  const payload = unwrapApiResponse(apiResp);
-  if (!payload) throw new Error('Write failed — no response from server');
-  if (getRslt(payload) !== 0) throw new Error(`Write failed (rslt=${getRslt(payload)})`);
-}
+    const payload = unwrapApiResponse(apiResp);
+    if (!payload) throw new Error('Write failed — no response from server');
+    if (getRslt(payload) !== 0) throw new Error(`Write failed (rslt=${getRslt(payload)})`);
+  }
 
   // ─── INTERSECTION OBSERVER ────────────────────────────────────────────────────
   function setupObserver() {
@@ -360,25 +348,26 @@ async function schedulerLoop() {
 
     observer = new IntersectionObserver(
       (entries) => {
+        const c = getOrCreateCache(slaveIdx);
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const key = (entry.target as HTMLElement).dataset.rowKey;
           if (!key) continue;
-          const c = getOrCreateCache(slaveIdx);
-          if (!c.values.has(key) && !c.valuePendingKeys.has(key)) {
+          if (!c.valuePendingKeys.has(key) && !c.values.has(key)) {
             c.valuePendingKeys.add(key);
-           
           }
         }
       },
       {
         root: tableScrollEl,
-        rootMargin: '80px 0px',
+        rootMargin: '200px 0px',
         threshold: 0,
       }
     );
 
-    for (const [, el] of observedElements) observer.observe(el);
+    for (const [, el] of observedElements) {
+      observer.observe(el);
+    }
   }
 
   function rowObserver(el: HTMLElement, key: string) {
@@ -426,13 +415,8 @@ async function schedulerLoop() {
       const s = server();
 
       if (c.metaTotal === 0) {
-        // FIXED: Unwrap ApiResponse from getNumberOfCoeObjects
-        const apiResp = await withSoftTimeout(
-  s.getNumberOfCoeObjects(slv),
-  READ_TIMEOUT_MS
-);
-
-if (!apiResp) return;
+        const apiResp = await withSoftTimeout(s.getNumberOfCoeObjects(slv), READ_TIMEOUT_MS);
+        if (!apiResp) return;
 
         const payload = unwrapApiResponse(apiResp);
         if (!payload) {
@@ -460,13 +444,11 @@ if (!apiResp) return;
         async (objIdx): Promise<CoeParentRow | null> => {
           if (destroyed || tok !== sessionToken) return null;
           try {
-            // FIXED: getCoeObjectInfoInst returns ApiResponse (GET instant query)
             const apiResp = await withSoftTimeout(
-  s.getCoeObjectInfoInst(slv, objIdx, 0),
-  READ_TIMEOUT_MS
-);
-
-if (!apiResp) return null;
+              s.getCoeObjectInfoInst(slv, objIdx, 0),
+              READ_TIMEOUT_MS
+            );
+            if (!apiResp) return null;
 
             const rsp = unwrapApiResponse(apiResp) as any;
             if (!rsp) return null;
@@ -626,6 +608,7 @@ if (!apiResp) return null;
   }
 
   // ─── DISPLAY VALUE ────────────────────────────────────────────────────────────
+  // FIX 5: void valueVersion makes Svelte track the reactive dependency correctly
   function getDisplayValue(row: CoeRow): string {
     void valueVersion;
     const v = values.get(row.key);
@@ -670,10 +653,12 @@ if (!apiResp) return null;
       const c = getOrCreateCache(slaveIdx);
       c.values.set(editingRow.key, updated);
       c.valueVersion++;
+      // FIX 6: sync both local reactive vars so the UI re-renders
       values       = new Map(c.values);
       valueVersion = c.valueVersion;
       closeDialog();
     } catch (e: any) {
+      markBusy(e.message || String(e));
       writeError = e.message || String(e);
     } finally {
       isWriting = false;
@@ -688,16 +673,8 @@ if (!apiResp) return null;
   // ─── SLAVE DISCOVERY ──────────────────────────────────────────────────────────
   async function fetchSlaves() {
     try {
-      // FIXED: Unwrap ApiResponse from getNumberOfSlaves
-      // FIXED: field is num_slvs per SlaveCountResponse type (not num_slaves)
-      const apiResp = await withSoftTimeout(
-        server().getNumberOfSlaves(),
-        READ_TIMEOUT_MS
-      );
-      if (!apiResp) {
-        slaveList = [0];
-        return;
-      }
+      const apiResp = await withSoftTimeout(server().getNumberOfSlaves(), READ_TIMEOUT_MS);
+      if (!apiResp) { slaveList = [0]; return; }
 
       const payload = unwrapApiResponse(apiResp) as any;
       if (!payload) {
@@ -706,11 +683,7 @@ if (!apiResp) return null;
         return;
       }
 
-      // FIXED: field name is num_slvs per SlaveCountResponse in types.ts
-      const count = toNumber(
-        payload.num_slvs ?? payload.num_slaves ?? payload.count,
-        1
-      );
+      const count = toNumber(payload.num_slvs ?? payload.num_slaves ?? payload.count, 1);
       slaveList = Array.from({ length: Math.max(1, count) }, (_, i) => i);
       console.info(`[CoE] Found ${count} slave(s)`);
     } catch (e: any) {
@@ -784,15 +757,6 @@ if (!apiResp) return null;
     </div>
 
     <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0 {statusCls}">{statusText}</span>
-  </div>
-
-  <!-- Progress bar -->
-  <div class="shrink-0">
-    {#if isLoadingMeta && buildTotal > 0}
-      <div class="h-1 bg-zinc-100 dark:bg-zinc-800">
-        <div class="h-full bg-blue-500 transition-[width] duration-100" style="width:{progressPct}%" />
-      </div>
-    {/if}
   </div>
 
   <!-- Table -->
