@@ -40,26 +40,3 @@ export interface GroupConvData extends GroupData {
   cnv_idx: number;
   coord_type: string;
 }
-
-// Keep the old interfaces for backward compatibility
-// They will be deprecated in a future release
-/**
- * @deprecated Use GroupConvInterceptData instead
- */
-export interface GroupConvInterceptPrcnData extends GroupData {
-  cnv_idx: number;
-  prt_idx: number;
-  label: string;
-  drop_rz: number;     // float64
-  prcn: number;        // uint8
-  found: boolean;
-}
-
-/**
- * @deprecated Use GroupConvData instead
- */
-export interface GroupConvPrcnData extends GroupData {
-  cnv_idx: number;
-  coord_type: string;
-  prcn: number;        // uint8
-}

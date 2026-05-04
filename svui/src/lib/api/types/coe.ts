@@ -39,13 +39,6 @@ export interface Cia402OpModeData extends BaseResponse {
 }
 
 /**
- * @deprecated Use the updated Cia402OpModeData with op_mode field instead
- */
-export interface Cia402OpModeDataOld extends BaseResponse {
-  slv_idx: number;
-  mode: number;        // uint8
-}
-/**
  * Number of CoE objects for a slave
  * Backend: get_number_of_coe_objects
  */
