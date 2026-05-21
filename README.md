@@ -143,6 +143,121 @@ svui/
 
 `package.json` test scripts also need updating — currently `"test"` starts the dev server rather than running Vitest.
 
+### Implementation Plan
+
+#### Phase 1 — Infrastructure (prerequisite for everything else)
+
+- [ ] Install missing packages
+  ```bash
+  cd svui
+  pnpm add -D @testing-library/svelte @testing-library/jest-dom msw @vitest/coverage-v8 vitest-svelte-kit
+  pnpm add -D @playwright/test @sveltejs/kit/playwright
+  npx playwright install chromium
+  ```
+- [ ] Create `svui/vitest.config.ts` — configure `environment: 'jsdom'`, point at `src/test/setup.ts`, enable coverage
+- [ ] Create `svui/src/test/setup.ts` — stub `window.WebGLRenderingContext`, Three.js `GLTFLoader`, and `window.pyodide` so unit tests don't require a browser
+- [ ] Create `svui/src/test/mocks/server.ts` — msw server with handlers for `GET /config`, `POST /motion/*`, `GET /status`, `POST /jog/*`
+- [ ] Create `svui/src/test/fixtures/configs/delta-default.json` — valid delta robot config for use across tests
+- [ ] Create `svui/playwright.config.ts` — point at `http://localhost:5173`, set `webServer` to `pnpm dev`
+- [ ] Update `package.json` scripts:
+  ```json
+  "test":        "vitest run",
+  "test:watch":  "vitest",
+  "test:cover":  "vitest run --coverage",
+  "test:e2e":    "playwright test"
+  ```
+
+#### Phase 2 — Safety-critical unit tests
+
+- [ ] `src/test/services/motion.service.test.ts`
+  - servo on/off success and failure paths
+  - `axisMoveToPosition` retry succeeds on second attempt
+  - `rslt !== 0` in response body is treated as an error
+  - `emergencyStop()` calls the correct endpoint and returns before other queued commands
+  - command ordering: servo-on must precede move (assert call sequence via msw)
+
+- [ ] `src/test/services/jog.service.test.ts`
+  - enqueue two moves for same axis — second replaces first (deduplication)
+  - queue processes moves in FIFO order
+  - `getStepValue()` returns correct mm for linear axes, degrees for angular
+  - queue clears and state resets when a move command errors
+
+- [ ] `src/test/robo_models/delta_kinematics.test.ts`
+  - known input joint angles → expected world position (table-driven)
+  - known world position → expected joint angles (inverse, table-driven)
+  - position at workspace center produces no NaN values
+  - singular/extreme position throws a typed error rather than returning NaN
+
+#### Phase 3 — State and API integration tests
+
+- [ ] `src/test/stores/config.store.test.ts`
+  - `loadFromServer()` populates store; second call with same data is idempotent
+  - `injectUIIds` / `stripUIIds` round-trip preserves all values
+  - `updateConfiguration()` with an invalid value sets validation error and blocks save
+  - `writeToServer()` failure rolls back `_originalConfiguration` to pre-call snapshot
+  - `addComponent()` / `removeLastComponent()` keep IDs unique and sequential
+
+- [ ] `src/test/api/server.api.test.ts`
+  - `DEFAULT_PAYLOADS.base` is present on every POST request body (verified via msw)
+  - response with `rslt: 1` is surfaced as `success: false`
+  - `getCachedInstantQuery()` returns cached value when backend is unreachable
+  - cache entry is invalidated after TTL expires (fake timers)
+
+- [ ] `src/test/stores/status.store.test.ts`
+  - polling interval fires at correct cadence (fake timers)
+  - stale timestamp detected and `isStale` flag set
+  - store pauses polling when tab is hidden (`visibilitychange`)
+
+#### Phase 4 — Utility unit tests
+
+- [ ] `src/test/utils/validation.test.ts`
+  - valid delta config passes with no errors
+  - axis limit `min >= max` produces a descriptive error on the correct field path
+  - missing required field produces error (not silent `undefined`)
+  - extra unknown fields are flagged
+
+- [ ] `src/test/robo_models/delta_model.test.ts`
+  - `validateAndConvertPosition()` converts mm → internal units correctly
+  - out-of-workspace position returns a validation error, not a crash
+
+#### Phase 5 — Playwright E2E (user simulation)
+
+- [ ] `e2e/flows/jog-panel.spec.ts`
+  ```
+  Given: app loads with dummy Rust backend running
+  When:  user clicks "+10mm" jog button on Axis 0
+  Then:  position readout increments by 10mm
+   And:  POST /jog/axis request was sent with correct axis index and step
+  ```
+
+- [ ] `e2e/flows/config-dialog.spec.ts`
+  ```
+  Given: config dialog is open for Axis 0
+  When:  user sets max limit lower than min limit and clicks Save
+  Then:  inline validation error appears on the max limit field
+   And:  Save button is disabled until error is resolved
+  When:  user corrects the value and saves
+  Then:  dialog closes and new limits appear in the axis summary
+  ```
+
+- [ ] `e2e/flows/emergency-stop.spec.ts`
+  ```
+  Given: a move command is in progress (mocked via msw long-poll)
+  When:  user clicks the E-Stop button
+  Then:  POST /motion/emergency-stop is called immediately
+   And:  jog panel shows "stopped" state
+   And:  no further motion commands are sent
+  ```
+
+- [ ] `e2e/flows/disconnect-reconnect.spec.ts`
+  ```
+  Given: app is connected and showing live status
+  When:  msw handler for /status starts returning 503
+  Then:  UI surfaces a "disconnected" banner within 10 seconds
+  When:  /status handler is restored to 200
+  Then:  banner clears and position data resumes updating without a page reload
+  ```
+
 ### Implementation Cost Estimate
 
 Pricing: Sonnet 4.6 at $3/MTok input, $15/MTok output.
