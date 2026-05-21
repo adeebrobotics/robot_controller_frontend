@@ -13,6 +13,7 @@ import { container } from './container.svelte';
 import { group } from './group.svelte';
 import { cycle } from './cycles.svelte';
 import { controllerStatus } from './status.svelte';
+import { ethernet } from './ethernet.svelte';
 
 // Import system store for connection functionality
 import { connection as systemConnection } from '$lib/stores/system/index.svelte';
@@ -27,6 +28,7 @@ export {
   server as ControllerServer,
   axis as ControllerAxis,
   ethercat as ControllerEthercat,
+  ethernet as ControllerEthernet,
   camera as ControllerCamera,
   part as ControllerPart,
   conveyor as ControllerConveyor,
@@ -70,10 +72,15 @@ export const controllerStore = {
   updateAxis: axis.updateAxis,
   removeLastAxis: axis.removeLastAxis,
   
+
+  // Ethernet management 
+  getEthernetConfig: ethernet.getEthernetConfig,
+  updateEthernetConfig: ethernet.updateEthernetConfig,
+  // updateNetworkConfig: ethernet.updateNetworkConfig,
+
+   
   // Ethercat management
-  getEthernetConfig: ethercat.getEthernetConfig,
   getEthercatConfig: ethercat.getEthercatConfig,
-  updateEthernetConfig: ethercat.updateEthernetConfig,
   updateEthercatConfig: ethercat.updateEthercatConfig,
   updateNetworkConfig: ethercat.updateNetworkConfig,
   

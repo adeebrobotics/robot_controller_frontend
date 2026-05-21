@@ -86,56 +86,6 @@
 </script>
 
 <div class="grid gap-4 py-4">
-  <!-- Header with title and dimensions -->
-  <div class="flex justify-between items-center">
-    <div>
-      <h3 class="text-lg font-medium">
-        {item?.id || 'Container'}
-      </h3>
-      <p class="text-sm text-muted-foreground">
-        Size: {editingContainer?.width || 0} × {editingContainer?.length || 0} × {editingContainer?.height || 0} mm
-      </p>
-    </div>
-
-    <!-- Action buttons -->
-    <div class="flex gap-2">
-      {#if editMode}
-       <!-- Save/Cancel/Reset buttons in edit mode -->
-        <Button 
-         size="sm"
-         variant="default"
-         disabled={!hasChanges}
-         onclick={handleSave}
-        >
-         Save
-        </Button>
-        <Button 
-         size="sm"
-         variant="outline"
-         onclick={handleCancel}
-        >
-          Cancel 
-        </Button>
-        <Button 
-          size="sm"
-          variant="outline"
-          onclick={resetContainerConfig}
-         >
-          Reset
-        </Button>
-      {:else}
-         <!-- Edit buttons in view mode -->
-         <Button 
-          size="sm"
-          variant="outline"
-          onclick={onEdit}
-        >
-          Edit
-        </Button>
-      {/if}
-    </div>
-  </div>
-
   {#if editingContainer}
     <div class="grid gap-6">
       <!-- Width -->
@@ -227,4 +177,47 @@
       </div>
     </div>
   {/if}
+   <!-- Header with title and dimensions -->
+  <div class="flex justify-between items-center">
+    <div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex gap-2">
+      {#if editMode}
+       <!-- Save/Cancel/Reset buttons in edit mode -->
+        <Button 
+         size="sm"
+         variant="default"
+         disabled={!hasChanges}
+         onclick={handleSave}
+        >
+         Save
+        </Button>
+        <Button 
+         size="sm"
+         variant="outline"
+         onclick={handleCancel}
+        >
+          Cancel 
+        </Button>
+        <Button 
+          size="sm"
+          variant="outline"
+          onclick={resetContainerConfig}
+         >
+          Reset
+        </Button>
+      {:else}
+         <!-- Edit buttons in view mode -->
+         <Button 
+          size="sm"
+          variant="outline"
+          onclick={onEdit}
+        >
+          Edit
+        </Button>
+      {/if}
+    </div>
+  </div>
 </div>

@@ -1,19 +1,22 @@
 <script lang="ts">
+  // import { validateEthercatConfig, updateEthercatConfig } from '$lib/stores/controller/ethercat.svelte';
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { Switch } from "$lib/components/ui/switch";
   import { logger } from "$lib/utils/logger";
   import type { Ethercat } from "$lib/types/controller.types";
-  import { ethercat } from "$lib/stores/controller/ethercat.svelte";
+ import { ethercat } from "$lib/stores/controller/ethercat.svelte";
 
   // Props definition
   let {
+    item,
     editMode = false,
     onSave,
     onCancel,
     onEdit
   } = $props<{
+    item: Ethercat;
     editMode?: boolean;
     onSave: (data: Ethercat) => void;
     onCancel: () => void;
@@ -21,93 +24,186 @@
   }>();
   
   // Local state for editing - using $state for reactivity
-  let ethercatConfig = $state<Ethercat | null>(null);
-  let originalConfig = $state<Ethercat | null>(null);
+  let editingEthercat = $state<Ethercat | null>(null);
+  let originalEthercat = $state<Ethercat | null>(null);
   let validationErrors = $state<Record<string, string>>({});
+  let lastItemJson = $state<string>('');
 
   // Initialize editing state when component mounts
+  // Replace your existing $effect with this:
   $effect(() => {
-    const config = ethercat.getEthercatConfig();
-    if (!config) return;
+     if (!item) return;
+    const currentItemJson = JSON.stringify(item);
     
+    // Only initialize if item has actually changed
+    if (currentItemJson === lastItemJson) {
+      return;
+    }
+    lastItemJson = currentItemJson;
+
     // Create deep copies to avoid reference issues
     try {
-      ethercatConfig = JSON.parse(JSON.stringify(config));
-      originalConfig = JSON.parse(JSON.stringify(config));
+      editingEthercat = JSON.parse(currentItemJson);
+      originalEthercat = JSON.parse(currentItemJson);
+      
+    console.log('Initialized from item change:', {
+      editingEthercat,
+      originalEthercat
+    }); 
     } catch (error) {
-      logger.error("Error initializing EtherCAT config:", error);
+       console.error("Error initializing ethercat config:", error);
     }
   });
 
-  // Derived value to check if there are unsaved changes
+
+
+  // Check if there are unsaved changes
   const hasChanges = $derived(
-    ethercatConfig && originalConfig
-      ? JSON.stringify(ethercatConfig) !== JSON.stringify(originalConfig)
-      : false
+    editingEthercat !== null &&
+    originalEthercat !== null &&
+    JSON.stringify(editingEthercat) !== JSON.stringify(originalEthercat)
   );
 
+
   // Reset to original values
-  function resetConfig(): void {
-    if (!originalConfig) return;
+  function resetEthercatConfig(): void {
+    if (!originalEthercat) return;
     
     try {
-      ethercatConfig = JSON.parse(JSON.stringify(originalConfig));
+      editingEthercat = JSON.parse(JSON.stringify(originalEthercat));
+      console.log('Reset to original ethercat config');
     } catch (error) {
-      logger.error("Error resetting EtherCAT config:", error);
+      console.error("Error resetting ethercat config:", error);
     }
   }
 
   // Handle save action
-  function handleSave(): void {
-    if (!ethercatConfig || !originalConfig) return;
-    
-    // Validate before saving
-    if (validateConfig()) {
-      onSave(ethercatConfig);
-    }
+  function handleSave() {
+   if (!editingEthercat) {
+    console.error('No ethercat config to save');
+    return;
   }
+
+  // 1. Local field validation (updates validationErrors for the UI red text)
+  const formValid = validateFormFields(editingEthercat);
+   if (!formValid) return;
+
+  // 2. Save via store object
+  const updated = ethercat.updateEthercatConfig(editingEthercat);
+  console.log('Updated in-memory:', updated);
+
+  if (updated) {
+    console.log('In-memory config updated! Click "Save Config" to write to YAML.');
+    editMode = false;
+  }
+}
 
   // Handle cancel action
   function handleCancel(): void {
-    resetConfig();
+    resetEthercatConfig();
     onCancel();
   }
-  
+
+
   // Basic validation - can be expanded
-  function validateConfig(): boolean {
-    if (!ethercatConfig) return false;
-    
-    validationErrors = {};
-    let hasErrors = false;
-    
-    // Validate ethercat fields
-    if (ethercatConfig.cycle_time !== undefined && (ethercatConfig.cycle_time <= 0 || isNaN(ethercatConfig.cycle_time))) {
-      validationErrors.cycle_time = "Cycle time must be a positive number";
-      hasErrors = true;
-    }
-    
-    if (ethercatConfig.shift_time !== undefined && (ethercatConfig.shift_time < 0 || isNaN(ethercatConfig.shift_time))) {
-      validationErrors.shift_time = "Shift time must be a non-negative number";
-      hasErrors = true;
-    }
-    
-    if (ethercatConfig.rx_frame_timeout !== undefined && (ethercatConfig.rx_frame_timeout <= 0 || isNaN(ethercatConfig.rx_frame_timeout))) {
-      validationErrors.rx_frame_timeout = "RX frame timeout must be a positive number";
-      hasErrors = true;
-    }
-    
-    return !hasErrors;
+  function validateFormFields(config: Ethercat): boolean {
+  if (!config) return false;
+  
+  validationErrors = {};
+  let hasErrors = false;
+  
+  if (config.cycle_time !== undefined && (config.cycle_time <= 0 || isNaN(config.cycle_time))) {
+    validationErrors.cycle_time = "Cycle time must be a positive number";
+    hasErrors = true;
   }
+  
+  if (config.shift_time !== undefined && (config.shift_time < 0 || isNaN(config.shift_time))) {
+    validationErrors.shift_time = "Shift time must be a non-negative number";
+    hasErrors = true;
+  }
+  
+  if (config.rx_frame_timeout !== undefined && (config.rx_frame_timeout <= 0 || isNaN(config.rx_frame_timeout))) {
+    validationErrors.rx_frame_timeout = "RX frame timeout must be a positive number";
+    hasErrors = true;
+  }
+  
+  return !hasErrors;
+}
 </script>
 
 <div class="grid gap-4 py-4">
+  
+  {#if editingEthercat}
+    <div class="grid gap-4">
+      <!-- ESI File Path -->
+      <div class="grid gap-2">
+        <Label>ESI File Path:</Label>
+        <Input 
+          type="text" 
+          bind:value={editingEthercat.esi_file_path}
+          disabled={!editMode}
+        />
+        {#if validationErrors.esi_file_path}
+          <p class="text-destructive text-sm">{validationErrors.esi_file_path}</p>
+        {/if}
+      </div>
+
+      <!-- Prioritize ESI Config -->
+      <div class="flex items-center gap-2">
+        <Switch 
+          bind:checked={editingEthercat.prioritize_esi_config}
+          disabled={!editMode}
+        />
+        <Label>Prioritize ESI Configuration</Label>
+        {#if validationErrors.prioritize_esi_config}
+          <p class="text-destructive text-sm">{validationErrors.prioritize_esi_config}</p>
+        {/if}
+      </div>
+
+      <!-- Cycle Time -->
+      <div class="grid gap-2">
+        <Label>Cycle Time (ns):</Label>
+        <Input 
+          type="number" 
+          bind:value={editingEthercat.cycle_time}
+          disabled={!editMode}
+        />
+        {#if validationErrors.cycle_time}
+          <p class="text-destructive text-sm">{validationErrors.cycle_time}</p>
+        {/if}
+      </div>
+
+      <!-- Shift Time -->
+      <div class="grid gap-2">
+        <Label>Shift Time (ns):</Label>
+        <Input 
+          type="number" 
+          bind:value={editingEthercat.shift_time}
+          disabled={!editMode}
+        />
+        {#if validationErrors.shift_time}
+          <p class="text-destructive text-sm">{validationErrors.shift_time}</p>
+        {/if}
+      </div>
+
+      <!-- RX Frame Timeout -->
+      <div class="grid gap-2">
+        <Label>RX Frame Timeout (ns):</Label>
+        <Input 
+          type="number" 
+          bind:value={editingEthercat.rx_frame_timeout}
+          disabled={!editMode}
+        />
+        {#if validationErrors.rx_frame_timeout}
+          <p class="text-destructive text-sm">{validationErrors.rx_frame_timeout}</p>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
   <!-- Header with Edit/Save/Cancel buttons -->
   <div class="flex justify-between items-center">
     <div>
-      <h3 class="text-lg font-medium">EtherCAT Configuration</h3>
-      <p class="text-sm text-muted-foreground">
-        Configure EtherCAT communication parameters
-      </p>
     </div>
     
     <div class="flex gap-2">
@@ -131,7 +227,7 @@
         <Button 
           size="sm" 
           variant="outline" 
-          onclick={resetConfig}
+          onclick={resetEthercatConfig}
         >
           Reset
         </Button>
@@ -147,72 +243,4 @@
       {/if}
     </div>
   </div>
-
-  {#if ethercatConfig}
-    <div class="grid gap-4">
-      <!-- ESI File Path -->
-      <div class="grid gap-2">
-        <Label>ESI File Path:</Label>
-        <Input 
-          type="text" 
-          bind:value={ethercatConfig.esi_file_path}
-          disabled={!editMode}
-        />
-        {#if validationErrors.esi_file_path}
-          <p class="text-destructive text-sm">{validationErrors.esi_file_path}</p>
-        {/if}
-      </div>
-
-      <!-- Prioritize ESI Config -->
-      <div class="flex items-center gap-2">
-        <Switch 
-          bind:checked={ethercatConfig.prioritize_esi_config}
-          disabled={!editMode}
-        />
-        <Label>Prioritize ESI Configuration</Label>
-        {#if validationErrors.prioritize_esi_config}
-          <p class="text-destructive text-sm">{validationErrors.prioritize_esi_config}</p>
-        {/if}
-      </div>
-
-      <!-- Cycle Time -->
-      <div class="grid gap-2">
-        <Label>Cycle Time (ns):</Label>
-        <Input 
-          type="number" 
-          bind:value={ethercatConfig.cycle_time}
-          disabled={!editMode}
-        />
-        {#if validationErrors.cycle_time}
-          <p class="text-destructive text-sm">{validationErrors.cycle_time}</p>
-        {/if}
-      </div>
-
-      <!-- Shift Time -->
-      <div class="grid gap-2">
-        <Label>Shift Time (ns):</Label>
-        <Input 
-          type="number" 
-          bind:value={ethercatConfig.shift_time}
-          disabled={!editMode}
-        />
-        {#if validationErrors.shift_time}
-          <p class="text-destructive text-sm">{validationErrors.shift_time}</p>
-        {/if}
-      </div>
-
-      <!-- RX Frame Timeout -->
-      <div class="grid gap-2">
-        <Label>RX Frame Timeout (ns):</Label>
-        <Input 
-          type="number" 
-          bind:value={ethercatConfig.rx_frame_timeout}
-          disabled={!editMode}
-        />
-        {#if validationErrors.rx_frame_timeout}
-          <p class="text-destructive text-sm">{validationErrors.rx_frame_timeout}</p>
-        {/if}
-      </div>
-    </div>
-  {/if}
 </div>

@@ -34,7 +34,6 @@ import type {
   Cia402OpModeData,
   SwVersionResponse,
   SlaveCountResponse,
-  ServerConfig,
   GroupContInterceptData,
   GroupContData,
   GroupContPickupIdxData,
@@ -47,11 +46,12 @@ import type {
   ApiError,
   StatusData,
   ConfigSaveData,
+  CoeNumObjectsData,
+  CoeObjInfoData,
 } from './types';
 
 import { BaseApi } from './base';
 import { logger } from '$lib/utils/logger';
-import { get } from 'svelte/store';
 
 /**
  * Default payload objects with base response fields
@@ -70,9 +70,18 @@ const DEFAULT_PAYLOADS = {
   motion: { rslt: 0, done: false } as MotnCmdData,
   ecat: { rslt: 0, done: false } as CmdRspRslt,
   conveyor: { rslt: 0, done: false, cnv_idx: 0, cnv_spd: 0 } as ConvSpdData,
-  coe: { rslt: 0, done: false, slv_idx: 0, index: 0, sub_index: 0 },
-  slaves: { rslt: 0, done: false, num_slaves: 0 }
+  coe: { rslt: 0, done: false, slv_idx: 0, index: 0, sub_index: 0, val: 0 },
+  slaves: { rslt: 0, done: false, num_slaves: 0 },
+  network: { interfaces: [] } 
 } as const;
+
+/**
+ * CoE reqAndWait tuning:
+ * - Values: fast polling (small wait time, limited attempts)
+ * - Metadata: a bit longer but still far faster than default 1s polling
+ */
+const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 };
+const COE_META_REQ_OPTS  = { waitTime: 20, maxAttempts: 10 };
 
 /**
  * Server API implementation
@@ -174,30 +183,27 @@ class ServerApi extends BaseApi {
     return this.get<SwVersionResponse>('get_sw_release_version');
   }
 
-  // ================================
+    // ================================
   // Configuration
   // ================================
-  async getConfig(): Promise<ApiResponse<unknown>> {
-    return this.get<unknown>('get_config');
+  async getConfig(): Promise<ApiResponse<any>> {
+    return this.get<any>('get_config');
   }
 
-  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<void>> {
+  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<ConfigSaveData>> {
     const payload: ConfigSaveData = {
+      rslt: 0,
+      done: false,
       config,
       file_name: fileName
     };
-    return this.post<void>('save_config', payload);
+    return this.post<ConfigSaveData>('save_config', payload);
   }
 
-  async getConfigFiles(): Promise<ApiResponse<string[]>> {
-    return this.get<string[]>('get_config_files');
+  async getConfigFiles(): Promise<ApiResponse<{ rslt: number; done: boolean; files: string[] }>> {
+    return this.get<{ rslt: number; done: boolean; files: string[] }>('get_config_files');
   }
 
-  // Deprecated: Use saveConfig instead
-  async setConfig(config: unknown): Promise<ApiResponse<CmdRspRslt>> {
-    console.warn('setConfig is deprecated. Use saveConfig instead.');
-    return this.saveConfig(config, '') as Promise<ApiResponse<CmdRspRslt>>;
-  }
 
   // ================================
   // Network and Initialization
@@ -219,7 +225,7 @@ class ServerApi extends BaseApi {
   }
 
   async getInterfaces(): Promise<ApiResponse<InterfacesData>> {
-    return this.reqAndWait<InterfacesData>('get_interfaces', DEFAULT_PAYLOADS.motion);
+    return this.reqAndWait<InterfacesData>('get_interfaces', DEFAULT_PAYLOADS.network);
   }
 
   // ================================
@@ -452,49 +458,45 @@ class ServerApi extends BaseApi {
     return this.reqAndWait<ConvSpdData>('conv_set_spd', { ...DEFAULT_PAYLOADS.conveyor, cnv_idx: convIdx, cnv_spd: speed });
   }
 
-
   async convCalibratePos(convIdx: number, camIdx: number): Promise<ApiResponse<ConvCamData>> {
     return this.reqAndWait<ConvCamData>('conv_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnv_idx: convIdx, cam_idx: camIdx });
   }
 
-     async contCalibratePos(contIdx: number, camIdx: number): Promise<ApiResponse<ContCamData>> {
+  async contCalibratePos(contIdx: number, camIdx: number): Promise<ApiResponse<ContCamData>> {
     return this.reqAndWait<ContCamData>('cont_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnt_idx: contIdx, cam_idx: camIdx });
   }
   
-  // Conveyor + Camera + Group
   async convCamCalibratePos(
-  grpIdx: number = 0,
-  convIdx: number = 0,
-  camIdx: number = 0
-): Promise<ApiResponse<ConvCamData>> {
-  return this.reqAndWait<ConvCamData>(
-    'conv_cam_calibrate_pos',
-    {
-      ...DEFAULT_PAYLOADS.base,
-      grp_idx: grpIdx,
-      cnv_idx: convIdx,
-      cam_idx: camIdx
-    }
-  );
-}
+    grpIdx: number = 0,
+    convIdx: number = 0,
+    camIdx: number = 0
+  ): Promise<ApiResponse<ConvCamData>> {
+    return this.reqAndWait<ConvCamData>(
+      'conv_cam_calibrate_pos',
+      {
+        ...DEFAULT_PAYLOADS.base,
+        grp_idx: grpIdx,
+        cnv_idx: convIdx,
+        cam_idx: camIdx
+      }
+    );
+  }
 
-// Container + Camera + Group
-async contCamCalibratePos(
-  grpIdx: number = 0,
-  contIdx: number = 0,
-  camIdx: number = 0
-): Promise<ApiResponse<ContCamData>> {
-  return this.reqAndWait<ContCamData>(
-    'cont_cam_calibrate_pos',
-    {
-      ...DEFAULT_PAYLOADS.base,
-      grp_idx: grpIdx,
-      cnt_idx: contIdx,
-      cam_idx: camIdx
-    }
-  );
-}
-
+  async contCamCalibratePos(
+    grpIdx: number = 0,
+    contIdx: number = 0,
+    camIdx: number = 0
+  ): Promise<ApiResponse<ContCamData>> {
+    return this.reqAndWait<ContCamData>(
+      'cont_cam_calibrate_pos',
+      {
+        ...DEFAULT_PAYLOADS.base,
+        grp_idx: grpIdx,
+        cnt_idx: contIdx,
+        cam_idx: camIdx
+      }
+    );
+  }
 
   async groupConvIntercept(
     groupIdx: number,
@@ -700,33 +702,50 @@ async contCamCalibratePos(
   // Low-level Control Operations (COE)
   // ================================
   async coeWriteU8(slvIdx: number, index: number, subIndex: number, val: number): Promise<ApiResponse<CoeU8Data>> {
-    return this.reqAndWait<CoeU8Data>('coe_wr_u8', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val });
+    return this.reqAndWait<CoeU8Data>('coe_wr_u8', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val }, COE_VALUE_REQ_OPTS);
   }
 
   async coeReadU8(slvIdx: number, index: number, subIndex: number): Promise<ApiResponse<CoeU8Data>> {
-    return this.reqAndWait<CoeU8Data>('coe_rd_u8', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex });
+    return this.reqAndWait<CoeU8Data>('coe_rd_u8', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val: 0 }, COE_VALUE_REQ_OPTS);
   }
 
   async coeWriteU16(slvIdx: number, index: number, subIndex: number, val: number): Promise<ApiResponse<CoeU16Data>> {
-    return this.reqAndWait<CoeU16Data>('coe_wr_u16', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val });
+    return this.reqAndWait<CoeU16Data>('coe_wr_u16', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val }, COE_VALUE_REQ_OPTS);
   }
 
   async coeReadU16(slvIdx: number, index: number, subIndex: number): Promise<ApiResponse<CoeU16Data>> {
-    return this.reqAndWait<CoeU16Data>('coe_rd_u16', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex });
+    return this.reqAndWait<CoeU16Data>('coe_rd_u16', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val: 0 }, COE_VALUE_REQ_OPTS);
   }
 
   async coeWriteU32(slvIdx: number, index: number, subIndex: number, val: number): Promise<ApiResponse<CoeU32Data>> {
-    return this.reqAndWait<CoeU32Data>('coe_wr_u32', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val });
+    return this.reqAndWait<CoeU32Data>('coe_wr_u32', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val }, COE_VALUE_REQ_OPTS);
   }
 
   async coeReadU32(slvIdx: number, index: number, subIndex: number): Promise<ApiResponse<CoeU32Data>> {
-    return this.reqAndWait<CoeU32Data>('coe_rd_u32', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex });
+    return this.reqAndWait<CoeU32Data>('coe_rd_u32', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val: 0 }, COE_VALUE_REQ_OPTS);
   }
 
   async setCia402OpMode(slvIdx: number, opMode: number): Promise<ApiResponse<Cia402OpModeData>> {
     return this.reqAndWait<Cia402OpModeData>('set_cia402_op_mode', { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, op_mode: opMode });
   }
 
+  // ================================
+  // EtherCAT / CoE Metadata (Table Build)
+  // ================================
+
+  async getNumberOfCoeObjects(slvIdx: number): Promise<ApiResponse<CoeNumObjectsData>> {
+    return this.reqAndWait<CoeNumObjectsData>('get_number_of_coe_objects', {
+      ...DEFAULT_PAYLOADS.base,
+      slv_idx: slvIdx,
+      num_objects: 0xFFFF
+    }, COE_META_REQ_OPTS);
+  }
+
+  async getCoeObjectInfoInst(slvIdx: number, objIdx: number, subIndex: number): Promise<ApiResponse<CoeObjInfoData>> {
+    const cacheKey = `coe_object_info_${slvIdx}_${objIdx}_${subIndex}`;
+    const endpoint = `get_coe_object_info_inst/${slvIdx}/${objIdx}/${subIndex}`;
+    return this.getCachedInstantQuery<CoeObjInfoData>(cacheKey, endpoint);
+  }
   // ================================
   // Instant Query Routes (GET with path params)
   // ✅ With caching: returns cached data if backend is busy
@@ -796,17 +815,6 @@ function getServer(): ServerApi {
  * This will throw an error if the server has not been initialized
  */
 export function getServerInstance() { return getServer(); }
-
-/**
- * Get the current server instance configuration
- * based on the isSimulation store's value
- */
-function getServerConfig(): ServerConfig {
-    return {
-        baseUrl: DEFAULT_CONFIG.baseUrl,
-        timeout: DEFAULT_CONFIG.timeout,
-    };
-}
 
 // Export the original getServer as a compatibility function
 export { getServer };

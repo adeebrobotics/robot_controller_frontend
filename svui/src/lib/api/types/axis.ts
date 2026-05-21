@@ -70,29 +70,3 @@ export interface AxisSpdPrcnData extends AxisData {
 export interface AxisBoolData extends AxisData {
   val: boolean;
 }
-
-// Keep the old interfaces for backward compatibility
-// They will be deprecated in a future release
-/**
- * @deprecated Use AxisMovePosData instead
- */
-export interface AxisMovePosPrcnData extends AxisData {
-  end_pos: number;  // float64
-  prcn: number;    // uint8
-}
-
-/**
- * @deprecated Use AxisMoveVelData instead
- */
-export interface AxisMoveVelPrcnData extends AxisData {
-  end_vel: number;  // float64
-  prcn: number;    // uint8
-}
-
-/**
- * @deprecated Use AxisMoveRelData instead
- */
-export interface AxisMoveRelPrcnData extends AxisData {
-  rel_pos: number;  // float64
-  prcn: number;    // uint8
-}

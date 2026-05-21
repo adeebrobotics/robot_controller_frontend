@@ -197,9 +197,9 @@
       <!-- Action Buttons -->
       <div class="flex justify-end gap-2 mt-4">
         {#if editMode}
+        <Button onclick={handleSave} disabled={!canSave}>Save</Button>
+         <Button variant="outline" onclick={handleCancel}>Cancel</Button>
           <Button variant="outline" onclick={resetCameraConfig}>Reset</Button>
-          <Button variant="outline" onclick={handleCancel}>Cancel</Button>
-          <Button onclick={handleSave} disabled={!canSave}>Save</Button>
         {:else}
           <Button onclick={onEdit}>Edit</Button>
         {/if}

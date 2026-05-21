@@ -8,7 +8,6 @@ import type {
   HttpMethod,
   RequestOptions,
   BaseResponse,
-  CmdRspRslt
 } from './types';
 
 /**
@@ -21,7 +20,7 @@ import type {
 export class BaseApi {
   private axiosInstance: AxiosInstance;
   private _config: ApiConfig;
-  private static readonly DEFAULT_WAIT_TIME = 1000; // 1 second
+  private static readonly DEFAULT_WAIT_TIME = 50; // 1 second
 
   constructor(config: ApiConfig) {
     this._config = config;
@@ -184,7 +183,7 @@ export class BaseApi {
     data?: unknown,
     options: RequestOptions & { maxAttempts?: number; waitTime?: number } = {}
   ): Promise<ApiResponse<T>> {
-    const { maxAttempts = 10, waitTime = BaseApi.DEFAULT_WAIT_TIME } = options;
+    const { maxAttempts = 40, waitTime = BaseApi.DEFAULT_WAIT_TIME } = options;
     
     // Capture the current wait clear version to detect if waiting is cleared
     const startVersion = apiStore.waitClearVersion;

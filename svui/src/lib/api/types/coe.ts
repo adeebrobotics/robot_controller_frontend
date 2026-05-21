@@ -39,9 +39,25 @@ export interface Cia402OpModeData extends BaseResponse {
 }
 
 /**
- * @deprecated Use the updated Cia402OpModeData with op_mode field instead
+ * Number of CoE objects for a slave
+ * Backend: get_number_of_coe_objects
  */
-export interface Cia402OpModeDataOld extends BaseResponse {
+export interface CoeNumObjectsData extends BaseResponse {
   slv_idx: number;
-  mode: number;        // uint8
+  num_objects: number;
+}
+/**
+ * CoE object info (metadata)
+ * Backend: get_coe_object_info
+ */
+export interface CoeObjInfoData extends BaseResponse {
+  slv_idx: number;
+  obj_idx: number;
+  sub_index: number;
+
+  index: number;          // actual object index (e.g. 0x1000)
+  base_data_type: string; // "U8", "U16", "U32", ...
+  name: string;           // object name
+  access: string;         // "RO" | "RW"
+  elements: number;       // number of subindices
 }

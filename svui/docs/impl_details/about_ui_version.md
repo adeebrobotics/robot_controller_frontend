@@ -16,6 +16,12 @@ This document describes the implementation of the UI version and environment det
 
 ### Data Flow
 ```
+just a quick note:
+Whenever someone adds a new library or updates package.json, make sure to run pnpm install after pulling the latest code. This ensures all new dependencies are downloaded and the project runs correctly.
+The golden rule (remember this):
+Any time you pull and there are changes
+➜ Run pnpm install
+
 package.json.version → Vite Build → import.meta.env.VITE_VERSION
 NODE_ENV + RELEASE_MODE → SvelteKit → SystemService → SystemStore → StatusBar
 ```

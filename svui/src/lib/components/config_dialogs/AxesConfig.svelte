@@ -85,7 +85,7 @@
   {#if editingAxis}
     <div class="grid gap-6">
       <!-- Axis ID -->
-      <div class="grid gap-2">
+      <!-- <div class="grid gap-2">
         <Label>Axis ID:</Label>
         <Input 
           type="text" 
@@ -93,17 +93,17 @@
           disabled
         />
         <Badge variant="outline">Axis ID cannot be changed.</Badge>
-      </div>
+      </div> -->
 
       <!-- Name -->
-      <div class="grid gap-2">
+      <!-- <div class="grid gap-2">
         <Label>Name:</Label>
         <Input 
           type="text" 
           bind:value={editingAxis.name}
           disabled={!editMode}
         />
-      </div>
+      </div> -->
       
       <!-- Slave Index -->
       <div class="grid gap-2">
@@ -183,9 +183,9 @@
       <!-- Action Buttons -->
       <div class="flex justify-end gap-2 mt-4">
         {#if editMode}
-          <Button variant="outline" onclick={resetAxisConfig}>Reset</Button>
-          <Button variant="outline" onclick={handleCancel}>Cancel</Button>
           <Button onclick={handleSave} disabled={!hasChanges}>Save</Button>
+          <Button variant="outline" onclick={handleCancel}>Cancel</Button>
+          <Button variant="outline" onclick={resetAxisConfig}>Reset</Button>
         {:else}
           <Button onclick={onEdit}>Edit</Button>
         {/if}

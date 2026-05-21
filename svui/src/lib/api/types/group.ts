@@ -75,23 +75,3 @@ export interface GroupSleepData extends GroupData {
 export interface GroupSpdPrcnData extends GroupData {
   prcn: number;        // uint8
 }
-
-// Keep the old interfaces for backward compatibility
-// They will be deprecated in a future release
-/**
- * @deprecated Use GroupMovePosData instead
- */
-export interface GroupMovePosPrcnData extends GroupData {
-  end_pos: number[];    // float64[]
-  coord_type: string;
-  prcn: number;        // uint8
-}
-
-/**
- * @deprecated Use GroupMoveRelData instead
- */
-export interface GroupMoveRelPrcnData extends GroupData {
-  rel_pos: number[];    // float64[]
-  coord_type: string;
-  prcn: number;        // uint8
-}

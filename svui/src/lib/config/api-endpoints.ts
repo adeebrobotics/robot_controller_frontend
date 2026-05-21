@@ -2,7 +2,7 @@ import { systemService } from '$lib/services/system.service';
 import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
 import { containerService } from '$lib/services/container.service';
-import { connection, connectionStatus } from '$lib/stores/system/index.svelte';
+import { connection } from '$lib/stores/system/index.svelte';
 import { get } from 'svelte/store';
 
 // TODO: This needs to be refactored. The config parts should stay, but the code should move.
@@ -21,7 +21,6 @@ export const apiEndpoints = [
         group: 'System',
         handler: async () => {
             await connection.checkConnection();
-            const state = connection;
             return {
                 success: connection.isConnected,
                 data: connection.softwareVersion,
@@ -65,6 +64,12 @@ export const apiEndpoints = [
         group: 'Network',
         handler: () => systemService.requestOperational(),
         payload: {} // Empty payload for POST request
+    },       
+    {
+        name: 'Get network interfaces',
+        group: 'Network',
+        handler: () => systemService.getInterfaceList(),
+        payload: null // No payload for this GET request
     },
     {
         name: 'Get Slave Count',

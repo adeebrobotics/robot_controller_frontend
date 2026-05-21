@@ -42,6 +42,7 @@
   });
 
   const configSections = [
+    { id: "ethernet", name: "Ethernet", icon: "🖧" },
     { id: "ethercat", name: "Ethercat", icon: "⚡" },
     { id: "axis", name: "Axes", icon: "↔️" },
     { id: "group", name: "Groups", icon: "🤖" },
