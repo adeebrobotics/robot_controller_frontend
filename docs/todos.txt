@@ -32,6 +32,9 @@
 
    Additionally, double clicking on a writable parameter should open a window for editing the parameter in both dec and hex format.
 
+   Coe object table should also sort the object by Coe index, unfortunetly, some ESI files are not sorted and the backend merely deserializes the files.
+   For example, sometimes, parameter index 0, would have a coe object index greater than parameter index 1.
+
 3. getPartOrientations() is not supposed to call updateFromJointAngles() inside serial_dh_model.ts because
    the caller of getPartOrientations() is responsible for updating the 3D part visualization, see delta_model.ts for 
    reference, because it implements the robot model interface the way it was initially intended.
@@ -54,6 +57,8 @@
 
 9. Robot model glb files should load from the appropriate glb folder window as defined by the config file.
    Note that the user provides the glb files (see: delta_parts.ts for reference). Folder name should be exactly the same as "model_name" in group config in the config file
+
+10. When the system is running with an actual network with servo drives, the target axis jog position in the jog window gets resets. Issue doesn't occure wihtout an actual servonet network.
 
 The hardcoded values below have got to go and they should come from the config from the backend:
 
