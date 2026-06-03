@@ -77,9 +77,9 @@ const DEFAULT_PAYLOADS = {
 
 /**
  * waitTime: [ms], maxAttempts: max num of get rsp polling after the initial post cmd, the timeout is their prod
- * omron servo drives sometimes take up to a min to enter op mode, due to internal ethercat master retries
+ * omron servo drives unfortunetly may take up to 1.5 min to enter op mode, due to internal ethercat master retries
  */
-const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 16 };
+const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 24 };
 const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 }; 
 const COE_META_REQ_OPTS  = { waitTime: 20, maxAttempts: 10 };
 
