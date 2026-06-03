@@ -130,7 +130,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.initNetwork();
-                if (!response.success || !response.data?.done) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Network initialization failed');
                 }
             })
@@ -143,7 +143,7 @@ export class SystemService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.initAxes();
                 logger.info('Axes initialization response:', response);
-                if (!response.success || !response.data?.done) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Axes initialization failed');
                 }
             })
@@ -155,7 +155,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.requestPreOp();
-                if (!response.success || !response.data?.done) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to enter pre-operational mode');
                 }
             })
@@ -167,7 +167,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.requestOp();
-                if (!response.success || !response.data?.done) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to enter operational mode');
                 }
             })
@@ -179,7 +179,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.getInterfaces();
-                if (!response.success || !response.data?.done) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to get interface status');
                 }
                  return response.data;
@@ -194,7 +194,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.getNumberOfSlaves();
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to get slave count');
                 }
                 return response.data.num_slvs || 0;

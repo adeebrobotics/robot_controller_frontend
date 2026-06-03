@@ -76,11 +76,11 @@ const DEFAULT_PAYLOADS = {
 } as const;
 
 /**
- * CoE reqAndWait tuning:
- * - Values: fast polling (small wait time, limited attempts)
- * - Metadata: a bit longer but still far faster than default 1s polling
+ * waitTime: [ms], maxAttempts: max num of get rsp polling after the initial post cmd, the timeout is their prod
+ * omron servo drives sometimes take up to a min to enter op mode, due to internal ethercat master retries
  */
-const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 };
+const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 16 };
+const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 }; 
 const COE_META_REQ_OPTS  = { waitTime: 20, maxAttempts: 10 };
 
 /**
@@ -221,7 +221,7 @@ class ServerApi extends BaseApi {
   }
 
   async requestOp(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.reqAndWait<CmdRspRslt>('req_op', DEFAULT_PAYLOADS.ecat);
+    return this.reqAndWait<CmdRspRslt>('req_op', DEFAULT_PAYLOADS.ecat, REQ_OP_REQ_OPTS);
   }
 
   async getInterfaces(): Promise<ApiResponse<InterfacesData>> {
