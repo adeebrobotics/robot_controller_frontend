@@ -23,7 +23,7 @@
 
   // Multi-select filtering state
   let showFilterPopover = $state(false);
-  let selectedTypes: MessageType[] = $state(['error', 'warning']); // Show errors and warnings by default
+  let selectedTypes: MessageType[] = $state(['success', 'error', 'warning']); // Show success, errors and warnings by default
   let selectedSources: MessageSource[] = $state(['ui', 'system']); // Show ui and system sources by default
 
   // Confirmation dialog state

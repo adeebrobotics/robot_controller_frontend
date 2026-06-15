@@ -65,18 +65,18 @@ export const apiEndpoints = [
         handler: () => systemService.requestOperational(),
         payload: {} // Empty payload for POST request
     },       
-    {
-        name: 'Get network interfaces',
-        group: 'Network',
-        handler: () => systemService.getInterfaceList(),
-        payload: null // No payload for this GET request
-    },
-    {
-        name: 'Get Slave Count',
-        group: 'Network',
-        handler: () => systemService.getSlaveCount(),
-        payload: null // No payload for this GET request
-    },
+    // {
+    //     name: 'Get network interfaces',
+    //     group: 'Network',
+    //     handler: () => systemService.getInterfaceList(),
+    //     payload: null // No payload for this GET request
+    // },
+    // {
+    //     name: 'Get Slave Count',
+    //     group: 'Network',
+    //     handler: () => systemService.getSlaveCount(),
+    //     payload: null // No payload for this GET request
+    // },
     {
         name: 'Axis Servo On (Axis 0)',
         group: 'Motion',
