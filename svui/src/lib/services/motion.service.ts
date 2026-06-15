@@ -185,7 +185,7 @@ export class MotionService extends BaseService {
 
     public async axisMotionDoneWait(axisIndex: number) {
         while (!(await this.axisMotionDone(axisIndex)).data) {
-            await new Promise(resolve => setTimeout(resolve, 250));
+            await new Promise(resolve => setTimeout(resolve, 500));
         }
     }
 
@@ -302,7 +302,7 @@ export class MotionService extends BaseService {
 
     public async groupMotionDoneWait(groupIndex: number) {
         while (!(await this.groupMotionDone(groupIndex)).data) {
-            await new Promise(resolve => setTimeout(resolve, 250));
+            await new Promise(resolve => setTimeout(resolve, 500));
         }
     }
 

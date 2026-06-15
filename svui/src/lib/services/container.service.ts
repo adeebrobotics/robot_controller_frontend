@@ -1,6 +1,7 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from '../api/server';
-import { logger } from '$lib/utils/logger';
+import { logger } from '../utils/logger';
+import { syslog } from "./syslog.service";
 
 export class ContainerService extends BaseService {
     private static instance: ContainerService;
@@ -22,8 +23,10 @@ export class ContainerService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.contCalibratePos(containerIndex, cameraIndex);
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
+                    syslog.log("error", "container calibrate pos failed with error code: 0x" + response.data?.rslt.toString(16).toUpperCase());
                     throw new Error(`Failed to calibrate position for container ${containerIndex} using camera ${cameraIndex}`);
                 }
+                syslog.log("success", "container calibrate pos succeded, please restart the server for the newly calibrated conveyor frame of reference to take effect");
             })
         );
     }
@@ -34,8 +37,10 @@ export class ContainerService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.contCamCalibratePos(groupIndex, containerIndex, cameraIndex);
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
+                    syslog.log("error", "container camera calibrate pos failed with error code: 0x" + response.data?.rslt.toString(16).toUpperCase());
                     throw new Error(`Failed to calibrate container camera position for container ${containerIndex} using camera ${cameraIndex}`);
                 }
+                syslog.log("success", "container camera calibrate pos succeded, please restart the server for the newly calibrated conveyor frame of reference to take effect");
             })
         );
     }

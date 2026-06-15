@@ -50,8 +50,10 @@ export class ConveyorService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.convCamCalibratePos(groupIndex, conveyorIndex, cameraIndex);
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
+                    syslog.log("error", "conveyor camera calibrate pos failed with error code: 0x" + response.data?.rslt.toString(16).toUpperCase());
                     throw new Error(`Failed to calibrate conveyor camera position for conveyor ${conveyorIndex} using camera ${cameraIndex}`);
                 }
+                syslog.log("success", "conveyor camera calibrate pos succeded, please restart the server for the newly calibrated conveyor frame of reference to take effect");
             })
         );
     }

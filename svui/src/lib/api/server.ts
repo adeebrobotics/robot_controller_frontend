@@ -51,7 +51,7 @@ import type {
 } from './types';
 
 import { BaseApi } from './base';
-import { logger } from '$lib/utils/logger';
+import { logger } from '../utils/logger';
 
 /**
  * Default payload objects with base response fields
@@ -454,7 +454,7 @@ class ServerApi extends BaseApi {
   }
 
   async contCalibratePos(contIdx: number, camIdx: number): Promise<ApiResponse<ContCamData>> {
-    return this.reqAndWait<ContCamData>('cont_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnt_idx: contIdx, cam_idx: camIdx });
+    return this.reqAndWait<ContCamData>('cont_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnt_idx: contIdx, cam_idx: camIdx }, CALIB_REQ_OPTS);
   }
   
   async convCamCalibratePos(
@@ -469,8 +469,8 @@ class ServerApi extends BaseApi {
         grp_idx: grpIdx,
         cnv_idx: convIdx,
         cam_idx: camIdx
-      }
-    );
+      },
+      CALIB_REQ_OPTS);
   }
 
   async contCamCalibratePos(
@@ -485,7 +485,8 @@ class ServerApi extends BaseApi {
         grp_idx: grpIdx,
         cnt_idx: contIdx,
         cam_idx: camIdx
-      }
+      },
+      CALIB_REQ_OPTS
     );
   }
 
