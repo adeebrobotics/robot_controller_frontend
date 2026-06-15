@@ -34,7 +34,7 @@ export class MotionService extends BaseService {
                     ? await server.axisServoOn(axisIndex)
                     : await server.axisServoOff(axisIndex);
                 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to ${on ? 'enable' : 'disable'} servo for axis ${axisIndex}`);
                 }
             })
@@ -51,7 +51,7 @@ export class MotionService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.axisMovePos(axisIndex, position);
 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to move axis ${axisIndex} to position ${position}`);
                 }
             })
@@ -68,7 +68,7 @@ export class MotionService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.axisMoveVel(axisIndex, velocity);
 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to move axis ${axisIndex} with velocity ${velocity}`);
                 }
             })
@@ -85,21 +85,22 @@ export class MotionService extends BaseService {
                 const server = getServerInstance();
                 const response = await server.axisMoveRel(axisIndex, distance);
 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to move axis ${axisIndex} by ${distance}`);
                 }
             })
         );
     }
 
-    public async axisWaitForMotion(axisIndex: number): Promise<ServiceResponse<void>> {
+    public async axisMotionDone(axisIndex: number): Promise<ServiceResponse<boolean>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.axisWaitMotionDone(axisIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                const response = await server.axisMotionDone(axisIndex);
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to wait for axis ${axisIndex} motion completion`);
                 }
+                return response.data.val;
             })
         );
     }
@@ -109,7 +110,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.axisQuickStop(axisIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to quick stop axis ${axisIndex}`);
                 }
             })
@@ -121,7 +122,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.axisClearAlarms(axisIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to clear alarms for axis ${axisIndex}`);
                 }
             })
@@ -133,7 +134,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.axisGetAlarms(axisIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to get alarms for axis ${axisIndex}`);
                 }
                 return response.data.alarms;
@@ -146,7 +147,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.axisZero(axisIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to zero axis ${axisIndex}`);
                 }
             })
@@ -158,7 +159,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.axisGetCurrPosInst(axisIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to get position for axis ${axisIndex}`);
                 }
                 return response.data.curr_pos;
@@ -175,11 +176,17 @@ export class MotionService extends BaseService {
                     ? await server.groupServoOn(groupIndex)
                     : await server.groupServoOff(groupIndex);
                 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to ${on ? 'enable' : 'disable'} servo for group ${groupIndex}`);
                 }
             })
         );
+    }
+
+    public async axisMotionDoneWait(axisIndex: number) {
+        while (!(await this.axisMotionDone(axisIndex)).data) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
     }
 
     public async groupMoveToPosition(
@@ -204,10 +211,7 @@ export class MotionService extends BaseService {
                 }
                 
                 // Then wait for motion to complete
-                const waitResponse = await server.groupWaitMotionDone(groupIndex);
-                if (!waitResponse.success || !waitResponse.data || waitResponse.data.rslt !== 0) {
-                    throw new Error(`Failed to wait for group ${groupIndex} motion completion`);
-                }
+                await this.groupMotionDoneWait(groupIndex);
             })
         );
     }
@@ -227,21 +231,22 @@ export class MotionService extends BaseService {
                     coordType
                 );
 
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to move group ${groupIndex} by ${distance}`);
                 }
             })
         );
     }
 
-    public async groupWaitForMotion(groupIndex: number): Promise<ServiceResponse<void>> {
+    public async groupMotionDone(groupIndex: number): Promise<ServiceResponse<boolean>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupWaitMotionDone(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                const response = await server.groupMotionDone(groupIndex);
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to wait for group ${groupIndex} motion completion`);
                 }
+                return response.data.val;
             })
         );
     }
@@ -251,7 +256,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupQuickStop(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to quick stop group ${groupIndex}`);
                 }
             })
@@ -263,7 +268,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupClearAlarms(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to clear alarms for group ${groupIndex}`);
                 }
             })
@@ -275,7 +280,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupGetAlarms(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to get alarms for group ${groupIndex}`);
                 }
                 return response.data.alarms;
@@ -288,11 +293,17 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupZero(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to zero group ${groupIndex}`);
                 }
             })
         );
+    }
+
+    public async groupMotionDoneWait(groupIndex: number) {
+        while (!(await this.groupMotionDone(groupIndex)).data) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
     }
 
     public async groupGetPosition(groupIndex: number): Promise<ServiceResponse<RobotPosition>> {
@@ -301,7 +312,7 @@ export class MotionService extends BaseService {
                 const server = getServerInstance();
                 // ✅ Use instant query for faster response (no async polling needed)
                 const response = await server.groupGetCurrPosInst(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to get position for group ${groupIndex}`);
                 }
                 // Return raw position data in standard format
@@ -321,7 +332,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.emergencyStop();
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to execute emergency stop');
                 }
             })
@@ -333,7 +344,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.clearAlarms();
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to clear alarms');
                 }
             })
@@ -344,7 +355,7 @@ export class MotionService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupMoveHome(groupIndex);
-                if (!response.success || !response.data || response.data.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to move robot to home position');
                 }
             })

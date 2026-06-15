@@ -82,6 +82,7 @@ const DEFAULT_PAYLOADS = {
 const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 24 };
 const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 }; 
 const COE_META_REQ_OPTS  = { waitTime: 20, maxAttempts: 10 };
+const CALIB_REQ_OPTS  = { waitTime: 2000, maxAttempts: 10 };
 
 /**
  * Server API implementation
@@ -258,8 +259,8 @@ class ServerApi extends BaseApi {
     return this.reqAndWait<AxisMoveRelData>('axis_move_rel', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, rel_pos: relPos });
   }
 
-  async axisWaitMotionDone(axisIdx: number): Promise<ApiResponse<AxisData>> {
-    return this.reqAndWait<AxisData>('axis_motion_done', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, val: false });
+  async axisMotionDone(axisIdx: number): Promise<ApiResponse<AxisBoolData>> {
+    return this.reqAndWait<AxisBoolData>('axis_motion_done', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, val: false });
   }
 
   async axisQuickStop(axisIdx: number): Promise<ApiResponse<AxisData>> {
@@ -302,17 +303,12 @@ class ServerApi extends BaseApi {
     return this.reqAndWait<AxisSpdPrcnData>('axis_get_spd', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx });
   }
 
-  // Missing Axis Routes
   async axisMoveHome(axisIdx: number): Promise<ApiResponse<AxisData>> {
     return this.reqAndWait<AxisData>('axis_move_home', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx });
   }
 
   async axisReadDigIn(axisIdx: number, bitOff: number): Promise<ApiResponse<AxisDigOutData>> {
     return this.reqAndWait<AxisDigOutData>('axis_read_dig_in', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, bit_off: bitOff, val: false });
-  }
-
-  async axisMotionDone(axisIdx: number): Promise<ApiResponse<AxisBoolData>> {
-    return this.reqAndWait<AxisBoolData>('axis_motion_done', { ...DEFAULT_PAYLOADS.axis, axs_idx: axisIdx, val: false });
   }
 
   // ================================
@@ -374,8 +370,8 @@ class ServerApi extends BaseApi {
     return this.reqAndWait<GroupData>('group_end_eff_clear', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
   }
 
-  async groupWaitMotionDone(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.reqAndWait<GroupData>('group_motion_done', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx, val: false });
+  async groupMotionDone(groupIdx: number): Promise<ApiResponse<GroupBoolData>> {
+    return this.reqAndWait<GroupBoolData>('group_motion_done', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx, val: false });
   }
 
   async groupGetBgnPos(groupIdx: number, coordType: string): Promise<ApiResponse<GroupBgnPosData>> {
@@ -434,13 +430,8 @@ class ServerApi extends BaseApi {
     return this.reqAndWait<GroupSpdPrcnData>('group_get_spd_prcn', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
   }
 
-  // Missing Group Routes
   async groupMoveHome(groupIdx: number): Promise<ApiResponse<GroupData>> {
     return this.reqAndWait<GroupData>('group_move_home', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx });
-  }
-
-  async groupMotionDone(groupIdx: number): Promise<ApiResponse<GroupBoolData>> {
-    return this.reqAndWait<GroupBoolData>('group_motion_done', { ...DEFAULT_PAYLOADS.group, grp_idx: groupIdx, val: false });
   }
 
   async clearAlarms(): Promise<ApiResponse<MotnCmdData>> {
@@ -459,7 +450,7 @@ class ServerApi extends BaseApi {
   }
 
   async convCalibratePos(convIdx: number, camIdx: number): Promise<ApiResponse<ConvCamData>> {
-    return this.reqAndWait<ConvCamData>('conv_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnv_idx: convIdx, cam_idx: camIdx });
+    return this.reqAndWait<ConvCamData>('conv_calibrate_pos', { ...DEFAULT_PAYLOADS.base, cnv_idx: convIdx, cam_idx: camIdx }, CALIB_REQ_OPTS);
   }
 
   async contCalibratePos(contIdx: number, camIdx: number): Promise<ApiResponse<ContCamData>> {
@@ -559,7 +550,6 @@ class ServerApi extends BaseApi {
     });
   }
 
-  // Missing Conveyor Routes
   async groupConvInterceptPickup(groupIdx: number, convIdx: number, prtIdx: number, label: string, dropRz: number): Promise<ApiResponse<GroupConvInterceptData>> {
     return this.reqAndWait<GroupConvInterceptData>('group_conv_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
@@ -665,7 +655,6 @@ class ServerApi extends BaseApi {
     });
   }
 
-  // Missing Container Routes
   async groupContInterceptPickupIdx(groupIdx: number, cntIdx: number, prtIdx: number, dropRz: number, iIdx: number, jIdx: number, kIdx: number): Promise<ApiResponse<GroupContPickupIdxData>> {
     return this.reqAndWait<GroupContPickupIdxData>('group_cont_intercept_pickup_idx', {
       grp_idx: groupIdx,

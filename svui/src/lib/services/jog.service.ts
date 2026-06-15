@@ -224,7 +224,7 @@ export class JogService {
       }
       
       // Wait for motion to complete
-      await motionService.axisWaitForMotion(axisIndex);
+      await motionService.axisMotionDoneWait(axisIndex);
       
       // Refresh position after move
       await this.refreshPosition();

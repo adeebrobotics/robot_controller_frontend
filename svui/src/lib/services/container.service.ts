@@ -21,7 +21,7 @@ export class ContainerService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.contCalibratePos(containerIndex, cameraIndex);
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to calibrate position for container ${containerIndex} using camera ${cameraIndex}`);
                 }
             })
@@ -33,7 +33,7 @@ export class ContainerService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.contCamCalibratePos(groupIndex, containerIndex, cameraIndex);
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to calibrate container camera position for container ${containerIndex} using camera ${cameraIndex}`);
                 }
             })
@@ -45,7 +45,7 @@ export class ContainerService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupContIntercept(groupIndex, containerIndex, partIndex, label, dropRz);
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to intercept target for group ${groupIndex}`);
                 }
             })
@@ -57,7 +57,7 @@ export class ContainerService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupContDescend(groupIndex, containerIndex);
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to descend to target for group ${groupIndex}`);
                 }
             })
@@ -69,7 +69,7 @@ export class ContainerService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupContTrackPickup(groupIndex, containerIndex);
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to track target for group ${groupIndex}`);
                 }
             })
@@ -81,7 +81,7 @@ export class ContainerService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.groupContAscend(groupIndex, containerIndex);
-                if (!response.success || response.data?.rslt !== 0) {
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to ascend from target for group ${groupIndex}`);
                 }
             })
