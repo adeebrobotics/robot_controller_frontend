@@ -58,8 +58,6 @@
 9. Robot model glb files should load from the appropriate glb folder window as defined by the config file.
    Note that the user provides the glb files (see: delta_parts.ts for reference). Folder name should be exactly the same as "model_name" in group config in the config file
 
-10. When the system is running with an actual network with servo drives, the target axis jog position in the jog window gets resets. Issue doesn't occure wihtout an actual servonet network.
-
 The hardcoded values below have got to go and they should come from the config from the backend:
 
 const DEFAULT_BASE_RADIUS = 0.255;
