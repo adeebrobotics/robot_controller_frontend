@@ -212,8 +212,8 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/axis_read_dig_in`], [POST], [Initiates an immediate (not queued) digital read request], [#link(<axis_dig_data>)[AxisDigData]],
   [`/axis_read_dig_in/<cmd_idx>`], [GET], [Checks digital read response], [#link(<axis_dig_data>)[AxisDigData]],
   
-  [`/axis_motion_done`], [POST], [Initiates axis motion done request], [#link(<axis_bool_data>)[AxisBoolData]],  
-  [`/axis_motion_done/<cmd_idx>`], [GET], [Checks axis motion done response], [#link(<axis_bool_data>)[AxisBoolData]],
+  [`/axis_motion_done`], [POST], [Initiates axis motion done checking request], [#link(<axis_bool_data>)[AxisBoolData]],  
+  [`/axis_motion_done/<cmd_idx>`], [GET], [Checks axis motion done checking response], [#link(<axis_bool_data>)[AxisBoolData]],
   
   [`/axis_quick_stop`], [POST], [Initiates axis quick stop request], [#link(<axis_data>)[AxisData]],  
   [`/axis_quick_stop/<cmd_idx>`], [GET], [Checks axis quick stop response], [#link(<axis_data>)[AxisData]],
@@ -258,13 +258,13 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/group_move_home`], [POST], [Initiates group home movement request], [#link(<group_data>)[GroupData]],
   [`/group_move_home/<cmd_idx>`], [GET], [Checks group home movement response], [#link(<group_data>)[GroupData]],
 
-  [`/group_end_eff_engage`], [POST], [Initiates group end effector engagement request], [#link(<group_data>)[GroupData]],
-  [`/group_end_eff_engage/<cmd_idx>`], [GET], [Checks group end effector engagement response], [#link(<group_data>)[GroupData]],
+  [`/group_end_eff_engage`], [POST], [Initiates group end effector engage request], [#link(<group_data>)[GroupData]],
+  [`/group_end_eff_engage/<cmd_idx>`], [GET], [Checks group end effector engage response], [#link(<group_data>)[GroupData]],
   
   [`/group_end_eff_eject`], [POST], [Initiates group end effector eject request], [#link(<group_data>)[GroupData]],
   [`/group_end_eff_eject/<cmd_idx>`], [GET], [Checks group end effector eject response], [#link(<group_data>)[GroupData]],
 
-  [`/group_end_eff_clear`], [POST], [Initiates group enffector clear request; end effector is neither engaged nor ejected], [#link(<group_data>)[GroupData]],
+  [`/group_end_eff_clear`], [POST], [Initiates group enffector clear request], [#link(<group_data>)[GroupData]],
   [`/group_end_eff_clear/<cmd_idx>`], [GET], [Checks group end effector clear response], [#link(<group_data>)[GroupData]],
 
   [`/group_get_bgn_pos`], [POST], [Intiates group get next motion queue begin position request], [#link(<group_bgn_pos_data>)[GroupBgnPosData]],
@@ -276,8 +276,8 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/group_write_dig_out`], [POST], [Initiates append digital write command to the group motion queue request], [#link(<group_dig_data>)[GroupDigData]],
   [`/group_write_dig_out/<cmd_idx>`], [GET], [Checks append digital write command to the group motion queue responce], [#link(<group_dig_data>)[GroupDigData]],
 
-  [`/group_motion_done`], [POST], [Initiates group motion completion request], [#link(<group_bool_data>)[GroupBoolData]],
-  [`/group_motion_done/<cmd_idx>`], [GET], [Checks group motion completion response], [#link(<group_bool_data>)[GroupBoolData]],
+  [`/group_motion_done`], [POST], [Initiates group motion done checking request], [#link(<group_bool_data>)[GroupBoolData]],
+  [`/group_motion_done/<cmd_idx>`], [GET], [Checks group motion done checking response], [#link(<group_bool_data>)[GroupBoolData]],
 
   [`/group_quick_stop`], [POST], [Intiates group quick stop request ], [#link(<group_data>)[GroupData]],
   [`/group_quick_stop/<cmd_idx>`], [GET], [Checks group quick stop response], [#link(<group_data>)[GroupData]],
@@ -299,7 +299,13 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
 
   [`/group_get_spd_prcn`], [POST], [Initiates group get #spd-prcn-description request], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
   [`/group_get_spd_prcn/<cmd_idx>`], [GET], [Checks group get #spd-prcn-description response], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+)
 
+== Global Control
+#table(
+  columns: 4,
+  
+  [API Route], [Method], [Description], [Payload],
   [`/clear_alarms`], [POST], [Intiates clear all alarms request], [#link(<motn_cmd_data>)[MotnCmdData]],
   [`/clear_alarms/<cmd_idx>`], [GET], [Checks clear all alarms response], [#link(<motn_cmd_data>)[MotnCmdData]],
 
@@ -368,8 +374,8 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/group_cont_intercept_pickup`], [POST], [Initiates container intercept at pick-up request], [#link(<group_cont_pickup_data>)[GroupContPickupData]],
   [`/group_cont_intercept_pickup/<cmd_idx>`], [GET], [Checks container intercept at pick-up response], [#link(<group_cont_pickup_data>)[GroupContPickupData]],
 
-  [`/group_cont_intercept_pickup_idx`], [POST], [Initiates queing a group move to a position directly above the indexed part in the cantainer], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
-  [`/group_cont_intercept_pickup_idx/<cmd_idx>`], [GET], [Checks response of queing a group move to a position directly above the indexed part in the cantainer], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
+  [`/group_cont_intercept_pickup_idx`], [POST], [Initiates group container intercept at part index request], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
+  [`/group_cont_intercept_pickup_idx/<cmd_idx>`], [GET], [Checks group container intercept at part index response], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
   
   [`/group_cont_descend`], [POST], [Initiates container descend request], [#link(<group_cont_data>)[GroupContData]],
   [`/group_cont_descend/<cmd_idx>`], [GET], [Checks container descend response], [#link(<group_cont_data>)[GroupContData]],
@@ -389,20 +395,20 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/group_cont_pickup`], [POST], [Initiates container pick-up request], [#link(<group_cont_pickup_data>)[GroupContPickupData]],
   [`/group_cont_pickup/<cmd_idx>`], [GET], [Checks container pick-up response], [#link(<group_cont_pickup_data>)[GroupContPickupData]],
 
-  [`/group_cont_pickup_idx`], [POST], [Intiates container part pick-up in motion queue using auto part indexing], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
-  [`/group_cont_pickup_idx/<cmd_idx>`], [GET], [Checks response of container part pick-up in motion queue using auto part indexing], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
+  [`/group_cont_pickup_idx`], [POST], [Initiates group container pickup at part index request], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
+  [`/group_cont_pickup_idx/<cmd_idx>`], [GET], [Checks group container pickup at part index response], [#link(<group_cont_pickup_idx_data>)[GroupContPickupIdxData]],
 
-  [`/cont_set_empty`], [POST], [Initiates setting internal container part count to zero request], [#link(<cont_data>)[ContData]],
-  [`/cont_set_empty/<cmd_idx>`], [GET], [Checks setting internal container part count to zero response], [#link(<cont_data>)[ContData]],
+  [`/cont_set_empty`], [POST], [Initiates container set internal part count to zero request], [#link(<cont_data>)[ContData]],
+  [`/cont_set_empty/<cmd_idx>`], [GET], [Checks container set internal part count to zero response], [#link(<cont_data>)[ContData]],
 
-  [`/cont_set_full`], [POST], [Initiates setting internal container part count to full request], [#link(<cont_part_data>)[ContPartData]],
-  [`/cont_set_full/<cmd_idx>`], [GET], [Checks setting internal container part count to full response], [#link(<cont_part_data>)[ContPartData]],
+  [`/cont_set_full`], [POST], [Initiates container set internal part count to full request], [#link(<cont_part_data>)[ContPartData]],
+  [`/cont_set_full/<cmd_idx>`], [GET], [Checks container set internal part count to full response], [#link(<cont_part_data>)[ContPartData]],
 
-  [`/cont_not_empty`], [POST], [Initiates checking container is not empty request], [#link(<cont_bool_data>)[ContBoolData]],
-  [`/cont_not_empty/<cmd_idx>`], [GET], [Checks container is not empty response], [#link(<cont_bool_data>)[ContBoolData]],
+  [`/cont_not_empty`], [POST], [Initiates container checking not empty request], [#link(<cont_bool_data>)[ContBoolData]],
+  [`/cont_not_empty/<cmd_idx>`], [GET], [Checks container checking not empty response], [#link(<cont_bool_data>)[ContBoolData]],
 
-  [`/cont_not_full`], [POST], [Initiates checking container is not full request], [#link(<cont_part_bool_data>)[ContPartBoolData]],
-  [`/cont_not_full/<cmd_idx>`], [GET], [Checks container is not full response], [#link(<cont_part_bool_data>)[ContPartBoolData]],
+  [`/cont_not_full`], [POST], [Initiates container checking not full request], [#link(<cont_part_bool_data>)[ContPartBoolData]],
+  [`/cont_not_full/<cmd_idx>`], [GET], [Checks container checking not full response], [#link(<cont_part_bool_data>)[ContPartBoolData]],
 )
 
 = EtherCAT Commands
