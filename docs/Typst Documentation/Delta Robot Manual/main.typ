@@ -19,7 +19,7 @@ Version: 1.0.0 \
 Last Updated: 2025-10-09
 
 == Specification
-- Up to 200 ppm
+- Up to 100 ppm
 - Repeatability 0.05 mm
 - Payload Max 15 kg
 - Diameter reach 1000 mm
