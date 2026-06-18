@@ -73,7 +73,7 @@
 #pagebreak()
 
 Software Release Version: 0.0.14 \          
-Last Updated: 2026-05-05
+Last Updated: #datetime.today().display("[year]-[month padding:zero]-[day padding:zero]")
 
 = Getting Started with Adeeb Robotics Controller
 
@@ -134,12 +134,12 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
 )
 
 = Network and Intialization
-== Network Control
+== Network Initialization
 #table(
   columns: 4,
   [API Route], [Method], [Description], [Payload],
 
-  [`/init_network`], [POST], [Initiates network initialization request], [],
+  [`/init_network`], [POST], [Initiates network initialization request], [#link(<ecat_cmd_data>)[EcatCmdData]],
   [`/init_network/<cmd_idx>`], [GET], [Checks network initialization response], [#link(<ecat_cmd_data>)[EcatCmdData]],
 )
 
@@ -149,20 +149,20 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/init_axes`], [POST], [Initiates axes initialization request], [],
+  [`/init_axes`], [POST], [Initiates axes initialization request], [#link(<motn_cmd_data>)[MotnCmdData]],
   [`/init_axes/<cmd_idx>`], [GET], [Checks axes initialization response], [#link(<motn_cmd_data>)[MotnCmdData]],
 )
 
-=== Operation Mode Control
+=== EtherCAT State Control
 #table(
   columns: 4,
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/req_preop`], [POST], [Initiates pre-operational mode request], [],
+  [`/req_preop`], [POST], [Initiates pre-operational mode request], [#link(<ecat_cmd_data>)[EcatCmdData]],
   [`/req_preop/<cmd_idx>`], [GET], [Checks pre-operational mode response], [#link(<ecat_cmd_data>)[EcatCmdData]],
   
-  [`/req_op`], [POST], [Initiates operational mode request], [],
+  [`/req_op`], [POST], [Initiates operational mode request], [#link(<ecat_cmd_data>)[EcatCmdData]],
   [`/req_op/<cmd_idx>`], [GET], [Checks operational mode response], [#link(<ecat_cmd_data>)[EcatCmdData]],
 )
 
@@ -172,9 +172,11 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/get_number_of_slaves`], [POST], [Initiates slave count request], [],
+  [`/get_number_of_slaves`], [POST], [Initiates slave count request], [#link(<num_slvs_data>)[NumSlvsData]],
   [`/get_number_of_slaves/<cmd_idx>`], [GET], [Checks slave count response], [#link(<num_slvs_data>)[NumSlvsData]],
 )
+
+#let spd-prcn-description = "move profile velocity, acceleration, and jerk, as % of max supported value"
 
 = Motion Control
 == Axis Control
@@ -204,8 +206,8 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/axis_get_curr_pos`], [POST], [Initiates getting current position request], [#link(<axis_curr_pos_data>)[AxisCurrPosData]],
   [`/axis_get_curr_pos/<cmd_idx>`], [GET], [Checks getting current position response], [#link(<axis_curr_pos_data>)[AxisCurrPosData]],
 
-  [`/axis_write_dig_out`], [POST], [Append a digital write command to the axis motion queue], [#link(<axis_dig_data>)[AxisDigData]],
-  [`/axis_write_dig_out/<cmd_idx>`], [GET], [Checks if a digital write command if appended to the axis motion queue], [#link(<axis_dig_data>)[AxisDigData]],
+  [`/axis_write_dig_out`], [POST], [Initiates append digital write command to the axis motion queue request], [#link(<axis_dig_data>)[AxisDigData]],
+  [`/axis_write_dig_out/<cmd_idx>`], [GET], [Checks append digital write command to the axis motion queue responce], [#link(<axis_dig_data>)[AxisDigData]],
 
   [`/axis_read_dig_in`], [POST], [Initiates an immediate (not queued) digital read request], [#link(<axis_dig_data>)[AxisDigData]],
   [`/axis_read_dig_in/<cmd_idx>`], [GET], [Checks digital read response], [#link(<axis_dig_data>)[AxisDigData]],
@@ -228,11 +230,11 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/axis_sleep`], [POST], [Initiates axis sleep request, an axis sleep command is inserted into the motion que.], [#link(<axis_sleep_data>)[AxisSleepData]],  
   [`/axis_sleep/<cmd_idx>`], [GET], [Checks axis sleep response], [#link(<axis_sleep_data>)[AxisSleepData]],
 
-  [`/axis_set_spd_prcn`], [POST], [Initiates setting axis speed request, speed is the form of a percent of the maximum possible vel, acc, and jerk motion trajectory limits], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
-  [`/axis_set_spd_prcn/<cmd_idx>`], [GET], [Get setting axis speed response], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
+  [`/axis_set_spd_prcn`], [POST], [Initiates axis set #spd-prcn-description request], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
+  [`/axis_set_spd_prcn/<cmd_idx>`], [GET], [Checks axis set #spd-prcn-description response], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
 
-  [`/axis_get_spd_prcn`], [POST], [Initiates getting axis speed request, speed is the form of a percent of the maximum possible vel, acc, and jerk motion trajectory limits], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
-  [`/axis_get_spd_prcn/<cmd_idx>`], [GET], [Checks getting axis speed response], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
+  [`/axis_get_spd_prcn`], [POST], [Initiates axis get #spd-prcn-description request], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],  
+  [`/axis_get_spd_prcn/<cmd_idx>`], [GET], [Checks axis get #spd-prcn-description response], [#link(<axis_spd_prcn_data>)[AxisSpdPrcnData]],
 )
 
 == Group Control
@@ -265,14 +267,14 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/group_end_eff_clear`], [POST], [Initiates group enffector clear request; end effector is neither engaged nor ejected], [#link(<group_data>)[GroupData]],
   [`/group_end_eff_clear/<cmd_idx>`], [GET], [Checks group end effector clear response], [#link(<group_data>)[GroupData]],
 
-  [`/group_get_bgn_pos`], [POST], [Intiates next motion queue begin position request], [#link(<group_bgn_pos_data>)[GroupBgnPosData]],
-  [`/group_get_bgn_pos/<cmd_idx>`], [GET], [Checks next motion queue begin position response], [#link(<group_bgn_pos_data>)[GroupBgnPosData]],
+  [`/group_get_bgn_pos`], [POST], [Intiates group get next motion queue begin position request], [#link(<group_bgn_pos_data>)[GroupBgnPosData]],
+  [`/group_get_bgn_pos/<cmd_idx>`], [GET], [Checks group get next motion queue begin position response], [#link(<group_bgn_pos_data>)[GroupBgnPosData]],
 
-  [`/group_get_curr_pos`], [POST], [Intiates getting group current position request], [#link(<group_curr_pos_data>)[GroupCurrPosData]],
-  [`/group_get_curr_pos/<cmd_idx>`], [GET], [Checks getting group current position response], [#link(<group_curr_pos_data>)[GroupCurrPosData]],
+  [`/group_get_curr_pos`], [POST], [Intiates group get current position request], [#link(<group_curr_pos_data>)[GroupCurrPosData]],
+  [`/group_get_curr_pos/<cmd_idx>`], [GET], [Checks group get current position response], [#link(<group_curr_pos_data>)[GroupCurrPosData]],
 
-  [`/group_write_dig_out`], [POST], [Append a digital write command to the group motion queue], [#link(<group_dig_data>)[GroupDigData]],
-  [`/group_write_dig_out/<cmd_idx>`], [GET], [Checks if a digital write command if appended to the group motion queue], [#link(<group_dig_data>)[GroupDigData]],
+  [`/group_write_dig_out`], [POST], [Initiates append digital write command to the group motion queue request], [#link(<group_dig_data>)[GroupDigData]],
+  [`/group_write_dig_out/<cmd_idx>`], [GET], [Checks append digital write command to the group motion queue responce], [#link(<group_dig_data>)[GroupDigData]],
 
   [`/group_motion_done`], [POST], [Initiates group motion completion request], [#link(<group_bool_data>)[GroupBoolData]],
   [`/group_motion_done/<cmd_idx>`], [GET], [Checks group motion completion response], [#link(<group_bool_data>)[GroupBoolData]],
@@ -292,11 +294,11 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [`/group_sleep`], [POST], [Intiates group sleep request], [#link(<group_sleep_data>)[GroupSleepData]],
   [`/group_sleep/<cmd_idx>`], [GET], [Checks group sleep response], [#link(<group_sleep_data>)[GroupSleepData]],
 
-  [`/group_set_spd_prcn`], [POST], [Initiates setting group move profile velocity, acceleration and jerk as % of max supported value], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
-  [`/group_set_spd_prcn/<cmd_idx>`], [GET], [Checks setting group move profile velocity, acceleration, and jerk, as % of max supported value response], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+  [`/group_set_spd_prcn`], [POST], [Initiates group set #spd-prcn-description request], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+  [`/group_set_spd_prcn/<cmd_idx>`], [GET], [Checks group set #spd-prcn-description response], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
 
-  [`/group_get_spd_prcn`], [POST], [Initiates getting group move profile velocity, acceleration and jerk as % of max supported value], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
-  [`/group_get_spd_prcn/<cmd_idx>`], [GET], [Checks getting group move profile velocity, acceleration, and jerk, as % of max supported value response], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+  [`/group_get_spd_prcn`], [POST], [Initiates group get #spd-prcn-description request], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
+  [`/group_get_spd_prcn/<cmd_idx>`], [GET], [Checks group get #spd-prcn-description response], [#link(<group_spd_prcn_data>)[GroupSpdPrcnData]],
 
   [`/clear_alarms`], [POST], [Intiates clear all alarms request], [#link(<motn_cmd_data>)[MotnCmdData]],
   [`/clear_alarms/<cmd_idx>`], [GET], [Checks clear all alarms response], [#link(<motn_cmd_data>)[MotnCmdData]],
@@ -310,9 +312,18 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   columns: 4,
   
   [API Route], [Method], [Description], [Payload],
-  
-  [`/conv_set_spd`], [POST], [Initiates setting conveyor speed request], [#link(<conv_spd_data>)[ConvSpdData]],
-  [`/conv_set_spd/<cmd_idx>`], [GET], [Checks setting conveyor speed response], [#link(<conv_spd_data>)[ConvSpdData]],
+
+  [`/conv_set_spd`], [POST], [Initiates conveyor set speed request], [#link(<conv_spd_data>)[ConvSpdData]],
+  [`/conv_set_spd/<cmd_idx>`], [GET], [Checks conveyor set speed response], [#link(<conv_spd_data>)[ConvSpdData]],
+
+  [`/conv_get_spd`], [POST], [Initiates conveyor get speed request], [#link(<conv_spd_data>)[ConvSpdData]],
+  [`/conv_get_spd/<cmd_idx>`], [GET], [Checks conveyor get speed response], [#link(<conv_spd_data>)[ConvSpdData]],
+
+  [`/conv_calibrate_pos`], [POST], [Initiates conveyor calibrate position request], [#link(<conv_cam_data>)[ConvCamData]],
+  [`/conv_calibrate_pos/<cmd_idx>`], [GET], [Checks conveyor calibrate position response], [#link(<conv_cam_data>)[ConvCamData]],
+
+  [`/conv_cam_calibrate_pos`], [POST], [Initiates conveyor camera calibrate position request], [#link(<group_conv_cam_data>)[GroupConvCamData]],
+  [`/conv_cam_calibrate_pos/<cmd_idx>`], [GET], [Checks conveyor camera calibrate position response], [#link(<group_conv_cam_data>)[GroupConvCamData]],
   
   [`/group_conv_intercept_pickup`], [POST], [Initiates conveyor intercept for pick-up request], [#link(<group_conv_pickup_data>)[GroupConvPickupData]],
   [`/group_conv_intercept_pickup/<cmd_idx>`], [GET], [Checks conveyor intercept for pick-up response], [#link(<group_conv_pickup_data>)[GroupConvPickupData]],
@@ -344,6 +355,12 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   columns: 4,
   
   [API Route], [Method], [Description], [Payload],
+
+  [`/cont_calibrate_pos`], [POST], [Initiates container calibrate position request], [#link(<cont_cam_data>)[ContCamData]],
+  [`/cont_calibrate_pos/<cmd_idx>`], [GET], [Checks container calibrate position response], [#link(<cont_cam_data>)[ContCamData]],
+
+  [`/cont_cam_calibrate_pos`], [POST], [Initiates container camera calibrate position request], [#link(<group_cont_cam_data>)[GroupContCamData]],
+  [`/cont_cam_calibrate_pos/<cmd_idx>`], [GET], [Checks container camera calibrate position response], [#link(<group_cont_cam_data>)[GroupContCamData]],
 
   [`/group_cont_intercept_dropoff`], [POST], [Initiates container intercept at drop-off request], [#link(<group_cont_dropoff_data>)[GroupContDropoffData]],
   [`/group_cont_intercept_dropoff/<cmd_idx>`], [GET], [Checks container intercept at drop-off response], [#link(<group_cont_dropoff_data>)[GroupContDropoffData]],
@@ -389,7 +406,7 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
 )
 
 = EtherCAT Commands
-== COE (CANopen over EtherCAT) Operations
+== CoE (CANopen over EtherCAT) Operations
 #table(
   columns: 4,
   
@@ -420,8 +437,8 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   
   [API Route], [Method], [Description], [Payload],
   
-  [`/set_cia402_op_mode`], [POST], [Initiates CIA402 operation mode setting request], [#link(<cia402p_mode_data>)[Cia402OpModeData]],
-  [`/set_cia402_op_mode/<cmd_idx>`], [GET], [Checks CIA402 operation mode setting response], [#link(<cia402p_mode_data>)[Cia402OpModeData]],
+  [`/set_cia402_op_mode`], [POST], [Initiates CIA402 operation mode setting request], [#link(<cia402_op_mode_data>)[Cia402OpModeData]],
+  [`/set_cia402_op_mode/<cmd_idx>`], [GET], [Checks CIA402 operation mode setting response], [#link(<cia402_op_mode_data>)[Cia402OpModeData]],
 )
 
 Note: All endpoints that have POST/GET pairs follow an asynchronous pattern where the operation is initiated with the POST endpoint and its completion can be checked with the GET endpoint.
@@ -559,7 +576,7 @@ Note: All endpoints that have POST/GET pairs follow an asynchronous pattern wher
                                      [delay],   [64-bit floating point],  [[s]],
 )
 
-==== World Type Enum<world_type_enum>
+=== World Type Enum<world_type_enum>
 #table(
   columns: 2,
   [Data Type], [Value],
@@ -696,7 +713,7 @@ image("delta_diagram.png", width: 70%),
   [`done`], [Request response], [Boolean], [],
 )
 
-#let cmd-idx-rslt-done-table-fields = (
+#let mtn-cmd-idx-rslt-done-fields = (
   [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
   [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
@@ -709,57 +726,57 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 4)[AxisData<axis_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisCurrPosData<axis_curr_pos_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`curr_pos`], [Current position], [64-bit floating point], [[mm] or [deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisMovePosData<axis_move_pos_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`end_pos`], [End position], [64-bit Floating Point], [[mm] or [deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisMoveVelData<axis_move_vel_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`end_vel`], [End velocity], [64-bit Floating Point], [[mm/s] or [deg/s]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
   
   table.cell(rowspan: 5)[AxisMoveRelData<axis_move_rel_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`rel_pos`], [Relative position], [64-bit Floating Point], [[mm] or [deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[AxisDigData<axis_dig_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [Bit Offset], [8-bit Unsigned Integer], [[Bits]],
   [`val`], [Value], [Boolean], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisBoolData<axis_bool_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`val`], [Value], [Boolean], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisAlarmsData<axis_alarm_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`alarms`], [#emph[See Appendix D: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisSleepData<axis_sleep_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`t_tot`], [Total time], [64-bit float], [[s]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisSpdPrcnData<axis_spd_prcn_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`prcn`], [Motion speed, max value is 255], [8-bit Unsigned Integer], [% max speed],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 4)[AxisSpdData],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 )
 == Group Payload Details
 #table(
@@ -769,61 +786,61 @@ image("delta_diagram.png", width: 70%),
   
   table.cell(rowspan: 4)[GroupData<group_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[GroupMovePosData<group_move_pos_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`end_pos`], [End position], [64-bit Floating Vector], [[mm] or [deg]],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[GroupMoveRelData<group_move_rel_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`rel_pos`], [Relative position], [64-bit Floating Vector], [[mm] or [deg]],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 7)[GroupDigData<group_dig_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`bit_off`], [Bit offset], [8-bit Unsigned Integer], [[Bits]],
   [`val`], [value], [Boolean], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[GroupBoolData<group_bool_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`val`], [Value], [Boolean], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[GroupBgnPosData<group_bgn_pos_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`coord_type`], [Coordinate type: "Joint or World"], [String], [],
   [`bgn_pos`], [Begin position], [64-bit Floating Vector], [[mm] or [deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[GroupCurrPosData<group_curr_pos_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`joint_pos`], [Joint position], [64-bit Floating Vector], [[mm] or [deg]],
   [`world_pos`], [World position], [64-bit Floating Vector], [[mm] or [deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[GroupAlarmsData<group_alarms_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`alarms`], [#emph[See Appendix D: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[GroupSleepData<group_sleep_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`t_tot`], [Total time], [64-bit Floating Vector], [[s]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[GroupSpdPrcnData<group_spd_prcn_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
   [`prcn`], [Motion speed, max value is 255], [8-bit Unsigned Integer], [% max speed],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 3)[MotnCmdData<motn_cmd_data>],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
 )
 
@@ -835,29 +852,39 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 5)[ConvSpdData<conv_spd_data>],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
-  [`cnv_spd`], [Conveyor speed], [64-bit floating point], [[m/s]],
-  ..cmd-idx-rslt-done-table-fields,
+  [`cnv_spd`], [Conveyor speed], [64-bit floating point], [[mm/s]],
+  ..mtn-cmd-idx-rslt-done-fields,
+
+  table.cell(rowspan: 5)[ConvCamData<conv_cam_data>],
+  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
+  [`cam_idx`], [Camera index],   [Unsigned Integer], [],
+  ..mtn-cmd-idx-rslt-done-fields,
+
+  table.cell(rowspan: 6)[GroupConvCamData<group_conv_cam_data>],
+  [`grp_idx`], [Group index],    [Unsigned Integer], [],
+  [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
+  [`cam_idx`], [Camera index],   [Unsigned Integer], [],
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[GroupConvData<group_conv_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`grp_idx`], [Group index],    [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
-  [`coord_type`], [Coordinate type], [String], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 8)[GroupConvPickupData<group_conv_pickup_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`grp_idx`], [Group index],    [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`prt_idx`], [Part index],     [Unsigned Integer], [],
   [`label`], [Label], [String], [],
   [`drop_rz`], [Rz drop position in group frame, only applicable to groups with #link(<world_type_enum>)[XYZRz] world type, also ignored on #link(<end_eff_type_enum>)[Gripper] end eff types, because gripper position has to match part orientation], [64-bit Floating Point], [[deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 7)[GroupConvDropoffData<group_conv_gropoff_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`grp_idx`], [Group index],    [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`prt_idx`], [Part index],     [Unsigned Integer], [],
   [`drop_rz`], [Rz drop position in group frame, only applicable to groups with #link(<world_type_enum>)[XYZRz] world type, also ignored on #link(<end_eff_type_enum>)[Suction] end eff types, because drop of position is influenced by the prior pickup position], [64-bit Floating Point], [[deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 )
 
 == Container Payload Details
@@ -866,48 +893,59 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description], [Types], [Units],
   
-  table.cell(rowspan: 7)[GroupContDropoffData<group_cont_dropoff_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  table.cell(rowspan: 5)[ContCamData<cont_cam_data>],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer], [],
+  [`cam_idx`], [Camera index],    [Unsigned Integer], [],
+  ..mtn-cmd-idx-rslt-done-fields,
+
+  table.cell(rowspan: 6)[GroupContCamData<group_cont_cam_data>],
+  [`grp_idx`], [Group index],     [Unsigned Integer], [],
+  [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  [`cam_idx`], [Camera index],    [Unsigned Integer], [],
+  ..mtn-cmd-idx-rslt-done-fields,
+
+  table.cell(rowspan: 7)[GroupContDropoffData<group_cont_dropoff_data>],
+  [`grp_idx`], [Group index],     [Unsigned Integer], [],
+  [`cnt_idx`], [Container index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index],      [Unsigned Integer], [],
   [`drop_rz`], [Rz drop position in group frame, only applicable to groups with #link(<world_type_enum>)[XYZRz] world type, also ignored on #link(<end_eff_type_enum>)[Suction] end eff types, because drop of position is influenced by the prior pickup position], [64-bit Floating Point], [[deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 7)[GroupContPickupData<group_cont_pickup_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`grp_idx`], [Group index],     [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer], [],
+  [`prt_idx`], [Part index],      [Unsigned Integer], [],
   [`drop_rz`], [Rz drop position in group frame, only applicable to groups with #link(<world_type_enum>)[XYZRz] world type, also ignored on #link(<end_eff_type_enum>)[Gripper] end eff types, because gripper position has to match part orientation], [64-bit Floating Point], [[deg]],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 10)[GroupContPickupIdxData<group_cont_pickup_idx_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`grp_idx`], [Group index],     [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer ], [],
+  [`prt_idx`], [Part index],      [Unsigned Integer], [],
   [`drop_rz`], [Rz drop position in group frame, only applicable to groups with #link(<world_type_enum>)[XYZRz] world type, also ignored on #link(<end_eff_type_enum>)[Gripper] end eff types, because gripper position has to match part orientation], [64-bit Floating Point], [[deg]],
   [`i_idx`], [Container position index along the x axis], [Unsigned Integer], [],
   [`j_idx`], [Container position index along the y axis], [Unsigned Integer], [],
   [`k_idx`], [Container position index along the z axis], [Unsigned Integer], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[GroupContData<group_cont_data>],
-  [`grp_idx`], [Group index], [Unsigned Integer], [],
+  [`grp_idx`], [Group index],     [Unsigned Integer], [],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 4)[ContData<cont_data>],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[ContPartData<cont_part_data>],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
-  [`prt_idx`], [Part index], [Unsigned Integer ], [],
-  ..cmd-idx-rslt-done-table-fields,
+  [`prt_idx`], [Part index],      [Unsigned Integer ], [],
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[ContBoolData<cont_bool_data>],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`val`], [], [Boolean], [],
-  ..cmd-idx-rslt-done-table-fields,
+  ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 6)[ContPartBoolData<cont_part_bool_data>],
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
@@ -917,6 +955,13 @@ image("delta_diagram.png", width: 70%),
   [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
+
+#let ecat-cmd-idx-rslt-done-fields = (
+  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+)
+
 == EtherCAT Command Payload Details
 === EtherCAT Command Payload Details
 #table(
@@ -925,42 +970,34 @@ image("delta_diagram.png", width: 70%),
   [Payload], [Fields], [Description], [Types], [Units],
 
   table.cell(rowspan: 3)[EcatCmdData<ecat_cmd_data>],
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  ..ecat-cmd-idx-rslt-done-fields,
 )
-=== COE Payload Details
+=== CoE Payload Details
 #table(
   columns: 5,
   
   [Payload], [Fields], [Description], [Types], [Units],
 
   table.cell(rowspan: 7)[CoeU8Data<coe_u8_data>],
-  [`slv_idx`], [Slave index], [Unsigned Integer], [],
-  [`index`], [COE index value], [16-bit Unsigned Integer], [],
-  [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
-  [`val`], [Read or write COE object value], [8-bit Unsigned Integer], [],
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  [`slv_idx`],   [Slave index],              [Unsigned Integer], [],
+  [`index`],     [CoE index value],          [16-bit Unsigned Integer], [],
+  [`sub_index`], [CoE sub-index value],      [8-bit Unsigned Integer], [],
+  [`val`], [Read or write CoE object value], [8-bit Unsigned Integer], [],
+  ..ecat-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 7)[CoeU16Data<coe_u16_data>],
   [`slv_idx`], [Slave index], [Unsigned Integer], [],
-  [`index`], [COE index value], [16-bit Unsigned Integer], [],
-  [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
-  [`val`], [Read or write COE object value], [16-bit Unsigned Integer], [],
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  [`index`], [CoE index value], [16-bit Unsigned Integer], [],
+  [`sub_index`], [CoE sub-index value], [8-bit Unsigned Integer], [],
+  [`val`], [Read or write CoE object value], [16-bit Unsigned Integer], [],
+  ..ecat-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 7)[CoeU32Data<coe_u32_data>],
   [`slv_idx`], [Slave index], [Unsigned Integer], [],
-  [`index`], [COE index value], [16-bit Unsigned Integer], [],
-  [`sub_index`], [COE sub-index value], [8-bit Unsigned Integer], [],
-  [`val`], [Read or write COE object value], [32-bit Unsigned Integer], [],
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  [`index`], [CoE index value], [16-bit Unsigned Integer], [],
+  [`sub_index`], [CoE sub-index value], [8-bit Unsigned Integer], [],
+  [`val`], [Read or write CoE object value], [32-bit Unsigned Integer], [],
+  ..ecat-cmd-idx-rslt-done-fields,
 )
 === Cia402 Op mode Payload Details
 #table(
@@ -968,12 +1005,10 @@ image("delta_diagram.png", width: 70%),
   
   [Payload], [Fields], [Description], [Types], [Units],
 
-  table.cell(rowspan: 5)[Cia402OpModeData<cia402p_mode_data>],
+  table.cell(rowspan: 5)[Cia402OpModeData<cia402_op_mode_data>],
   [`slv_idx`], [Slave index], [Unsigned Integer], [],
-  [`op_mode`], [], [8-bit Unsigned Integer], [],
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  [`op_mode`], [Cia402 mode of operation], [8-bit Unsigned Integer], [],
+  ..ecat-cmd-idx-rslt-done-fields,
 )
 = Appendix B: Motion result error codes
 #table(
@@ -1000,7 +1035,7 @@ image("delta_diagram.png", width: 70%),
   [0x1012], [Servo off commanded while motion running],
   [0x1013], [Axis and group command traj attempting to move the same axis],
   [0x1014], [Conveyor part not found],
-  [0x1015], [Conveyor speed not initialized],
+  [0x1015], [Conveyor speed not set],
   [0x1016], [Conveyor speed exceeds group speed, it is not possible for the robot to catch up with or to track the conveyor],
   [0x1017], [Conveyor intercept solution did not converge, often due to conveyor running too fast relative to the robot],
   [0x1018], [Conveyor vert traj failed, max x vel/acc required during move exceeded],

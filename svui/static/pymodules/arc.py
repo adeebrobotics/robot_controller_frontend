@@ -271,6 +271,13 @@ def axis_get_spd_prcn(axs_idx):
 
 ######################################################################################################
 
+def conv_get_spd(cnv_idx = 0):
+    cmd = {}
+    cmd["cnv_idx"] = cnv_idx
+    cmd["cnv_spd"] = 0
+    rsp = req_and_poll_rsp("/conv_get_spd", cmd)
+    return rsp["cnv_spd"]
+
 def conv_set_spd(cnv_spd, cnv_idx = 0):
     cmd = {}
     cmd["cnv_idx"] = cnv_idx
