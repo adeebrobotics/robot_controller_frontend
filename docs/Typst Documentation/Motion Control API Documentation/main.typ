@@ -695,6 +695,18 @@ image("delta_diagram.png", width: 70%),
 )
 //== Adeeb Robotics User Interface
 
+#let ecat-cmd-idx-rslt-done-fields = (
+  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+)
+
+#let mtn-cmd-idx-rslt-done-fields = (
+  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
+  [`done`], [Request response], [Boolean], [],
+)
+
 = Appendix A: Payload Details
 
 == Config Save Payload Details
@@ -708,21 +720,14 @@ image("delta_diagram.png", width: 70%),
   [`file_name`], [Config file name], [String], [],
 )
 
-== Slave Management Payload Details
+== Number of Slaves Payload Details
 #table(
   columns: 5,
   [Payload], [Fields], [Description], [Types], [Units],
 
-  table.cell(rowspan: 3)[NumSlvsData<num_slvs_data>],
+  table.cell(rowspan: 4)[NumSlvsData<num_slvs_data>],
   [`num_slaves`], [Number of slaves], [Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
-)
-
-#let mtn-cmd-idx-rslt-done-fields = (
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  ..ecat-cmd-idx-rslt-done-fields,
 )
 
 == Axis Payload Details
@@ -778,10 +783,6 @@ image("delta_diagram.png", width: 70%),
   table.cell(rowspan: 5)[AxisSpdPrcnData<axis_spd_prcn_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
   [`prcn`], [Motion speed, max value is 255], [8-bit Unsigned Integer], [% max speed],
-  ..mtn-cmd-idx-rslt-done-fields,
-
-  table.cell(rowspan: 4)[AxisSpdData],
-  [`axs_idx`], [Axis index], [Unsigned Integer], [],
   ..mtn-cmd-idx-rslt-done-fields,
 )
 == Group Payload Details
@@ -872,7 +873,7 @@ image("delta_diagram.png", width: 70%),
   [`cam_idx`], [Camera index],   [Unsigned Integer], [],
   ..mtn-cmd-idx-rslt-done-fields,
 
-  table.cell(rowspan: 6)[GroupConvData<group_conv_data>],
+  table.cell(rowspan: 5)[GroupConvData<group_conv_data>],
   [`grp_idx`], [Group index],    [Unsigned Integer], [],
   [`cnv_idx`], [Conveyor index], [Unsigned Integer], [],
   ..mtn-cmd-idx-rslt-done-fields,
@@ -957,15 +958,7 @@ image("delta_diagram.png", width: 70%),
   [`cnt_idx`], [Container index], [Unsigned Integer], [],
   [`prt_idx`], [Part index], [Unsigned Integer], [],
   [`val`], [], [Boolean], [],
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [], 
-  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
-)
-
-#let ecat-cmd-idx-rslt-done-fields = (
-  [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
-  [`done`], [Request response], [Boolean], [],
+  ..mtn-cmd-idx-rslt-done-fields,
 )
 
 == EtherCAT Command Payload Details
