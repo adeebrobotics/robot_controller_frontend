@@ -695,15 +695,15 @@ image("delta_diagram.png", width: 70%),
 )
 //== Adeeb Robotics User Interface
 
-#let ecat-cmd-idx-rslt-done-fields = (
+#let mtn-cmd-idx-rslt-done-fields = (
   [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix C: ECAT result error codes.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See #link(<motn_rslt_error_codes>)[Appendix B]: Motion result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 
-#let mtn-cmd-idx-rslt-done-fields = (
+#let ecat-cmd-idx-rslt-done-fields = (
   [`cmd_idx`], [Unique command index], [64-bit Unsigned Integer], [],
-  [`rslt`], [#emph[See Appendix B: Motion result error codes.]], [16-bit Unsigned Integer], [],
+  [`rslt`], [#emph[See #link(<ecat_rslt_error_codes>)[Appendix C]: ECAT result error codes.]], [16-bit Unsigned Integer], [],
   [`done`], [Request response], [Boolean], [],
 )
 
@@ -772,7 +772,7 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 5)[AxisAlarmsData<axis_alarm_data>],
   [`axs_idx`], [Axis index], [Unsigned Integer], [],
-  [`alarms`], [#emph[See Appendix D: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
+  [`alarms`], [#emph[See #link(<motn_alarm_codes>)[Appendix D]: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
   ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[AxisSleepData<axis_sleep_data>],
@@ -833,7 +833,7 @@ image("delta_diagram.png", width: 70%),
 
   table.cell(rowspan: 5)[GroupAlarmsData<group_alarms_data>],
   [`grp_idx`], [Group index], [Unsigned Integer], [],
-  [`alarms`], [#emph[See Appendix D: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
+  [`alarms`], [#emph[See #link(<motn_alarm_codes>)[Appendix D]: Motion alarm codes.]], [Vector of 16-bit Unsigned Integers], [],
   ..mtn-cmd-idx-rslt-done-fields,
 
   table.cell(rowspan: 5)[GroupSleepData<group_sleep_data>],
@@ -1009,7 +1009,7 @@ image("delta_diagram.png", width: 70%),
   [`op_mode`], [Cia402 mode of operation], [8-bit Unsigned Integer], [],
   ..ecat-cmd-idx-rslt-done-fields,
 )
-= Appendix B: Motion result error codes
+= Appendix B: Motion result error codes<motn_rslt_error_codes>
 #table(
   columns: 2,
   [Value], [Description], 
@@ -1058,7 +1058,7 @@ image("delta_diagram.png", width: 70%),
   [0x102A], [Calibration letter not found],
   [0x1FFF], [Unspecified motion error],
 )
-= Appendix C: ECAT result error codes
+= Appendix C: ECAT result error codes<ecat_rslt_error_codes>
 #table(
   columns: 2,
   [Value], [Description],
@@ -1083,7 +1083,7 @@ image("delta_diagram.png", width: 70%),
   [0x0FFF], [Unspecified ethercat error],
 )
 
-= Appendix D: Motion alarm codes
+= Appendix D: Motion alarm codes<motn_alarm_codes>
 Alarms should normally not occur. If they do occure, they are typically because serial DH chain inverse kinematics either encountered an error 
 or the robot joint pos/vel limits were reached during motion. When an alarm occures, a quick stop motion command is automatically generated, in 
 order to safely stop all motion. Additionally, no motion or io commands may be done before an alarm clear command is made. Note that 
