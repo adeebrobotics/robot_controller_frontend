@@ -76,3 +76,11 @@ To mount a custom end effector, please ensure compatibility with the vacuum cup 
   align: (center),
   image("top_robot_workspace.png", width: 60%),
 )
+
+
+== Control Panel Mounting
+#grid(
+  columns: (1fr),
+  align: (center),
+  image("control_panel_mounting.png", width: 90%),
+)
