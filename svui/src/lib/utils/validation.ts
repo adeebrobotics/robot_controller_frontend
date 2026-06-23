@@ -42,8 +42,17 @@ export const validateEthernet = (ethernet: Ethernet): void => {
 export const validateEthercat = (ethercat: Ethercat): void => {
     validateString(ethercat.esi_file_path, 'esi_file_path');
     validateBoolean(ethercat.prioritize_esi_config, 'prioritize_esi_config');
+    validateString(ethercat.dc_sync_mode, 'dc_sync_mode');
+
+    if (!['MasterShift', 'SlaveShift'].includes(ethercat.dc_sync_mode)) {
+        throw new ValidationError('dc_sync_mode must be either "MasterShift" or "SlaveShift"');
+    }
+
     validateNumber(ethercat.cycle_time, 'cycle_time');
     validateNumber(ethercat.shift_time, 'shift_time');
+
+    if (ethercat.rx_frame_timeout !== undefined)
+        validateNumber(ethercat.rx_frame_timeout, 'rx_frame_timeout');
 };
 
 export const validateAxis = (axis: Axis): void => {

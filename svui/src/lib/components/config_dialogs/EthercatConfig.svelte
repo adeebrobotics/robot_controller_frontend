@@ -160,6 +160,26 @@
         {/if}
       </div>
 
+<!-- DC Sync Mode -->
+<div class="grid gap-2">
+  <Label>DC Sync Mode:</Label>
+
+  <select
+    bind:value={editingEthercat.dc_sync_mode}
+    disabled={!editMode}
+    class="border rounded px-3 py-2"
+  >
+    <option value="MasterShift">MasterShift</option>
+    <option value="SlaveShift">SlaveShift</option>
+  </select>
+
+  {#if validationErrors.dc_sync_mode}
+    <p class="text-destructive text-sm">
+      {validationErrors.dc_sync_mode}
+    </p>
+  {/if}
+</div>
+
       <!-- Cycle Time -->
       <div class="grid gap-2">
         <Label>Cycle Time (ns):</Label>

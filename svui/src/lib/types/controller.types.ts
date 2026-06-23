@@ -16,6 +16,8 @@ export interface Ethercat {
     esi_file_path: string;
     /** Whether to prioritize ESI configuration */
     prioritize_esi_config: boolean;
+    /** DC sync mode */
+     dc_sync_mode: "MasterShift" | "SlaveShift";
     /** EtherCAT cycle time in nanoseconds */
     cycle_time: number;
     /** EtherCAT shift time in nanoseconds */
