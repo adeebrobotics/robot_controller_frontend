@@ -1056,6 +1056,8 @@ image("delta_diagram.png", width: 70%),
   [0x1028], [Emergency stop pressed],
   [0x1029], [Moion axis internal fault occured],
   [0x102A], [Calibration letter not found],
+  [0x102B], [Camera Id provided in the config file not found],
+  [0x102C], [Camera fixed image path provided in the config file invalid or not found],
   [0x1FFF], [Unspecified motion error],
 )
 = Appendix C: ECAT result error codes<ecat_rslt_error_codes>
