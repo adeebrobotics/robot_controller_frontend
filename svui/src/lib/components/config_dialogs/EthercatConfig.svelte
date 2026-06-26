@@ -6,7 +6,7 @@
   import { Switch } from "$lib/components/ui/switch";
   import { logger } from "$lib/utils/logger";
   import type { Ethercat } from "$lib/types/controller.types";
- import { ethercat } from "$lib/stores/controller/ethercat.svelte";
+  import { ethercat } from "$lib/stores/controller/ethercat.svelte";
 
   // Props definition
   let {
@@ -30,7 +30,6 @@
   let lastItemJson = $state<string>('');
 
   // Initialize editing state when component mounts
-  // Replace your existing $effect with this:
   $effect(() => {
      if (!item) return;
     const currentItemJson = JSON.stringify(item);
@@ -45,11 +44,16 @@
     try {
       editingEthercat = JSON.parse(currentItemJson);
       originalEthercat = JSON.parse(currentItemJson);
-      
+
+       if (editingEthercat) {
+        editingEthercat.dc_sync_mode ??= "MasterShift";
+        editingEthercat.end_eff ??= "Suction";
+      }
+
     console.log('Initialized from item change:', {
       editingEthercat,
       originalEthercat
-    }); 
+    });
     } catch (error) {
        console.error("Error initializing ethercat config:", error);
     }
@@ -160,25 +164,43 @@
         {/if}
       </div>
 
-<!-- DC Sync Mode -->
-<div class="grid gap-2">
-  <Label>DC Sync Mode:</Label>
+      <!-- DC Sync Mode -->
+      <div class="grid gap-2">
+        <Label>DC Sync Mode:</Label>
+        <select
+          bind:value={editingEthercat.dc_sync_mode}
+          disabled={!editMode}
+          class="border rounded px-3 py-2"
+        >
+          <option value="MasterShift">MasterShift</option>
+          <option value="SlaveShift">SlaveShift</option>
+        </select>
 
-  <select
-    bind:value={editingEthercat.dc_sync_mode}
-    disabled={!editMode}
-    class="border rounded px-3 py-2"
-  >
-    <option value="MasterShift">MasterShift</option>
-    <option value="SlaveShift">SlaveShift</option>
-  </select>
+        {#if validationErrors.dc_sync_mode}
+          <p class="text-destructive text-sm">
+            {validationErrors.dc_sync_mode}
+          </p>
+        {/if}
+      </div>
 
-  {#if validationErrors.dc_sync_mode}
-    <p class="text-destructive text-sm">
-      {validationErrors.dc_sync_mode}
-    </p>
-  {/if}
-</div>
+      <!-- End Effector Type -->
+      <div class="grid gap-2">
+        <Label>End Effector Type:</Label>
+        <select
+          bind:value={editingEthercat.end_eff}
+          disabled={!editMode}
+          class="border rounded px-3 py-2"
+        >
+          <option value="Suction">Suction</option>
+          <option value="Gripper">Gripper</option>
+        </select>
+
+        {#if validationErrors.end_eff}
+          <p class="text-destructive text-sm">
+            {validationErrors.end_eff}
+          </p>
+        {/if}
+      </div>
 
       <!-- Cycle Time -->
       <div class="grid gap-2">

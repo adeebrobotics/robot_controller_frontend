@@ -24,6 +24,8 @@ export interface Ethercat {
     shift_time: number;
     /** RX frame timeout in nanoseconds */
     rx_frame_timeout: number;
+    /** End effector type */
+    end_eff: "Suction" | "Gripper";
 }
 
 // Hardware Component Types

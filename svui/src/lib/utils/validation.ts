@@ -39,20 +39,32 @@ export const validateEthernet = (ethernet: Ethernet): void => {
     validateBoolean(ethernet.prioritize_usr_space_eth_drv, 'prioritize_usr_space_eth_drv');
 };
 
+
 export const validateEthercat = (ethercat: Ethercat): void => {
     validateString(ethercat.esi_file_path, 'esi_file_path');
     validateBoolean(ethercat.prioritize_esi_config, 'prioritize_esi_config');
-    validateString(ethercat.dc_sync_mode, 'dc_sync_mode');
 
+    validateString(ethercat.dc_sync_mode, 'dc_sync_mode');
+   
     if (!['MasterShift', 'SlaveShift'].includes(ethercat.dc_sync_mode)) {
         throw new ValidationError('dc_sync_mode must be either "MasterShift" or "SlaveShift"');
+    }
+    
+ if (!ethercat.end_eff) {
+        ethercat.end_eff = 'Suction';
+    }
+    // End effector validation
+    validateString(ethercat.end_eff, 'end_eff');
+    if (!['Suction', 'Gripper'].includes(ethercat.end_eff)) {
+        throw new ValidationError('end_eff must be either "Suction" or "Gripper"');
     }
 
     validateNumber(ethercat.cycle_time, 'cycle_time');
     validateNumber(ethercat.shift_time, 'shift_time');
 
-    if (ethercat.rx_frame_timeout !== undefined)
+    if (ethercat.rx_frame_timeout !== undefined) {
         validateNumber(ethercat.rx_frame_timeout, 'rx_frame_timeout');
+    }
 };
 
 export const validateAxis = (axis: Axis): void => {
