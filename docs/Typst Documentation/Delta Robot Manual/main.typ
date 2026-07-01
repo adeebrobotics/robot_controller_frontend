@@ -15,8 +15,8 @@
   Delta Robot Manual
 ])
 
-Version: 1.0.0 \          
-Last Updated: 2025-10-09
+Version: 2.0.0 \          
+Last Updated: #datetime.today().display("[year]-[month padding:zero]-[day padding:zero]")
 
 == Specification
 - Up to 100 ppm
@@ -55,13 +55,12 @@ To mount a custom end effector, please ensure compatibility with the vacuum cup 
 #grid(
   columns: (1fr),
   align: (center),
-  image("end_effector.png", width: 50%),
+  image("end_effector.png", width: 60%),
 )
 === Vacuum Cup Connector/Adapter
 #grid(
-  columns: (1fr),
   align: (center),
-  image("vacuum_cup_connector.png", width: 60%),
+  image("vacuum_cup_connector.pdf", width: 90%),
 )
 
 == Reachable Workspace
@@ -82,5 +81,5 @@ To mount a custom end effector, please ensure compatibility with the vacuum cup 
 #grid(
   columns: (1fr),
   align: (center),
-  image("control_panel_mounting.png", width: 90%),
+  image("control_panel_mounting.pdf", width: 90%),
 )
