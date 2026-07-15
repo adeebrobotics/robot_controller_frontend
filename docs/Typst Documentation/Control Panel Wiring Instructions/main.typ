@@ -15,7 +15,7 @@
   Delta Robot Control Panel Wiring
 ])
 
-Version: 1.0.0 \          
+Version: 1.0.1 \          
 Last Updated: #datetime.today().display("[year]-[month padding:zero]-[day padding:zero]")
 
 
@@ -91,9 +91,15 @@ Connect a mouse and keyboard (not included) to the USB A hub connected to the ca
 Connect a monitor display (not included) to the HDMI cable labeled 4W5.
 
 == 6. Connect camera cable
-Connect the camera to the micro B USB cable labeled 4W2.\
+Connect the camera to the micro B USB cable labeled 4W2. The cable can be seen below. \
 \
 IT IS RECOMMENDED TO CONNECT THE CAMERA USB CABLE AFTER MOUNTING THE CAMERA ON THE DELTA ROBOT, TO ELIMINATE THE RISK OF DAMAGING THE CAMERA WHILE ROUTING THE CAMERA CABLE.
+
+#grid(
+  columns: (1fr),
+  align: (center),
+  image("micro_B_usb.jpg", width: 50%),
+)
 
 == 7. Connect AC power
 The power cable labeled 6W1 is composed of three leads as pictured below, labeled L1, L2, and PE⏚\
