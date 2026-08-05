@@ -44,10 +44,6 @@ export interface Axis {
     min_pos?: number;
     /** Maximum position limit (optional) */
     max_pos?: number;
-    /** Optional network index */
-    network_idx?: number;
-    /** Optional axis direction */
-    direction?: 'straight' | 'curved';
 }
 
 export interface Camera {

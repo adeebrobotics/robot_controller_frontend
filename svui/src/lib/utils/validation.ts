@@ -70,14 +70,6 @@ export const validateEthercat = (ethercat: Ethercat): void => {
 export const validateAxis = (axis: Axis): void => {
     validateNumber(axis.enco_offst, 'enco_offst');
     validateNumber(axis.gear_ratio, 'gear_ratio');
-    
-    if (axis.network_idx !== undefined) {
-        validateNumber(axis.network_idx, 'network_idx');
-    }
-    
-    if (axis.direction && !['straight', 'curved'].includes(axis.direction)) {
-        throw new ValidationError('direction must be either "straight" or "curved"');
-    }
 };
 
 export const validateCamera = (camera: Camera): void => {
