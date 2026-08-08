@@ -205,6 +205,9 @@ class ServerApi extends BaseApi {
     return this.get<{ rslt: number; done: boolean; files: string[] }>('get_config_files');
   }
 
+  async resetController(): Promise<ApiResponse<CmdRspRslt>> {
+    return this.post<CmdRspRslt>('reset');  // in reality backend requires no payload but frontend architecture requires a type that extends BaseResponse
+  }
 
   // ================================
   // Network and Initialization

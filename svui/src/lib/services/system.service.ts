@@ -124,6 +124,18 @@ export class SystemService extends BaseService {
     }
 
     // Network Management (from NetworkService)
+
+    public async resetController(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const server = getServerInstance();
+                const response = await server.resetController();
+                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
+                    throw new Error('Reset controller failed');
+                }
+            })
+        );
+    }
     
     public async initNetwork(): Promise<ServiceResponse<void>> {
         return this.handleResponse(

@@ -38,7 +38,7 @@ export class BaseService {
 
     protected async retry<T>(
         operation: () => Promise<T>,
-        maxAttempts = 3,
+        maxAttempts = 1, // absolutely non of the backend commands are meant to pass on subsequent retries, if any of them fail they will fail again.
         delayMs = 1000
     ): Promise<T> {
         let lastError: Error | undefined;

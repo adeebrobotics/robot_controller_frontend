@@ -155,11 +155,18 @@
         isInitializingNetwork = true;
         
         try {
-            const response = await system.initNetwork();
+            let response = await system.initNetwork();
             
             if (!response.success) {
                 throw new Error(response.error || 'Failed to initialize network');
             }
+
+            // request ethercat operational mode
+            response = await system.requestOperational();
+            if (!response.success) {
+                throw new Error(response.error || 'Failed to request pre-operational mode');
+            }
+            logger.info('Ecat operational mode requested successfully');
             
             networkInitialized = true;
             logger.info('Network initialized successfully');
@@ -180,15 +187,25 @@
         isInitializingAxes = true;
         
         try {
-            // request axis operational mode
-            let response = await system.requestOperational();
-            if (!response.success) {
-                throw new Error(response.error || 'Failed to request pre-operational mode');
-            }
-            logger.info('Axis operational mode requested successfully');
-            
             // initialize axes
-            response = await system.initAxes();
+            let response = await system.initAxes();
+
+            if (!response.success) {
+                // axes init under most circumstances will only fail if axes were added to the config by the robot server and a reset is required,
+                // this is for convenience for inexperienced users who connect a slave(s) but don't configure a axes for them in the config
+                // this retry is only done once, the axis reset requirement is not meant to need more than one reset!
+                // it is almost not possible to check the error code of initAxes in the case of a failure, so we conduct this onetime reset + retry
+                // for any initAxes failure, finnally, we do not use the local api's for check connection, load from server, init network..., why?
+                // because those will alter the disable visibility of the push buttons and that can be confusing for the user, we want to perform 
+                // the retry silently "under the hood"
+                await system.resetController();
+                await connection.checkConnection(); // this will ensure the controller reset has completed
+                await controller.loadFromServer();  // reload the config
+                await system.initNetwork()
+                await system.requestOperational();
+                response = await system.initAxes();
+            }
+
             if (!response.success) {
                 throw new Error(response.error || 'Failed to initialize axes');
             }
