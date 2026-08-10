@@ -3,7 +3,7 @@ import { motionService } from '$lib/services/motion.service';
 import { conveyorService } from '$lib/services/conveyor.service';
 import { containerService } from '$lib/services/container.service';
 import { connection } from '$lib/stores/system/index.svelte';
-import { get } from 'svelte/store';
+ import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
 
 // TODO: This needs to be refactored. The config parts should stay, but the code should move.
 
@@ -16,6 +16,25 @@ import { get } from 'svelte/store';
  * - payload: The payload that will be sent to the server (for display purposes)
  */
 export const apiEndpoints = [
+    {
+        name: 'Reset Controller Server',
+        group: 'Controller',
+        handler: async () => {
+                await systemService.resetController();
+                await connection.checkConnection(); // this will ensure the controller reset has completed
+                await controller.loadFromServer();  // reload the config
+                await systemService.initNetwork();
+                await systemService.requestOperational();
+                let response = await systemService.initAxes();
+
+            return {
+                success: response.success,
+                data: response.data,
+                error: response.error
+            };
+        },
+        payload: null // No payload for this operation
+    },
     {
         name: 'Connect to Server',
         group: 'System',

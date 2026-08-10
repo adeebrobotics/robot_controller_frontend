@@ -201,7 +201,7 @@
                 await system.resetController();
                 await connection.checkConnection(); // this will ensure the controller reset has completed
                 await controller.loadFromServer();  // reload the config
-                await system.initNetwork()
+                await system.initNetwork();
                 await system.requestOperational();
                 response = await system.initAxes();
             }
