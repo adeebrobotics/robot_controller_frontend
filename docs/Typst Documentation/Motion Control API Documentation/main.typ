@@ -72,7 +72,7 @@
 
 #pagebreak()
 
-Software Release Version: 0.0.14 \          
+Software Release Version: 0.0.15 \          
 Last Updated: #datetime.today().display("[year]-[month padding:zero]-[day padding:zero]")
 
 = Getting Started with Adeeb Robotics Controller
@@ -122,6 +122,7 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [API Route], [Method], [Description], [Payload],
 
   [`/get_sw_release_version`], [GET], [Returns the current software release version], [String],
+  [`/reset`], [POST], [Controller server software reset], [N/A],
 )
 
 == Configuration
@@ -1058,6 +1059,7 @@ image("delta_diagram.png", width: 70%),
   [0x102A], [Calibration letter not found],
   [0x102B], [Camera Id provided in the config file not found],
   [0x102C], [Camera fixed image path provided in the config file invalid or not found],
+  [0x102D], [Command needs to be rerun after controller server reset],
   [0x1FFF], [Unspecified motion error],
 )
 = Appendix C: ECAT result error codes<ecat_rslt_error_codes>

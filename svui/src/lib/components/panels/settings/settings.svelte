@@ -106,7 +106,7 @@
     // Create new item based on type
     // TODO: use a (the createNewItem) function from the store instead
     switch (type) {
-      case 'axis': return { enco_offst: 0, enco_resol: 1, gear_ratio: 1, slv_idx: 0, linear: true };
+      case 'axis': return { enco_offst: 0, enco_resol: 20, gear_ratio: 1, slv_idx: 0, linear: true };
       case 'camera': return controller.createNewCamera();
       case 'conveyor': return { width: 400, length: 1000, cam_idx_vec: [], pos: [0, 0, 0, 0, 0, 0], descend_dist: 10, end_eff_delay: 0.1 };
       case 'container':return {width: 80.0, length: 325.0, height: 3.0, width_space: 0.0, length_space: 15.0, cam_idx_vec: [0], pos: [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0], descend_dist: 30.0}

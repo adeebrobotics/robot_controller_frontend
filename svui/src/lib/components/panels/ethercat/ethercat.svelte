@@ -715,7 +715,7 @@
   $: statusText =
       inCooldown()  ? 'Cooling down…'
     : isLoadingMeta ? `Loading ${buildProgress} / ${buildTotal}`
-    : parents.length === 0 && !isLoadingMeta ? 'No objects — init EtherCAT first'
+    : parents.length === 0 && !isLoadingMeta ? 'No objects — no EtherCAT slaves detected'
     : 'Ready';
 
   $: statusCls =
