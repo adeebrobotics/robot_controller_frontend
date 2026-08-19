@@ -55,3 +55,17 @@ docker build -f Dockerfile.base -t arc_base:latest .
 ```bash
 ./run_docker.sh --build-svui
 ```
+
+### Manually enter docker
+
+You need to first allow few validation tests by making following files visible:
+
+```bash
+# chmod +r /sys/firmware/dmi/tables/smbios_entry_point
+# chmod +r /sys/class/dmi/id/product_serial
+# chmod +r /sys/firmware/dmi/tables/DMI
+```
+
+```bash
+docker run --rm -it --network host --privileged -v /sys/class/dmi/id:/sys/class/dmi/id --cap-add=sys_nice --ulimit rtprio=99 --ulimit memlock=-1 arc /bin/bash
+````

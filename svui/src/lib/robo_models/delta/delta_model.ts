@@ -2,8 +2,9 @@ import { Vector3, Quaternion, Group } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotPosition } from '$lib/robo_models/interfaces/robot_model';
+import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
 import type { DeltaPartOrientations } from './delta_types';
-import { DeltaConfig, type DeltaParams } from './delta_config';
+import { DeltaConfig, type DeltaParams, isDeltaParams } from './delta_config';
 import { DeltaKinematics } from './delta_kinematics';
 import { DeltaParts, type DeltaPartName } from './delta_parts';
 import type { Object3D } from "three";
@@ -22,10 +23,21 @@ export interface DeltaPosition extends RobotPosition {
  */
 export class DeltaRobotModel implements RobotModel {
   readonly modelId = 'Adeeb-D1000Z';
-  readonly config = DeltaConfig;
+  readonly config: RobotConfig<DeltaParams>;
   
-  private kinematics = new DeltaKinematics(DeltaConfig.params as DeltaParams);
+  private kinematics: DeltaKinematics;
   
+  constructor(config: RobotConfig<DeltaParams> = DeltaConfig) {
+    this.config = config;
+
+    const modelParams = this.config.params.modelParams;
+    if (!modelParams || !isDeltaParams(modelParams)) {
+      throw new Error('Invalid Delta model configuration: params.modelParams is missing or malformed');
+    }
+
+    this.kinematics = new DeltaKinematics(modelParams);
+  }
+
   // 3D visualization properties
   private rootGroup = new Group();
   private partGroups = new Map<DeltaPartName, Group>();

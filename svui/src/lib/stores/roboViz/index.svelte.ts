@@ -5,6 +5,7 @@
  */
 import { logger } from '$lib/utils/logger';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
+import type { RobotModelInput } from '$lib/services/robot_loader';
 import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
 import { controllerStatus } from '../controller/status.svelte';
@@ -37,8 +38,8 @@ function createRoboVizStore(): RoboVizStore {
     // Model store exports
     currentModel: model.currentModel,
     modelName: model.modelName,
-    loadModel: async (modelName: string): Promise<RobotModel> => {
-      const loadedModel = await model.loadModel(modelName);
+    loadModel: async (modelInput: RobotModelInput): Promise<RobotModel> => {
+      const loadedModel = await model.loadModel(modelInput);
       // Note: Default position handling moved to controller status store
       return loadedModel;
     },

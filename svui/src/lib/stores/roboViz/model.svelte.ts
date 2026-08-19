@@ -5,7 +5,7 @@
 import { logger } from '$lib/utils/logger';
 import { robotLoader } from '$lib/services/robot_loader';
 import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
-import type { RobotModelType } from '$lib/services/robot_loader';
+import type { RobotModelInput } from '$lib/services/robot_loader';
 import { safelyDisposeModel } from './utils.svelte';
 
 /**
@@ -17,37 +17,38 @@ export function createModelStore() {
   let _modelName = $state<string | null>(null);
   
   /**
-   * Load a robot model by name
+   * Load a robot model by id or full runtime config
    */
-  async function loadModel(modelNameValue: string): Promise<RobotModel> {
-    logger.info(`Loading robot model: ${modelNameValue}`);
+  async function loadModel(modelInput: RobotModelInput): Promise<RobotModel> {
+    const modelId = typeof modelInput === 'string' ? modelInput : modelInput.modelId;
+    logger.info(`Loading robot model: ${modelId}`);
     
     try {
       // Dispose any existing model first
       disposeModel();
       
-      logger.debug(`Creating model instance for: ${modelNameValue}`);
+      logger.debug(`Creating model instance for: ${modelId}`);
       // Load the new model
-      const model = await robotLoader.loadModel(modelNameValue as RobotModelType);
+      const model = await robotLoader.loadModel(modelInput);
       
-      logger.debug(`Model instance created, loading 3D assets for: ${modelNameValue}`);
+      logger.debug(`Model instance created, loading 3D assets for: ${modelId}`);
       // Load 3D assets if needed
       if (typeof model.loadAssets === 'function') {
         await model.loadAssets();
-        logger.debug(`3D assets loaded successfully for: ${modelNameValue}`);
+        logger.debug(`3D assets loaded successfully for: ${modelId}`);
       } else {
-        logger.warn(`Model ${modelNameValue} does not have loadAssets method`);
+        logger.warn(`Model ${modelId} does not have loadAssets method`);
       }
       
       // Update the state with the new model
       _currentModel = model;
-      _modelName = modelNameValue;
+      _modelName = modelId;
       
-      logger.info(`Model loaded successfully: ${modelNameValue}`);
+      logger.info(`Model loaded successfully: ${modelId}`);
       return model;
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
-      logger.error(`Failed to load model ${modelNameValue}: ${errorMsg}`);
+      logger.error(`Failed to load model ${modelId}: ${errorMsg}`);
       logger.error('Full error details:', error);
       
       // Reset state on failure
@@ -55,7 +56,7 @@ export function createModelStore() {
       _modelName = null;
       
       // Re-throw with more context
-      throw new Error(`Model loading failed for ${modelNameValue}: ${errorMsg}`);
+      throw new Error(`Model loading failed for ${modelId}: ${errorMsg}`);
     }
   }
   

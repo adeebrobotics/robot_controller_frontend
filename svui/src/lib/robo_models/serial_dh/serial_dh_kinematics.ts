@@ -85,7 +85,7 @@ export function transMatToRotMat(m: Matrix4): Matrix3 {
 }
 
 export function transMatToPos(m: Matrix4): [number, number, number, number, number, number] {
-  
+
   const rot = transMatToRotMat(m);
 
   const [alpha, betta, gamma] = rotMatToEuler(rot);
@@ -95,6 +95,7 @@ export function transMatToPos(m: Matrix4): [number, number, number, number, numb
 
 function getSerialDH(): SerialDHType | undefined {
 
+  // TODO: check the pattern, should this be imported directly?
   let group_type = config.configuration()?.groups[0]?.group_type;
 
   if (group_type && 'SerialDH' in group_type) {
@@ -119,7 +120,7 @@ export function forwardKinematicsRad(
   frames[0].identity();
 
   for (let i = 0; i < DOF; i++) {
-    // modified DH 
+    // modified DH
     const alphaPrev = i > 0 ? dhConfig[i - 1].alpha : 0;
     const aPrev     = i > 0 ? dhConfig[i - 1].a     : 0;
     const d         = dhConfig[i].d;

@@ -1,4 +1,5 @@
 import type { RobotConfig } from '../interfaces/robot_config';
+import type { DeltaType, Group } from '$lib/types/controller.types';
 import * as THREE from 'three';
 
 // Constants from original D1000Z.ts
@@ -17,45 +18,40 @@ const DEFAULT_RZ_ANGLE = 0;
 /**
  * RobotConfig: High-level robot metadata and basic parameters
  * Used for: UI display, basic validation, model identification
- * 
+ *
  * Configuration for the Delta Robot
  */
-export const DeltaConfig: RobotConfig = {
+export const DeltaConfig: RobotConfig<DeltaParams> = {
     modelId: 'Adeeb-D1000Z',
     units: 'meters',
     params: {
         maxReach: 1.2,  // Approximate based on arm lengths
         maxPayload: 5,  // kg, placeholder - should be updated with actual value
         dof: 3,         // 3 degrees of freedom for delta robot
-
-        // Delta-specific parameters
-        baseRadius: DEFAULT_BASE_RADIUS,
-        baseHeight: DEFAULT_BASE_HEIGHT,
-        platformRadius: DEFAULT_PLTF_RADIUS,
-        platformOffset: DEFAULT_PLTF_OFFSET,
-        motorAngles: DEFAULT_MOTOR_ANGLES.map(angle => THREE.MathUtils.degToRad(angle)),
-        upperArmLength: DEFAULT_UPPARM_LEN,
-        lowerArmLength: DEFAULT_LOWARM_LEN,
-        lowerArmOffset: DEFAULT_LOWARM_OFFSET,
-        upperArmAnglesX: DEFAULT_UPPARM_ANGLES_X.map(angle => THREE.MathUtils.degToRad(angle)),
-        jointAngles: DEFAULT_JOINT_ANGLES,
-        rzAngle: DEFAULT_RZ_ANGLE
+        modelParams: {
+            baseRadius: DEFAULT_BASE_RADIUS,
+            baseHeight: DEFAULT_BASE_HEIGHT,
+            platformRadius: DEFAULT_PLTF_RADIUS,
+            platformOffset: DEFAULT_PLTF_OFFSET,
+            motorAngles: DEFAULT_MOTOR_ANGLES.map(angle => THREE.MathUtils.degToRad(angle)),
+            upperArmLength: DEFAULT_UPPARM_LEN,
+            lowerArmLength: DEFAULT_LOWARM_LEN,
+            lowerArmOffset: DEFAULT_LOWARM_OFFSET,
+            upperArmAnglesX: DEFAULT_UPPARM_ANGLES_X.map(angle => THREE.MathUtils.degToRad(angle)),
+            jointAngles: DEFAULT_JOINT_ANGLES,
+            rzAngle: DEFAULT_RZ_ANGLE
+        }
     }
 };
 
 /**
  * DeltaParams: Detailed kinematics parameters for calculations
  * Used for: Mathematical calculations, 3D visualization, physics
- * 
+ *
  * Type definition for Delta-specific parameters
  * Includes both base robot parameters and Delta-specific ones
  */
 export interface DeltaParams {
-    // Base robot parameters - used for general robot operation
-    maxReach: number;        // Maximum reach distance in meters
-    maxPayload: number;      // Maximum payload capacity in kg
-    dof: number;            // Degrees of freedom
-
     // Delta-specific parameters - used for delta robot kinematics calculations
     baseRadius: number;      // Distance from center to motor positions
     baseHeight: number;      // Height of the base plate
@@ -78,10 +74,6 @@ export interface DeltaParams {
  */
 export function isDeltaParams(params: Record<string, any>): params is DeltaParams {
     const requiredParams = [
-        // Base robot parameters
-        'maxReach',
-        'maxPayload',
-        'dof',
         // Delta-specific parameters
         'baseRadius',
         'baseHeight',
@@ -95,6 +87,47 @@ export function isDeltaParams(params: Record<string, any>): params is DeltaParam
         'jointAngles',
         'rzAngle'
     ];
-    
+
     return requiredParams.every(param => param in params);
+}
+
+/**
+ * Convert controller Delta group config (mm/deg) to model Delta params (m/rad).
+ * Missing values are filled from DeltaConfig defaults.
+ */
+export function deltaModelParamsFromDeltaType(delta: DeltaType): DeltaParams {
+    const defaults = DeltaConfig.params.modelParams as DeltaParams;
+    const toRad = (deg: number) => THREE.MathUtils.degToRad(deg);
+
+    return {
+        ...defaults,
+        baseRadius: delta.base_radius * 0.001,
+        baseHeight: delta.base_offset * 0.001,
+        platformRadius: delta.platform_radius * 0.001,
+        platformOffset: delta.platform_offset * 0.001,
+        motorAngles: delta.motor_angles.map(toRad),
+        upperArmLength: delta.upper_arm_length * 0.001,
+        lowerArmLength: delta.lower_arm_length * 0.001,
+        lowerArmOffset: delta.platform_offset * 0.001,
+        upperArmAnglesX: delta.motor_angles.map(toRad)
+    };
+}
+
+/**
+ * Build a model-ready Delta RobotConfig from a controller Group.
+ */
+export function deltaRobotConfigFromGroup(group: Group): RobotConfig<DeltaParams> {
+    if (!group.group_type || !('Delta' in group.group_type)) {
+        return DeltaConfig;
+    }
+
+    const modelParams = deltaModelParamsFromDeltaType(group.group_type.Delta);
+
+    return {
+        ...DeltaConfig,
+        params: {
+            ...DeltaConfig.params,
+            modelParams
+        }
+    };
 }

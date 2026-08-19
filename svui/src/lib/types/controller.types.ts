@@ -92,9 +92,8 @@ export interface Container {
     /** Container position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
     /** Descend distance in millimeters */
-    descend_dist: number;        
+    descend_dist: number;
 }
-
 
 export interface Part {
     /** Part width in millimeters */
@@ -147,7 +146,7 @@ export interface Cycle {
   done_signal: Signal;
     /** World limits type */
   word_limits_type?: {
-    CnvToCnt?: any; 
+    CnvToCnt?: any;
     CntToCnv?: any;
   };
 }
@@ -163,8 +162,6 @@ export interface Signal {
   bit_off: number;
   delay: number;
 }
-
-
 
 // Robot Types
 export interface CylindricalZ {
@@ -250,7 +247,7 @@ export type GroupType = {
     'Delta': DeltaType;
 } | {
     'Gantry': GantryType;
-}    
+}
   | { 'SerialDH': SerialDHType;
 };
 
@@ -288,7 +285,7 @@ export interface Controller {
     cameras: Camera[];
     /** Array of conveyor configurations */
     conveyors: Conveyor[];
-    /** Array of container configurations */        
+    /** Array of container configurations */
     containers: Container[];
     /** Array of part configurations */
     parts: Part[];
@@ -302,13 +299,13 @@ export interface Controller {
 
 
 
-export type ConfigType = 
-    | Axis 
-    | Group 
-    | Camera 
-    | Conveyor 
+export type ConfigType =
+    | Axis
+    | Group
+    | Camera
+    | Conveyor
     | Container
-    | Part 
+    | Part
     | Cycle
     | Ethernet
     | Ethercat
@@ -356,7 +353,7 @@ export const isPart = (config: ConfigType): config is Part => {
 };
 
 export const isCycle = (config: ConfigType): config is Cycle => {
-  return 'grp_idx' in config && 'cycle_type' in config && 
+  return 'grp_idx' in config && 'cycle_type' in config &&
          (config.cycle_type === 'CnvToCnt' || config.cycle_type === 'CntToCnv');
 }
 

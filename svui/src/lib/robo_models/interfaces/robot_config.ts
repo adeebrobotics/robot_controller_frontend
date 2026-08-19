@@ -2,7 +2,7 @@
  * Base interface for robot configuration parameters.
  * Designed to be model-agnostic while maintaining backward compatibility.
  */
-export interface RobotConfig {
+export interface RobotConfig<TModelParams = Record<string, any>> {
     /** Unique identifier for this robot model */
     modelId: string;
 
@@ -27,10 +27,10 @@ export interface RobotConfig {
         dof?: number;
 
         /**
-         * Generic parameter structure for model-specific configuration
-         * This is the preferred way to store model-specific parameters
+         * Generic parameter structure for model-specific configuration.
+         * This is the preferred way to store model-specific parameters.
          */
-        modelParams?: Record<string, any>;
+        modelParams?: TModelParams;
 
         /** Additional model-specific parameters (legacy approach) */
         [key: string]: any;

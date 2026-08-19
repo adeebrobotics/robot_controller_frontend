@@ -1,5 +1,7 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
+import type { RobotConfig } from '../robo_models/interfaces/robot_config';
 import { DeltaRobotModel } from '../robo_models/delta/delta_model';
+import { DeltaConfig, type DeltaParams } from '../robo_models/delta/delta_config';
 import { SerialDHRobotModel } from '../robo_models/serial_dh/serial_dh_model';
 import { logger } from '$lib/utils/logger';
 
@@ -25,9 +27,14 @@ export class UnsupportedRobotModelError extends Error {
 
 /**
  * Service for managing robot models using the unified RobotModel interface.
- * This service creates and manages robot model instances that handle both 
+ * This service creates and manages robot model instances that handle both
  * 3D visualization and position tracking.
  */
+
+// TODO: We might note need this split, If we only have the model type, we can
+// probably generate the default config and pass it here.
+export type RobotModelInput = RobotModelType | RobotConfig<any>;
+
 export class RobotLoader {
     private static instance: RobotLoader;
     private loadedModels: Map<string, RobotModel>;
@@ -49,22 +56,22 @@ export class RobotLoader {
     /**
      * Load a robot model of the specified type.
      * If the model has already been loaded, returns the existing instance.
-     * 
+     *
      * @param modelName The name/type of robot model to load
      * @returns The loaded robot model (handles both position tracking and 3D visualization)
      * @throws UnsupportedRobotModelError if the model type is not supported
      */
-    public async loadModel(modelName: RobotModelType): Promise<RobotModel> {
-        // Check if model is already loaded
+    public async loadModel(input: RobotModelInput): Promise<RobotModel> {
+        const modelName = this.getModelName(input);
+
+        // Always recreate to ensure latest runtime config is applied
         const existingModel = this.loadedModels.get(modelName);
         if (existingModel) {
-            return existingModel;
+            existingModel.dispose();
+            this.loadedModels.delete(modelName);
         }
 
-        // Create new unified model
-        const model = await this.createModel(modelName);
-
-        // Cache the loaded model
+        const model = await this.createModel(modelName, input);
         this.loadedModels.set(modelName, model);
 
         return model;
@@ -73,17 +80,38 @@ export class RobotLoader {
     /**
      * Create a new unified robot model instance
      */
-    private async createModel(modelName: RobotModelType): Promise<RobotModel> {
+    private async createModel(modelName: RobotModelType, input: RobotModelInput): Promise<RobotModel> {
         switch (modelName) {
-            case 'Adeeb-D1000Z':
-                // Use the simplified DeltaRobotModel that implements the unified interface
-                return new DeltaRobotModel();
+            case 'Adeeb-D1000Z': {
+                if (typeof input === 'string') {
+                    return new DeltaRobotModel(DeltaConfig);
+                }
+
+                const config = input as RobotConfig<DeltaParams>;
+                return new DeltaRobotModel(config);
+            }
 
             case 'KUKA-LBR-iiwa-14-R820':
                 return new SerialDHRobotModel();
             default:
                 throw new UnsupportedRobotModelError(modelName);
         }
+    }
+
+    private getModelName(input: RobotModelInput): RobotModelType {
+        if (typeof input === 'string') {
+            if (!this.isModelSupported(input)) {
+                throw new UnsupportedRobotModelError(input);
+            }
+            return input;
+        }
+
+        const modelName = input.modelId;
+        if (!this.isModelSupported(modelName)) {
+            throw new UnsupportedRobotModelError(modelName);
+        }
+
+        return modelName;
     }
 
     /**
@@ -102,7 +130,7 @@ export class RobotLoader {
 
     /**
      * Reset all loaded models
-     * 
+     *
      * TODO: DEBUG: there seem to be something wrong with this. Check later.
      */
     public reset(): void {

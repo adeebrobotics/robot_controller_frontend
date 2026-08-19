@@ -3,7 +3,7 @@
  * Type definitions for the robot visualization store
  */
 import type { RobotModel, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
-import type { RobotModelType } from '$lib/services/robot_loader';
+import type { RobotModelInput } from '$lib/services/robot_loader';
 
 /**
  * Position data type
@@ -21,7 +21,7 @@ export interface ModelStore {
   modelName: () => string | null;
   
   // Methods
-  loadModel: (modelName: string) => Promise<RobotModel>;
+  loadModel: (modelInput: RobotModelInput) => Promise<RobotModel>;
   disposeModel: () => void;
   reset: () => void;
 }

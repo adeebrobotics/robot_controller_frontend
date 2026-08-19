@@ -3,8 +3,8 @@
     import { Badge } from "$lib/components/ui/badge";
     import { DEBUG } from "$lib/config/debug";
     import { Viz3dRenderer } from "$lib/painters/viz3d_renderer";
-    import { robotLoader } from "$lib/services/robot_loader";
-    import type { RobotModelType } from "$lib/services/robot_loader";
+
+    import type { RobotModelInput, RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
     import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
     import { isRunning, connection } from "$lib/stores/system/index.svelte";
@@ -13,6 +13,7 @@
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from "$lib/utils/logger";
+    import { DeltaConfig, type DeltaParams, deltaRobotConfigFromGroup } from "$lib/robo_models/delta/delta_config";
 
     const { showSplashScreen = false } = $props();
     const DEFAULT_MODEL_NAME = "Adeeb-D1000Z";
@@ -98,20 +99,23 @@
                 cameraTarget: [0, 0, 0],
             });
 
-            // ✅ Get model name from controller store
-            let modelName = controller.getRobotModelName();
-            if (!modelName) {
-                logger.info(
-                    "No robot model specified, using default model: Adeeb-D1000Z",
-                );
-                modelName = DEFAULT_MODEL_NAME;
+            // Build model input using selected group config when available
+            let modelInput: RobotModelInput = DeltaConfig;
+            const selectedGroupIndex = roboVizStore.selectedGroupIndex();
+            const group = controller.getGroup(selectedGroupIndex) || controller.getGroup(0);
+            const modelName: RobotModelType = controller.getRobotModelName() || DEFAULT_MODEL_NAME;
+
+            if (group?.group_type && 'Delta' in group.group_type) {
+                modelInput = deltaRobotConfigFromGroup(group);
+            } else {
+                modelInput = modelName;
             }
 
             logger.info(`Initializing 3D simulation with model: ${modelName}`);
 
             try {
                 // Initialize the model via the store
-                await roboVizStore.loadModel(modelName);
+                await roboVizStore.loadModel(modelInput);
 
                 if (!roboVizStore.currentModel()) {
                     throw new Error(`Failed to initialize model: ${modelName}`);

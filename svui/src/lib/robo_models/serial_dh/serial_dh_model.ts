@@ -68,7 +68,7 @@ export class SerialDHRobotModel implements RobotModel {
   }
 
   getPartOrientations(position?: any): SerialDHPartOrientations {
-  
+
     this.updateFromJointAngles(position.jointAngles);
 
     const jointAnglesDeg = position.jointAngles;
@@ -167,6 +167,7 @@ export class SerialDHRobotModel implements RobotModel {
 
   // ========== Private Implementation ==========
 
+  // TODO: proper draco file installation/copying must be automated.
   private async load3DParts(): Promise<void> {
     const loader = new GLTFLoader();
 
@@ -205,7 +206,7 @@ export class SerialDHRobotModel implements RobotModel {
       if (this.partGroups.size === 0) {
         throw new Error('No parts loaded for Serial DH model');
       }
-      
+
       // todo: this should be a global rotation outside serial_dh_model, bec  right now, robot is upside down wrt global coord frame in threejs window
       // rotate entire robot by 180 degrees around x, i.e flip z direction
       this.rootGroup.rotation.x = Math.PI;
@@ -219,4 +220,3 @@ export class SerialDHRobotModel implements RobotModel {
     }
   }
 }
-
