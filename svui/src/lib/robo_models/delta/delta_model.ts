@@ -51,8 +51,8 @@ export class DeltaRobotModel implements RobotModel {
     }
 
     try {
-      // Use shared asset loader
-      const loaded = await loadPartsFromConfig(DeltaParts);
+      // Use shared asset loader with DRACO support
+      const loaded = await loadPartsFromConfig(DeltaParts, { useDraco: true });
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
       this.isAssetsLoaded = true;

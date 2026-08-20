@@ -3,7 +3,7 @@ import type { RobotParts, PartModel } from '../interfaces/robot_parts';
 /**
  * Valid part names for the Delta robot
  */
-export type DeltaPartName = 
+export type DeltaPartName =
     | 'base'
     | 'platform'
     | 'upperArm1'
@@ -21,12 +21,18 @@ export type DeltaPartName =
 /**
  * Default paths to 3D model files for Delta robot parts
  */
-import UpperPlateGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_plate.glb?url';
-import UpperArmGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_arm.glb?url';
-import LowerRodGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_rod.glb?url';
-import LowerPlateGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_plate.glb?url';
-import UpperRzGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_rz.glb?url';
-import LowerRzGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_rz.glb?url';
+// import UpperPlateGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_plate.glb?url';
+// import UpperArmGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_arm.glb?url';
+// import LowerRodGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_rod.glb?url';
+// import LowerPlateGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_plate.glb?url';
+// import UpperRzGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_rz.glb?url';
+// import LowerRzGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_rz.glb?url';
+import UpperPlateGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_plate_draco.glb?url';
+import UpperArmGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_arm_draco.glb?url';
+import LowerRodGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_rod_draco.glb?url';
+import LowerPlateGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_plate_draco.glb?url';
+import UpperRzGltf from '$lib/assets/glb_files/Adeeb-D1000Z/upper_rz_draco.glb?url';
+import LowerRzGltf from '$lib/assets/glb_files/Adeeb-D1000Z/lower_rz_draco.glb?url';
 
 const MODEL_PATHS = {
     BASE: UpperPlateGltf,
@@ -44,7 +50,7 @@ export const DeltaParts: RobotParts & {
     models: Record<DeltaPartName, PartModel | undefined>
 } = {
     partsId: 'Delta_standard',
-    
+
     models: {
         // Base/static parts
         base: {
@@ -69,7 +75,7 @@ export const DeltaParts: RobotParts & {
             path: MODEL_PATHS.UPPER_ARM,
             scale: [1, 1, 1]
         },
-        
+
         lowerArm1a: {
             path: MODEL_PATHS.LOWER_ARM,
             scale: [1, 1, 1]
