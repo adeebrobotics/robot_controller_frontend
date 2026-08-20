@@ -3,6 +3,7 @@ import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
 import { getServerInstance, initServer } from '$lib/api/server';
 import { get, derived } from 'svelte/store';
+import { startStatusTracking } from './runtime.svelte';
 
 // Define the connection store using Svelte 5 runes pattern
 export function createConnectionStore() {
@@ -75,6 +76,8 @@ export function createConnectionStore() {
         _softwareVersion = String(response.data);
         _connectionError = null;
         _lastHeartbeatTstamp = Date.now();
+        // Start status tracking automatically when connected
+        startStatusTracking();
       } else {
         logger.error('Server connection failed', { error: response.error });
         _isConnected = false;

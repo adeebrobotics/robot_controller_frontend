@@ -7,8 +7,13 @@ The application implements a reactive state architecture using Svelte 5 runes, o
 The state is organized into three primary store hierarchies, each responsible for a specific domain:
 
 - **System Store Hierarchy** — Composite over four sub-stores managing distinct system concerns:
-  - `connection` — Server connection state and heartbeat management
-  - `runtime` — Tracking state (`isTracking`) and the `getStatusInst` polling loop. Owns the decision to poll; calls `controllerStatus.updateStatus()` on successful polls.
+  - `connection` — Server connection state and heartbeat management. Automatically starts status tracking on successful connection.
+  - `runtime` — Dual-timer polling system with mutual exclusion:
+    - **Status Tracking** (automatic, 5s interval) — Continuous health monitoring that cannot be stopped. Updates `statusHealth` for statusbar display.
+    - **Position Tracking** (user-controlled, 200ms prod / 1000ms dev) — High-frequency updates that gate Viz3D redraws via `positionUpdatedAt`.
+    - When position tracking is active, status tracking is automatically paused.
+    - When position tracking stops, status tracking automatically resumes.
+    - Both timers call `getStatusInst()` and update `controllerStatus`.
   - `ui` — App shell UI state: sidebar panel selection and viz toolbar visibility
   - `api` — Centralized request tracking, logging, and circuit breaker pattern
   
@@ -34,7 +39,11 @@ Modern stores use Svelte 5 runes for fine-grained reactivity. The migration from
 
 Stores use `$derived` to compute values from other state, creating efficient reactive chains. For example, the telemetry pipeline creates a derivation chain:
 
-`StatusData` → `RobotPosition` → `RobotPartOrientations` → 3D scene transforms
+`StatusData` → `controllerStatus.currentPosition()` → `RobotPartOrientations` → 3D scene transforms
+
+The runtime controls the polling frequency through two independent timers:
+- **Status tracking** (5s, automatic) — Updates `controllerStatus` for alarms, servo states, and health monitoring. Does not trigger Viz3D redraws.
+- **Position tracking** (200ms/1s, user-controlled) — Updates `controllerStatus` AND sets `positionUpdatedAt` to gate Viz3D redraws.
 
 Each level recomputes only when its dependencies change, ensuring efficient updates. See [Telemetry Types](../reference/telemetry-types.md) for the data structures involved.
 
@@ -46,17 +55,19 @@ The [controller store](../reference/store-apis.md#controllerstore) implements a 
 
 ## Store Communication Model
 
-Stores do not call each other directly. Instead, the communication follows a unidirectional flow:
+Most component actions follow a unidirectional flow:
 
-1. **Components** call service methods
-2. **Services** handle business logic and update stores
+1. **Components** call service methods or system actions
+2. **Services** handle business logic and update domain stores
 3. **Stores** trigger reactive updates in components
 
-This separation prevents circular dependencies and clarifies where side effects occur. See the [System Architecture](architecture.md) for the complete data flow.
+The system/runtime store is an intentional orchestration exception: it owns polling side effects and writes fresh `getStatusInst()` snapshots into `controllerStatus`. The controller status store remains a pure data/derivation store and does not import runtime. This keeps the polling lifecycle out of the controller domain without creating a circular dependency.
+
+See the [System Architecture](architecture.md) for the complete data flow.
 
 ## Lifecycle Management
 
-Stores are singletons created at module load time and persist for the application lifetime. Polling stores (connection heartbeat, status tracking) provide explicit cleanup methods to stop intervals when the user disconnects or navigates away.
+Stores are singletons created at module load time and persist for the application lifetime. Polling stores (connection heartbeat and system/runtime controller polling) provide explicit cleanup methods to stop intervals when the user disconnects or navigates away. Automatic status monitoring cannot be user-disabled; its slow timer is internally paused while fast position tracking is active.
 
 **Design Constraint:** Stores that manage intervals or subscriptions must expose `stop*()` methods to prevent resource leaks. See [Interval Configuration](../reference/interval-config.md) for timing details.
 

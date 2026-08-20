@@ -52,14 +52,39 @@ For Delta robots, `worldPos[3]` is the RZ rotation. Serial DH models may have mo
 
 ## Polling Flow
 
+The `runtime` store manages two independent timers that cannot run simultaneously. Both call `getStatusInst()` and update `controllerStatus`, but only the position timer triggers Viz3D redraws.
+
+### Position Timer (User-Controlled, High Frequency)
+
 ```
-controllerStatus.startStatusTracking()
+startPositionTracking()
   └─> setInterval(200ms prod, 1000ms dev/test)
         └─> server.getStatusInst()
               └─> if response.timestamp > _currentStatus.timestamp
-                    update status
+                    update controllerStatus
+                    set positionUpdatedAt (triggers Viz3D redraw)
                   else
                     skip (stale data)
 ```
+
+### Status Timer (Automatic, Low Frequency)
+
+```
+startStatusTracking() (called automatically on connection)
+  └─> setInterval(5000ms all environments)
+        └─> if (now - lastUpdate) > 5500ms
+              set statusHealth = 'stale'
+            else
+              server.getStatusInst()
+                └─> update controllerStatus
+                    set statusHealth = 'connected'
+```
+
+### Mutual Exclusion
+
+- When position tracking starts, the status timer is automatically paused
+- When position tracking stops, the status timer automatically resumes
+- Only one timer runs at a time to avoid redundant API calls
+- Both timers update the same `controllerStatus` store
 
 See `interval-config.md` for details on interval values.

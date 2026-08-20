@@ -125,18 +125,43 @@ Source: `src/lib/stores/controller/status.svelte.ts`
 
 ## runtime
 
-Owns the tracking state and the `getStatusInst` polling loop. Components that need to know whether polling is active read `isTracking`; anything that wants to start or stop polling must go through `startTracking` / `stopTracking` so the flag and the polling stay in sync.
+Owns the dual-timer polling system for controller status. Manages two independent tracking modes that cannot run simultaneously.
 
 Source: `src/lib/stores/system/runtime.svelte.ts`
 
+### Position Tracking (User-Controlled)
+
+High-frequency position updates that gate 3D visualization redraws.
+
 | Getter / Method | Returns |
 |-----------------|---------|
-| `isTracking` | `{ current: boolean }` — reactive flag indicating if polling is active |
-| `startTracking()` | `void` — start polling and set `isTracking.current = true` |
-| `stopTracking()` | `void` — stop polling and set `isTracking.current = false` |
-| `toggleTracking()` | `void` — toggle tracking state |
+| `isPositionTracking` | `{ current: boolean }` — reactive flag indicating if position polling is active |
+| `positionUpdatedAt` | `{ current: number \| null }` — timestamp of last position update, used to gate Viz3D redraws |
+| `startPositionTracking()` | `void` — start position polling at 200ms (prod) / 1000ms (dev/test) |
+| `stopPositionTracking()` | `void` — stop position polling and clear `positionUpdatedAt` |
+| `togglePositionTracking()` | `void` — toggle position tracking state |
 
-Polling intervals: 200ms in prod, 1000ms in dev/test. See `interval-config.md`.
+### Status Tracking (Automatic)
+
+Low-frequency health monitoring that runs continuously once started. Cannot be stopped by the user.
+
+| Getter / Method | Returns |
+|-----------------|---------|
+| `isStatusTrackingRunning` | `{ current: boolean }` — reactive flag indicating if status monitoring is active |
+| `statusHealth` | `{ current: 'connected' \| 'disconnected' \| 'stale' }` — controller connection health |
+| `startStatusTracking()` | `void` — start status polling at 5s intervals (automatic on connection) |
+
+**Design Note:** Status tracking is started automatically when the server connection is established via `connection.checkConnection()`. It monitors for stale data (no response for 5.5s) and exposes health status for the statusbar.
+
+### Mutual Exclusion
+
+The two timers are mutually exclusive — only one can run at a time:
+- When position tracking starts, status tracking is automatically paused
+- When position tracking stops, status tracking automatically resumes
+- Both timers call the same `getStatusInst()` endpoint and update `controllerStatus`
+- Only position tracking sets `positionUpdatedAt` to trigger Viz3D updates
+
+See `interval-config.md` for timing details.
 
 ## ui
 
@@ -156,7 +181,7 @@ Source: `src/lib/stores/system/ui.svelte.ts`
 
 ## roboViz Store
 
-Facade combining `model` store and `controllerStatus` position. The `startPositionTracking()` and `stopPositionTracking()` methods delegate to the `runtime` store.
+Facade combining `model` store and `controllerStatus` position. The `startPositionTracking()` and `stopPositionTracking()` methods delegate to the `runtime` store for user-controlled position polling.
 
 Source: `src/lib/stores/roboViz/index.svelte.ts`
 
@@ -170,8 +195,8 @@ Source: `src/lib/stores/roboViz/index.svelte.ts`
 | `partOrientations()` | `RobotPartOrientations` |
 | `selectedGroupIndex()` | `number` |
 | `setSelectedGroupIndex(idx)` | `void` |
-| `startPositionTracking()` | `void` — delegates to `runtime.startTracking()` |
-| `stopPositionTracking()` | `void` — delegates to `runtime.stopTracking()` |
+| `startPositionTracking()` | `void` — delegates to `runtime.startPositionTracking()` |
+| `stopPositionTracking()` | `void` — delegates to `runtime.stopPositionTracking()` |
 | `reset()` | `void` |
 
 ## syslog

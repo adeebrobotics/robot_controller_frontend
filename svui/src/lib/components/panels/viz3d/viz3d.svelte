@@ -8,7 +8,7 @@
     import type { RobotModelInput, RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
     import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
-    import { connection } from "$lib/stores/system/index.svelte";
+    import { connection, isPositionTracking, positionUpdatedAt } from "$lib/stores/system/index.svelte";
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from "$lib/utils/logger";
@@ -66,12 +66,19 @@
         }
     }
 
-    // Effect: Only track orientations and model changes
+    // Effect: Update robot visuals when position tracking is active and position data changes.
+    // This gates the 3D visualization updates on the positionUpdatedAt signal, which only
+    // changes when position tracking is enabled and a fresh status response arrives.
     $effect(() => {
+        // Read positionUpdatedAt to subscribe to position update events
+        const updatedAt = positionUpdatedAt.current;
+        
+        // Only update visuals when position tracking is active and we have a position update
+        if (!updatedAt || !isPositionTracking.current) return;
+
         const orientations = roboVizStore.partOrientations();
         const model = roboVizStore.currentModel();
 
-        // Only call function when we have the reactive values we care about
         if (orientations && model) {
             updateRobotVisuals(orientations);
         }

@@ -79,14 +79,20 @@ The renderer implements explicit resource cleanup to prevent WebGL memory leaks:
 
 ## Telemetry Integration
 
-The visualization subscribes to position updates through a reactive chain. The `runtime` store (system layer) owns the polling loop and writes status data into `controllerStatus` (controller layer). Components then reactively derive positions, orientations, and scene transforms from that data. The polling interval is configurable based on environment:
+The visualization subscribes to position updates through a reactive chain. The `runtime` store (system layer) manages a dual-timer polling system that writes status data into `controllerStatus` (controller layer). Components then reactively derive positions, orientations, and scene transforms from that data.
 
-- **Production:** 200ms interval (5 FPS update rate)
-- **Development/Test:** 1000ms interval (1 FPS update rate)
+The runtime store implements two mutually exclusive polling modes:
+
+- **Automatic status mode:** 5000ms interval; updates health, alarms, servo state, and the stored position without triggering Viz3D motion redraws. This mode runs continuously once started and cannot be stopped by the user.
+- **Position mode:** 200ms in production/build/release and 1000ms in development/test; updates the same full status data and emits `positionUpdatedAt` to gate Viz3D redraws. This mode is user-controlled.
+
+When position tracking is enabled, the automatic status timer is paused to avoid redundant API calls. When position tracking stops, the status timer automatically resumes.
+
+Viz3D only redraws when `positionUpdatedAt` changes, which only happens during position tracking mode. When position tracking is off, the 3D view keeps the last rendered pose. Static changes (theme, resize, camera interaction) use one-shot renders.
 
 See [Interval Configuration](../reference/interval-config.md) for timing details.
 
-**Design Trade-off:** The update rate is deliberately slower than the render rate. The renderer runs at 60 FPS for smooth camera interaction, but position data only updates 5 times per second. This reduces backend load while maintaining responsive visualization.
+**Design Trade-off:** Status information remains available in both modes because both timers use `getStatusInst()`, while Viz3D avoids redraw work for slow status-only updates. The mutual exclusion prevents redundant API calls when high-frequency position tracking is active.
 
 ## Related Architecture
 

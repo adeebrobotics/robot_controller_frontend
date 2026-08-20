@@ -1,7 +1,7 @@
 <script lang="ts">
     import { logger } from '$lib/utils/logger';
     import { connection } from '$lib/stores/system/index.svelte';
-    import { startTracking } from '$lib/stores/system/runtime.svelte';
+    import { startPositionTracking } from '$lib/stores/system/runtime.svelte';
     import { DEBUG } from '$lib/config/debug';
     
     import { systemService as system } from '$lib/services/system.service';
@@ -299,8 +299,8 @@
         if (controller.configuration()) {
             const modelName = controller.getRobotModelName();
             if (modelName) {
-                startTracking();
-                logger.info('Runtime tracking started for model:', modelName);
+                startPositionTracking();
+                logger.info('Position tracking started for model:', modelName);
             }
         }
 

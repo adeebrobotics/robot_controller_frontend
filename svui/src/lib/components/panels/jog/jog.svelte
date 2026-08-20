@@ -6,7 +6,7 @@
   import { controllerStatus } from '$lib/stores/controller/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
-  import { isTracking, startTracking } from '$lib/stores/system/runtime.svelte';
+  import { isPositionTracking, startPositionTracking } from '$lib/stores/system/runtime.svelte';
   import { ui } from '$lib/stores/system/ui.svelte';
   import { toast } from 'svelte-sonner';
   import { Button } from '$lib/components/ui/button';
@@ -71,18 +71,18 @@
   });
 
   // The jog panel needs live status to display positions and servo state.
-  // Tracking is owned by the system/runtime store; we only start it when
+  // Position tracking is owned by the system/runtime store; we only start it when
   // this panel is actually selected, not when it is merely mounted (the
   // sidebar keeps all panels mounted and toggles their CSS visibility,
   // so an onMount hook would fire whenever any sidebar panel is opened).
-  // If tracking is already on (e.g. the splash screen started it, or the
+  // If position tracking is already on (e.g. the splash screen started it, or the
   // toolbar button flipped it) we skip the toast.
   $effect(() => {
-    if (ui.activePanel() === 'jog' && !isTracking.current) {
-      toast.info('Tracking turned on for live jog feedback', {
+    if (ui.activePanel() === 'jog' && !isPositionTracking.current) {
+      toast.info('Position tracking turned on for live jog feedback', {
         description: 'Polling get_status_inst to update positions and servo state.'
       });
-      startTracking();
+      startPositionTracking();
     }
   });
 

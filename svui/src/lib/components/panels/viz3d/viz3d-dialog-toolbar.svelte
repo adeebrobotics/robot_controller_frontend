@@ -1,11 +1,11 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
     import { Badge } from '$lib/components/ui/badge';
-    import { isTracking, toggleTracking, connection } from '$lib/stores/system/index.svelte';
+    import { isPositionTracking, togglePositionTracking, connection } from '$lib/stores/system/index.svelte';
     import { ui } from '$lib/stores/system/ui.svelte';
     import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, Wifi, WifiOff, AlertTriangle } from '@lucide/svelte';
     import EmergencyStopButton from './estop-button.svelte';
-    
+
     // Dragging state - using CSS transform for movement
     let isDragging = $state(false);
     let dragTransform = $state({ x: 0, y: 0 }); // Transform offset for dragging
@@ -17,11 +17,11 @@
     function isConnected(): boolean {
         return connection.isConnected();
     }
-    
+
     function isOfflineMode(): boolean {
         return !connection.isConnected();
     }
-    
+
     function getConnectionStatus(): { text: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' } {
         if (isConnected()) {
             return { text: 'Connected', variant: 'default' };
@@ -29,13 +29,13 @@
             return { text: 'Offline', variant: 'destructive' };
         }
     }
-    
-    
+
+
     // Control state management
     function isControlDisabled(): boolean {
         return isOfflineMode();
     }
-    
+
     function getControlTooltip(): string {
         if (isOfflineMode()) {
             return 'Connect to server to enable controls';
@@ -44,15 +44,15 @@
         }
     }
 
-    // Handle toggle tracking. The runtime store is the single source of
-    // truth for tracking state, so this just flips that flag.
-    function toggleSimulation() {
+    // Handle toggle position tracking. The runtime store is the single source of
+    // truth for position tracking state, so this just flips that flag.
+    function togglePositionTrackingMode() {
         if (isControlDisabled()) {
             return;
         }
 
-        console.log('toggleSimulation called');
-        toggleTracking();
+        console.log('togglePositionTracking called');
+        togglePositionTracking();
     }
 
     // Sample button functions
@@ -67,7 +67,7 @@
     function handleToggleVisibility() {
         console.log('Toggle visibility clicked');
     }
-    
+
     function closeDialog() {
         ui.setVizToolbarVisible(false);
     }
@@ -75,39 +75,39 @@
     function showDialog() {
         ui.setVizToolbarVisible(true);
     }
-    
+
     // No need for initial positioning - CSS handles the anchoring
-    
+
     // Drag handlers
     function startDrag(e: MouseEvent) {
         // Only start dragging if clicking on the header area, not on buttons
         const target = e.target as HTMLElement;
         if (target.closest('button')) return;
-        
+
         isDragging = true;
         initialTransform = { ...dragTransform };
         initialMousePosition = { x: e.clientX, y: e.clientY };
-        
+
         // Add listeners for drag move and end
         window.addEventListener('mousemove', handleDrag);
         window.addEventListener('mouseup', endDrag);
-        
+
         // Prevent text selection during drag
         e.preventDefault();
     }
-    
+
     function handleDrag(e: MouseEvent) {
         if (!isDragging) return;
-        
+
         const dx = e.clientX - initialMousePosition.x;
         const dy = e.clientY - initialMousePosition.y;
-        
+
         dragTransform = {
             x: initialTransform.x + dx,
             y: initialTransform.y + dy
         };
     }
-    
+
     function endDrag() {
         isDragging = false;
         window.removeEventListener('mousemove', handleDrag);
@@ -117,7 +117,7 @@
 
 <!-- Dialog-style toolbar overlay - CSS positioned + transform draggable -->
 {#if ui.vizToolbarVisible()}
-    <div 
+    <div
         bind:this={containerRef}
         class="fixed top-12 right-4 w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15 {isDragging ? 'cursor-grabbing' : ''}"
         style="transform: translate({dragTransform.x}px, {dragTransform.y}px);"
@@ -126,7 +126,7 @@
         tabindex="0"
     >
         <!-- Dialog header with title and close button - draggable handle -->
-        <div 
+        <div
             class="flex items-center justify-between mb-3 pb-2 border-b border-border/30 cursor-grab active:cursor-grabbing"
             onmousedown={startDrag}
             role="button"
@@ -136,7 +136,7 @@
             <div class="flex flex-col items-start pointer-events-none">
                 <h3 class="text-sm font-semibold text-foreground">Controls</h3>
                 <!-- TODO: we probably wont need this, but keep it commented for ref for now -->
-                
+
                 <!-- <div class="flex items-center gap-1 mt-1">
                     {#if isSimMode()}
                         <Settings class="h-3 w-3" />
@@ -149,9 +149,9 @@
                     </Badge>
                 </div> -->
             </div>
-            <Button 
-                variant="ghost" 
-                size="icon" 
+            <Button
+                variant="ghost"
+                size="icon"
                 class="h-6 w-6 hover:bg-destructive/10 hover:text-destructive"
                 onclick={closeDialog}
                 title="Hide Controls"
@@ -179,30 +179,30 @@
                 <EmergencyStopButton disabled={isControlDisabled()} />
             </div>
 
-            <!-- Primary action - Toggle Tracking (state is owned by the runtime store) -->
+            <!-- Primary action - Toggle Position Tracking (state is owned by the runtime store) -->
             <Button
-                variant={isTracking.current ? "default" : "outline"}
+                variant={isPositionTracking.current ? "default" : "outline"}
                 size="default"
                 class="w-full h-12 text-sm font-medium transition-all hover:brightness-110 hover:shadow-sm hover:scale-[1.02] {isControlDisabled() ? 'opacity-50 cursor-not-allowed' : ''}"
-                onclick={toggleSimulation}
+                onclick={togglePositionTrackingMode}
                 disabled={isControlDisabled()}
-                title={getControlTooltip()}
+                title={isPositionTracking.current ? 'Stop position tracking' : 'Start position tracking'}
             >
-                {#if isTracking.current}
+                {#if isPositionTracking.current}
                     <Pause class="h-5 w-5 mr-2" />
                     Stop Tracking
                 {:else}
                     <Play class="h-5 w-5 mr-2" />
-                    Track
+                    Track Position
                 {/if}
             </Button>
 
             <!-- Secondary actions in a grid -->
             <div class="grid grid-cols-3 gap-2" style="display:none;">
                 <!-- Settings button -->
-                <Button 
-                    variant="outline" 
-                    size="icon" 
+                <Button
+                    variant="outline"
+                    size="icon"
                     class="h-10 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
                     onclick={handleSettings}
                     title="Settings"
@@ -211,9 +211,9 @@
                 </Button>
 
                 <!-- Reset button -->
-                <Button 
-                    variant="outline" 
-                    size="icon" 
+                <Button
+                    variant="outline"
+                    size="icon"
                     class="h-10 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
                     onclick={handleReset}
                     title="Reset"
@@ -222,9 +222,9 @@
                 </Button>
 
                 <!-- Toggle Visibility button -->
-                <Button 
-                    variant="outline" 
-                    size="icon" 
+                <Button
+                    variant="outline"
+                    size="icon"
                     class="h-10 transition-all hover:brightness-110 hover:shadow-sm hover:scale-105"
                     onclick={handleToggleVisibility}
                     title="Toggle Visibility"

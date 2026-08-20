@@ -3,7 +3,7 @@ export {
     connectionStatus,
     connection,
 } from './connection.svelte';
-export { isTracking, startTracking, stopTracking, toggleTracking } from './runtime.svelte';
+export { isPositionTracking, positionUpdatedAt, startPositionTracking, stopPositionTracking, togglePositionTracking, isStatusTrackingRunning, statusHealth, startStatusTracking } from './runtime.svelte';
 export { ui } from './ui.svelte';
 export { apiStore } from './api.svelte';
 

@@ -9,7 +9,7 @@ import type { RobotModelInput } from '$lib/services/robot_loader';
 import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
 import { controllerStatus } from '../controller/status.svelte';
-import { startTracking, stopTracking } from '../system/runtime.svelte';
+import { startPositionTracking, stopPositionTracking } from '../system/runtime.svelte';
 import { calculatePartOrientations } from './utils.svelte';
 
 /**
@@ -56,8 +56,8 @@ function createRoboVizStore(): RoboVizStore {
       logger.debug('Position update delegated to controller status store');
     },
     setSelectedGroupIndex: controllerStatus.setSelectedGroupIndex,
-    startPositionTracking: startTracking,
-    stopPositionTracking: stopTracking,
+    startPositionTracking,
+    stopPositionTracking,
     
     // Combined methods
     reset
