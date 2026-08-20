@@ -168,7 +168,7 @@ Robot models are loaded through the `RobotLoader` service, which manages model i
 
 **Step 4: Store Integration**
 - Register model with RoboViz store
-- Start position tracking
+- Start position tracking via `runtime.startTracking()`
 - Begin visualization updates
 
 **Loading Performance:**
@@ -189,15 +189,15 @@ Position data flows from the backend to the visualization through a well-defined
 
 **Live Mode Flow:**
 1. Backend controller provides real-time position data
-2. `controllerStatus` store polls backend every 200ms (production)
-3. Store extracts position from status data
+2. `runtime` store polls backend every 200ms (production) and calls `controllerStatus.updateStatus()`
+3. `controllerStatus` store derives position from status data
 4. RoboViz store derives part orientations using model kinematics
 5. Viz3D renderer applies orientations to 3D scene
 6. Three.js renders updated visualization
 
 **Simulation Mode Flow:**
 1. Simulation generates sample position data
-2. Position data fed to `controllerStatus` store
+2. Position data fed to `controllerStatus` store via `updateStatus()`
 3. Same pipeline as live mode from step 3 onward
 
 **Data Source Abstraction:**

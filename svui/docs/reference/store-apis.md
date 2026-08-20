@@ -101,7 +101,9 @@ The `log` is a ring buffer with max 1000 entries. `waitClearVersion` increments 
 
 ## controllerStatus
 
-Real-time telemetry polling and position tracking.
+Pure reactive data store for robot controller status. Receives updates from the `runtime` store and exposes derivations for positions, servo states, and alarms.
+
+**Note:** Tracking state and the polling loop have moved to the `runtime` store (see [runtime](#runtime)). This store is pure data — it does not manage intervals.
 
 Source: `src/lib/stores/controller/status.svelte.ts`
 
@@ -116,19 +118,45 @@ Source: `src/lib/stores/controller/status.svelte.ts`
 | `groupAlarmStatus()` | `number[]` |
 | `updateStatus(status)` | `void` |
 | `setSelectedGroupIndex(idx)` | `void` |
-| `startStatusTracking()` | `void` |
-| `stopStatusTracking()` | `void` |
 | `getAxisStatus(idx)` | `AxisStatus \| null` |
 | `getGroupStatus(idx)` | `GroupStatus \| null` |
 | `areAllAxesServoEnabled()` | `boolean` |
 | `hasAnyAxisAlarms()` | `boolean` |
-| `getPositionData(idx?)` | `RobotPosition \| null` |
+
+## runtime
+
+Owns the tracking state and the `getStatusInst` polling loop. Components that need to know whether polling is active read `isTracking`; anything that wants to start or stop polling must go through `startTracking` / `stopTracking` so the flag and the polling stay in sync.
+
+Source: `src/lib/stores/system/runtime.svelte.ts`
+
+| Getter / Method | Returns |
+|-----------------|---------|
+| `isTracking` | `{ current: boolean }` — reactive flag indicating if polling is active |
+| `startTracking()` | `void` — start polling and set `isTracking.current = true` |
+| `stopTracking()` | `void` — stop polling and set `isTracking.current = false` |
+| `toggleTracking()` | `void` — toggle tracking state |
 
 Polling intervals: 200ms in prod, 1000ms in dev/test. See `interval-config.md`.
 
+## ui
+
+Centralized UI state for the app shell. Holds flags and preferences that are not tied to the robot controller or the system runtime — things like which sidebar panel is visible and whether the viz toolbar is shown.
+
+Source: `src/lib/stores/system/ui.svelte.ts`
+
+| Function | Description |
+|----------|-------------|
+| `activePanel()` | `string \| null` — current sidebar panel ('jog', 'settings', 'scripting', 'server_state', 'ethercat') or null when collapsed |
+| `isPanel(name)` | `boolean` — check if a specific panel is active |
+| `setPanel(name)` | `void` — switch to a specific panel or null to collapse |
+| `togglePanel(name)` | `void` — toggle a panel (if already active, collapse; otherwise show) |
+| `vizToolbarVisible()` | `boolean` — whether the 3D viz toolbar is shown |
+| `setVizToolbarVisible(v)` | `void` — set toolbar visibility |
+| `toggleVizToolbar()` | `void` — toggle toolbar visibility |
+
 ## roboViz Store
 
-Facade combining `model` store and `controllerStatus` position.
+Facade combining `model` store and `controllerStatus` position. The `startPositionTracking()` and `stopPositionTracking()` methods delegate to the `runtime` store.
 
 Source: `src/lib/stores/roboViz/index.svelte.ts`
 
@@ -142,8 +170,8 @@ Source: `src/lib/stores/roboViz/index.svelte.ts`
 | `partOrientations()` | `RobotPartOrientations` |
 | `selectedGroupIndex()` | `number` |
 | `setSelectedGroupIndex(idx)` | `void` |
-| `startPositionTracking()` | `void` |
-| `stopPositionTracking()` | `void` |
+| `startPositionTracking()` | `void` — delegates to `runtime.startTracking()` |
+| `stopPositionTracking()` | `void` — delegates to `runtime.stopTracking()` |
 | `reset()` | `void` |
 
 ## syslog
@@ -159,25 +187,3 @@ Source: `src/lib/services/syslog.service.ts`
 | `log(type, message, source?)` | Type: `'info' \| 'error' \| 'success' \| 'warning'` |
 | `clear()` | Clear all messages |
 | `initialize()` | Add welcome messages |
-
-## navigation
-
-Left panel state.
-
-Source: `src/lib/stores/navigation.svelte.ts`
-
-| Function | Description |
-|----------|-------------|
-| `activePanel()` | `string \| null` — current panel ('jog', 'settings', 'scripting', 'server_state', 'ethercat') |
-| `setActivePanel(panel)` | Switch panel |
-
-## toolbar
-
-Viz3D toolbar visibility.
-
-Source: `src/lib/stores/toolbar.svelte.ts`
-
-| Function | Description |
-|----------|-------------|
-| `toolbarVisible()` | `boolean` |
-| `setToolbarVisible(visible)` | `void` |

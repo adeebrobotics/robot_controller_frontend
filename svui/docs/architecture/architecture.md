@@ -44,11 +44,11 @@ The system separates UI rendering, state management, business logic, and HTTP co
 
 Key panels: Jog, Viz3D, Settings, Scripting, ServerState, SysTray. See [Store APIs](../reference/store-apis.md) for data access patterns.
 
-**Layer 2: Stores** manage all reactive state using Svelte 5 runes. Three top-level stores organize the domain:
+**Layer 2: Stores** manage all reactive state using Svelte 5 runes. Three top-level store hierarchies organize the domain:
 
-- **System Store** — Connection state, API request tracking, runtime environment. See [State Management](state-management.md) for the reactive architecture.
-- **Controller Store** — Composite facade over 12 sub-stores (config, axis, group, camera, conveyor, container, part, cycle, ethercat, ethernet, status, validation)
-- **RoboViz Store** — 3D visualization state, delegates position tracking to controller status
+- **System Store Hierarchy** — Composite over four sub-stores: `connection` (server connection state), `runtime` (tracking state and polling loop), `ui` (sidebar panel and viz toolbar visibility), `api` (request tracking and circuit breaker). See [State Management](state-management.md) for the reactive architecture.
+- **Controller Store** — Composite facade over 12 sub-stores (config, axis, group, camera, conveyor, container, part, cycle, ethercat, ethernet, status, validation). The `status` sub-store is pure data that receives updates from `runtime`.
+- **RoboViz Store** — 3D visualization state, delegates position tracking lifecycle to system/runtime
 
 **Layer 3: Services** contain business logic and orchestrate API calls. They are stateless singletons that handle retries, validation, and error handling. Services bridge the UI and API layers.
 

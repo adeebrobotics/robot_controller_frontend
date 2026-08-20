@@ -1,14 +1,22 @@
 # State Management Architecture
 
-The application implements a reactive state architecture using Svelte 5 runes, organized into three top-level stores that manage distinct domains: system connectivity, robot controller state, and 3D visualization.
+The application implements a reactive state architecture using Svelte 5 runes, organized into three top-level store hierarchies that manage distinct domains: system connectivity and runtime, user interface state, robot controller state, and 3D visualization.
 
 ## Store Hierarchy
 
-The state is organized into three primary stores, each responsible for a specific domain:
+The state is organized into three primary store hierarchies, each responsible for a specific domain:
 
-- **System Store** — Manages server connection, API request tracking, and runtime environment detection. See [Store APIs Reference](../reference/store-apis.md#system) for complete API surface.
-- **Controller Store** — Composite facade over 12 sub-stores managing robot configuration, axes, groups, cameras, conveyors, containers, parts, cycles, EtherCAT, Ethernet, real-time status, and validation. See [Store APIs Reference](../reference/store-apis.md#controller) for the unified API.
-- **RoboViz Store** — Manages robot model loading and 3D visualization state, delegating position tracking to the controller status store. See [Store APIs Reference](../reference/store-apis.md#roboviz) for details.
+- **System Store Hierarchy** — Composite over four sub-stores managing distinct system concerns:
+  - `connection` — Server connection state and heartbeat management
+  - `runtime` — Tracking state (`isTracking`) and the `getStatusInst` polling loop. Owns the decision to poll; calls `controllerStatus.updateStatus()` on successful polls.
+  - `ui` — App shell UI state: sidebar panel selection and viz toolbar visibility
+  - `api` — Centralized request tracking, logging, and circuit breaker pattern
+  
+  See [Store APIs Reference](../reference/store-apis.md#system) for complete API surface.
+
+- **Controller Store** — Composite facade over 12 sub-stores managing robot configuration, axes, groups, cameras, conveyors, containers, parts, cycles, EtherCAT, Ethernet, real-time status data, and validation. The `status` sub-store is a pure data store that receives updates from `runtime` and exposes reactive derivations (positions, servo states, alarms). See [Store APIs Reference](../reference/store-apis.md#controller) for the unified API.
+
+- **RoboViz Store** — Manages robot model loading and 3D visualization state, delegating position tracking lifecycle to the system/runtime store. See [Store APIs Reference](../reference/store-apis.md#roboviz) for details.
 
 ## Factory Pattern with Singleton Export
 

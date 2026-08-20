@@ -45,10 +45,11 @@ Models expose three key capabilities:
 When position data changes, the visualization pipeline recomputes part orientations through the model's kinematics engine:
 
 **Flow:**
-1. Telemetry polling updates `controllerStatus.currentPosition` (see [Telemetry Types](../reference/telemetry-types.md))
-2. The roboViz store derives part orientations from position using the model's kinematics
-3. The renderer applies transforms to part meshes
-4. Three.js renders the updated scene
+1. The `runtime` store polls `getStatusInst` and calls `controllerStatus.updateStatus()` with fresh data
+2. `controllerStatus.currentPosition` is derived reactively from the updated status (see [Telemetry Types](../reference/telemetry-types.md))
+3. The roboViz store derives part orientations from position using the model's kinematics
+4. The renderer applies transforms to part meshes
+5. Three.js renders the updated scene
 
 For the Delta robot, kinematics are computed using inverse kinematics equations that map joint angles to platform position and orientation. For serial DH robots, Denavit-Hartenberg parameters define the transformation chain.
 
@@ -78,7 +79,7 @@ The renderer implements explicit resource cleanup to prevent WebGL memory leaks:
 
 ## Telemetry Integration
 
-The visualization subscribes to position updates through the controller status store's reactive system. The polling interval is configurable based on environment:
+The visualization subscribes to position updates through a reactive chain. The `runtime` store (system layer) owns the polling loop and writes status data into `controllerStatus` (controller layer). Components then reactively derive positions, orientations, and scene transforms from that data. The polling interval is configurable based on environment:
 
 - **Production:** 200ms interval (5 FPS update rate)
 - **Development/Test:** 1000ms interval (1 FPS update rate)
