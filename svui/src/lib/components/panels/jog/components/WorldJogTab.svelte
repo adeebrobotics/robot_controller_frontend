@@ -266,7 +266,7 @@
         <Button
           disabled={isMoving}
           onclick={() => handleGroupMoveHome()}
-          class="bg-white text-black border border-gray-300 hover:bg-gray-100"
+          class="bg-background text-foreground border border-border hover:bg-muted"
         >
           Move home
         </Button>
@@ -297,7 +297,7 @@
         bind:this={canvas}
         width={canvasWidth}
         height={canvasHeight}
-        class="border border-muted-foreground/20 rounded-lg bg-white"
+        class="border border-border rounded-lg bg-background"
       ></canvas>
     </div>
   </div>

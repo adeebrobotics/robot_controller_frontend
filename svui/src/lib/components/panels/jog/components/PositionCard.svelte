@@ -132,8 +132,8 @@ let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
         <div class="w-full">
             <div class="grid grid-cols-4 gap-2 w-full">
                 <!-- X Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-blue-50 border border-blue-200 rounded">
-                    <span class="text-xs font-medium text-blue-700">X</span>
+                <div class="flex flex-col items-center gap-1 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded">
+                    <span class="text-xs font-medium text-blue-700 dark:text-blue-400">X</span>
                     {#if moveToOpen}
                         <Input
                           type="number"
@@ -144,14 +144,14 @@ let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
                           disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-blue-700">{formatPositionValue(position.x, true)}</span>
+                        <span class="text-sm font-mono font-semibold text-blue-700 dark:text-blue-400">{formatPositionValue(position.x, true)}</span>
                     {/if}
                     <span class="text-xs opacity-60">mm</span>
                 </div>
                 
                 <!-- Y Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-green-50 border border-green-200 rounded">
-                    <span class="text-xs font-medium text-green-700">Y</span>
+                <div class="flex flex-col items-center gap-1 p-2 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded">
+                    <span class="text-xs font-medium text-green-700 dark:text-green-400">Y</span>
                     {#if moveToOpen}
                         <Input
                           type="number"
@@ -162,14 +162,14 @@ let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
                           disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-green-700">{formatPositionValue(position.y, true)}</span>
+                        <span class="text-sm font-mono font-semibold text-green-700 dark:text-green-400">{formatPositionValue(position.y, true)}</span>
                     {/if}
                     <span class="text-xs opacity-60">mm</span>
                 </div>
                 
                 <!-- Z Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-red-50 border border-red-200 rounded">
-                    <span class="text-xs font-medium text-red-700">Z</span>
+                <div class="flex flex-col items-center gap-1 p-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded">
+                    <span class="text-xs font-medium text-red-700 dark:text-red-400">Z</span>
                     {#if moveToOpen}
                         <Input
                           type="number"
@@ -180,14 +180,14 @@ let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
                           disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-red-700">{formatPositionValue(position.z, true)}</span>
+                        <span class="text-sm font-mono font-semibold text-red-700 dark:text-red-400">{formatPositionValue(position.z, true)}</span>
                     {/if}
                     <span class="text-xs opacity-60">mm</span>
                 </div>
                 
                 <!-- RZ Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-purple-50 border border-purple-200 rounded">
-                    <span class="text-xs font-medium text-purple-700">RZ</span>
+                <div class="flex flex-col items-center gap-1 p-2 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded">
+                    <span class="text-xs font-medium text-purple-700 dark:text-purple-400">RZ</span>
                     {#if moveToOpen}
                         <Input
                           type="number"
@@ -198,7 +198,7 @@ let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
                           disabled={isMoving}
                         />
                     {:else}
-                        <span class="text-sm font-mono font-semibold text-purple-700">{formatPositionValue(position.rz, false)}</span>
+                        <span class="text-sm font-mono font-semibold text-purple-700 dark:text-purple-400">{formatPositionValue(position.rz, false)}</span>
                     {/if}
                     <span class="text-xs opacity-60">°</span>
                 </div>

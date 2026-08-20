@@ -117,6 +117,7 @@ export function deltaModelParamsFromDeltaType(delta: DeltaType): DeltaParams {
  * Build a model-ready Delta RobotConfig from a controller Group.
  */
 export function deltaRobotConfigFromGroup(group: Group): RobotConfig<DeltaParams> {
+    // TODO: FIX: we shouldn't be returning DeltaConfig is the group is not of Delta!
     if (!group.group_type || !('Delta' in group.group_type)) {
         return DeltaConfig;
     }

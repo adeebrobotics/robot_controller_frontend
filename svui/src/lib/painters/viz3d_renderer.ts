@@ -557,6 +557,15 @@ export class Viz3dRenderer {
     }
 
     /**
+     * Update the scene background color (e.g. for theme changes)
+     * Accepts any color format that Three.js Color supports (rgb, hex, etc.)
+     */
+    public updateBackgroundColor(color: string): void {
+        this.scene.background = new Color(color);
+        this.needsUpdate = true;
+    }
+
+    /**
      * Clean up resources
      */
     public dispose(): void {

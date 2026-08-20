@@ -1,13 +1,12 @@
 import { Vector3, Quaternion, Group } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
 import type { DeltaPartOrientations } from './delta_types';
 import { DeltaConfig, type DeltaParams, isDeltaParams } from './delta_config';
 import { DeltaKinematics } from './delta_kinematics';
-import { DeltaParts, type DeltaPartName } from './delta_parts';
-import type { Object3D } from "three";
+import { DeltaParts } from './delta_parts';
+import { loadPartsFromConfig } from '../parts/asset_loader';
 
 /**
  * Delta-specific position with rotation
@@ -40,7 +39,7 @@ export class DeltaRobotModel implements RobotModel {
 
   // 3D visualization properties
   private rootGroup = new Group();
-  private partGroups = new Map<DeltaPartName, Group>();
+  private partGroups = new Map<string, Group>();
   private isAssetsLoaded = false;
 
   // ========== 3D Visualization Methods ==========
@@ -52,7 +51,10 @@ export class DeltaRobotModel implements RobotModel {
     }
 
     try {
-      await this.load3DParts();
+      // Use shared asset loader
+      const loaded = await loadPartsFromConfig(DeltaParts);
+      this.rootGroup = loaded.rootGroup;
+      this.partGroups = loaded.partGroups;
       this.isAssetsLoaded = true;
       logger.info('Delta 3D assets loaded successfully');
     } catch (error) {
@@ -119,98 +121,7 @@ export class DeltaRobotModel implements RobotModel {
   
   // ========== Private Implementation Methods ==========
   
-  private async load3DParts(): Promise<void> {
-    const loader = new GLTFLoader();
-    
-    logger.info('Loading Delta 3D parts...');
-    
-    try {
-      // Load all parts in parallel for better performance
-      const loadPromises = Object.entries(DeltaParts.models).map(async ([partName, partModel]) => {
-        if (!partModel) {
-          logger.warn(`No model configuration found for part: ${partName}`);
-          return;
-        }
 
-        try {
-          logger.debug(`Loading part ${partName} from path: ${partModel.path}`);
-          
-          // Load the GLB file
-          const gltf = await loader.loadAsync(partModel.path);
-          const model = gltf.scene.clone();
-          
-          // Apply transformations
-          if (partModel.scale) {
-            model.scale.set(...partModel.scale);
-          }
-          
-          // Create a group for this part to allow for kinematic transforms
-          const partGroup = new Group();
-          partGroup.add(model);
-          partGroup.name = partName;
-          
-          // Apply material properties if defined
-          const materialConfig = DeltaParts.materials?.[partName as DeltaPartName];
-          if (materialConfig) {
-            this.applyMaterialToModel(model, materialConfig);
-          }
-          
-          // Store reference
-          this.partGroups.set(partName as DeltaPartName, partGroup);
-          
-          // Add to root group
-          this.rootGroup.add(partGroup);
-          
-          logger.debug(`Successfully loaded part: ${partName}`);
-          
-        } catch (error) {
-          const errorMsg = error instanceof Error ? error.message : String(error);
-          logger.error(`Failed to load part ${partName} from ${partModel.path}: ${errorMsg}`);
-          logger.error('Full error details:', error);
-          // Re-throw to fail fast and provide better debugging info
-          throw new Error(`Failed to load 3D part '${partName}': ${errorMsg}`);
-        }
-      });
-      
-      // Wait for all parts to load
-      await Promise.all(loadPromises);
-      
-      logger.info(`Successfully loaded ${this.partGroups.size} Delta parts`);
-      
-      // Validate that we loaded at least some parts
-      if (this.partGroups.size === 0) {
-        throw new Error('No 3D parts were successfully loaded for Delta model');
-      }
-      
-    } catch (error) {
-      logger.error('Critical error loading Delta parts:', error);
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      throw new Error(`Failed to load Delta 3D assets: ${errorMessage}`);
-    }
-  }
-  
-  private applyMaterialToModel(model: Object3D, materialConfig: any): void {
-    model.traverse((child) => {
-      if ('material' in child && child.material) {
-        // Apply material properties
-        const material = child.material as any;
-        
-        if (materialConfig.color) {
-          material.color?.setHex(materialConfig.color.replace('#', '0x'));
-        }
-        
-        if (typeof materialConfig.metalness === 'number') {
-          material.metalness = materialConfig.metalness;
-        }
-        
-        if (typeof materialConfig.roughness === 'number') {
-          material.roughness = materialConfig.roughness;
-        }
-        
-        material.needsUpdate = true;
-      }
-    });
-  }
 
   /**
    * Convert raw motion service data to DeltaPosition format with validation

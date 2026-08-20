@@ -1,18 +1,4 @@
-import type { RobotParts } from '../interfaces/robot_parts';
-
-/**
- * Represents a 3D model file (typically GLB/GLTF) for a robot part
- */
-export interface PartModel {
-    /** Path to the 3D model file relative to the project root */
-    path: string;
-
-    /** Initial scale to apply to the model when loading */
-    scale?: [number, number, number];
-
-    /** Initial offset to apply to the model when loading */
-    offset?: [number, number, number];
-}
+import type { RobotParts, PartModel } from '../interfaces/robot_parts';
 
 /**
  * Valid part names for the Delta robot

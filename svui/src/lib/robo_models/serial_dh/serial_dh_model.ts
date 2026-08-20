@@ -1,14 +1,12 @@
 import { Group, Vector3, Quaternion, Matrix4 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { logger } from '$lib/utils/logger';
 
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
 import type { Orientation } from '../interfaces/orientation';
 
-import { SerialDHParts, type SerialDHPartName } from './serial_dh_parts';
-
+import { SerialDHParts } from './serial_dh_parts';
 import { DOF, forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
+import { loadPartsFromConfig } from '../parts/asset_loader';
 
 
 /**
@@ -30,14 +28,14 @@ export interface SerialDHPartOrientations extends RobotPartOrientations {
 const deg2rad = (d: number) => (d * Math.PI) / 180;
 
 export class SerialDHRobotModel implements RobotModel {
-  readonly modelId = 'kuka_7_axis';
+  readonly modelId = 'KUKA-LBR-iiwa-14-R820';
 
   // todo: this is wrong, the model should not have information about the configuration, the configuration should be determined at run time
   // there could be hundreds of robots that use the same model but each has a different configuration, same goes for delta robots
   readonly config: any = {};
 
   private rootGroup: Group = new Group();
-  private partGroups = new Map<SerialDHPartName, Group>();
+  private partGroups = new Map<string, Group>();
   private isAssetsLoaded = false;
 
   // ========== 3D Visualization Methods ==========
@@ -51,11 +49,18 @@ export class SerialDHRobotModel implements RobotModel {
     logger.info('Loading Serial DH 3D parts...');
 
     try {
-      await this.load3DParts();
-      this.isAssetsLoaded = true;
+      // Use shared asset loader with DRACO support
+      const loaded = await loadPartsFromConfig(SerialDHParts, { useDraco: true });
+      this.rootGroup = loaded.rootGroup;
+      this.partGroups = loaded.partGroups;
+
+      // Apply model-specific global rotation (robot is upside down wrt Three.js global frame)
+      this.rootGroup.rotation.x = Math.PI;
+      this.rootGroup.updateMatrixWorld(true);
 
       this.updateFromJointAngles(this.getDefaultPosition().jointAngles);
 
+      this.isAssetsLoaded = true;
       logger.info('Serial DH 3D assets loaded successfully');
     } catch (error) {
       logger.error('Failed to load Serial DH 3D assets:', error);
@@ -151,7 +156,7 @@ export class SerialDHRobotModel implements RobotModel {
     }
 
     for (let i = 0; i < DOF; i++) {
-      const partName = `link${i + 1}` as SerialDHPartName
+      const partName = `link${i + 1}`;
       const linkGroup = this.partGroups.get(partName);
       const Ti = frames[i + 1];
 
@@ -167,56 +172,5 @@ export class SerialDHRobotModel implements RobotModel {
 
   // ========== Private Implementation ==========
 
-  // TODO: proper draco file installation/copying must be automated.
-  private async load3DParts(): Promise<void> {
-    const loader = new GLTFLoader();
 
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath('/draco/');
-    loader.setDRACOLoader(dracoLoader);
-
-    try {
-      const loadPromises = Object.entries(SerialDHParts.models).map(
-        async ([partName, partModel]) => {
-          if (!partModel) return;
-
-          const gltf = await loader.loadAsync(partModel.path);
-          const model = gltf.scene.clone();
-
-          if (partModel.scale) {
-            const [sx, sy, sz] = partModel.scale;
-            model.scale.set(sx, sy, sz);
-          }
-
-          const group = new Group();
-          group.name = partName;
-          group.add(model);
-
-          group.matrixAutoUpdate = false;
-          group.matrix.identity();
-
-          this.partGroups.set(partName as SerialDHPartName, group);
-
-          this.rootGroup.add(group);
-        }
-      );
-
-      await Promise.all(loadPromises);
-
-      if (this.partGroups.size === 0) {
-        throw new Error('No parts loaded for Serial DH model');
-      }
-
-      // todo: this should be a global rotation outside serial_dh_model, bec  right now, robot is upside down wrt global coord frame in threejs window
-      // rotate entire robot by 180 degrees around x, i.e flip z direction
-      this.rootGroup.rotation.x = Math.PI;
-
-      this.rootGroup.updateMatrixWorld(true);
-
-      logger.info(`Loaded ${this.partGroups.size} Serial DH parts and built hierarchy`);
-    } catch (error) {
-      logger.error('Critical error loading parts:', error);
-      throw error;
-    }
-  }
 }
