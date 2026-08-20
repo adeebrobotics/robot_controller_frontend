@@ -9,6 +9,7 @@ import type { RobotModelInput } from '$lib/services/robot_loader';
 import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
 import { controllerStatus } from '../controller/status.svelte';
+import { startTracking, stopTracking } from '../system/runtime.svelte';
 import { calculatePartOrientations } from './utils.svelte';
 
 /**
@@ -20,7 +21,8 @@ function createRoboVizStore(): RoboVizStore {
    * Reset the entire store
    */
   function reset(): void {
-    controllerStatus.stopStatusTracking();
+    // Tracking state lives in the system/runtime store and is not owned
+    // by roboViz; resetting the viz store does not stop the polling loop.
     model.reset();
     controllerStatus.setSelectedGroupIndex(0);
     logger.info('RoboViz store reset');
@@ -54,8 +56,8 @@ function createRoboVizStore(): RoboVizStore {
       logger.debug('Position update delegated to controller status store');
     },
     setSelectedGroupIndex: controllerStatus.setSelectedGroupIndex,
-    startPositionTracking: controllerStatus.startStatusTracking,
-    stopPositionTracking: controllerStatus.stopStatusTracking,
+    startPositionTracking: startTracking,
+    stopPositionTracking: stopTracking,
     
     // Combined methods
     reset

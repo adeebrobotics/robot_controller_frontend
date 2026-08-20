@@ -3,7 +3,8 @@ export {
     connectionStatus,
     connection,
 } from './connection.svelte';
-export { isRunning } from './runtime.svelte';
+export { isTracking, startTracking, stopTracking, toggleTracking } from './runtime.svelte';
+export { ui } from './ui.svelte';
 export { apiStore } from './api.svelte';
 
 // New system environment and version store

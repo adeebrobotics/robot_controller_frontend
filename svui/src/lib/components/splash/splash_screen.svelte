@@ -1,7 +1,7 @@
 <script lang="ts">
     import { logger } from '$lib/utils/logger';
     import { connection } from '$lib/stores/system/index.svelte';
-    import { start } from '$lib/stores/system/runtime.svelte';
+    import { startTracking } from '$lib/stores/system/runtime.svelte';
     import { DEBUG } from '$lib/config/debug';
     
     import { systemService as system } from '$lib/services/system.service';
@@ -293,17 +293,17 @@
     }
 
     // Function to close the splash screen
-    function closeSplashScreen() {        
-        // ✅ Auto-start runtime to trigger position tracking through proper channel
-        // This will cause the viz3d component's effect to start position tracking
+    function closeSplashScreen() {
+        // Start the runtime tracking loop so the 3D view and any open
+        // panels can read live status from the controller.
         if (controller.configuration()) {
             const modelName = controller.getRobotModelName();
             if (modelName) {
-                start(); // Start runtime, which triggers viz3d effect
-                logger.info('Runtime started for model:', modelName);
+                startTracking();
+                logger.info('Runtime tracking started for model:', modelName);
             }
         }
-        
+
         // Call the close callback
         onclose?.();
         logger.info('Splash screen closed');

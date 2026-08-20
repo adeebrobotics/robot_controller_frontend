@@ -1,9 +1,8 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
     import { Badge } from '$lib/components/ui/badge';
-    import { isRunning, connection } from '$lib/stores/system/index.svelte';
-    import { start, stop } from '$lib/stores/system/runtime.svelte';
-    import { toolbarVisible, setToolbarVisible } from '$lib/stores/toolbar.svelte';
+    import { isTracking, toggleTracking, connection } from '$lib/stores/system/index.svelte';
+    import { ui } from '$lib/stores/system/ui.svelte';
     import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, Wifi, WifiOff, AlertTriangle } from '@lucide/svelte';
     import EmergencyStopButton from './estop-button.svelte';
     
@@ -45,18 +44,15 @@
         }
     }
 
-    // Handle toggle simulation
+    // Handle toggle tracking. The runtime store is the single source of
+    // truth for tracking state, so this just flips that flag.
     function toggleSimulation() {
         if (isControlDisabled()) {
             return;
         }
-        
+
         console.log('toggleSimulation called');
-        if (isRunning.current) {
-            stop();
-        } else {
-            start();
-        }
+        toggleTracking();
     }
 
     // Sample button functions
@@ -73,11 +69,11 @@
     }
     
     function closeDialog() {
-        setToolbarVisible(false);
+        ui.setVizToolbarVisible(false);
     }
-    
+
     function showDialog() {
-        setToolbarVisible(true);
+        ui.setVizToolbarVisible(true);
     }
     
     // No need for initial positioning - CSS handles the anchoring
@@ -120,7 +116,7 @@
 </script>
 
 <!-- Dialog-style toolbar overlay - CSS positioned + transform draggable -->
-{#if toolbarVisible()}
+{#if ui.vizToolbarVisible()}
     <div 
         bind:this={containerRef}
         class="fixed top-12 right-4 w-44 bg-background/95 backdrop-blur-md rounded-xl shadow-2xl border border-border/50 p-4 select-none z-15 {isDragging ? 'cursor-grabbing' : ''}"
@@ -183,16 +179,16 @@
                 <EmergencyStopButton disabled={isControlDisabled()} />
             </div>
 
-            <!-- Primary action - Toggle Simulation -->
-            <Button 
-                variant={isRunning.current ? "default" : "outline"} 
+            <!-- Primary action - Toggle Tracking (state is owned by the runtime store) -->
+            <Button
+                variant={isTracking.current ? "default" : "outline"}
                 size="default"
                 class="w-full h-12 text-sm font-medium transition-all hover:brightness-110 hover:shadow-sm hover:scale-[1.02] {isControlDisabled() ? 'opacity-50 cursor-not-allowed' : ''}"
-                onclick={toggleSimulation}  
+                onclick={toggleSimulation}
                 disabled={isControlDisabled()}
                 title={getControlTooltip()}
             >
-                {#if isRunning.current}
+                {#if isTracking.current}
                     <Pause class="h-5 w-5 mr-2" />
                     Stop Tracking
                 {:else}

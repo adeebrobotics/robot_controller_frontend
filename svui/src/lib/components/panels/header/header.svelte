@@ -2,7 +2,7 @@
     import { Settings2, Sun, Moon, OctagonAlert, Settings } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
     import { getServerInstance } from '$lib/api/server';
-    import { toolbarVisible, setToolbarVisible } from '$lib/stores/toolbar.svelte';
+    import { ui } from '$lib/stores/system/ui.svelte';
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { Button } from "$lib/components/ui/button/index.js";
     import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
@@ -21,7 +21,7 @@
 
     // Handle toolbar toggle
     function handleToolbarToggle() {
-        setToolbarVisible(!toolbarVisible());
+        ui.toggleVizToolbar();
     }
 </script>
 
@@ -51,9 +51,9 @@
   
   <div class="ml-auto flex items-center gap-2">
     <AlarmStatusIndicator />
-    <Button onclick={handleToolbarToggle} variant="outline" size="icon" title={toolbarVisible() ? 'Hide Controls' : 'Show Controls'}>
+    <Button onclick={handleToolbarToggle} variant="outline" size="icon" title={ui.vizToolbarVisible() ? 'Hide Controls' : 'Show Controls'}>
       <Settings class="h-[1.2rem] w-[1.2rem]" />
-      <span class="sr-only">{toolbarVisible() ? 'Hide Controls' : 'Show Controls'}</span>
+      <span class="sr-only">{ui.vizToolbarVisible() ? 'Hide Controls' : 'Show Controls'}</span>
     </Button>
     <Button onclick={toggleMode} variant="outline" size="icon">
     <Sun

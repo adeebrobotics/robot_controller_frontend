@@ -11,7 +11,7 @@
     import SysTray from "$lib/components/panels/systray/systray.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
     
-    import { activePanel } from "$lib/stores/navigation.svelte";
+    import { ui } from "$lib/stores/system/ui.svelte";
 
     let leftPaneSize = 39; // Default size percentage for the left pane (increased by 30%)
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
@@ -26,7 +26,7 @@
     <Resizable.PaneGroup direction="horizontal" class="w-full h-full">
         <!-- Left sidebar pane - collapsible based on activePanel -->
         <!-- https://next.paneforge.com/docs/examples/conditional-panes -->
-        {#if activePanel()}
+        {#if ui.activePanel()}
             <Resizable.Pane 
                 defaultSize={leftPaneSize}
                 maxSize={maxLeftPaneSize}
@@ -38,23 +38,23 @@
                 <div class="left-sp p-2 h-full overflow-auto">
                     <div class="relative flex-col items-start gap-8 md:flex h-full">
                     <!-- Keep panels mounted and toggle visibility with CSS to prevent re-mounting -->
-                    <div style:display={activePanel() === 'scripting' ? 'block' : 'none'} class="w-full h-full">
+                    <div style:display={ui.isPanel('scripting') ? 'block' : 'none'} class="w-full h-full">
                         <Scripting />
                     </div>
 
-                    <div style:display={activePanel() === 'settings' ? 'block' : 'none'} class="w-full h-full">
+                    <div style:display={ui.isPanel('settings') ? 'block' : 'none'} class="w-full h-full">
                         <Settings />
                     </div>
 
-                    <div style:display={activePanel() === 'jog' ? 'block' : 'none'} class="w-full h-full">
+                    <div style:display={ui.isPanel('jog') ? 'block' : 'none'} class="w-full h-full">
                         <Jog />
                     </div>
 
-                    <div style:display={activePanel() === 'server_state' ? 'block' : 'none'} class="w-full h-full">
+                    <div style:display={ui.isPanel('server_state') ? 'block' : 'none'} class="w-full h-full">
                         <ServerState />
                     </div>
 
-                    <div style:display={activePanel() === 'ethercat' ? 'block' : 'none'} class="w-full h-full">
+                    <div style:display={ui.isPanel('ethercat') ? 'block' : 'none'} class="w-full h-full">
                         <EtherCAT />
                     </div>
 

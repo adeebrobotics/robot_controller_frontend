@@ -3,9 +3,9 @@
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
-    import { activePanel, setActivePanel as _setActivePanel } from "$lib/stores/navigation.svelte";
+    import { ui } from "$lib/stores/system/ui.svelte";
 
-    const setActivePanel = (panel: string) => { _setActivePanel(panel); }
+    const setActivePanel = (panel: string) => { ui.setPanel(panel); }
 
 </script>
   
@@ -19,7 +19,7 @@
     <nav class="grid gap-1 p-2">      
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'settings' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('settings') ? 'bg-muted' : ''}"
           aria-label="Settings"
           onclick={() => setActivePanel('settings')}
         >
@@ -30,7 +30,7 @@
       
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'scripting' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('scripting') ? 'bg-muted' : ''}"
           aria-label="Scripting"
           onclick={() => setActivePanel('scripting')}
         >
@@ -41,7 +41,7 @@
       
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'jog' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('jog') ? 'bg-muted' : ''}"
           aria-label="Jog Control"
           onclick={() => setActivePanel('jog')}
         >
@@ -52,7 +52,7 @@
     
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'server_state' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('server_state') ? 'bg-muted' : ''}"
           aria-label="Server State"
           onclick={() => setActivePanel('server_state')}
         >
@@ -63,7 +63,7 @@
     
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'ethercat' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('ethercat') ? 'bg-muted' : ''}"
           aria-label="EtherCAT"
           onclick={() => setActivePanel('ethercat')}
         >
@@ -77,7 +77,7 @@
             
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {activePanel() === 'documentation' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('documentation') ? 'bg-muted' : ''}"
           aria-label="Documentation"
           onclick={() => setActivePanel('documentation')}
         >
@@ -87,7 +87,7 @@
       </Tooltip.Root>
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 mt-auto {activePanel() === 'help' ? 'bg-muted' : ''}"
+          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 mt-auto {ui.isPanel('help') ? 'bg-muted' : ''}"
           aria-label="Help"
           onclick={() => setActivePanel('help')}
         >

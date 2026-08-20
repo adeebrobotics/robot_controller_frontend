@@ -8,9 +8,7 @@
     import type { RobotModelInput, RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
     import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
-    import { isRunning, connection } from "$lib/stores/system/index.svelte";
-    import { start, stop } from "$lib/stores/system/runtime.svelte";
-    // import Viz3dToolbar from "./viz3d-toolbar.svelte";
+    import { connection } from "$lib/stores/system/index.svelte";
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from "$lib/utils/logger";
@@ -68,22 +66,6 @@
         }
     }
 
-    function handleSimulationStateChange() {
-        if (!isInitialized || !renderer || showSplashScreen) return;
-
-        if (isRunning.current) {
-            roboVizStore.startPositionTracking();
-            if (DEBUG)
-                console.log(
-                    "Simulation started: rendering and position tracking enabled",
-                );
-        } else {
-            roboVizStore.stopPositionTracking();
-            if (DEBUG)
-                console.log("Simulation stopped: position tracking disabled");
-        }
-    }
-
     // Effect: Only track orientations and model changes
     $effect(() => {
         const orientations = roboVizStore.partOrientations();
@@ -93,13 +75,6 @@
         if (orientations && model) {
             updateRobotVisuals(orientations);
         }
-    });
-
-    // Effect: Only track simulation running state
-    $effect(() => {
-        const running = isRunning.current;
-        // Call function for both start and stop cases
-        handleSimulationStateChange();
     });
 
     /**
