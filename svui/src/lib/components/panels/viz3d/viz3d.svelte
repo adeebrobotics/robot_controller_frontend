@@ -1,14 +1,11 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
-    import { Badge } from "$lib/components/ui/badge";
-    import { DEBUG } from "$lib/config/debug";
     import { Viz3dRenderer } from "$lib/painters/viz3d_renderer";
     import { mode } from "mode-watcher";
 
     import type { RobotModelInput, RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
-    import type { RobotPartOrientations } from "$lib/robo_models/interfaces/robot_model";
-    import { connection, isPositionTracking, positionUpdatedAt } from "$lib/stores/system/index.svelte";
+    import { connection } from "$lib/stores/system/index.svelte";
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from "$lib/utils/logger";
@@ -27,21 +24,21 @@
         // Position off-screen but keep it rendered so styles are computed
         probe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;visibility:hidden;';
         document.body.appendChild(probe);
-        
+
         // Use canvas to convert any CSS color (including oklch) to RGB/hex
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 1;
         const ctx = canvas.getContext('2d');
         const computedColor = getComputedStyle(probe).backgroundColor;
-        
+
         document.body.removeChild(probe);
-        
+
         if (ctx && computedColor) {
             ctx.fillStyle = computedColor;
             // fillStyle will convert oklch to rgb/hex format
             return ctx.fillStyle;
         }
-        
+
         return computedColor || '#ffffff';
     }
 
@@ -49,40 +46,6 @@
     let renderer = $state<Viz3dRenderer | null>(null);
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
-
-    // Function: Update robot visuals with current orientations
-    function updateRobotVisuals(orientations: RobotPartOrientations) {
-        if (!isInitialized || !renderer) return;
-
-        const model = roboVizStore.currentModel();
-
-        if (!orientations || !model) return;
-
-        try {
-            renderer.updateRobotVisuals(orientations);
-            if (DEBUG) console.log("Robot visuals updated");
-        } catch (error) {
-            console.error("Error updating robot visuals:", error);
-        }
-    }
-
-    // Effect: Update robot visuals when position tracking is active and position data changes.
-    // This gates the 3D visualization updates on the positionUpdatedAt signal, which only
-    // changes when position tracking is enabled and a fresh status response arrives.
-    $effect(() => {
-        // Read positionUpdatedAt to subscribe to position update events
-        const updatedAt = positionUpdatedAt.current;
-        
-        // Only update visuals when position tracking is active and we have a position update
-        if (!updatedAt || !isPositionTracking.current) return;
-
-        const orientations = roboVizStore.partOrientations();
-        const model = roboVizStore.currentModel();
-
-        if (orientations && model) {
-            updateRobotVisuals(orientations);
-        }
-    });
 
     /**
      * ✅ Simplified initialization using controller store
@@ -108,6 +71,9 @@
                 gridDivisions: 20,
                 cameraPosition: [0, 0, 2],
                 cameraTarget: [0, 0, 0],
+                // Bind the renderer to the store's precomputed orientation snapshot.
+                // The animate loop pulls from this getter; no reactive subscription.
+                getLatestOrientations: () => roboVizStore.getLatestOrientations(),
             });
 
             // Build model input using selected group config when available

@@ -4,13 +4,58 @@
  * Combines model and position functionality into a unified API
  */
 import { logger } from '$lib/utils/logger';
-import type { RobotModel } from '$lib/robo_models/interfaces/robot_model';
+import type { RobotModel, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotModelInput } from '$lib/services/robot_loader';
 import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
-import { controllerStatus } from '../controller/status.svelte';
+import { controllerStatus, onPositionChange } from '../controller/status.svelte';
 import { startPositionTracking, stopPositionTracking } from '../system/runtime.svelte';
-import { calculatePartOrientations } from './utils.svelte';
+
+/**
+ * Non-reactive snapshot of the latest part orientations.
+ *
+ * Kinematics runs here, imperatively, in response to position-service updates.
+ * The 3D renderer's animation loop reads from this holder via getLatestOrientations().
+ * No $derived / $effect is involved in the per-tick path.
+ */
+let latestOrientations: RobotPartOrientations | null = null;
+
+/**
+ * Single source of truth for "what is the current renderable snapshot?".
+ *
+ * Reads the live state from both stores and falls back to the model's
+ * default pose when no live position has arrived yet. Idempotent: any
+ * caller (status-listener, model-load callback, reset) can invoke it and
+ * the result is always a single snapshot assigned to `latestOrientations`.
+ */
+function refreshLatestOrientations(): void {
+  const m = model.currentModel();
+  if (!m) {
+    latestOrientations = null;
+    return;
+  }
+  // Prefer the live position when one is available; fall back to the model's
+  // default pose so the renderer has something to draw before the first
+  // status update lands, and so model-load triggers the same path as the
+  // status listener without a separate seed helper.
+  const pos = controllerStatus.currentPosition() ?? m.getDefaultPosition();
+  try {
+    latestOrientations = m.getPartOrientations(pos);
+  } catch (error) {
+    logger.error('Failed to compute part orientations:', error);
+    latestOrientations = null;
+  }
+}
+
+/**
+ * The viz3d function subscribed to position changes. Driven by
+ * controllerStatus.updateStatus(), which fires the listener once per
+ * status flip. Delegates to the shared refresh function so the snapshot
+ * is computed through the same code path used at model-load time.
+ */
+onPositionChange(() => {
+  refreshLatestOrientations();
+});
 
 /**
  * Create and export the combined roboViz store
@@ -24,17 +69,12 @@ function createRoboVizStore(): RoboVizStore {
     // Tracking state lives in the system/runtime store and is not owned
     // by roboViz; resetting the viz store does not stop the polling loop.
     model.reset();
+    latestOrientations = null;
     controllerStatus.setSelectedGroupIndex(0);
+    refreshLatestOrientations();
     logger.info('RoboViz store reset');
   }
-  
-  // Computed part orientations from model and position
-  const _partOrientations = $derived.by(() => {
-    const currentModel = model.currentModel();
-    const currentPosition = controllerStatus.currentPosition();
-    return calculatePartOrientations(currentModel, currentPosition);
-  });
-  
+
   // Return the combined public API
   return {
     // Model store exports
@@ -42,23 +82,20 @@ function createRoboVizStore(): RoboVizStore {
     modelName: model.modelName,
     loadModel: async (modelInput: RobotModelInput): Promise<RobotModel> => {
       const loadedModel = await model.loadModel(modelInput);
-      // Note: Default position handling moved to controller status store
+      // Same recomputation path as the status listener.
+      refreshLatestOrientations();
       return loadedModel;
     },
     disposeModel: model.disposeModel,
-    
+
     // Position store exports (now from controller status store)
     currentPosition: controllerStatus.currentPosition,
-    partOrientations: () => _partOrientations,
+    getLatestOrientations: () => latestOrientations,
     selectedGroupIndex: controllerStatus.selectedGroupIndex,
-    updatePosition: (position: any) => {
-      // Position updates now handled automatically by status store
-      logger.debug('Position update delegated to controller status store');
-    },
     setSelectedGroupIndex: controllerStatus.setSelectedGroupIndex,
     startPositionTracking,
     stopPositionTracking,
-    
+
     // Combined methods
     reset
   };

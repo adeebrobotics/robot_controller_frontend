@@ -12,7 +12,7 @@
 
   // Get reactive messages from syslog service using Svelte 5 runes
   let messages = $state<SyslogMessage[]>([]);
-  
+
   // Subscribe to messages store
   $effect(() => {
     const unsubscribe = syslog.messages.subscribe(value => {
@@ -112,7 +112,7 @@
       <!-- Active filter badges -->
       {#if hasActiveFilters()}
         <div class="flex flex-wrap gap-1 max-w-[300px] overflow-hidden">
-          {#each selectedTypes as type}
+            {#each selectedTypes.slice(0, 25) as type}
             <Badge variant={getTypeBadgeVariant(type)} class="text-[10px] py-0 h-5">
               {type}
               <button class="ml-1" onclick={() => toggleType(type)}>
@@ -134,7 +134,7 @@
     </div>
 
     <div class="flex items-center gap-1">
-      <LogFilterPopover 
+      <LogFilterPopover
         bind:showFilterPopover
         bind:selectedTypes
         bind:selectedSources
@@ -145,11 +145,11 @@
         {toggleSource}
         {clearFilters}
       />
-      
-      <Button 
-        variant="ghost" 
-        size="sm" 
-        onclick={clearMessages} 
+
+      <Button
+        variant="ghost"
+        size="sm"
+        onclick={clearMessages}
         title="Clear Logs"
       >
         <Trash2 class="size-4" />
@@ -157,7 +157,7 @@
     </div>
   </div>
 
-  
+
   <div class="flex-1 overflow-auto p-2">
     {#if filteredMessages().length === 0}
       <div class="text-center text-muted-foreground py-8">

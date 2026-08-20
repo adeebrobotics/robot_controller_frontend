@@ -14,6 +14,27 @@ const UPDATE_INTERVAL = intervals.position; // Reuse position interval for statu
 const STATUS_UPDATE_THRESHOLD = intervals.positionThreshold; // Reuse threshold
 
 /**
+ * Imperative listener registry for position-change events.
+ *
+ * Reactive consumers (jog panel, AxisSlider, etc.) read position via the
+ * `_currentPosition` $derived. The imperative path exists for non-reactive
+ * consumers (e.g. the 3D visualizer's render loop) that want to do work in
+ * the same tick the status flips, without paying for a fresh $effect slot.
+ */
+type PositionListener = (pos: RobotPosition | null) => void;
+const _positionListeners = new Set<PositionListener>();
+
+/**
+ * Subscribe to position changes. Returns an unsubscribe function.
+ */
+export function onPositionChange(listener: PositionListener): () => void {
+  _positionListeners.add(listener);
+  return () => {
+    _positionListeners.delete(listener);
+  };
+}
+
+/**
  * Extract position data from StatusData for backward compatibility
  */
 function extractPositionFromStatus(status: StatusData, groupIndex: number): RobotPosition | null {
@@ -82,6 +103,14 @@ export function createControllerStatusStore() {
    */
   function updateStatus(status: StatusData): void {
     _currentStatus = status;
+    // Notify imperative position subscribers exactly once per status flip.
+    // The reactive $derived consumers pick this up via the proxy on _currentStatus;
+    // non-reactive consumers (3D renderer) get the snapshot here without
+    // having to subscribe via $effect.
+    const newPos = status
+      ? extractPositionFromStatus(status, _selectedGroupIndex)
+      : null;
+    _positionListeners.forEach((cb) => cb(newPos));
     logger.debug('Controller status updated');
   }
   

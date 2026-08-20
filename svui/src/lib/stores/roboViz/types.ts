@@ -19,7 +19,7 @@ export interface ModelStore {
   // State getters
   currentModel: () => RobotModel | null;
   modelName: () => string | null;
-  
+
   // Methods
   loadModel: (modelInput: RobotModelInput) => Promise<RobotModel>;
   disposeModel: () => void;
@@ -32,11 +32,10 @@ export interface ModelStore {
 export interface PositionStore {
   // State getters
   currentPosition: () => PositionData | null;
-  partOrientations: () => RobotPartOrientations | null;
+  getLatestOrientations: () => RobotPartOrientations | null;
   selectedGroupIndex: () => number;
-  
+
   // Methods
-  updatePosition: (position: PositionData) => void;
   startPositionTracking: () => void;
   stopPositionTracking: () => void;
   setSelectedGroupIndex: (index: number) => void;

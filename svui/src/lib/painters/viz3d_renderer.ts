@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
-import { logger } from '$lib/utils/logger';
+import { logger } from '../utils/logger';
 
 /**
  * Transform data for 3D visualization
@@ -43,19 +43,19 @@ interface PartOrientationsUpdate {
 export interface Viz3dRendererConfig {
     /** Background color for the scene */
     backgroundColor?: string;
-    
+
     /** Whether to show the grid helper */
     showGrid?: boolean;
-    
+
     /** Grid size (width and height) */
     gridSize?: number;
-    
+
     /** Grid divisions */
     gridDivisions?: number;
-    
+
     /** Camera initial position */
     cameraPosition?: [number, number, number];
-    
+
     /** Camera look at point */
     cameraTarget?: [number, number, number];
 
@@ -64,13 +64,25 @@ export interface Viz3dRendererConfig {
 
     /** Position of the axes helper overlay */
     axesHelperPosition?: { top: number; left: number; size: number };
-    
+
     /** Pixel ratio for the renderer */
     pixelRatio?: number;
 }
 
 /**
- * Default configuration values
+ * Runtime options passed alongside the config. `getLatestOrientations` is a
+ * pull-only data source — the animate loop calls it on every frame. It is
+ * intentionally NOT in the merged config (DEFAULT_CONFIG has no value for it),
+ * so it is stored on the instance separately.
+ */
+export interface Viz3dRendererOptions extends Viz3dRendererConfig {
+    getLatestOrientations?: () => RobotPartOrientations | null;
+}
+
+/**
+ * Static default values for the tunable configuration. `getLatestOrientations`
+ * is delivered separately via `Viz3dRendererOptions` and is never part of
+ * this default set.
  */
 const DEFAULT_CONFIG: Required<Viz3dRendererConfig> = {
     backgroundColor: '#e5e5e5', // Match original light gray
@@ -118,10 +130,16 @@ export class Viz3dRenderer {
     private animationFrameId: number | null = null;
     private config: Required<Viz3dRendererConfig>;
     private rootGroup: Group;
-    private needsUpdate: boolean = false;
-    private controlsNeedUpdate: boolean = false;
     private resizeObserver: ResizeObserver | null = null;
-    
+
+    /**
+     * Imported source of truth for "what to draw right now".
+     * Plain JS getter — the animation loop pulls from it on each frame.
+     * No reactive read, no proxy allocation in the hot path. Stored
+     * separately from `this.config` because it has no static default.
+     */
+    private getLatestOrientations: (() => RobotPartOrientations | null) | null = null;
+
     // ✅ Pure visualization mapping (no model dependency)
     private partMeshes = new Map<string, Group>();
     private conveyorMeshes = new Map<string, Group>();
@@ -138,9 +156,9 @@ export class Viz3dRenderer {
     // Camera settings
     private readonly CAMERA_SETTINGS = {
         fov: 60,
-        near: 0.1,  
+        near: 0.1,
         far: 1000,
-        
+
     }
 
     // Axes helper properties
@@ -149,13 +167,17 @@ export class Viz3dRenderer {
     private axesRenderer: WebGLRenderer | null = null;
     private axesRootGroup: Group | null = null;
 
-    constructor(container: HTMLElement, config: Viz3dRendererConfig = {}) {
-        this.config = { ...DEFAULT_CONFIG, ...config };
-        
+    constructor(container: HTMLElement, options: Viz3dRendererOptions = {}) {
+        // Pull out the runtime callback before merging config with defaults.
+        // The callback is never part of `this.config` — only the static tunables are.
+        const { getLatestOrientations, ...tunables } = options;
+        this.config = { ...DEFAULT_CONFIG, ...tunables };
+        this.getLatestOrientations = getLatestOrientations ?? null;
+
         // Create scene and root group
         this.scene = new Scene();
         this.scene.background = new Color(this.config.backgroundColor);
-        
+
         // Create root group and apply global transform
         this.rootGroup = new Group();
         this.rootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
@@ -180,13 +202,8 @@ export class Viz3dRenderer {
 
         // Set up controls
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-        this.controls.enableDamping = true;
+        // this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.05;
-        
-        // Listen for control changes to trigger renders
-        this.controls.addEventListener('change', () => {
-            this.controlsNeedUpdate = true;
-        });
 
         // Add lights
         this.setupLights();
@@ -202,7 +219,6 @@ export class Viz3dRenderer {
             this.rootGroup.add(grid);
         }
 
-        // Setup axes helper - DISABLED FOR TESTING
         this.setupAxesHelper();
 
         // Setup container resize observer
@@ -235,7 +251,7 @@ export class Viz3dRenderer {
         this.axesRootGroup = new Group();
         this.axesRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
         this.axesScene.add(this.axesRootGroup);
-        
+
         // Create renderer with transparent background
         this.axesRenderer = new WebGLRenderer({ alpha: true });
         this.axesRenderer.setClearColor(0x000000, 0);
@@ -272,7 +288,7 @@ export class Viz3dRenderer {
                 this.handleContainerResize(width, height);
             }
         });
-        
+
         const container = this.renderer.domElement.parentElement;
         if (container) {
             this.resizeObserver.observe(container);
@@ -289,41 +305,46 @@ export class Viz3dRenderer {
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
-        
-        // Trigger a render after resize
-        this.needsUpdate = true;
+        // The animate loop will redraw on the next throttled frame automatically.
     }
 
     /**
      * ✅ Set up robot visuals (one-time setup during model loading)
-     * Calculates and applies correct orientations BEFORE adding to scene
+     *
+     * This method is purely about wiring meshes into the scene. The kinematics
+     * are owned by the store: `loadModel` on the roboViz store computes the
+     * default snapshot synchronously, so by the time this method runs the
+     * latest orientations are already available via the getter.
+     *
+     * As a defensive measure we still apply whatever the getter returns right
+     * after `mapPartMeshes`, so the first paint shows the seeded pose even
+     * if a position-update callback somehow hasn't fired yet.
      */
     public setupRobotVisuals(model: RobotModel): void {
         const object3D = model.getObject3D();
-        
-        // ✅ Map part names to their meshes for direct access BEFORE adding to scene
+
+        // ✅ Map part names to their meshes for direct access BEFORE adding the group
         this.mapPartMeshes(object3D);
-        
-        // ✅ Calculate and apply correct initial orientations using existing logic
-        const defaultPosition = model.getDefaultPosition();
-        const orientations = model.getPartOrientations(defaultPosition);
-       
-        // ✅ Use existing updateRobotVisuals method to apply orientations
-        this.updateRobotVisuals(orientations);
-        
-        // ✅ NOW add the properly oriented object to the scene
+
+        // Apply the seeded snapshot (if any) to guarantee a consistent first frame
+        const seeded = this.getLatestOrientations?.() ?? null;
+        if (seeded) {
+            try { this.applyOrientations(seeded); } catch (e) {
+                logger.warn('Failed to apply seeded orientations on init:', e);
+            }
+        }
+
+        // ✅ NOW add the group to the scene
         this.rootGroup.add(object3D);
-        this.needsUpdate = true;
     }
-    
+
     /**
-     * ✅ Pure transform application - no model access needed
+     * Internal: copy orientation values into the corresponding three.js
+     * meshes. Pure property writes — no math, no allocations beyond the
+     * Vector3/Quaternion references the caller already produced.
      */
-    public updateRobotVisuals(partOrientations: RobotPartOrientations): void {
-        // ✅ Apply orientations directly - now all individual parts
+    private applyOrientations(partOrientations: RobotPartOrientations): void {
         Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
-            
-            // All parts are now individual orientations (no arrays)
             if (orientation?.o && orientation?.R) {
                 const partMesh = this.partMeshes.get(partName);
                 if (partMesh) {
@@ -332,7 +353,6 @@ export class Viz3dRenderer {
                 }
             }
         });
-        this.needsUpdate = true;
     }
 
     /**
@@ -353,22 +373,22 @@ export class Viz3dRenderer {
     public setupWorkspaceObjects(conveyors: any[], containers: any[]): void {
         // Clear existing workspace objects
         this.clearWorkspaceObjects();
-        
+
         // Create conveyor meshes
         conveyors.forEach((conveyor, idx) => {
             const conveyorGroup = this.createConveyorMesh(conveyor, idx);
             this.conveyorMeshes.set(conveyor.id || `${idx}`, conveyorGroup);
             this.rootGroup.add(conveyorGroup);
         });
-        
+
         // Create container meshes
         containers.forEach((container, idx) => {
             const containerGroup = this.createContainerMesh(container, idx);
             this.containerMeshes.set(container.id || `${idx}`, containerGroup);
             this.rootGroup.add(containerGroup);
         });
-        
-        this.needsUpdate = true;
+
+        // The animate loop will pick up the new geometry on its next frame.
     }
 
     /**
@@ -377,15 +397,15 @@ export class Viz3dRenderer {
     private createConveyorMesh(conveyor: any, index: number): Group {
         const group = new Group();
         group.name = `conveyor_${index}`;
-        
+
         // Convert mm to meters for Three.js scene
         const length = conveyor.length / 1000;
         const width = conveyor.width / 1000;
         const height = 0.01; // Thin height (10mm) for conveyor belt
-        
+
         // Create box geometry (width, height, depth in Three.js)
         const geometry = new BoxGeometry(length, width, height);
-        
+
         const material = new MeshStandardMaterial({
             color: 0x4a5568,  // Gray color
             metalness: 0.3,
@@ -393,13 +413,13 @@ export class Viz3dRenderer {
             transparent: true,
             opacity: 0.8
         });
-        
+
         const mesh = new Mesh(geometry, material);
         group.add(mesh);
 
         // Apply position and rotation from config
         // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
-        
+
         // Convert degrees to radians for rotations
         const rx = conveyor.pos[3] * Math.PI / 180;
         const ry = conveyor.pos[4] * Math.PI / 180;
@@ -417,7 +437,7 @@ export class Viz3dRenderer {
         const y = conveyor.pos[1] / 1000 + corner_to_center.y;
         const z = conveyor.pos[2] / 1000 + corner_to_center.z;
         group.position.set(x, y, z);
-        
+
         return group;
     }
 
@@ -427,15 +447,15 @@ export class Viz3dRenderer {
     private createContainerMesh(container: any, index: number): Group {
         const group = new Group();
         group.name = `container_${index}`;
-        
+
         // Convert mm to meters for Three.js scene
         const length = container.length / 1000;
         const width = container.width / 1000;
         const height = container.height / 1000;
-        
+
         // Create box geometry
         const geometry = new BoxGeometry(length, width, height);
-        
+
         const material = new MeshStandardMaterial({
             color: 0x3b82f6,  // Blue color
             metalness: 0.2,
@@ -443,13 +463,13 @@ export class Viz3dRenderer {
             transparent: true,
             opacity: 0.6
         });
-        
+
         const mesh = new Mesh(geometry, material);
         group.add(mesh);
-        
+
         // Apply position and rotation from config
         // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
-        
+
         // Convert degrees to radians for rotations
         const rx = container.pos[3] * Math.PI / 180;
         const ry = container.pos[4] * Math.PI / 180;
@@ -467,7 +487,7 @@ export class Viz3dRenderer {
         const y = container.pos[1] / 1000 + corner_to_center.y;
         const z = container.pos[2] / 1000 + corner_to_center.z;
         group.position.set(x, y, z);
-        
+
         return group;
     }
 
@@ -484,7 +504,7 @@ export class Viz3dRenderer {
             });
         });
         this.conveyorMeshes.clear();
-        
+
         // Clear containers
         this.containerMeshes.forEach(mesh => {
             this.rootGroup.remove(mesh);
@@ -497,7 +517,12 @@ export class Viz3dRenderer {
     }
 
     /**
-     * Start the render loop - now event-driven
+     * Start the render loop.
+     *
+     * The loop pulls the latest precomputed orientations from the bound source
+     * and applies them to the meshes on each throttled frame. There is no
+     * "needsUpdate" gate — the renderer runs at a steady cadence, matching
+     * the model's natural motion. No reactive subscriptions are involved.
      */
     public startRendering(): void {
         // If the render loop is already running, do not start it again
@@ -509,40 +534,32 @@ export class Viz3dRenderer {
         let lastFrameTime = 0;
         const targetFPS = 30; // Adjust as needed
         const frameInterval = 1000 / targetFPS;
-        
+
         const animate = (timestamp: number) => {
             this.animationFrameId = requestAnimationFrame(animate);
-            
-            // Throttle rendering
+
+            // Throttle work to ~targetFPS regardless of monitor refresh rate
             const delta = timestamp - lastFrameTime;
             if (delta < frameInterval) return;
             lastFrameTime = timestamp - (delta % frameInterval);
 
-            // Always update controls for smooth interaction
+            // Always update controls for smooth interaction (needed for damping)
             this.controls.update();
 
-            // Only render if something has changed
-            if (this.needsUpdate || this.controlsNeedUpdate) {
-                // Render main scene
-                this.renderer.render(this.scene, this.camera);
-
-                // Update and render axes helper - DISABLED FOR TESTING
-            if (this.axesCamera && this.axesRenderer && this.axesScene) {
-                const radius = 200;
-                const cameraDir = this.camera.position.clone().normalize();
-                this.axesCamera.position.copy(cameraDir.multiplyScalar(radius));
-                this.axesCamera.lookAt(new Vector3(0, 0, 0));
-                this.axesCamera.up.copy(this.camera.up);
-                this.axesRenderer.render(this.axesScene, this.axesCamera);
-            }    
-
-                // Reset flags
-                this.needsUpdate = false;
-                this.controlsNeedUpdate = false;
+            // Pull the latest snapshot and apply to the meshes — no math here
+            const orientations = this.getLatestOrientations?.() ?? null;
+            if (orientations) {
+                try {
+                    this.applyOrientations(orientations);
+                } catch (e) {
+                    logger.warn('Failed to apply orientations in animate loop:', e);
+                }
             }
+
+            // Pure draw. No second WebGL pass for the disabled axes helper.
+            this.renderer.render(this.scene, this.camera);
         };
 
-        this.needsUpdate = true;
         animate(performance.now());
     }
 
@@ -562,7 +579,7 @@ export class Viz3dRenderer {
      */
     public updateBackgroundColor(color: string): void {
         this.scene.background = new Color(color);
-        this.needsUpdate = true;
+        // Animate loop will redraw on the next throttled frame.
     }
 
     /**
@@ -570,10 +587,10 @@ export class Viz3dRenderer {
      */
     public dispose(): void {
         this.stopRendering();
-        
+
         // Clean up workspace objects
         this.clearWorkspaceObjects();
-        
+
         // Clean up ResizeObserver
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();
@@ -582,13 +599,13 @@ export class Viz3dRenderer {
 
         // Dispose of Three.js resources
         this.renderer.dispose();
-        
+
         // Clean up axes helper resources
         if (this.axesRenderer) {
             this.axesRenderer.dispose();
             this.axesRenderer.domElement.remove();
         }
-        
+
         // Clean up main scene resources
         this.scene.traverse((object: any) => {
             if (object.geometry) {

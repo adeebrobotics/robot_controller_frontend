@@ -16,7 +16,7 @@ export class DeltaKinematics {
     constructor(params: DeltaParams) {
         this.params = params;
         this.jointAngles = [0, 0, 0];
-        
+
         this.baseJointPositions = this.calcBaseJointPositions();
     }
 
@@ -38,15 +38,15 @@ export class DeltaKinematics {
     /** Calculate arm joint positions from joint angles */
     private calcJointPosFromAngles(jointAngles: number[]): Vector3[] {
         const xpt = new Vector3(this.params.upperArmLength, 0, 0);
-        
+
         return this.baseJointPositions.map((baseJoint, i) => {
             // Rotations around y axis (positive upwards) and z axis
             const Ry = new Quaternion().setFromAxisAngle(
-                new Vector3(0, 1, 0), 
+                new Vector3(0, 1, 0),
                 -jointAngles[i]
             );
             const Rz = new Quaternion().setFromAxisAngle(
-                new Vector3(0, 0, 1), 
+                new Vector3(0, 0, 1),
                 this.params.motorAngles[i]
             );
 
@@ -69,7 +69,7 @@ export class DeltaKinematics {
                 new Vector3(0, 1, 0),
                 -jointAngles[i]
             );
-            
+
             // Horizontal rotation based on motor angle
             const Rz = new Quaternion().setFromAxisAngle(
                 new Vector3(0, 0, 1),
@@ -142,7 +142,7 @@ export class DeltaKinematics {
     private calcRzRodOrientations(eep: Vector3, rzAngle: number): {upper: Orientation, lower: Orientation} {
         const lowerOrigin = new Vector3(eep.x, eep.y, eep.z - this.params.platformOffset);
         const direction = lowerOrigin.clone().sub(new Vector3(0, 0, 0)).normalize();
-        
+
         const Ru = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), direction);
         const Rl = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), direction.negate());
 
@@ -161,7 +161,7 @@ export class DeltaKinematics {
     /** Calculate default end effector position */
     private defaultEndEffectorPosition(): Vector3 {
         const hq = Math.sqrt(
-            this.params.lowerArmLength ** 2 - 
+            this.params.lowerArmLength ** 2 -
             (this.params.baseRadius - this.params.platformRadius + this.params.upperArmLength) ** 2
         );
         const z = this.params.baseHeight + this.params.platformOffset + hq;
@@ -172,12 +172,13 @@ export class DeltaKinematics {
      * Get the current orientations of all robot parts
      */
     public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): DeltaPartOrientations {
-        // Convert angles to radians
-        this.jointAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
-
-        const radAngles = jointAngles.map(angle => MathUtils.degToRad(angle));
+        // Convert angles to radians once, in a single allocation
+        const radAngles: number[] = new Array(jointAngles.length);
+        for (let i = 0; i < jointAngles.length; i++) {
+            radAngles[i] = MathUtils.degToRad(jointAngles[i]);
+        }
         const radRzAngle = MathUtils.degToRad(rzAngle);
-        
+
         // Calculate arm positions if not updating internal state
         const armJoints = this.calcJointPosFromAngles(radAngles);
         const rzOrientations = this.calcRzRodOrientations(eep, radRzAngle);
@@ -185,14 +186,14 @@ export class DeltaKinematics {
         // Calculate orientation arrays
         const upperArmOrientations = this.calcUpperArmOrientations(radAngles);
         const lowerArmOrientations = this.calcLowerArmOrientations(armJoints, eep);
-        
+
         // Create the Delta-specific part orientations with individual naming
         const orientations: DeltaPartOrientations = {
             // Individual upper arms
             upperArm1: upperArmOrientations[0],
             upperArm2: upperArmOrientations[1],
             upperArm3: upperArmOrientations[2],
-            
+
             // Individual lower arms (3 pairs: 1a,1b,2a,2b,3a,3b)
             lowerArm1a: lowerArmOrientations[0],
             lowerArm1b: lowerArmOrientations[1],
@@ -200,7 +201,7 @@ export class DeltaKinematics {
             lowerArm2b: lowerArmOrientations[3],
             lowerArm3a: lowerArmOrientations[4],
             lowerArm3b: lowerArmOrientations[5],
-            
+
             // Base and platform
             base: {
                 o: new Vector3(),
@@ -210,12 +211,12 @@ export class DeltaKinematics {
                 o: eep,
                 R: new Quaternion()
             },
-            
+
             // Optional Z-rotation parts
             upperRz: rzOrientations.upper,
             lowerRz: rzOrientations.lower
         };
-        
+
         return orientations;
     }
 }
