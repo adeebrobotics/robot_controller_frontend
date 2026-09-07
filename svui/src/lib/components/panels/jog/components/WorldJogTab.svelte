@@ -7,7 +7,7 @@
   import { AxesManager, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
   import type { JogTabsProps } from '../types/jog-panel.types';
   import { getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
-  import { controllerStatus } from '$lib/stores/controller/status.svelte';
+  import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
 

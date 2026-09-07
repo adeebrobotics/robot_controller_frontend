@@ -1,7 +1,7 @@
 // Controller store index
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { server } from './server.svelte';
+import { server } from './runtime/server.svelte';
 import { config } from './config.svelte';
 import { validation } from './validation.svelte';
 import { axis } from './axis.svelte';
@@ -12,7 +12,7 @@ import { conveyor } from './conveyor.svelte';
 import { container } from './container.svelte';
 import { group } from './group.svelte';
 import { cycle } from './cycles.svelte';
-import { controllerStatus } from './status.svelte';
+import { controllerStatus } from './runtime/status.svelte';
 import { ethernet } from './ethernet.svelte';
 
 // Import system store for connection functionality

@@ -3,7 +3,7 @@
   import JogTabs from './components/JogTabs.svelte';
   import { getAxisConfig, getAxisSettings } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
-  import { controllerStatus } from '$lib/stores/controller/status.svelte';
+  import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
   import { isPositionTracking, startPositionTracking } from '$lib/stores/system/runtime.svelte';

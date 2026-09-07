@@ -14,7 +14,7 @@
 // tracking sets positionUpdatedAt. Status tracking monitors staleness and
 // exposes statusHealth for connection monitoring.
 import { logger } from '$lib/utils/logger';
-import { controllerStatus } from '$lib/stores/controller/status.svelte';
+import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
 import { getServerInstance } from '$lib/api/server';
 import { getUpdateIntervals } from '$lib/config/intervals';
 import type { StatusData } from '$lib/api/types/common';

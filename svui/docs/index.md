@@ -51,6 +51,10 @@ Python code runs in a Pyodide WASM runtime inside a Web Worker (`/pyodide-worker
 
 This documentation follows the Diátaxis framework. Reference documentation is in `docs/reference/`. Explanation of architectural decisions and design rationale is in `docs/explanation/`.
 
+### v1.0 industrial integration
+
+- [Industrial HMI comparison — v1.0](./v1.0/industrial-hmi-comparison.md) — compare `svui` with ctrlX, TwinCAT HMI, CODESYS WebVisu, WebIQ, voraus, and Wandelbots NOVA; choose between local robot HMI, plant HMI, or a combined architecture.
+
 ```
 docs/
 ├── index.md                   # This file
@@ -68,7 +72,10 @@ docs/
 │   ├── pyodide-protocol.md    # Python worker message protocol
 │   └── interval-config.md     # Update interval configuration
 │
-└── explanation/               # Architecture, design rationale (TODO)
+├── v1.0/                      # Versioned proposals and product positioning
+│   └── industrial-hmi-comparison.md      # HMI and industrial-platform comparison
+│
+└── explanation/               # Architecture, design rationale
 ```
 
 Existing design notes in `docs/architecture/` and `docs/impl_details/` are preserved as historical reference.

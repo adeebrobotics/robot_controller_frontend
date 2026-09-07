@@ -9,6 +9,8 @@
   "ethercat": {
     "esi_file_path": "ESI/",
     "prioritize_esi_config": true,
+    "dc_sync_mode": "MasterShift",
+    "end_eff": "Suction",
     "cycle_time": 4000,
     "shift_time": 30,
     "rx_frame_timeout": 750

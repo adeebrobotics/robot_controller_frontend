@@ -6,7 +6,7 @@ import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
-import { robotLoader } from '$lib/services/robot_loader';
+import { isKnownModelId, normalizeModelId } from '$lib/config/model_registry';
 import { nanoid } from 'nanoid';
 import { axis } from './axis.svelte';
 
@@ -267,12 +267,13 @@ export function createConfigStore() {
       return null;
     }
 
-    if (!robotLoader.isModelSupported(modelName)) {
+    const normalized = normalizeModelId(modelName);
+    if (!normalized) {
       console.warn(`Unsupported robot model '${modelName}' in configuration`);
       return null;
     }
 
-    return modelName;
+    return normalized;
   }
 
   // Set robot model name in configuration
@@ -282,7 +283,7 @@ export function createConfigStore() {
       return false;
     }
 
-    if (!robotLoader.isModelSupported(modelName)) {
+    if (!isKnownModelId(modelName)) {
       logger.error(`Cannot set unsupported robot model: ${modelName}`);
       return false;
     }
