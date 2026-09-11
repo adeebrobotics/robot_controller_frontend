@@ -5,10 +5,10 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Separator } from "$lib/components/ui/separator";
   import type { GroupConfig } from "$lib/stores/controller/group.svelte";
-  import type {WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid} from "$lib/types/controller.types";
+  import type {WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid, EndEffectorType, EndEffector} from "$lib/types/controller.types";
 
 type EditableGroup = GroupConfig & {
-  world_limits_type?: WorldLimitsType;
+  world_limits_type?: WorldLimitsType; end_eff?: EndEffector
 };
 
   // --- 1. Props (Svelte 5 Runes) ---
@@ -35,7 +35,7 @@ type EditableGroup = GroupConfig & {
   let group = $derived(editingGroup || item);
 
   // Check if there are unsaved changes
-  const hasChanges = $derived(() => {
+  const hasChanges = $derived.by(() => {
     if (!editingGroup || !originalGroup) return false; 
    try {
     return JSON.stringify(editingGroup) !== JSON.stringify(originalGroup);
@@ -57,6 +57,20 @@ type EditableGroup = GroupConfig & {
       }
       
       if (!clone.axs_idx_vec) clone.axs_idx_vec = [];
+
+      // FIX: guarantee end_eff.type is always one of the two canonical
+      // values. Previously this only handled a completely missing end_eff
+      // ({ type: "Suction" }) but did nothing if end_eff existed with an
+      // empty/invalid/mis-cased type (e.g. {} or { type: "suction" }),
+      // which is what was reaching validateEndEffector() and throwing
+      // 'end_eff.type must be either "Suction" or "Gripper"'.
+      const validTypes = ["Suction", "Gripper"];
+      const currentType = clone.end_eff?.type;
+      const matchedType = validTypes.find(
+        (t) => typeof currentType === "string" && currentType.toLowerCase() === t.toLowerCase()
+      );
+      clone.end_eff = { ...clone.end_eff, type: matchedType ?? "Suction" };
+
       editingGroup = clone;
       originalGroup = JSON.parse(JSON.stringify(clone));
     } catch (error) {
@@ -347,6 +361,52 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
             </div>
           </div>
         </div>
+
+<!-- End-Effector selector -->
+<Separator />
+
+<div class="flex justify-between items-center">
+  <h3 class="text-lg font-medium">End-Effector</h3>
+
+  {#if editMode && editingGroup}
+    <div class="flex gap-2">
+      <Button
+        size="sm"
+        variant={editingGroup.end_eff?.type === 'Suction' ? 'default' : 'outline'}
+        onclick={() => {
+          if (editingGroup) {
+            editingGroup.end_eff = {
+              ...editingGroup.end_eff,
+              type: 'Suction'
+            };
+          }
+        }}
+      >
+        Suction
+      </Button>
+
+      <Button
+        size="sm"
+        variant={editingGroup.end_eff?.type === 'Gripper' ? 'default' : 'outline'}
+        onclick={() => {
+          if (editingGroup) {
+            editingGroup.end_eff = {
+              ...editingGroup.end_eff,
+              type: 'Gripper'
+            };
+          }
+        }}
+      >
+        Gripper
+      </Button>
+    </div>
+  {:else}
+    <div class="text-sm text-muted-foreground">
+      {editingGroup?.end_eff?.type ?? "Suction"}
+    </div>
+  {/if}
+</div>
+
 
         <!-- World Limits Section with Type Selector -->
         <Separator />
