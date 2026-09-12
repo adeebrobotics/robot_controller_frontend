@@ -184,7 +184,7 @@
 
       <!-- Cycle Time -->
       <div class="grid gap-2">
-        <Label>Cycle Time (ns):</Label>
+        <Label>Cycle Time (µs):</Label>
         <Input 
           type="number" 
           bind:value={editingEthercat.cycle_time}
@@ -197,7 +197,7 @@
 
       <!-- Shift Time -->
       <div class="grid gap-2">
-        <Label>Shift Time (ns):</Label>
+        <Label>Shift Time (µs):</Label>
         <Input 
           type="number" 
           bind:value={editingEthercat.shift_time}
@@ -210,7 +210,7 @@
 
       <!-- RX Frame Timeout -->
       <div class="grid gap-2">
-        <Label>RX Frame Timeout (ns):</Label>
+        <Label>RX Frame Timeout (µs):</Label>
         <Input 
           type="number" 
           bind:value={editingEthercat.rx_frame_timeout}
