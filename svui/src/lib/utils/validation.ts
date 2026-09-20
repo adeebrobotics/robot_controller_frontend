@@ -1,6 +1,6 @@
 import type { 
     Controller, Axis, Group, Camera, Conveyor, Container, Part, Signal, Cycle,
-    Ethernet, Ethercat, DeltaType, GantryType, SerialDHType, ConfigType
+    Ethernet, Ethercat, DeltaType, GantryType, SerialDHType, ConfigType, EndEffector,  EndEffectorType
 } from '../types/controller.types';
 import { CfgType, isAxis, isGroup, isCamera, isConveyor, isContainer, isPart, isCycle, isController, } from '../types/controller.types';
 
@@ -50,14 +50,6 @@ export const validateEthercat = (ethercat: Ethercat): void => {
         throw new ValidationError('dc_sync_mode must be either "MasterShift" or "SlaveShift"');
     }
     
- if (!ethercat.end_eff) {
-        ethercat.end_eff = 'Suction';
-    }
-    // End effector validation
-    validateString(ethercat.end_eff, 'end_eff');
-    if (!['Suction', 'Gripper'].includes(ethercat.end_eff)) {
-        throw new ValidationError('end_eff must be either "Suction" or "Gripper"');
-    }
 
     validateNumber(ethercat.cycle_time, 'cycle_time');
     validateNumber(ethercat.shift_time, 'shift_time');
@@ -208,6 +200,60 @@ const validateSerialDHType = (serialDH: SerialDHType): void => {
     }
 };
 
+const validateEndEffectorSignal = (sig: unknown, field: string): void => {
+    if (sig === undefined) return; // optional field
+ 
+    if (typeof sig !== 'object' || sig === null) {
+        throw new ValidationError(`${field} must be an object`);
+    }
+ 
+    const s = sig as Record<string, unknown>;
+    validateNumber(s.axs_idx, `${field}.axs_idx`);
+    validateNumber(s.bit_off, `${field}.bit_off`);
+    validateNumber(s.delay, `${field}.delay`);
+};
+ 
+export const validateEndEffector = (eff: any, prefix = "end_eff"): void => {
+    if (!eff) return; // optional
+    if (typeof eff !== "object") throw new ValidationError(`${prefix} must be an object`);
+ 
+    // FIX: backend data (e.g. Rust/serde Option<EndEffectorType>) can
+    // serialize an *unset* type as an explicit `null` rather than omitting
+    // the key entirely, so `end_eff` itself is a real object but
+    // `end_eff.type` is `null`. Treat null/undefined here as "not
+    // configured yet" and default it, instead of throwing — this also
+    // covers groups that were never opened in the GroupsConfig editor UI
+    // (where the earlier normalization in $effect would have caught it).
+    if (eff.type === null || eff.type === undefined) {
+        eff.type = "Suction";
+    }
+ 
+    // FIX: normalize the type before comparing so legacy/mismatched-casing
+    // values (e.g. "suction", "GRIPPER", " Suction ") from older saved data
+    // don't fail validation. We still store/require the canonical casing
+    // ("Suction" | "Gripper") — this only affects how we *check* it.
+    const rawType = typeof eff.type === "string" ? eff.type.trim() : eff.type;
+    const normalized = ["Suction", "Gripper"].find(
+        (valid) => typeof rawType === "string" && rawType.toLowerCase() === valid.toLowerCase()
+    );
+ 
+    if (!normalized) {
+        // FIX: only a genuinely unrecognized value reaches this error now
+        // (null/undefined are handled above), and it reports the actual
+        // offending value for easier debugging.
+        throw new ValidationError(
+            `${prefix}.type must be either "Suction" or "Gripper" (received: ${JSON.stringify(eff.type)})`
+        );
+    }
+ 
+    // FIX: write back the canonical casing so downstream code/UI always
+    // sees "Suction" | "Gripper" exactly, regardless of how it came in.
+    eff.type = normalized;
+ 
+    validateEndEffectorSignal(eff.engage, `${prefix}.engage`);
+    validateEndEffectorSignal(eff.eject, `${prefix}.eject`);
+};
+      
 export const validateGroup = (group: Group): void => {
     validateArray(group.axs_idx_vec, 'axs_idx_vec');
     group.axs_idx_vec.forEach((idx, i) => validateNumber(idx, `axs_idx_vec[${i}]`));
@@ -217,6 +263,9 @@ export const validateGroup = (group: Group): void => {
     }
     group.pos.forEach((val, idx) => validateNumber(val, `pos[${idx}]`));
     
+    /* NEW: validate end‑effector if present */  
+    validateEndEffector(group.end_eff);
+ 
     if ('Delta' in group.group_type) {
     validateDeltaType(group.group_type.Delta);
 } else if ('Gantry' in group.group_type) {

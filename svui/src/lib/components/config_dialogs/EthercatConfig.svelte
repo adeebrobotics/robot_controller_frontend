@@ -45,7 +45,6 @@
 
        if (editingEthercat) {
         editingEthercat.dc_sync_mode ??= "MasterShift";
-        editingEthercat.end_eff ??= "Suction";
       }
 
     console.log('Initialized from item change:', {
@@ -177,28 +176,9 @@
         {/if}
       </div>
 
-      <!-- End Effector Type -->
-      <div class="grid gap-2">
-        <Label>End Effector Type:</Label>
-        <select
-          bind:value={editingEthercat.end_eff}
-          disabled={!editMode}
-          class="border rounded px-3 py-2"
-        >
-          <option value="Suction">Suction</option>
-          <option value="Gripper">Gripper</option>
-        </select>
-
-        {#if validationErrors.end_eff}
-          <p class="text-destructive text-sm">
-            {validationErrors.end_eff}
-          </p>
-        {/if}
-      </div>
-
       <!-- Cycle Time -->
       <div class="grid gap-2">
-        <Label>Cycle Time (ns):</Label>
+        <Label>Cycle Time (µs):</Label>
         <Input 
           type="number" 
           bind:value={editingEthercat.cycle_time}
@@ -211,7 +191,7 @@
 
       <!-- Shift Time -->
       <div class="grid gap-2">
-        <Label>Shift Time (ns):</Label>
+        <Label>Shift Time (µs):</Label>
         <Input 
           type="number" 
           bind:value={editingEthercat.shift_time}
@@ -224,7 +204,7 @@
 
       <!-- RX Frame Timeout -->
       <div class="grid gap-2">
-        <Label>RX Frame Timeout (ns):</Label>
+        <Label>RX Frame Timeout (µs):</Label>
         <Input 
           type="number" 
           bind:value={editingEthercat.rx_frame_timeout}

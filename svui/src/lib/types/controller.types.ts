@@ -24,8 +24,6 @@ export interface Ethercat {
     shift_time: number;
     /** RX frame timeout in nanoseconds */
     rx_frame_timeout: number;
-    /** End effector type */
-    end_eff: "Suction" | "Gripper";
 }
 
 // Hardware Component Types
@@ -249,7 +247,26 @@ export type GroupType = {
 };
 
 
-
+export type EndEffectorType = "Suction" | "Gripper";
+ 
+/** Represents an I/O signal for engaging/releasing an end-effector */
+export interface EndEffectorSignal {
+  /** Axis index that owns the signal */
+  axs_idx: number;
+  /** Bit offset for the signal */
+  bit_off: number;
+  /** Delay in seconds before/after activation */
+  delay: number;
+}
+ 
+export interface EndEffector {
+  /** Type of end‑effector */
+  type: EndEffectorType;
+  /** Vacuum generation parameters (optional) */
+  engage?: EndEffectorSignal;
+  /** Vacuum release parameters (optional) */
+  eject?: EndEffectorSignal;
+}
 
 /** Blending mode enum for robot group trajectories */
 export enum BlendingMode {
@@ -274,6 +291,8 @@ export interface Group {
     group_type: GroupType;
     /** Optional world limits configuration */
     world_limits_type?: WorldLimitsType;
+    /** Optional end‑effector configuration */
+    end_eff?: EndEffector;
     /** Robot model name for this group */
     model_name?: string;
 }
