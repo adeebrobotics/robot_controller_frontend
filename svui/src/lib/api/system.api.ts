@@ -81,7 +81,19 @@ export class SystemApi {
   }
 
   async getSoftwareVersion(): Promise<ApiResponse<SwVersionResponse>> {
-    return this.http.get<SwVersionResponse>('get_sw_release_version');
+    const response = await this.http.get<string | SwVersionResponse>('get_sw_release_version');
+    if (response.success && response.data !== undefined) {
+      const ver = typeof response.data === 'string' ? response.data : (response.data.version || String(response.data));
+      return {
+        success: true,
+        data: {
+          version: ver,
+          rslt: 0,
+          done: true,
+        },
+      };
+    }
+    return response as ApiResponse<SwVersionResponse>;
   }
 
   async resetController(): Promise<ApiResponse<CmdRspRslt>> {
@@ -131,10 +143,22 @@ export class SystemApi {
   // ================================
 
   async getNumberOfSlaves(): Promise<ApiResponse<SlaveCountResponse>> {
-    return this.http.reqAndWait<SlaveCountResponse>(
+    const response = await this.http.reqAndWait<any>(
       'get_number_of_slaves',
       DEFAULT_PAYLOADS.slaves
     );
+    if (response.success && response.data) {
+      const num_slaves = response.data.num_slaves ?? response.data.num_slvs ?? 0;
+      return {
+        success: true,
+        data: {
+          ...response.data,
+          num_slaves,
+          num_slvs: num_slaves,
+        },
+      };
+    }
+    return response;
   }
 
   // ================================

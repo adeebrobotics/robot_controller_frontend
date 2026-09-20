@@ -102,7 +102,7 @@ export class WorkcellApi {
     label: string,
     dropRz: number
   ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_intercept', {
+    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -119,7 +119,7 @@ export class WorkcellApi {
     label: string,
     dropRz: number
   ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.http.reqAndWait<GroupContInterceptData>('group_cont_intercept', {
+    return this.http.reqAndWait<GroupContInterceptData>('group_cont_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnt_idx: contIdx,

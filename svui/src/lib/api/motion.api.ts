@@ -17,7 +17,7 @@ import type {
   MotnCmdData,
 } from './types';
 import type { BaseApi } from './base';
-import { DEFAULT_PAYLOADS } from './payloads';
+import { DEFAULT_PAYLOADS, MOTION_REQ_OPTS } from './payloads';
 
 /**
  * Motion API
@@ -35,7 +35,7 @@ export class MotionApi {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       end_pos: endPos,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async axisMoveVel(axisIdx: number, endVel: number): Promise<ApiResponse<AxisMoveVelData>> {
@@ -43,7 +43,7 @@ export class MotionApi {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       end_vel: endVel,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async axisMoveRel(axisIdx: number, relPos: number): Promise<ApiResponse<AxisMoveRelData>> {
@@ -51,7 +51,7 @@ export class MotionApi {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       rel_pos: relPos,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async axisMotionDone(axisIdx: number): Promise<ApiResponse<AxisBoolData>> {
@@ -73,7 +73,7 @@ export class MotionApi {
     return this.http.reqAndWait<AxisData>('axis_move_home', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async axisSleep(axisIdx: number, tTot: number): Promise<ApiResponse<AxisSleepData>> {
@@ -81,18 +81,19 @@ export class MotionApi {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       t_tot: tTot,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
-  async axisSetSpd(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {
-    return this.http.reqAndWait<AxisSpdPrcnData>('axis_set_spd', {
+  async axisSetSpd(axisIdx: number, prcn: number = 100): Promise<ApiResponse<AxisSpdPrcnData>> {
+    return this.http.reqAndWait<AxisSpdPrcnData>('axis_set_spd_prcn', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
+      prcn,
     });
   }
 
   async axisGetSpd(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {
-    return this.http.reqAndWait<AxisSpdPrcnData>('axis_get_spd', {
+    return this.http.reqAndWait<AxisSpdPrcnData>('axis_get_spd_prcn', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
@@ -112,7 +113,7 @@ export class MotionApi {
       grp_idx: groupIdx,
       end_pos: endPos,
       coord_type: coordType,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async groupMoveRel(
@@ -125,7 +126,7 @@ export class MotionApi {
       grp_idx: groupIdx,
       rel_pos: relPos,
       coord_type: coordType,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async groupMotionDone(groupIdx: number): Promise<ApiResponse<GroupBoolData>> {
@@ -159,7 +160,7 @@ export class MotionApi {
     return this.http.reqAndWait<GroupData>('group_move_home', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async groupSleep(groupIdx: number, tTot: number): Promise<ApiResponse<GroupSleepData>> {
@@ -167,7 +168,7 @@ export class MotionApi {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       t_tot: tTot,
-    });
+    }, MOTION_REQ_OPTS);
   }
 
   async groupSetSpdPrcn(groupIdx: number, prcn: number): Promise<ApiResponse<GroupSpdPrcnData>> {

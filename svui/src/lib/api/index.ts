@@ -4,7 +4,7 @@
  */
 
 export { BaseApi } from './base';
-export { DEFAULT_PAYLOADS, REQ_OP_REQ_OPTS, COE_VALUE_REQ_OPTS, COE_META_REQ_OPTS, CALIB_REQ_OPTS } from './payloads';
+export { DEFAULT_PAYLOADS, REQ_OP_REQ_OPTS, COE_VALUE_REQ_OPTS, COE_META_REQ_OPTS, CALIB_REQ_OPTS, MOTION_REQ_OPTS } from './payloads';
 export { TelemetryApi } from './telemetry.api';
 export { MotionApi } from './motion.api';
 export { ControlApi } from './control.api';

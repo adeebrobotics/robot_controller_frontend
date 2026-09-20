@@ -89,14 +89,14 @@ export class BaseApi {
   /**
    * Make a request to the API with proper error handling
    */
-  public async request<T extends BaseResponse>(
+  public async request<T = any>(
     method: HttpMethod,
     endpoint: string,
     data?: unknown,
     options: RequestOptions = {}
   ): Promise<ApiResponse<T>> {
-    // Start API request logging
-    const requestId = apiStore.beginRequest(method, endpoint, data);
+    // Start API request logging if not silent
+    const requestId = options.silent ? null : apiStore.beginRequest(method, endpoint, data);
 
     try {
       const config: AxiosRequestConfig = {
@@ -121,13 +121,15 @@ export class BaseApi {
         data: response.data 
       });
 
-      // Log successful request
-      apiStore.finishRequest(requestId, { 
-        status: response.status, 
-        responseData: response.data,
-        method,
-        endpoint
-      });
+      // Log successful request if not silent
+      if (requestId) {
+        apiStore.finishRequest(requestId, { 
+          status: response.status, 
+          responseData: response.data,
+          method,
+          endpoint
+        });
+      }
 
       return {
         success: true,
@@ -140,9 +142,11 @@ export class BaseApi {
         error: apiError 
       });
 
-      // Log failed request
-      const status = (error as AxiosError).response?.status;
-      apiStore.failRequest(requestId, { error: apiError, status, method });
+      // Log failed request if not silent
+      if (requestId) {
+        const status = (error as AxiosError).response?.status;
+        apiStore.failRequest(requestId, { error: apiError, status, method });
+      }
 
       return {
         success: false,
@@ -155,7 +159,7 @@ export class BaseApi {
   /**
    * Send a GET request and wait for completion
    */
-  public async get<T extends BaseResponse>(
+  public async get<T = any>(
     endpoint: string, 
     options?: RequestOptions
   ): Promise<ApiResponse<T>> {
@@ -165,7 +169,7 @@ export class BaseApi {
   /**
    * Send a POST request and wait for completion
    */
-  public async post<T extends BaseResponse>(
+  public async post<T = any>(
     endpoint: string, 
     data?: unknown, 
     options?: RequestOptions
@@ -176,7 +180,7 @@ export class BaseApi {
   /**
    * Send a command and wait for its completion
    * This is used for long-running operations that follow the POST/GET pattern
-   * Prevents overlapping calls to the same endpoint
+   * Tracks the overall lifecycle in apiStore as a single unified operation
    */
   public async reqAndWait<T extends BaseResponse>(
     endpoint: string,
@@ -199,10 +203,16 @@ export class BaseApi {
       done: false
     };
     
-    // Send initial POST request with cmd_idx
-    const postResponse = await this.request<T>('POST', endpoint, dataWithCmdIdx, options);
+    // Start unified API request logging in apiStore for the entire reqAndWait operation
+    const requestId = options.silent ? null : apiStore.beginRequest('POST', endpoint, dataWithCmdIdx);
+
+    // Send initial POST request with cmd_idx (silently so polling/post doesn't flicker pendingCount)
+    const postResponse = await this.request<T>('POST', endpoint, dataWithCmdIdx, { ...options, silent: true });
     logger.info('POST Response for endpoint:', endpoint, postResponse);
     if (!postResponse.success) {
+      if (requestId) {
+        apiStore.failRequest(requestId, { error: postResponse.error || { code: 'POST_ERROR', message: 'Initial POST failed' }, method: 'POST' });
+      }
       return postResponse;
     }
 
@@ -212,41 +222,77 @@ export class BaseApi {
       // Check if waiting was cleared
       if (apiStore.waitClearVersion !== startVersion) {
         logger.info('Waiting cleared for endpoint:', endpoint);
+        const cancelError = {
+          code: 'CANCELLED',
+          message: 'Waiting cleared'
+        };
+        if (requestId) {
+          apiStore.failRequest(requestId, { error: cancelError, method: 'POST' });
+        }
         return {
           success: false,
           data: undefined,
-          error: {
-            code: 'CANCELLED',
-            message: 'Waiting cleared'
-          }
+          error: cancelError
         };
       }
 
       await new Promise(resolve => setTimeout(resolve, waitTime));
-      logger.info('Waiting for response: ', waitTime);
       
       // Check again after timeout in case waiting was cleared during sleep
       if (apiStore.waitClearVersion !== startVersion) {
         logger.info('Waiting cleared during sleep for endpoint:', endpoint);
+        const cancelError = {
+          code: 'CANCELLED',
+          message: 'Waiting cleared'
+        };
+        if (requestId) {
+          apiStore.failRequest(requestId, { error: cancelError, method: 'POST' });
+        }
         return {
           success: false,
           data: undefined,
-          error: {
-            code: 'CANCELLED',
-            message: 'Waiting cleared'
-          }
+          error: cancelError
         };
       }
       
-      // Poll GET with cmd_idx in the path
+      // Poll GET with cmd_idx in the path (silent to prevent log bloat and pending flicker)
       const pollEndpoint = `${endpoint}/${cmd_idx}`;
-      const getResponse = await this.request<T>('GET', pollEndpoint, undefined, options);
-      logger.info('GET Response for endpoint:', pollEndpoint, getResponse);
+      const getResponse = await this.request<T>('GET', pollEndpoint, undefined, { ...options, silent: true });
       if (!getResponse.success) {
+        if (requestId) {
+          apiStore.failRequest(requestId, { error: getResponse.error || { code: 'POLL_ERROR', message: 'Poll request failed' }, method: 'POST' });
+        }
         return getResponse;
       }
 
       if (getResponse.data?.done) {
+        // Inspect hardware execution result (rslt == 0 is SUCCESS)
+        if (getResponse.data.rslt !== 0) {
+          const errHex = `0x${getResponse.data.rslt.toString(16).toUpperCase()}`;
+          const hardwareError = {
+            code: errHex,
+            message: `Command ${endpoint} failed with error code ${errHex}`,
+            details: getResponse.data
+          };
+          logger.warn(`Hardware execution error on ${endpoint}:`, hardwareError);
+          if (requestId) {
+            apiStore.failRequest(requestId, { error: hardwareError, status: 200, method: 'POST' });
+          }
+          return {
+            success: false,
+            data: getResponse.data,
+            error: hardwareError
+          };
+        }
+
+        if (requestId) {
+          apiStore.finishRequest(requestId, {
+            status: 200,
+            responseData: getResponse.data,
+            method: 'POST',
+            endpoint
+          });
+        }
         return getResponse;
       }
 
@@ -254,14 +300,18 @@ export class BaseApi {
     }
 
     // Timeout
+    const timeoutError = {
+      code: 'TIMEOUT',
+      message: `Operation ${endpoint} timed out after ${maxAttempts * waitTime}ms`,
+      details: { maxAttempts, waitTime }
+    };
+    if (requestId) {
+      apiStore.failRequest(requestId, { error: timeoutError, status: 408, method: 'POST' });
+    }
     return {
       success: false,
       data: undefined,
-      error: {
-        code: 'TIMEOUT',
-        message: 'Operation timed out',
-        details: { maxAttempts, waitTime }
-      }
+      error: timeoutError
     };
   }
 

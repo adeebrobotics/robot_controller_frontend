@@ -33,7 +33,7 @@ export class ConfigApi {
   /**
    * List all available configuration files on the controller
    */
-  async getConfigFiles(): Promise<ApiResponse<{ rslt: number; done: boolean; files: string[] }>> {
-    return this.http.get<{ rslt: number; done: boolean; files: string[] }>('get_config_files');
+  async getConfigFiles(): Promise<ApiResponse<string[]>> {
+    return this.http.get<string[]>('get_config_files');
   }
 }

@@ -76,6 +76,7 @@ export interface RequestOptions extends Record<string, unknown> {
   timeout?: number;
   headers?: Record<string, string>;
   params?: Record<string, string>;
+  silent?: boolean;
 }
 
 /**
@@ -103,5 +104,6 @@ export interface SwVersionResponse extends BaseResponse {
  * Slave count response type
  */
 export interface SlaveCountResponse extends BaseResponse {
-  num_slvs: number;
+  num_slaves: number;
+  num_slvs?: number;
 }

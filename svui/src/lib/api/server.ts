@@ -107,7 +107,7 @@ export class ServerApi extends BaseApi {
     return this.configApi.saveConfig(config, fileName);
   }
 
-  async getConfigFiles(): Promise<ApiResponse<{ rslt: number; done: boolean; files: string[] }>> {
+  async getConfigFiles(): Promise<ApiResponse<string[]>> {
     return this.configApi.getConfigFiles();
   }
 
@@ -203,8 +203,8 @@ export class ServerApi extends BaseApi {
     return this.motion.axisSleep(axisIdx, tTot);
   }
 
-  async axisSetSpd(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {
-    return this.motion.axisSetSpd(axisIdx);
+  async axisSetSpd(axisIdx: number, prcn: number = 100): Promise<ApiResponse<AxisSpdPrcnData>> {
+    return this.motion.axisSetSpd(axisIdx, prcn);
   }
 
   async axisGetSpd(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {

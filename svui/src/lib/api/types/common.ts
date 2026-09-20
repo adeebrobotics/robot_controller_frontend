@@ -77,6 +77,7 @@ export interface RequestOptions extends Record<string, unknown> {
   timeout?: number;
   headers?: Record<string, string>;
   params?: Record<string, string>;
+  silent?: boolean;
 }
 
 /**
