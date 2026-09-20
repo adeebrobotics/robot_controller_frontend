@@ -2,7 +2,7 @@
   import PositionCard from './components/PositionCard.svelte';
   import JogTabs from './components/JogTabs.svelte';
   import { getAxisConfig, getAxisSettings } from '$lib/config/jog-config';
-  import { jogService } from '$lib/services/jog.service';
+  import { jogService, type AxisName } from '$lib/services/jog.service';
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
@@ -150,7 +150,7 @@
     logger.debug('Step size changed to:', stepSize);
   }
 
-  async function handleAxisMove(axis: string, value: number) {
+  async function handleAxisMove(axis: AxisName, value: number) {
     if (jogState.isMoving) return;
     
     logger.debug(`Axis move requested: ${axis} = ${value}`);

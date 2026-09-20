@@ -2,77 +2,100 @@
 import { config } from './config.svelte';
 import type { Part } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
+
 import { nanoid } from 'nanoid';
+
+// Define part interface with _uid
+export interface PartConfig extends Part {
+  _uid?: string;
+}
 
 // Re-export types
 export type { Part };
 
-// Get all parts from configuration with UI-specific IDs
-export function getParts(): Part[] {
+// Get all parts from configuration
+export function getParts(): PartConfig[] {
   const configuration = config.configuration();
-  return configuration?.parts || [];
+  return (configuration?.parts || []) as PartConfig[];
 }
 
-// Get a specific part by ID
-export function getPart(id: string): Part | null {
+// Get a specific part by index or _uid
+export function getPart(identifier: number | string): PartConfig | null {
   const parts = getParts();
-  return parts.find(part => part.id === id) || null;
+  if (typeof identifier === 'number') {
+    return (identifier >= 0 && identifier < parts.length) ? parts[identifier] : null;
+  }
+  return parts.find(p => p._uid === identifier) || null;
 }
 
-// Get part index by ID
-export function getPartIndex(id: string): number {
+// Get part index by index or _uid
+export function getPartIndex(identifier: number | string): number {
+  if (typeof identifier === 'number') return identifier;
   const parts = getParts();
-  return parts.findIndex(part => part.id === id);
+  return parts.findIndex(p => p._uid === identifier);
 }
 
-// Generate a new part with default values
-export function createNewPart(): Part {
+// Generate a new part with default values and unique _uid
+export function createNewPart(data?: Partial<PartConfig>): PartConfig {
   return {
-    id: nanoid(6),
-    label: 'New Part',
+    _uid: nanoid(8),
+    label: '',
     width: 10,
     length: 10,
     height: 10,
     mass: 0.1,
     inertia_zz: 0.01,
-    max_linear_error: 1.0
+    max_linear_error: 1.0,
+    ...data
   };
 }
 
-// Add a new part to the configuration
-export function addPart(part: Part) {
-  return config.addComponent('parts', part);
+// Add a new part to the configuration (appends to end of array)
+export function addPart(partData?: Partial<PartConfig>) {
+  const newPart = createNewPart(partData);
+  const result = config.addComponent('parts', newPart);
+  if (!result.success) {
+    logger.error('Failed to add part:', result.error);
+  }
+  return result;
 }
 
-// Update an existing part
-export function updatePart(part: Part) {
-  const index = getPartIndex(part.id);
-  if (index === -1) {
-    logger.error(`Part with ID ${part.id} not found`);
-    return false;
+// Update an existing part by index or _uid
+export function updatePart(partData: PartConfig, targetIndex?: number) {
+  const parts = getParts();
+  let index = targetIndex;
+  if (index === undefined && partData._uid) {
+    index = parts.findIndex(p => p._uid === partData._uid);
+  }
+  if (index === undefined || index < 0 || index >= parts.length) {
+    logger.error(`Invalid part index: ${index}`);
+    return { success: false, error: `Invalid part index: ${index}` };
   }
   
-  return config.updateComponent('parts', index, part);
+  const result = config.updateComponent('parts', index, partData);
+  if (!result.success) {
+    logger.error(`Failed to update part at index ${index}:`, result.error);
+  }
+  return result;
 }
 
-// Remove a part by ID
-export function removePart(id: string) {
-  const index = getPartIndex(id);
-  if (index === -1) {
-    logger.error(`Invalid part ID: ${id}`);
-    return false;
+// Check if a part can be safely removed
+export function canRemovePart(index?: number) {
+  return config.canRemoveComponent('parts', index);
+}
+
+// Remove a part (defaults to last element matching backend policy)
+export function removePart(index?: number) {
+  const result = config.removeComponent('parts', index);
+  if (!result.success) {
+    logger.error('Failed to remove part:', result.error);
   }
-  
-  // Note: Currently only supports removing the last part
-  // as per the config store implementation
-  return config.removeLastComponent('parts');
+  return result;
 }
 
 // Remove the last part from the configuration
 export function removeLastPart() {
-  // Note: This implementation only removes the last part
-  // as per the config store implementation
-  return config.removeLastComponent('parts');
+  return removePart();
 }
 
 // Export the part store functions as a single object for compatibility
@@ -83,6 +106,7 @@ export const part = {
   createNewPart,
   addPart,
   updatePart,
+  canRemovePart,
   removePart,
   removeLastPart,
 };

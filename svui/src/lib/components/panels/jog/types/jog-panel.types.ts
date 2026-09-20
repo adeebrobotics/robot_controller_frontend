@@ -1,3 +1,5 @@
+import type { AxisName } from '$lib/services/jog.service';
+
 export interface JogPanelState {
   currentPosition: number[]; // Array of joint angles
   activeTab: 'world' | 'axis';
@@ -20,7 +22,7 @@ export interface MovementCommand {
 }
 
 export interface AxisConfig {
-  key: string;
+  key: AxisName;
   label: string;
   color: string; // Use string instead of union to support any color
   isLinear: boolean;
@@ -50,14 +52,14 @@ export interface JogTabsProps {
   };
   onTabChange: (tab: 'world' | 'axis') => void;
   onStepSizeChange: (stepSize: JogPanelState['stepSize']) => void;
-  onAxisMove: (axis: string, value: number) => void;
+  onAxisMove: (axis: AxisName, value: number) => void;
   onWorldMove?: (axis: string, value: number) => void;
   onErrorDismiss?: () => void;
   onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
 }
 
 export interface AxisSliderProps {
-  axisKey: string;
+  axisKey: AxisName;
   label: string;
   color: string; // Use string instead of union to support any color
   isLinear: boolean;
@@ -66,6 +68,6 @@ export interface AxisSliderProps {
   settings: { enabled: boolean; min: number; max: number };
   disabled: boolean;
   servoEnabled: boolean;
-  onMove: (axis: string, value: number) => void;
+  onMove: (axis: AxisName, value: number) => void;
   onServoToggle: (enabled: boolean) => void;
 } 

@@ -69,7 +69,7 @@ interface Axis {
 interface Group {
   axs_idx_vec: number[];          // indices into Controller.axes
   pos: [number, number, number, number, number, number];
-  blending: string;
+  blending: BlendingType;
   group_type: GroupType;
   world_limits_type?: WorldLimitsType;
   model_name?: string;
@@ -216,10 +216,7 @@ interface Cycle {
   cycle_type: 'CnvToCnt' | 'CntToCnv';
   start_signal: Signal;
   done_signal: Signal;
-  world_limits_type?: {
-    CnvToCnt?: any;
-    CntToCnv?: any;
-  };
+  world_limits_type?: CycleWorldLimits;
 }
 
 interface Signal {

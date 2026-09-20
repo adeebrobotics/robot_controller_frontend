@@ -39,7 +39,7 @@
   });
 
   // Check if there are unsaved changes
-  const hasChanges = $derived(() => {
+  const hasChanges = $derived.by(() => {
     if (!editingConveyor || !originalConveyor) return false;
     
     try {

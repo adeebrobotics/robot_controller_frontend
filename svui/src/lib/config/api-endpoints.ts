@@ -57,7 +57,22 @@ export const apiEndpoints = [
     {
         name: 'Get Configuration',
         group: 'System',
-        handler: () => systemService.getConfiguration(),
+        handler: async () => {
+            try {
+                await controller.loadFromServer();
+                return {
+                    success: true,
+                    data: controller.configuration,
+                    error: null
+                };
+            } catch (error) {
+                return {
+                    success: false,
+                    data: null,
+                    error: error instanceof Error ? error.message : String(error)
+                };
+            }
+        },
         payload: null // No payload for this operation
     },
     {

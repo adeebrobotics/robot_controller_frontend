@@ -22,12 +22,18 @@ export interface JogState {
   lastError: string | null;
 }
 
+export type AxisName = keyof JogPosition;
+
+const AXIS_INDEX_MAP: Record<AxisName, number> = {
+  axis0: 0, axis1: 1, axis2: 2, axis3: 3, axis4: 4
+};
+
 export class JogService {
   private static instance: JogService;
   private state: Writable<JogState>;
   private groupIndex = 0; // Default group
   private currentStepSize: StepSizeKey = 'medium';
-  private movementQueue: Array<{ axisName: string, value: number }> = [];
+  private movementQueue: Array<{ axisName: AxisName, value: number }> = [];
   private isProcessingQueue = false;
 
   private constructor() {
@@ -115,16 +121,12 @@ export class JogService {
   /**
    * Zero a specific axis
    */
-  public async zeroAxis(axisName: string): Promise<void> {
+  public async zeroAxis(axisName: AxisName): Promise<void> {
     // Set moving state
     this.state.update(state => ({ ...state, isMoving: true, lastError: null }));
     
     try {
-      // Extract axis index from axis name (e.g., 'axis0' -> 0)
-      const axisIndex = parseInt(axisName.replace('axis', ''));
-      if (isNaN(axisIndex)) {
-        throw new Error(`Invalid axis name: ${axisName}`);
-      }
+      const axisIndex = AXIS_INDEX_MAP[axisName];
       
       // Execute axis zero command
       const response = await motionService.axisZero(axisIndex);
@@ -151,7 +153,7 @@ export class JogService {
    * Movements are processed sequentially to ensure the robot has completed
    * one movement before starting the next
    */
-  public queueAxisMovement(axisName: string, value: number): void {
+  public queueAxisMovement(axisName: AxisName, value: number): void {
     // Replace any existing movement for the same axis in the queue
     const existingIndex = this.movementQueue.findIndex(move => move.axisName === axisName);
     if (existingIndex >= 0) {
@@ -192,17 +194,12 @@ export class JogService {
   /**
    * Execute a single axis movement using individual axis APIs
    */
-  private async moveAxis(axisName: string, value: number): Promise<void> {
+  private async moveAxis(axisName: AxisName, value: number): Promise<void> {
     // Set moving state
     this.state.update(state => ({ ...state, isMoving: true, lastError: null }));
     
     try {
-      // Extract axis index from axis name (e.g., 'axis0' -> 0)
-      const axisIndex = parseInt(axisName.replace('axis', ''));
-      if (isNaN(axisIndex)) {
-        // Skip unknown axes
-        return;
-      }
+      const axisIndex = AXIS_INDEX_MAP[axisName];
       
       // Get axis configuration to determine if it's linear
       const axes = controllerStore.getAxes();

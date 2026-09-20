@@ -3,6 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import type { Cycle as CycleConfig, Signal as SignalConfig } from "$lib/types/controller.types";
+  import { CycleType } from "$lib/types/controller.types";
   
   $effect(() => {
     console.log("Active:", { isCnvToCntActive, isCntToCnvActive });
@@ -31,11 +32,11 @@
 
  
   const isCnvToCntActive = $derived(
-    editingCycle?.cycle_type === 'CnvToCnt'
+    editingCycle?.cycle_type === CycleType.CNV_TO_CNT
   );
 
   const isCntToCnvActive = $derived(
-    editingCycle?.cycle_type === 'CntToCnv'
+    editingCycle?.cycle_type === CycleType.CNT_TO_CNV
   );
   
   const defaultSignal: SignalConfig = { axs_idx: 0, bit_off: 0, delay: 0.0 };
@@ -52,10 +53,10 @@
       
       // Ensure default values are set
       if (!newCycle.cycle_type) {
-        newCycle.cycle_type = 'CnvToCnt';
+        newCycle.cycle_type = CycleType.CNV_TO_CNT;
       }
       if (!newOriginal.cycle_type) {
-        newOriginal.cycle_type = 'CnvToCnt';
+        newOriginal.cycle_type = CycleType.CNV_TO_CNT;
       }
       
       newCycle.start_signal = { ...defaultSignal, ...newCycle.start_signal };
@@ -63,9 +64,9 @@
       newOriginal.start_signal = { ...defaultSignal, ...newOriginal.start_signal };
       newOriginal.done_signal = { ...defaultSignal, ...newOriginal.done_signal };
       
-      if (!newCycle.word_limits_type) {
-        newCycle.word_limits_type = {};
-        newOriginal.word_limits_type = {};
+      if (!newCycle.world_limits_type) {
+        newCycle.world_limits_type = {};
+        newOriginal.world_limits_type = {};
       }
       
       editingCycle = newCycle;
@@ -76,7 +77,7 @@
   });
   
   // Check if there are unsaved changes
-  const hasChanges = $derived(() => {
+  const hasChanges = $derived.by(() => {
     if (!editingCycle || !originalCycle) return false;
     
     try {
@@ -113,7 +114,7 @@
   }
 
   // Function to switch between cycle types - New function plus
-  function switchCycleType(type: 'CnvToCnt' | 'CntToCnv'): void {
+  function switchCycleType(type: CycleType): void {
     console.log('--- Switch Cycle Type Clicked --- Type:', type);
     if (!editingCycle) {
       console.error('Editing cycle is null. Cannot switch cycle type.');
@@ -125,18 +126,14 @@
     
     
     // world_limits_type
-    if (type === 'CnvToCnt') {
-      editingCycle.word_limits_type = { 
-        CnvToCnt: {} 
-      };
-    } else if (type === 'CntToCnv') {
-      editingCycle.word_limits_type = { 
-        CntToCnv: {}
-      };
+    if (type === CycleType.CNV_TO_CNT) {
+      editingCycle.world_limits_type = {};
+    } else if (type === CycleType.CNT_TO_CNV) {
+      editingCycle.world_limits_type = {};
     }
     
     console.log('Cycle Type AFTER:', editingCycle.cycle_type);
-    console.log('World Limits AFTER:', JSON.stringify(editingCycle.word_limits_type));
+    console.log('World Limits AFTER:', JSON.stringify(editingCycle.world_limits_type));
   }
 </script>
 
@@ -218,9 +215,9 @@
             ? 'bg-black text-white' 
             : 'bg-white text-black hover:bg-gray-200'
         }`}
-        onclick={() => switchCycleType('CnvToCnt')}
+        onclick={() => switchCycleType(CycleType.CNV_TO_CNT)}
       >
-        CnvToCnt
+        {CycleType.CNV_TO_CNT}
       </button>
 
       <button
@@ -230,14 +227,14 @@
             ? 'bg-black text-white' 
             : 'bg-white text-black hover:bg-gray-200'
             }`}
-        onclick={() => switchCycleType('CntToCnv')}
+        onclick={() => switchCycleType(CycleType.CNT_TO_CNV)}
       >
-        CntToCnv
+        {CycleType.CNT_TO_CNV}
       </button>
     </div>
   {:else}
     <div class="text-sm text-muted-foreground">
-      {isCnvToCntActive ? 'CnvToCnt' : isCntToCnvActive ? 'CntToCnv' : 'None'}
+      {isCnvToCntActive ? CycleType.CNV_TO_CNT : isCntToCnvActive ? CycleType.CNT_TO_CNV : 'None'}
     </div>
   {/if}
 </div>

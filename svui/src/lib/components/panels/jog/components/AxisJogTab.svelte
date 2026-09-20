@@ -3,6 +3,7 @@
   import AxisSlider from './AxisSlider.svelte';
   import type { JogTabsProps } from '../types/jog-panel.types';
   import { getAxisConfig, getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
+  import type { AxisName } from '$lib/services/jog.service';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
@@ -16,7 +17,7 @@
       isOperating: boolean;
     };
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
-    onAxisMove: (axis: string, value: number) => void;
+    onAxisMove: (axis: AxisName, value: number) => void;
     onErrorDismiss?: () => void;
     onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
   }

@@ -1,12 +1,10 @@
 <script lang="ts">
-  // import { validateEthercatConfig, updateEthercatConfig } from '$lib/stores/controller/ethercat.svelte';
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { Switch } from "$lib/components/ui/switch";
   import { logger } from "$lib/utils/logger";
   import type { Ethercat } from "$lib/types/controller.types";
-  import { ethercat } from "$lib/stores/controller/ethercat.svelte";
 
   // Props definition
   let {
@@ -62,11 +60,15 @@
 
 
   // Check if there are unsaved changes
-  const hasChanges = $derived(
-    editingEthercat !== null &&
-    originalEthercat !== null &&
-    JSON.stringify(editingEthercat) !== JSON.stringify(originalEthercat)
-  );
+  const hasChanges = $derived.by(() => {
+    if (!editingEthercat || !originalEthercat) return false;
+    try {
+      return JSON.stringify(editingEthercat) !== JSON.stringify(originalEthercat);
+    } catch (error) {
+      console.error("Error comparing ethercat:", error);
+      return false;
+    }
+  });
 
 
   // Reset to original values
@@ -83,24 +85,16 @@
 
   // Handle save action
   function handleSave() {
-   if (!editingEthercat) {
-    console.error('No ethercat config to save');
-    return;
+    if (!editingEthercat) {
+      console.error('No ethercat config to save');
+      return;
+    }
+
+    const formValid = validateFormFields(editingEthercat);
+    if (!formValid) return;
+
+    onSave(editingEthercat);
   }
-
-  // 1. Local field validation (updates validationErrors for the UI red text)
-  const formValid = validateFormFields(editingEthercat);
-   if (!formValid) return;
-
-  // 2. Save via store object
-  const updated = ethercat.updateEthercatConfig(editingEthercat);
-  console.log('Updated in-memory:', updated);
-
-  if (updated) {
-    console.log('In-memory config updated! Click "Save Config" to write to YAML.');
-    editMode = false;
-  }
-}
 
   // Handle cancel action
   function handleCancel(): void {

@@ -10,13 +10,14 @@
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
+  import type { AxisName } from '$lib/services/jog.service';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
     isMoving: boolean;
     lastError: string | null;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
-    onAxisMove: (axis: string, value: number) => void;
+    onAxisMove: (axis: AxisName, value: number) => void;
     onWorldMove?: (axis: string, value: number) => void; // For world coordinate movements
     onErrorDismiss?: () => void;
   }

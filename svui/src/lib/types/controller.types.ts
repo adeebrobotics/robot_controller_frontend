@@ -139,28 +139,25 @@ export interface Cycle {
   /** Conveyor speed in mm/s */
   cnv_spd: number;
   /** Type of cycle (e.g., CnvToCnt, CntToCnv, etc.) */
-  cycle_type: 'CnvToCnt' | 'CntToCnv';
+  cycle_type: CycleType | 'CnvToCnt' | 'CntToCnv';
   /** Start signal definition */
   start_signal: Signal;
   /** Done signal definition */
   done_signal: Signal;
-    /** World limits type */
-  word_limits_type?: {
-    CnvToCnt?: any;
-    CntToCnv?: any;
-  };
+  /** World limits type */
+  world_limits_type?: CycleWorldLimits;
+}
+
+/** World limits configuration per cycle type */
+export interface CycleWorldLimits {
+  CnvToCnt?: WorldLimitsType;
+  CntToCnv?: WorldLimitsType;
 }
 
 /** Cycle types enum for better type safety */
 export enum CycleType {
   CNV_TO_CNT = 'CnvToCnt',
   CNT_TO_CNV = 'CntToCnv'
-}
-
-export interface Signal {
-  axs_idx: number;
-  bit_off: number;
-  delay: number;
 }
 
 // Robot Types
@@ -254,13 +251,25 @@ export type GroupType = {
 
 
 
+/** Blending mode enum for robot group trajectories */
+export enum BlendingMode {
+    NONE = 'none',
+    EMPTY = '',
+    QUINTIC = 'quintic',
+    CUBIC = 'cubic',
+    LINEAR = 'linear'
+}
+
+/** Blending type union */
+export type BlendingType = 'quintic' | 'cubic' | 'linear' | 'none' | '' | BlendingMode;
+
 export interface Group {
     /** Array of axis indices used in this group */
     axs_idx_vec: number[];
     /** Group position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
     /** Blending type */
-    blending: string;
+    blending: BlendingType;
     /** Group type configuration */
     group_type: GroupType;
     /** Optional world limits configuration */
@@ -312,19 +321,19 @@ export type ConfigType =
     | Controller;
 
 export enum CfgType {
-    AXIS = 'AXIS',
-    GROUP = 'GROUP',
-    CAMERA = 'CAMERA',
-    CONVEYOR = 'CONVEYOR',
-    CONTAINER = 'CONTAINER',
-    PART = 'PART',
-    CYCLE = 'CYCLE',
-    ETHERCAT = 'ETHERCAT',
-    ETHERNET = 'ETHERNET',
-    CONTROLLER = 'CONTROLLER',
-    Delta='DELTA',
-    Gantry=  'GANTRY',
-    SerialDH=  'SERIAL_DH'
+    AXIS = 'axis',
+    GROUP = 'group',
+    CAMERA = 'camera',
+    CONVEYOR = 'conveyor',
+    CONTAINER = 'container',
+    PART = 'part',
+    CYCLE = 'cycle',
+    ETHERCAT = 'ethercat',
+    ETHERNET = 'ethernet',
+    CONTROLLER = 'controller',
+    Delta = 'DELTA',
+    Gantry = 'GANTRY',
+    SerialDH = 'SERIAL_DH'
 }
 
 // Type Guards

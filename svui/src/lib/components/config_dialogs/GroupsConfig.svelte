@@ -35,7 +35,7 @@ type EditableGroup = GroupConfig & {
   let group = $derived(editingGroup || item);
 
   // Check if there are unsaved changes
-  const hasChanges = $derived(() => {
+  const hasChanges = $derived.by(() => {
     if (!editingGroup || !originalGroup) return false; 
    try {
     return JSON.stringify(editingGroup) !== JSON.stringify(originalGroup);

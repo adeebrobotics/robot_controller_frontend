@@ -89,7 +89,7 @@ export class BaseApi {
   /**
    * Make a request to the API with proper error handling
    */
-  protected async request<T extends BaseResponse>(
+  public async request<T extends BaseResponse>(
     method: HttpMethod,
     endpoint: string,
     data?: unknown,
@@ -155,7 +155,7 @@ export class BaseApi {
   /**
    * Send a GET request and wait for completion
    */
-  protected async get<T extends BaseResponse>(
+  public async get<T extends BaseResponse>(
     endpoint: string, 
     options?: RequestOptions
   ): Promise<ApiResponse<T>> {
@@ -165,7 +165,7 @@ export class BaseApi {
   /**
    * Send a POST request and wait for completion
    */
-  protected async post<T extends BaseResponse>(
+  public async post<T extends BaseResponse>(
     endpoint: string, 
     data?: unknown, 
     options?: RequestOptions
@@ -178,7 +178,7 @@ export class BaseApi {
    * This is used for long-running operations that follow the POST/GET pattern
    * Prevents overlapping calls to the same endpoint
    */
-  protected async reqAndWait<T extends BaseResponse>(
+  public async reqAndWait<T extends BaseResponse>(
     endpoint: string,
     data?: unknown,
     options: RequestOptions & { maxAttempts?: number; waitTime?: number } = {}

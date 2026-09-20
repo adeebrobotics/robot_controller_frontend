@@ -69,8 +69,7 @@
   }
 
   // Check if there are unsaved changes
-  // Using $derived for lazy evaluation of computed state
-  const hasChanges = $derived(() => {
+  const hasChanges = $derived.by(() => {
     if (!editingCamera || !originalCamera) return false;
     
     try {
@@ -83,7 +82,7 @@
   
   // Check if save button should be disabled
   const canSave = $derived.by(() => {
-    return hasChanges() && !idError;
+    return hasChanges && !idError;
   });
 
   // Reset to original values

@@ -43,8 +43,7 @@
   });
 
   // Check if there are unsaved changes
-  // Using $derived for lazy evaluation of computed state
-  const hasChanges = $derived(() => {
+  const hasChanges = $derived.by(() => {
     if (!editingAxis || !originalAxis) return false;
     
     try {

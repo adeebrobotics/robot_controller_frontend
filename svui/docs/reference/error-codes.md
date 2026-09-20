@@ -35,8 +35,8 @@ These are thrown by services when `BaseService.handleResponse()` detects failure
 | Error Message | Service | Condition |
 |---------------|---------|-----------|
 | `Failed to get software version` | SystemService | Backend returned error or no data |
-| `Failed to get configuration` | SystemService | Config load failed |
-| `Failed to save configuration` | SystemService | Config save failed |
+| `Failed to load configuration from server` | configStore | Config load failed |
+| `Failed to write configuration to server` | configStore | Config save failed |
 | `Reset controller failed` | SystemService | `rslt != 0` or `done != true` |
 | `Network initialization failed` | SystemService | |
 | `Axes initialization failed` | SystemService | |
