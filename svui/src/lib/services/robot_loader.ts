@@ -1,8 +1,10 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import type { RobotConfig } from '../robo_models/interfaces/robot_config';
+import type { Group as ControllerGroup } from '$lib/types/controller.types';
 import { DeltaRobotModel } from '../robo_models/delta/delta_model';
-import { DeltaConfig, type DeltaParams } from '../robo_models/delta/delta_config';
+import { DeltaConfig, deltaRobotConfigFromGroup, type DeltaParams } from '../robo_models/delta/delta_config';
 import { SerialDHRobotModel } from '../robo_models/serial_dh/serial_dh_model';
+import { serialDhRobotConfigFromGroup, type SerialDHParams } from '../robo_models/serial_dh/serial_dh_config';
 import { logger } from '$lib/utils/logger';
 
 /**
@@ -33,7 +35,11 @@ export class UnsupportedRobotModelError extends Error {
 
 // TODO: We might note need this split, If we only have the model type, we can
 // probably generate the default config and pass it here.
-export type RobotModelInput = RobotModelType | RobotConfig<any>;
+export type RobotModelInput = RobotModelType | RobotConfig<any> | ControllerGroup;
+
+function isControllerGroup(input: RobotModelInput): input is ControllerGroup {
+    return typeof input !== 'string' && 'group_type' in input;
+}
 
 export class RobotLoader {
     private static instance: RobotLoader;
@@ -87,12 +93,26 @@ export class RobotLoader {
                     return new DeltaRobotModel(DeltaConfig);
                 }
 
+                if (isControllerGroup(input)) {
+                    if (!('Delta' in input.group_type)) {
+                        throw new Error(`Group type does not match configured model '${modelName}'`);
+                    }
+                    return new DeltaRobotModel(deltaRobotConfigFromGroup(input));
+                }
+
                 const config = input as RobotConfig<DeltaParams>;
                 return new DeltaRobotModel(config);
             }
 
-            case 'KUKA-LBR-iiwa-14-R820':
-                return new SerialDHRobotModel();
+            case 'KUKA-LBR-iiwa-14-R820': {
+                if (isControllerGroup(input)) {
+                    return new SerialDHRobotModel(serialDhRobotConfigFromGroup(input));
+                }
+                if (typeof input === 'string') {
+                    throw new Error(`Model '${modelName}' requires a configured group`);
+                }
+                return new SerialDHRobotModel(input as RobotConfig<SerialDHParams>);
+            }
             default:
                 throw new UnsupportedRobotModelError(modelName);
         }
@@ -106,7 +126,10 @@ export class RobotLoader {
             return input;
         }
 
-        const modelName = input.modelId;
+        const modelName = isControllerGroup(input) ? input.model_name : input.modelId;
+        if (!modelName) {
+            throw new UnsupportedRobotModelError('missing group model_name');
+        }
         if (!this.isModelSupported(modelName)) {
             throw new UnsupportedRobotModelError(modelName);
         }

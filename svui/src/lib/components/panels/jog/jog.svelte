@@ -3,6 +3,8 @@
   import JogTabs from './components/JogTabs.svelte';
   import { getAxisConfig, getAxisSettings } from '$lib/config/jog-config';
   import { jogService, type AxisName } from '$lib/services/jog.service';
+  import { getRobotGroupKind } from '$lib/painters/axes';
+  import type { WorldAxisName } from './types/jog-panel.types';
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
@@ -174,7 +176,7 @@
     }
   }
 
-  async function handleWorldMove(axis: string, value: number) {
+  async function handleWorldMove(axis: WorldAxisName | string, value: number) {
     if (jogState.isMoving) return;
     
     logger.debug(`World move requested: ${axis} = ${value}`);
@@ -182,16 +184,16 @@
     jogState.lastError = null;
     
     try {
-      // Create movement array for group movement
-      const movement = [0, 0, 0, 0]; // [x, y, z, rz]
+      const group0 = config.configuration()?.groups?.[0];
+      const robotKind = getRobotGroupKind(group0);
+      const isSerialDH = robotKind === 'SerialDH';
+
+      // Create movement array: 6 elements for SerialDH [x, y, z, rx, ry, rz], 4 for Delta [x, y, z, rz]
+      const movement = isSerialDH ? [0, 0, 0, 0, 0, 0] : [0, 0, 0, 0];
       
-      // Map axis name to array index
-      const axisMap: Record<string, number> = {
-        'x': 0,
-        'y': 1, 
-        'z': 2,
-        'rz': 3
-      };
+      const axisMap: Record<string, number> = isSerialDH
+        ? { 'x': 0, 'y': 1, 'z': 2, 'rx': 3, 'ry': 4, 'rz': 5 }
+        : { 'x': 0, 'y': 1, 'z': 2, 'rz': 3 };
       
       const axisIndex = axisMap[axis];
       if (axisIndex !== undefined) {

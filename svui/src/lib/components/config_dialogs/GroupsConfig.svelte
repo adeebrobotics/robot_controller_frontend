@@ -80,17 +80,17 @@ type EditableGroup = GroupConfig & {
   
   // --- 4. Functions ---
 
-  //the function private for add and delete Joint
-  function addJoint() {
-  //Check if editingGroup and SerialDH type exist   
-  if (!isSerialDHGroup(editingGroup)) return;
-      const dh = editingGroup.group_type.SerialDH;
-      
-      dh.theta = [...dh.theta, 0];
-      dh.d = [...dh.d, 0];
-      dh.a = [...dh.a, 0];
-      dh.alpha = [...dh.alpha, 0];
-      dh.joint_type = [...dh.joint_type, 'Revolute'];
+  //the function private for add and delete Joint
+  function addJoint() {
+    if (!isSerialDHGroup(editingGroup)) return;
+    const dh = editingGroup.group_type.SerialDH;
+    if (dh.theta.length >= 7) return;
+
+    dh.theta = [...dh.theta, 0];
+    dh.d = [...dh.d, 0];
+    dh.a = [...dh.a, 0];
+    dh.alpha = [...dh.alpha, 0];
+    dh.joint_type = [...dh.joint_type, 'Revolute'];
   }
 
   function removeJoint() {
@@ -134,8 +134,7 @@ type EditableGroup = GroupConfig & {
           a: dh.a?.map((v: any) => Number(v) || 0) || [],
           d: dh.d?.map((v: any) => Number(v) || 0) || [],
           alpha: dh.alpha?.map((v: any) => Number(v) || 0) || [],
-          joint_type: dh.joint_type || [], 
-          model_name: dh.model_name || 'KUKA 7-Axis',
+          joint_type: dh.joint_type || [],
         }
       };
 
@@ -206,8 +205,9 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
     const confirmChange = confirm(`Are you sure you want to change robot type to ${type}? Current parameters will be reset.`);
   if (!confirmChange) return;
 
-    if (type === 'Delta') {
-      editingGroup.group_type = {
+    if (type === 'Delta') {
+      editingGroup.model_name = 'Adeeb-D1000Z';
+      editingGroup.group_type = {
         Delta: {
           base_radius: 250.0,
           base_offset: 90.0,
@@ -223,17 +223,18 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
           upper_arm_cm_inertia: 35000.0
         }
       };
-    } else if (type === 'Gantry') {
-      editingGroup.group_type = {
+    } else if (type === 'Gantry') {
+      editingGroup.model_name = undefined;
+      editingGroup.group_type = {
         Gantry: {
           x_len: 500.0,
           y_len: 500.0,
           z_len: 300.0
         }
       };
-    } else if (type === 'SerialDH') {
-      const isKuka = item.name?.toLowerCase().includes('kuka') ?? false;
-      const numJoints = isKuka ? 7 : 1;
+    } else if (type === 'SerialDH') {
+      const numJoints = 7;
+      editingGroup.model_name = 'KUKA-LBR-iiwa-14-R820';
   
     editingGroup.group_type = {
         SerialDH: {
@@ -241,8 +242,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
           a: Array(numJoints).fill(0),
           d: Array(numJoints).fill(0),
           alpha: Array(numJoints).fill(0),
-          joint_type: Array(numJoints).fill('Revolute'),
-          model_name: isKuka ? 'KUKA 7-Axis' : 'SerialDH Robot'
+          joint_type: Array(numJoints).fill('Revolute')
         }
       };
     }
@@ -730,7 +730,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       <Button 
         size="sm" 
         onclick={addJoint} 
-        disabled={!editMode}
+        disabled={!editMode || dh.theta.length >= 7}
       >
           Add Joint
       </Button>
@@ -831,7 +831,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       <Label>Model Name:</Label>
       <Input 
         type="text"
-        bind:value={editingGroup.group_type.SerialDH.model_name}
+        bind:value={editingGroup.model_name}
         disabled={!editMode}
       />
     </div>

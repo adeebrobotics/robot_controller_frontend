@@ -30,7 +30,8 @@ interface ApiStoreState {
 }
 
 const MAX_LOG_ENTRIES = 1000;
-const MASTER_TIMEOUT_MS = 35000; // 35 seconds
+// Must cover the longest reqAndWait operation, including requestOp polling.
+const MASTER_TIMEOUT_MS = 120000;
 
 export function createApiStore() {
   // Private reactive state
@@ -65,6 +66,8 @@ export function createApiStore() {
       logger.error('Master timeout reached - disabling server actions');
       state.isServerDisabled = true;
       state.serverErrorMessage = 'No response from the server, please reset, and refresh this page';
+      // Cancel polling loops before finalizing their log entries.
+      state.waitClearVersion++;
       
       // Clear all pending requests
       state.pendingCount = 0;
@@ -169,6 +172,10 @@ export function createApiStore() {
       logger.warn('API finish request: entry not found', { requestId });
       return;
     }
+    if (entry.endTime) {
+      logger.debug('API finish request ignored: request already completed', { requestId });
+      return;
+    }
 
     // Regular request completion
     const endTime = Date.now();
@@ -201,6 +208,10 @@ export function createApiStore() {
     const entry = state.log.find(e => e.id === requestId);
     if (!entry) {
       logger.warn('API fail request: entry not found', { requestId });
+      return;
+    }
+    if (entry.endTime) {
+      logger.debug('API fail request ignored: request already completed', { requestId });
       return;
     }
 

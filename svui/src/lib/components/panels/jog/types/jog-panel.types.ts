@@ -15,8 +15,10 @@ export interface StepSizeConfig {
   large: number;
 }
 
+export type WorldAxisName = 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz';
+
 export interface MovementCommand {
-  axis: 'x' | 'y' | 'z' | 'rz';
+  axis: WorldAxisName;
   value: number;
   isRelative: boolean;
 }
@@ -53,7 +55,7 @@ export interface JogTabsProps {
   onTabChange: (tab: 'world' | 'axis') => void;
   onStepSizeChange: (stepSize: JogPanelState['stepSize']) => void;
   onAxisMove: (axis: AxisName, value: number) => void;
-  onWorldMove?: (axis: string, value: number) => void;
+  onWorldMove?: (axis: WorldAxisName, value: number) => void;
   onErrorDismiss?: () => void;
   onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
 }

@@ -73,8 +73,8 @@ describe('Entity Naming Adapter', () => {
     const r2 = config.canRemoveComponent('cameras');
     const r3 = config.canRemoveComponent('groups');
 
-    expect(r1.reason).not.toContain('does not exist in configuration');
-    expect(r2.reason).not.toContain('does not exist in configuration');
-    expect(r3.reason).not.toContain('does not exist in configuration');
+    expect(r1.reason ?? '').not.toContain('does not exist in configuration');
+    expect(r2.reason ?? '').not.toContain('does not exist in configuration');
+    expect(r3.reason ?? '').not.toContain('does not exist in configuration');
   }, 30000);
 });

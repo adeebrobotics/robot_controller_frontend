@@ -104,14 +104,15 @@ interface DeltaType {
 
 ```ts
 interface SerialDHType {
-  theta: number[];
-  a: number[];
-  d: number[];
-  alpha: number[];
+  theta: number[];  // degrees
+  a: number[];      // millimeters
+  d: number[];      // millimeters
+  alpha: number[];  // degrees
   joint_type: ('Revolute' | 'Prismatic')[];
-  model_name?: string;
 }
 ```
+
+The robot model identifier is configured on the containing `Group.model_name` field. `group_type` selects the kinematics configuration; model loading uses the group-level identifier and its matching parameter block.
 
 ### GantryType
 

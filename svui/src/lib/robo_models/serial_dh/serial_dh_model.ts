@@ -1,44 +1,35 @@
-import { Group, Vector3, Quaternion, Matrix4 } from 'three';
+import { Group, Vector3, Quaternion } from 'three';
 import { logger } from '$lib/utils/logger';
 
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
-import type { Orientation } from '../interfaces/orientation';
-
+import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
 import { SerialDHParts } from './serial_dh_parts';
-import { DOF, forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
+import { forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
+import type { SerialDHParams } from './serial_dh_config';
 import { loadPartsFromConfig } from '../parts/asset_loader';
 
-
-/**
- * Delta-specific part orientations for 3D visualization
- * Individual part naming to match mesh names
- */
-export interface SerialDHPartOrientations extends RobotPartOrientations {
-  base: Orientation;
-  link1: Orientation;
-  link2: Orientation;
-  link3: Orientation;
-  link4: Orientation;
-  link5: Orientation;
-  link6: Orientation;
-  link7: Orientation;
-}
-
-// helper: deg → rad
-const deg2rad = (d: number) => (d * Math.PI) / 180;
+const MAX_ASSET_JOINTS = Object.keys(SerialDHParts.models).filter((name) => name !== 'base').length;
 
 export class SerialDHRobotModel implements RobotModel {
-  readonly modelId = 'KUKA-LBR-iiwa-14-R820';
-
-  // todo: this is wrong, the model should not have information about the configuration, the configuration should be determined at run time
-  // there could be hundreds of robots that use the same model but each has a different configuration, same goes for delta robots
-  readonly config: any = {};
+  readonly modelId: string;
+  readonly config: RobotConfig<SerialDHParams>;
 
   private rootGroup: Group = new Group();
   private partGroups = new Map<string, Group>();
   private isAssetsLoaded = false;
 
-  // ========== 3D Visualization Methods ==========
+  constructor(config: RobotConfig<SerialDHParams>) {
+    this.config = config;
+    this.modelId = config.modelId;
+
+    const links = config.params.modelParams?.links;
+    if (!links?.length) {
+      throw new Error('SerialDH model configuration must contain at least one DH link');
+    }
+    if (links.length > MAX_ASSET_JOINTS) {
+      throw new Error(`SerialDH config has ${links.length} joints, but only ${MAX_ASSET_JOINTS} link assets are available`);
+    }
+  }
 
   async loadAssets(): Promise<void> {
     if (this.isAssetsLoaded) {
@@ -46,20 +37,28 @@ export class SerialDHRobotModel implements RobotModel {
       return;
     }
 
-    logger.info('Loading Serial DH 3D parts...');
+    logger.info(`Loading Serial DH 3D parts for ${this.links.length} joints...`);
 
     try {
-      // Use shared asset loader with DRACO support
-      const loaded = await loadPartsFromConfig(SerialDHParts, { useDraco: true });
+      const jointCount = this.links.length;
+      const models = Object.fromEntries(
+        Object.entries(SerialDHParts.models).filter(([partName]) => {
+          if (partName === 'base') return true;
+          const jointIndex = Number(partName.replace('link', ''));
+          return jointIndex <= jointCount;
+        })
+      ) as typeof SerialDHParts.models;
+
+      const loaded = await loadPartsFromConfig(
+        { ...SerialDHParts, models },
+        { useDraco: true }
+      );
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
 
-      // Apply model-specific global rotation (robot is upside down wrt Three.js global frame)
+      // Apply model-specific global rotation (robot is upside down wrt Three.js global frame).
       this.rootGroup.rotation.x = Math.PI;
       this.rootGroup.updateMatrixWorld(true);
-
-      this.updateFromJointAngles(this.getDefaultPosition().jointAngles);
-
       this.isAssetsLoaded = true;
       logger.info('Serial DH 3D assets loaded successfully');
     } catch (error) {
@@ -72,70 +71,56 @@ export class SerialDHRobotModel implements RobotModel {
     return this.rootGroup;
   }
 
-  getPartOrientations(position?: any): SerialDHPartOrientations {
-
-    this.updateFromJointAngles(position.jointAngles);
-
-    const jointAnglesDeg = position.jointAngles;
-    //const jointAnglesRad = jointAnglesDeg.map(deg2rad);
-    const global = this.forwardKinematicsDeg(jointAnglesDeg);
-
-    let result: any = {};
-
-    result['base'] = {
-      o: new Vector3(0, 0, 0),
-      R: new Quaternion()
-    };
-
-    for (let i = 0; i < DOF; i++) {
-      const partName = `link${i + 1}`;
-      const mat = global[i + 1];
-      if (!mat) continue;
-
-      const o = new Vector3().setFromMatrixPosition(mat);
-      const R = new Quaternion().setFromRotationMatrix(mat);
-
-      result[partName] = { o, R };
+  getPartOrientations(position: RobotPosition): RobotPartOrientations {
+    if (position.jointAngles.length !== this.links.length) {
+      throw new Error(`Expected ${this.links.length} joint positions, got ${position.jointAngles.length}`);
     }
 
-    const orientations: SerialDHPartOrientations = {
-      base: result['base'],
-      link1: result['link1'],
-      link2: result['link2'],
-      link3: result['link3'],
-      link4: result['link4'],
-      link5: result['link5'],
-      link6: result['link6'],
-      link7: result['link7'],
+    const jointAnglesRad = position.jointAngles.map(degreesToRadians);
+    const frames = forwardKinematicsRad(jointAnglesRad, this.links);
+    const orientations: RobotPartOrientations = {
+      base: { o: new Vector3(), R: new Quaternion() }
     };
+
+    for (let i = 0; i < this.links.length; i++) {
+      const frame = frames[i + 1];
+      orientations[`link${i + 1}`] = {
+        o: new Vector3().setFromMatrixPosition(frame),
+        R: new Quaternion().setFromRotationMatrix(frame)
+      };
+    }
 
     return orientations;
   }
 
-  private forwardKinematicsDeg(jointAnglesDeg: number[]): Matrix4[] {
-    const jointAnglesRad = jointAnglesDeg.map(deg2rad);
-    return forwardKinematicsRad(jointAnglesRad);
-  }
-
   getDefaultPosition(): RobotPosition {
-    const jointAnglesDeg = [0, 0, 0, -90, 0, 0, 0];
+    const jointAngles = Array(this.links.length).fill(0);
+    const endEffector = forwardKinematicsRad(jointAngles, this.links)[this.links.length];
+    const pose = transMatToPos(endEffector);
+
     return {
-      jointAngles: jointAnglesDeg,
-      worldPos: transMatToPos(this.forwardKinematicsDeg(jointAnglesDeg)[DOF]),
+      jointAngles,
+      worldPos: [
+        pose[0] * 1000,
+        pose[1] * 1000,
+        pose[2] * 1000,
+        radiansToDegrees(pose[3]),
+        radiansToDegrees(pose[4]),
+        radiansToDegrees(pose[5])
+      ],
       timestamp: Date.now()
     };
   }
 
   dispose(): void {
     this.rootGroup.traverse((object: any) => {
+      if (object.geometry?.dispose) object.geometry.dispose();
       if (!object.material) return;
 
       if (Array.isArray(object.material)) {
-        object.material.forEach((mat: any) => {
-          if (mat?.dispose) mat.dispose();
-        });
-      } else if (object.material.dispose) {
-        object.material.dispose();
+        object.material.forEach((material: any) => material?.dispose?.());
+      } else {
+        object.material.dispose?.();
       }
     });
 
@@ -144,33 +129,15 @@ export class SerialDHRobotModel implements RobotModel {
     this.isAssetsLoaded = false;
   }
 
-  updateFromJointAngles(jointAnglesDeg: number[]): void {
-    if (!this.partGroups.size) return;
-
-    const frames = this.forwardKinematicsDeg(jointAnglesDeg);
-
-    const base = this.partGroups.get('base');
-    if (base) {
-      base.matrixAutoUpdate = false;
-      base.matrix.identity();
-    }
-
-    for (let i = 0; i < DOF; i++) {
-      const partName = `link${i + 1}`;
-      const linkGroup = this.partGroups.get(partName);
-      const Ti = frames[i + 1];
-
-      if (!linkGroup || !Ti) continue;
-
-      linkGroup.matrixAutoUpdate = false;
-      linkGroup.matrix.copy(Ti);
-    }
-
-    // update world once
-    this.rootGroup.updateMatrixWorld(true);
+  private get links() {
+    return this.config.params.modelParams!.links;
   }
+}
 
-  // ========== Private Implementation ==========
+function degreesToRadians(degrees: number): number {
+  return degrees * Math.PI / 180;
+}
 
-
+function radiansToDegrees(radians: number): number {
+  return radians * 180 / Math.PI;
 }

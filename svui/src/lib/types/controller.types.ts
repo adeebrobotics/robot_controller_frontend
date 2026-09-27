@@ -206,15 +206,16 @@ export interface GantryType {
 }
 export type JointType = 'Revolute' | 'Prismatic';
 export interface SerialDHType {
-    /** DH parameters */
+    /** DH joint offsets in degrees */
     theta: number[];
+    /** DH link lengths in millimeters */
     a: number[];
+    /** DH link offsets in millimeters */
     d: number[];
+    /** DH link twists in degrees */
     alpha: number[];
     /** Type of each joint (e.g., Revolute, Prismatic, etc.) */
     joint_type: JointType[];
-    /** Optional descriptive model name */
-    model_name?: string;
 }
 
 export interface Cuboid {

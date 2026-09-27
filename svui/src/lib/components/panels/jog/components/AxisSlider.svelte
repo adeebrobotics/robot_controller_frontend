@@ -13,9 +13,9 @@
   let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
   // Get unit display text
-  const unit = getUnitLabel(isLinear);
+  const unit = $derived(getUnitLabel(isLinear));
 
-  let inputValue = $state(formatPositionValue(currentValue, isLinear));
+  let inputValue = $state('');
 
   function moveNegative() {
     if (disabled || !settings || !servoEnabled) return;

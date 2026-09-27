@@ -31,6 +31,12 @@ export class MotionApi {
   // ================================
 
   async axisMovePos(axisIdx: number, endPos: number): Promise<ApiResponse<AxisMovePosData>> {
+    if (typeof axisIdx !== 'number' || isNaN(axisIdx) || axisIdx < 0) {
+      return {
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
+      };
+    }
     return this.http.reqAndWait<AxisMovePosData>('axis_move_pos', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
@@ -39,6 +45,12 @@ export class MotionApi {
   }
 
   async axisMoveVel(axisIdx: number, endVel: number): Promise<ApiResponse<AxisMoveVelData>> {
+    if (typeof axisIdx !== 'number' || isNaN(axisIdx) || axisIdx < 0) {
+      return {
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
+      };
+    }
     return this.http.reqAndWait<AxisMoveVelData>('axis_move_vel', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
@@ -47,6 +59,12 @@ export class MotionApi {
   }
 
   async axisMoveRel(axisIdx: number, relPos: number): Promise<ApiResponse<AxisMoveRelData>> {
+    if (typeof axisIdx !== 'number' || isNaN(axisIdx) || axisIdx < 0) {
+      return {
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
+      };
+    }
     return this.http.reqAndWait<AxisMoveRelData>('axis_move_rel', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
@@ -55,6 +73,12 @@ export class MotionApi {
   }
 
   async axisMotionDone(axisIdx: number): Promise<ApiResponse<AxisBoolData>> {
+    if (typeof axisIdx !== 'number' || isNaN(axisIdx) || axisIdx < 0) {
+      return {
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
+      };
+    }
     return this.http.reqAndWait<AxisBoolData>('axis_motion_done', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
@@ -63,6 +87,12 @@ export class MotionApi {
   }
 
   async axisQuickStop(axisIdx: number): Promise<ApiResponse<AxisData>> {
+    if (typeof axisIdx !== 'number' || isNaN(axisIdx) || axisIdx < 0) {
+      return {
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
+      };
+    }
     return this.http.reqAndWait<AxisData>('axis_quick_stop', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
@@ -70,6 +100,12 @@ export class MotionApi {
   }
 
   async axisMoveHome(axisIdx: number): Promise<ApiResponse<AxisData>> {
+    if (typeof axisIdx !== 'number' || isNaN(axisIdx) || axisIdx < 0) {
+      return {
+        success: false,
+        error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
+      };
+    }
     return this.http.reqAndWait<AxisData>('axis_move_home', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,

@@ -1,6 +1,4 @@
-import { config } from "$lib/stores/controller/config.svelte";
-import type { GroupType, SerialDHType } from "$lib/types/controller.types";
-import { SERIAL_DH_CONFIG } from "./serial_dh_config";
+import type { SerialDhLinkConfig } from './serial_dh_config';
 import { Matrix3, Matrix4 } from "three";
 
 const TOL_GIMBAL = 1e-6;
@@ -93,42 +91,24 @@ export function transMatToPos(m: Matrix4): [number, number, number, number, numb
   return [elm4(m, 0, 3), elm4(m, 1, 3), elm4(m, 2, 3), alpha, betta, gamma];
 }
 
-function getSerialDH(): SerialDHType | undefined {
-
-  // TODO: check the pattern, should this be imported directly?
-  let group_type = config.configuration()?.groups[0]?.group_type;
-
-  if (group_type && 'SerialDH' in group_type) {
-      return group_type.SerialDH;
-  }
-  return undefined;
-}
-
-export const DOF = SERIAL_DH_CONFIG.length;
-const frames = Array.from({length:DOF+1}, () => new Matrix4()); // don't reallocate every time
-//const serial_dh_config = getSerialDH() as SerialDHType;
-
 export function forwardKinematicsRad(
   jointPos: number[],
-  dhConfig = SERIAL_DH_CONFIG
+  dhConfig: SerialDhLinkConfig[]
 ): Matrix4[] {
 
-  if (jointPos.length !== DOF) {
-    throw new Error(`Expected ${DOF} joints, got ${jointPos.length}`);
+  if (jointPos.length !== dhConfig.length) {
+    throw new Error(`Expected ${dhConfig.length} joints, got ${jointPos.length}`);
   }
 
+  const frames = Array.from({ length: dhConfig.length + 1 }, () => new Matrix4());
   frames[0].identity();
 
-  for (let i = 0; i < DOF; i++) {
+  for (let i = 0; i < dhConfig.length; i++) {
     // modified DH
     const alphaPrev = i > 0 ? dhConfig[i - 1].alpha : 0;
     const aPrev     = i > 0 ? dhConfig[i - 1].a     : 0;
     const d         = dhConfig[i].d;
     const theta     = dhConfig[i].theta;
-    // const alphaPrev = i > 0 ? serial_dh_config.alpha[i - 1] : 0;
-    // const aPrev     = i > 0 ? serial_dh_config.a    [i - 1] : 0;
-    // const d         =         serial_dh_config.d    [i];
-    // const theta     =         serial_dh_config.theta[i];
 
     const dhMat = calcDHMat(alphaPrev, aPrev, d, jointPos[i] + theta);
     frames[i + 1].multiplyMatrices(frames[i], dhMat);

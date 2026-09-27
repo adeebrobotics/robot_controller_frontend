@@ -30,9 +30,27 @@ export interface TiltedCircleAxisParams {
     tiltAngle: number;
     startAngle: number;
     endAngle: number;
+    rotation?: number; // Screen-space in-plane rotation in degrees (default 0)
+    labelPosition?: [number, number]; // Optional explicit label coordinates
+}
+
+/**
+ * Parameters for a 3D projected circular arc axis (RX, RY, RZ)
+ */
+export interface Projected3DArcAxisParams {
+    type: 'projected3DArc';
+    center3D: [number, number, number];
+    normalAxis: 'x' | 'y' | 'z';
+    radius: number;
+    startAngle: number;
+    endAngle: number;
+    tiltAngle?: number;
+    canvasCenter?: [number, number];
+    labelPosition?: [number, number];
 }
 
 /**
  * Union type of all axis parameter types
  */
-export type AxisParams = LinearAxisParams | ArcAxisParams | TiltedCircleAxisParams;
+export type AxisParams = LinearAxisParams | ArcAxisParams | TiltedCircleAxisParams | Projected3DArcAxisParams;
+

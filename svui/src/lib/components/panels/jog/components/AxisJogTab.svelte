@@ -24,8 +24,8 @@
 
   let { stepSize, axisSettings, currentPosition, isMoving, lastError, servoControls, onStepSizeChange, onAxisMove, onErrorDismiss, onAxisServoToggle }: Props = $props();
 
-  // Get static axis configuration (separate from positions)
-  const axisConfig = getAxisConfig();
+  // Reactive axis configuration from controller store
+  const axisConfig = $derived(getAxisConfig());
 
   // Step size options for this tab
   const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];

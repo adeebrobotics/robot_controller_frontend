@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosError } from 'axios';
+import axios, { isAxiosError, type AxiosInstance, type AxiosRequestConfig, type AxiosError } from 'axios';
 import { logger } from '$lib/utils/logger';
 import { apiStore } from '$lib/stores/system/api.svelte';
 import type {
@@ -46,7 +46,7 @@ export class BaseApi {
         return config;
       },
       (error) => {
-        return Promise.reject(this.handleError(error));
+        return Promise.reject(error);
       }
     );
 
@@ -56,34 +56,79 @@ export class BaseApi {
         return response;
       },
       (error) => {
-        return Promise.reject(this.handleError(error));
+        return Promise.reject(error);
       }
     );
   }
 
-  private handleError(error: AxiosError): ApiError {
-    if (error.response) {
-      // Server responded with error
-      return {
-        code: error.response.status.toString(),
-        message: error.response.statusText,
-        details: error.response.data
-      };
-    } else if (error.request) {
-      // Request made but no response
-      return {
-        code: 'NETWORK_ERROR',
-        message: 'Network error occurred',
-        details: error.request
-      };
-    } else {
-      // Request setup error
+  private isApiError(error: unknown): error is ApiError {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      !isAxiosError(error) &&
+      !(error instanceof Error) &&
+      'code' in error &&
+      'message' in error &&
+      typeof (error as Record<string, unknown>).code === 'string' &&
+      typeof (error as Record<string, unknown>).message === 'string'
+    );
+  }
+
+  public handleError(error: unknown): ApiError {
+    if (isAxiosError(error)) {
+      if (error.response) {
+        // Server responded with error status
+        const responseData = error.response.data;
+        let message = error.response.statusText;
+        if (
+          responseData &&
+          typeof responseData === 'object' &&
+          'message' in responseData &&
+          typeof (responseData as Record<string, unknown>).message === 'string'
+        ) {
+          message = (responseData as Record<string, unknown>).message as string;
+        } else if (!message && error.message) {
+          message = error.message;
+        }
+        return {
+          code: error.response.status.toString(),
+          message: message || `HTTP error ${error.response.status}`,
+          details: responseData
+        };
+      } else if (error.request) {
+        // Request made but no response
+        return {
+          code: 'NETWORK_ERROR',
+          message: error.message || 'Network error occurred',
+          details: error.request
+        };
+      } else {
+        // Request setup error
+        return {
+          code: 'REQUEST_ERROR',
+          message: error.message || 'Request setup error',
+          details: error
+        };
+      }
+    }
+
+    if (this.isApiError(error)) {
+      return error;
+    }
+
+    if (error instanceof Error) {
       return {
         code: 'REQUEST_ERROR',
         message: error.message,
         details: error
       };
     }
+
+    return {
+      code: 'UNKNOWN_ERROR',
+      message: String(error),
+      details: error
+    };
   }
 
   /**
@@ -136,7 +181,7 @@ export class BaseApi {
         data: response.data,
       };
     } catch (error) {
-      const apiError = this.handleError(error as AxiosError);
+      const apiError = this.handleError(error);
       logger.error('API Error', { 
         endpoint, 
         error: apiError 
@@ -144,7 +189,8 @@ export class BaseApi {
 
       // Log failed request if not silent
       if (requestId) {
-        const status = (error as AxiosError).response?.status;
+        const rawStatus = isAxiosError(error) ? error.response?.status : undefined;
+        const status = rawStatus ?? (Number.isInteger(Number(apiError.code)) ? Number(apiError.code) : undefined);
         apiStore.failRequest(requestId, { error: apiError, status, method });
       }
 

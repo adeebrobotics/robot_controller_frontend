@@ -1,18 +1,15 @@
 <script lang="ts">
-    import { onMount, onDestroy } from "svelte";
+    import { onDestroy } from "svelte";
     import { Viz3dRenderer } from "$lib/painters/viz3d_renderer";
     import { mode } from "mode-watcher";
 
-    import type { RobotModelInput, RobotModelType } from "$lib/services/robot_loader";
     import { roboVizStore } from "$lib/stores/roboViz/index.svelte";
     import { connection } from "$lib/stores/system/index.svelte";
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { logger } from "$lib/utils/logger";
-    import { DeltaConfig, type DeltaParams, deltaRobotConfigFromGroup } from "$lib/robo_models/delta/delta_config";
 
     const { showSplashScreen = false } = $props();
-    const DEFAULT_MODEL_NAME = "Adeeb-D1000Z";
 
     /**
      * Get the 3D-scene background color from the shadcn theme.
@@ -62,6 +59,15 @@
         }
 
         try {
+            const selectedGroupIndex = roboVizStore.selectedGroupIndex();
+            const group = controller.getGroup(selectedGroupIndex);
+            if (!group) {
+                throw new Error(`No robot group is configured at index ${selectedGroupIndex}`);
+            }
+            if (!group.model_name) {
+                throw new Error(`Robot group ${selectedGroupIndex} must define model_name`);
+            }
+
             // Resolve background color from CSS theme variables
             const backgroundColor = getThemeBackgroundColor();
             renderer = new Viz3dRenderer(container, {
@@ -76,26 +82,14 @@
                 getLatestOrientations: () => roboVizStore.getLatestOrientations(),
             });
 
-            // Build model input using selected group config when available
-            let modelInput: RobotModelInput = DeltaConfig;
-            const selectedGroupIndex = roboVizStore.selectedGroupIndex();
-            const group = controller.getGroup(selectedGroupIndex) || controller.getGroup(0);
-            const modelName: RobotModelType = controller.getRobotModelName() || DEFAULT_MODEL_NAME;
-
-            if (group?.group_type && 'Delta' in group.group_type) {
-                modelInput = deltaRobotConfigFromGroup(group);
-            } else {
-                modelInput = modelName;
-            }
-
-            logger.info(`Initializing 3D simulation with model: ${modelName}`);
+            logger.info(`Initializing 3D simulation with model: ${group.model_name}`);
 
             try {
-                // Initialize the model via the store
-                await roboVizStore.loadModel(modelInput);
+                // The selected controller group is the model-loading contract.
+                await roboVizStore.loadModel(group);
 
                 if (!roboVizStore.currentModel()) {
-                    throw new Error(`Failed to initialize model: ${modelName}`);
+                    throw new Error(`Failed to initialize model: ${group.model_name}`);
                 }
 
                 // ✅ One-time setup only (no model dependency in renderer)
@@ -116,7 +110,7 @@
                         ? modelError.message
                         : String(modelError);
                 logger.error(
-                    `Failed to load model ${modelName}:`,
+                    `Failed to load model ${group.model_name}:`,
                     errorMessage,
                 );
                 throw new Error(`Failed to load model: ${errorMessage}`);
@@ -130,23 +124,20 @@
         }
     }
 
-    onMount(() => {
-        // ✅ Initialize immediately when component mounts
-        if (container) {
-            initializeSimulation();
-        }
-    });
-
-    // Track config to detect changes
+    // Track config and selected group to detect model input changes.
     let lastConfig = $state<any>(null);
+    let lastSelectedGroupIndex = $state<number | null>(null);
 
-    // Watch for configuration changes and re-initialize when needed
+    // Watch for configuration or selected-group changes and re-initialize.
     $effect(() => {
         const currentConfig = controller.configuration();
+        const selectedGroupIndex = roboVizStore.selectedGroupIndex();
 
-        // Config changed (loaded, reloaded, or updated)
-        if (currentConfig && currentConfig !== lastConfig) {
-            logger.info("Configuration changed, re-initializing visualization");
+        if (
+            currentConfig &&
+            (currentConfig !== lastConfig || selectedGroupIndex !== lastSelectedGroupIndex)
+        ) {
+            logger.info("Visualization config or group changed, re-initializing");
 
             // Clean up existing renderer if it exists
             if (renderer) {
@@ -158,6 +149,7 @@
             isInitialized = false;
             loadError = null;
             lastConfig = currentConfig;
+            lastSelectedGroupIndex = selectedGroupIndex;
 
             // Re-initialize if we have container
             if (container) {
@@ -226,7 +218,7 @@
                                 Please connect to the server to load the robot
                                 visualization.
                             </p>
-                        {:else if !controller.getGroups() || controller.getGroups().length === 0 || !controller.getGroups()[0].model_name}
+                        {:else if !controller.getGroup(roboVizStore.selectedGroupIndex())?.model_name}
                             <div class="text-center space-y-4">
                                 <div
                                     class="text-yellow-600 dark:text-yellow-400"
@@ -250,41 +242,10 @@
                                         Warning: No Robot Model Found
                                     </p>
                                     <p class="text-muted-foreground mt-1">
-                                        No robot model is configured in the
-                                        current setup.
+                                        Set model_name on the selected robot
+                                        group to load its visualization.
                                     </p>
                                 </div>
-                                <button
-                                    class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-                                    onclick={async () => {
-                                        try {
-                                            const success =
-                                                controller.setRobotModelName(
-                                                    "Adeeb-D1000Z",
-                                                );
-                                            if (success) {
-                                                // Trigger re-initialization of the visualization
-                                                isInitialized = false;
-                                                loadError = null;
-                                            } else {
-                                                loadError =
-                                                    "Failed to set robot model to Adeeb-D1000Z";
-                                            }
-                                        } catch (error) {
-                                            const errorMessage =
-                                                error instanceof Error
-                                                    ? error.message
-                                                    : String(error);
-                                            loadError = `Error setting robot model: ${errorMessage}`;
-                                        }
-                                    }}
-                                >
-                                    Load Default Model (Adeeb-D1000Z)
-                                </button>
-                                <p class="text-xs text-muted-foreground">
-                                    Or load a robot configuration to specify a
-                                    different model.
-                                </p>
                             </div>
                         {/if}
                     </div>

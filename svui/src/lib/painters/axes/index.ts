@@ -14,7 +14,11 @@ export { MarkerLinearAxis } from './marker-linear-axis';
 export { MarkerTiltedCircleAxis } from './marker-tilted-circle-axis';
 export { SimpleLinearAxis } from './simple-linear-axis';
 export { SimpleTiltedCircleAxis } from './simple-tilted-circle-axis';
+export { Simple3DArcAxis } from './simple-3d-arc-axis';
 
 // Export types and interfaces
 export type * from './axis-types';
 export type * from './axis-params';
+export * from './world-jog-layout';
+export { DrawingUtils } from '../utils/drawing-utils';
+

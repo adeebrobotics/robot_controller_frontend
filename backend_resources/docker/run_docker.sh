@@ -9,6 +9,7 @@ ARC_RELEASE_DIR=$RUN_DIR/arc_controller/src/release
 BUILD_SVUI="false"
 RUN_ONLY="false"
 ARC_ZIP=""
+CONFIG_FILE="config_files/delta_config.yml"
 DOCKER_TAG="arc:latest"
 
 # Parse command-line arguments
@@ -21,6 +22,22 @@ parse_args() {
                 ;;
             --run-only)
                 RUN_ONLY="true"
+                shift
+                ;;
+            --config)
+                if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == -* ]]; then
+                    echo "❌ ERROR: --config requires a config file path" >&2
+                    exit 1
+                fi
+                CONFIG_FILE="$2"
+                shift 2
+                ;;
+            --config=*)
+                CONFIG_FILE="${1#*=}"
+                if [ -z "$CONFIG_FILE" ]; then
+                    echo "❌ ERROR: --config requires a config file path" >&2
+                    exit 1
+                fi
                 shift
                 ;;
             --arczip=*)
@@ -45,6 +62,7 @@ parse_args() {
                 echo "Options:"
                 echo "  --build-svui        Build svui with pnpm release (default: skip)"
                 echo "  --run-only          Skip build/copy, only run existing container"
+                echo "  --config <path>     Controller config path (default: config_files/delta_config.yml)"
                 echo "  --arczip=<path>     Path to ARC controller zip file to extract"
                 echo "  -t, --tag <name>    Docker image tag (default: arc:latest)"
                 echo "  -h, --help          Show this help message"
@@ -53,6 +71,8 @@ parse_args() {
                 echo "  $0                           # Copy existing svui build and run"
                 echo "  $0 --build-svui              # Build svui, then run"
                 echo "  $0 --tag arc:dev             # Use custom tag"
+                echo "  $0 --config config_files/scara_config.yml"
+                echo "  $0 --run-only --config=config_files/demo_stand_config.yml"
                 echo "  $0 --run-only                # Just run container"
                 exit 0
                 ;;
@@ -187,7 +207,8 @@ run_docker_container() {
         --cap-add=sys_nice \
         --ulimit rtprio=99 \
         --ulimit memlock=-1 \
-        "$DOCKER_TAG"
+        "$DOCKER_TAG" \
+        "$CONFIG_FILE"
 }
 
 # Main execution flow

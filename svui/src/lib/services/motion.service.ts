@@ -80,6 +80,12 @@ export class MotionService extends BaseService {
         distance: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
+        if (typeof axisIndex !== 'number' || isNaN(axisIndex) || axisIndex < 0) {
+            return {
+                success: false,
+                error: `Invalid axis index: ${axisIndex}`
+            };
+        }
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();

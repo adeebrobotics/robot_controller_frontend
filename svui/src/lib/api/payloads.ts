@@ -29,6 +29,7 @@ export const DEFAULT_PAYLOADS = {
  * Omron servo drives may take up to 1.5 min to enter op mode due to internal ethercat master retries.
  */
 export const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 24 };
+export const REQ_OP_TIMEOUT_MS = REQ_OP_REQ_OPTS.waitTime * REQ_OP_REQ_OPTS.maxAttempts;
 export const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 }; 
 export const COE_META_REQ_OPTS  = { waitTime: 20, maxAttempts: 10 };
 export const CALIB_REQ_OPTS  = { waitTime: 2000, maxAttempts: 10 };

@@ -6,7 +6,7 @@ import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
-import { isKnownModelId, normalizeModelId } from '$lib/config/model_registry';
+import { isKnownModelId, SUPPORTED_ROBOT_MODELS } from '$lib/config/model_registry';
 import { nanoid } from 'nanoid';
 import { axis } from './axis.svelte';
 import { toSchemaKey, type ControllerCollectionKey } from '$lib/adapters/entity-naming.adapter';
@@ -224,26 +224,19 @@ export function createConfigStore() {
       return null;
     }
 
-    // Prefer model_name from the first group, as per new standard
-    let modelName = _configuration.groups?.[0]?.model_name;
-
-    // Fallback to deprecated top-level model for backward compatibility
-    if (!modelName) {
-      modelName = _configuration.model;
-    }
+    const modelName = _configuration.groups?.[0]?.model_name;
 
     if (!modelName) {
       console.warn('Robot model not found in configuration');
       return null;
     }
 
-    const normalized = normalizeModelId(modelName);
-    if (!normalized) {
+    if (!SUPPORTED_ROBOT_MODELS.includes(modelName as RobotModelType)) {
       console.warn(`Unsupported robot model '${modelName}' in configuration`);
       return null;
     }
 
-    return normalized;
+    return modelName as RobotModelType;
   }
 
   // Set robot model name in configuration

@@ -12,6 +12,7 @@
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
     
     import { ui } from "$lib/stores/system/ui.svelte";
+    import { config } from "$lib/stores/controller/config.svelte";
 
     let leftPaneSize = 39; // Default size percentage for the left pane (increased by 30%)
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
@@ -47,7 +48,9 @@
                     </div>
 
                     <div style:display={ui.isPanel('jog') ? 'block' : 'none'} class="w-full h-full">
-                        <Jog />
+                        {#key config.configuration()}
+                            <Jog />
+                        {/key}
                     </div>
 
                     <div style:display={ui.isPanel('server_state') ? 'block' : 'none'} class="w-full h-full">
@@ -58,6 +61,7 @@
                         <EtherCAT />
                     </div>
 
+                    </div>
                 </div>
             </Resizable.Pane>
             <Resizable.Handle withHandle />
