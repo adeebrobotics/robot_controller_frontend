@@ -1,13 +1,14 @@
-import type { ApiConfig, ApiResponse, BaseResponse, HttpMethod } from './types';
+import type { ApiConfig, ApiResponse, HttpMethod } from './types';
 import type { HttpApi, HttpRequestOptions } from './base/types';
 import type { CommandExecutor, CommandOptions } from './commands/types';
+import type { CommandEndpoint, CommandRequest, CommandResponse } from './commands/endpoints';
 
 export interface CommandApi {
-  reqAndWait<T extends BaseResponse>(
-    endpoint: string,
-    data?: unknown,
+  reqAndWait<K extends CommandEndpoint>(
+    endpoint: K,
+    data: CommandRequest<NoInfer<K>>,
     options?: CommandOptions
-  ): Promise<ApiResponse<T>>;
+  ): Promise<ApiResponse<CommandResponse<K>>>;
 }
 
 export interface RobotApi extends HttpApi, CommandApi {}
@@ -41,11 +42,11 @@ export class RobotApiClient implements RobotApi {
   }
 
   /** Execute a long-running controller command. The protocol is implemented by CommandExecutor. */
-  reqAndWait<T extends BaseResponse>(
-    endpoint: string,
-    data?: unknown,
+  reqAndWait<K extends CommandEndpoint>(
+    endpoint: K,
+    data: CommandRequest<NoInfer<K>>,
     options?: CommandOptions
-  ): Promise<ApiResponse<T>> {
-    return this.commands.execute<T>(endpoint, data, options);
+  ): Promise<ApiResponse<CommandResponse<K>>> {
+    return this.commands.execute(endpoint, data, options);
   }
 }

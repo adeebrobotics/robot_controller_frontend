@@ -23,14 +23,14 @@ export class ControlApi {
   // ================================
 
   async axisServoOn(axisIdx: number): Promise<ApiResponse<AxisData>> {
-    return this.http.reqAndWait<AxisData>('axis_servo_on', {
+    return this.http.reqAndWait('axis_servo_on', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
   }
 
   async axisServoOff(axisIdx: number): Promise<ApiResponse<AxisData>> {
-    return this.http.reqAndWait<AxisData>('axis_servo_off', {
+    return this.http.reqAndWait('axis_servo_off', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
@@ -48,14 +48,14 @@ export class ControlApi {
   // ================================
 
   async groupServoOn(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_servo_on', {
+    return this.http.reqAndWait('group_servo_on', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
   }
 
   async groupServoOff(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_servo_off', {
+    return this.http.reqAndWait('group_servo_off', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
@@ -73,7 +73,7 @@ export class ControlApi {
   // ================================
 
   async axisClearAlarms(axisIdx: number): Promise<ApiResponse<AxisData>> {
-    return this.http.reqAndWait<AxisData>('axis_clear_alarms', {
+    return this.http.reqAndWait('axis_clear_alarms', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
@@ -84,14 +84,14 @@ export class ControlApi {
   }
 
   async axisGetAlarms(axisIdx: number): Promise<ApiResponse<AxisAlarmsData>> {
-    return this.http.reqAndWait<AxisAlarmsData>('axis_get_alarms', {
+    return this.http.reqAndWait('axis_get_alarms', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
   }
 
   async groupClearAlarms(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_clear_alarms', {
+    return this.http.reqAndWait('group_clear_alarms', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
@@ -102,14 +102,14 @@ export class ControlApi {
   }
 
   async groupGetAlarms(groupIdx: number): Promise<ApiResponse<GroupAlarmsData>> {
-    return this.http.reqAndWait<GroupAlarmsData>('group_get_alarms', {
+    return this.http.reqAndWait('group_get_alarms', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
   }
 
   async clearAlarms(): Promise<ApiResponse<MotnCmdData>> {
-    return this.http.reqAndWait<MotnCmdData>('clear_alarms', DEFAULT_PAYLOADS.motion);
+    return this.http.reqAndWait('clear_alarms', DEFAULT_PAYLOADS.motion);
   }
 
   // ================================
@@ -117,14 +117,14 @@ export class ControlApi {
   // ================================
 
   async axisZero(axisIdx: number): Promise<ApiResponse<AxisData>> {
-    return this.http.reqAndWait<AxisData>('axis_zero', {
+    return this.http.reqAndWait('axis_zero', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
   }
 
   async groupZero(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_zero', {
+    return this.http.reqAndWait('group_zero', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
@@ -139,7 +139,7 @@ export class ControlApi {
     bitOff: number,
     val: boolean
   ): Promise<ApiResponse<AxisDigOutData>> {
-    return this.http.reqAndWait<AxisDigOutData>('axis_write_dig_out', {
+    return this.http.reqAndWait('axis_write_dig_out', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       bit_off: bitOff,
@@ -156,7 +156,7 @@ export class ControlApi {
   }
 
   async axisReadDigIn(axisIdx: number, bitOff: number): Promise<ApiResponse<AxisDigOutData>> {
-    return this.http.reqAndWait<AxisDigOutData>('axis_read_dig_in', {
+    return this.http.reqAndWait('axis_read_dig_in', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       bit_off: bitOff,
@@ -170,7 +170,7 @@ export class ControlApi {
     bitOff: number,
     val: boolean
   ): Promise<ApiResponse<GroupDigOutData>> {
-    return this.http.reqAndWait<GroupDigOutData>('group_write_dig_out', {
+    return this.http.reqAndWait('group_write_dig_out', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       axs_idx: axisIdx,
@@ -184,21 +184,21 @@ export class ControlApi {
   // ================================
 
   async groupEndEffEngage(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_end_eff_engage', {
+    return this.http.reqAndWait('group_end_eff_engage', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
   }
 
   async groupEndEffEject(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_end_eff_eject', {
+    return this.http.reqAndWait('group_end_eff_eject', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
   }
 
   async groupEndEffClear(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_end_eff_clear', {
+    return this.http.reqAndWait('group_end_eff_clear', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });

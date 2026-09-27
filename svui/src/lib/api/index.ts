@@ -7,6 +7,7 @@ export { HttpApiClient } from './base/http-client';
 export type { HttpApi, HttpRequestOptions } from './base/types';
 export { CommandClient } from './commands/command-client';
 export type { CommandExecutor, CommandOptions, CommandTransport } from './commands/types';
+export type { CommandEndpoint, CommandEndpoints, CommandRequest, CommandResponse } from './commands/endpoints';
 export { RobotApiClient } from './robot-api-client';
 export type { CommandApi, RobotApi } from './robot-api-client';
 export {

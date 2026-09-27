@@ -105,7 +105,7 @@ export class SystemApi {
   // ================================
 
   async initNetwork(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.http.reqAndWait<CmdRspRslt>('init_network', DEFAULT_PAYLOADS.ecat);
+    return this.http.reqAndWait('init_network', DEFAULT_PAYLOADS.ecat);
   }
 
   /**
@@ -116,15 +116,15 @@ export class SystemApi {
   }
 
   async initAxes(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.http.reqAndWait<CmdRspRslt>('init_axes', DEFAULT_PAYLOADS.motion);
+    return this.http.reqAndWait('init_axes', DEFAULT_PAYLOADS.motion);
   }
 
   async requestPreOp(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.http.reqAndWait<CmdRspRslt>('req_preop', DEFAULT_PAYLOADS.ecat);
+    return this.http.reqAndWait('req_preop', DEFAULT_PAYLOADS.ecat);
   }
 
   async requestOp(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.http.reqAndWait<CmdRspRslt>('req_op', DEFAULT_PAYLOADS.ecat, REQ_OP_REQ_OPTS);
+    return this.http.reqAndWait('req_op', DEFAULT_PAYLOADS.ecat, REQ_OP_REQ_OPTS);
   }
 
   /**
@@ -135,7 +135,7 @@ export class SystemApi {
   }
 
   async getInterfaces(): Promise<ApiResponse<InterfacesData>> {
-    return this.http.reqAndWait<InterfacesData>('get_interfaces', DEFAULT_PAYLOADS.network);
+    return this.http.reqAndWait('get_interfaces', DEFAULT_PAYLOADS.network);
   }
 
   // ================================
@@ -143,7 +143,7 @@ export class SystemApi {
   // ================================
 
   async getNumberOfSlaves(): Promise<ApiResponse<SlaveCountResponse>> {
-    const response = await this.http.reqAndWait<any>(
+    const response = await this.http.reqAndWait(
       'get_number_of_slaves',
       DEFAULT_PAYLOADS.slaves
     );
@@ -171,7 +171,7 @@ export class SystemApi {
     subIndex: number,
     val: number
   ): Promise<ApiResponse<CoeU8Data>> {
-    return this.http.reqAndWait<CoeU8Data>(
+    return this.http.reqAndWait(
       'coe_wr_u8',
       { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val },
       COE_VALUE_REQ_OPTS
@@ -183,7 +183,7 @@ export class SystemApi {
     index: number,
     subIndex: number
   ): Promise<ApiResponse<CoeU8Data>> {
-    return this.http.reqAndWait<CoeU8Data>(
+    return this.http.reqAndWait(
       'coe_rd_u8',
       { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val: 0 },
       COE_VALUE_REQ_OPTS
@@ -196,7 +196,7 @@ export class SystemApi {
     subIndex: number,
     val: number
   ): Promise<ApiResponse<CoeU16Data>> {
-    return this.http.reqAndWait<CoeU16Data>(
+    return this.http.reqAndWait(
       'coe_wr_u16',
       { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val },
       COE_VALUE_REQ_OPTS
@@ -208,7 +208,7 @@ export class SystemApi {
     index: number,
     subIndex: number
   ): Promise<ApiResponse<CoeU16Data>> {
-    return this.http.reqAndWait<CoeU16Data>(
+    return this.http.reqAndWait(
       'coe_rd_u16',
       { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val: 0 },
       COE_VALUE_REQ_OPTS
@@ -221,7 +221,7 @@ export class SystemApi {
     subIndex: number,
     val: number
   ): Promise<ApiResponse<CoeU32Data>> {
-    return this.http.reqAndWait<CoeU32Data>(
+    return this.http.reqAndWait(
       'coe_wr_u32',
       { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val },
       COE_VALUE_REQ_OPTS
@@ -233,7 +233,7 @@ export class SystemApi {
     index: number,
     subIndex: number
   ): Promise<ApiResponse<CoeU32Data>> {
-    return this.http.reqAndWait<CoeU32Data>(
+    return this.http.reqAndWait(
       'coe_rd_u32',
       { ...DEFAULT_PAYLOADS.coe, slv_idx: slvIdx, index, sub_index: subIndex, val: 0 },
       COE_VALUE_REQ_OPTS
@@ -270,7 +270,7 @@ export class SystemApi {
   }
 
   async setCia402OpMode(slvIdx: number, opMode: number): Promise<ApiResponse<Cia402OpModeData>> {
-    return this.http.reqAndWait<Cia402OpModeData>('set_cia402_op_mode', {
+    return this.http.reqAndWait('set_cia402_op_mode', {
       ...DEFAULT_PAYLOADS.coe,
       slv_idx: slvIdx,
       op_mode: opMode,
@@ -282,7 +282,7 @@ export class SystemApi {
   // ================================
 
   async getNumberOfCoeObjects(slvIdx: number): Promise<ApiResponse<CoeNumObjectsData>> {
-    return this.http.reqAndWait<CoeNumObjectsData>(
+    return this.http.reqAndWait(
       'get_number_of_coe_objects',
       {
         ...DEFAULT_PAYLOADS.base,

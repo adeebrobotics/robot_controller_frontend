@@ -163,7 +163,7 @@ export class TelemetryApi {
   // ================================
 
   async getAxisCurrentPosition(axisIdx: number): Promise<ApiResponse<AxisCurrPosData>> {
-    return this.http.reqAndWait<AxisCurrPosData>('axis_get_curr_pos', {
+    return this.http.reqAndWait('axis_get_curr_pos', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       curr_pos: 0,
@@ -171,7 +171,7 @@ export class TelemetryApi {
   }
 
   async getGroupCurrentPosition(groupIdx: number): Promise<ApiResponse<GroupCurrPosData>> {
-    return this.http.reqAndWait<GroupCurrPosData>('group_get_curr_pos', {
+    return this.http.reqAndWait('group_get_curr_pos', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       joint_pos: [],

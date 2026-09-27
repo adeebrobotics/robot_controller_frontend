@@ -1,5 +1,6 @@
-import type { ApiResponse, BaseResponse } from '../types';
+import type { ApiResponse } from '../types';
 import type { CommandExecutor, CommandOptions } from '../commands/types';
+import type { CommandEndpoint, CommandRequest, CommandResponse } from '../commands/endpoints';
 import { combineAbortSignals } from '../base/abort';
 import type { RequestTracker } from './request-tracker';
 
@@ -10,11 +11,15 @@ export class TrackedCommandClient implements CommandExecutor {
     private readonly tracker: RequestTracker
   ) {}
 
-  execute<T extends BaseResponse>(endpoint: string, data?: unknown, options: CommandOptions = {}): Promise<ApiResponse<T>> {
+  execute<K extends CommandEndpoint>(
+    endpoint: K,
+    data: CommandRequest<NoInfer<K>>,
+    options: CommandOptions = {}
+  ): Promise<ApiResponse<CommandResponse<K>>> {
     return this.tracker.track({ method: 'POST', endpoint, requestData: data }, async (trackingSignal) => {
       const combined = combineAbortSignals(options.signal, trackingSignal);
       try {
-        return await this.commands.execute<T>(endpoint, data, {
+        return await this.commands.execute(endpoint, data, {
           ...options,
           signal: combined.signal,
         });

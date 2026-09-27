@@ -37,7 +37,7 @@ export class MotionApi {
         error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
       };
     }
-    return this.http.reqAndWait<AxisMovePosData>('axis_move_pos', {
+    return this.http.reqAndWait('axis_move_pos', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       end_pos: endPos,
@@ -51,7 +51,7 @@ export class MotionApi {
         error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
       };
     }
-    return this.http.reqAndWait<AxisMoveVelData>('axis_move_vel', {
+    return this.http.reqAndWait('axis_move_vel', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       end_vel: endVel,
@@ -65,7 +65,7 @@ export class MotionApi {
         error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
       };
     }
-    return this.http.reqAndWait<AxisMoveRelData>('axis_move_rel', {
+    return this.http.reqAndWait('axis_move_rel', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       rel_pos: relPos,
@@ -79,7 +79,7 @@ export class MotionApi {
         error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
       };
     }
-    return this.http.reqAndWait<AxisBoolData>('axis_motion_done', {
+    return this.http.reqAndWait('axis_motion_done', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       val: false,
@@ -93,7 +93,7 @@ export class MotionApi {
         error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
       };
     }
-    return this.http.reqAndWait<AxisData>('axis_quick_stop', {
+    return this.http.reqAndWait('axis_quick_stop', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
@@ -106,14 +106,14 @@ export class MotionApi {
         error: { code: 'INVALID_ARGUMENT', message: `Invalid axisIdx: ${axisIdx}` }
       };
     }
-    return this.http.reqAndWait<AxisData>('axis_move_home', {
+    return this.http.reqAndWait('axis_move_home', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     }, MOTION_REQ_OPTS);
   }
 
   async axisSleep(axisIdx: number, tTot: number): Promise<ApiResponse<AxisSleepData>> {
-    return this.http.reqAndWait<AxisSleepData>('axis_sleep', {
+    return this.http.reqAndWait('axis_sleep', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       t_tot: tTot,
@@ -121,7 +121,7 @@ export class MotionApi {
   }
 
   async axisSetSpd(axisIdx: number, prcn: number = 100): Promise<ApiResponse<AxisSpdPrcnData>> {
-    return this.http.reqAndWait<AxisSpdPrcnData>('axis_set_spd_prcn', {
+    return this.http.reqAndWait('axis_set_spd_prcn', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
       prcn,
@@ -129,7 +129,7 @@ export class MotionApi {
   }
 
   async axisGetSpd(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {
-    return this.http.reqAndWait<AxisSpdPrcnData>('axis_get_spd_prcn', {
+    return this.http.reqAndWait('axis_get_spd_prcn', {
       ...DEFAULT_PAYLOADS.axis,
       axs_idx: axisIdx,
     });
@@ -144,7 +144,7 @@ export class MotionApi {
     endPos: number[],
     coordType: string
   ): Promise<ApiResponse<GroupMovePosData>> {
-    return this.http.reqAndWait<GroupMovePosData>('group_move_pos', {
+    return this.http.reqAndWait('group_move_pos', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       end_pos: endPos,
@@ -157,7 +157,7 @@ export class MotionApi {
     relPos: number[],
     coordType: string
   ): Promise<ApiResponse<GroupMoveRelData>> {
-    return this.http.reqAndWait<GroupMoveRelData>('group_move_rel', {
+    return this.http.reqAndWait('group_move_rel', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       rel_pos: relPos,
@@ -166,7 +166,7 @@ export class MotionApi {
   }
 
   async groupMotionDone(groupIdx: number): Promise<ApiResponse<GroupBoolData>> {
-    return this.http.reqAndWait<GroupBoolData>('group_motion_done', {
+    return this.http.reqAndWait('group_motion_done', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       val: false,
@@ -177,7 +177,7 @@ export class MotionApi {
     groupIdx: number,
     coordType: string
   ): Promise<ApiResponse<GroupBgnPosData>> {
-    return this.http.reqAndWait<GroupBgnPosData>('group_get_bgn_pos', {
+    return this.http.reqAndWait('group_get_bgn_pos', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       coord_type: coordType,
@@ -186,21 +186,21 @@ export class MotionApi {
   }
 
   async groupQuickStop(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_quick_stop', {
+    return this.http.reqAndWait('group_quick_stop', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
   }
 
   async groupMoveHome(groupIdx: number): Promise<ApiResponse<GroupData>> {
-    return this.http.reqAndWait<GroupData>('group_move_home', {
+    return this.http.reqAndWait('group_move_home', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     }, MOTION_REQ_OPTS);
   }
 
   async groupSleep(groupIdx: number, tTot: number): Promise<ApiResponse<GroupSleepData>> {
-    return this.http.reqAndWait<GroupSleepData>('group_sleep', {
+    return this.http.reqAndWait('group_sleep', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       t_tot: tTot,
@@ -208,7 +208,7 @@ export class MotionApi {
   }
 
   async groupSetSpdPrcn(groupIdx: number, prcn: number): Promise<ApiResponse<GroupSpdPrcnData>> {
-    return this.http.reqAndWait<GroupSpdPrcnData>('group_set_spd_prcn', {
+    return this.http.reqAndWait('group_set_spd_prcn', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       prcn,
@@ -216,7 +216,7 @@ export class MotionApi {
   }
 
   async groupGetSpdPrcn(groupIdx: number): Promise<ApiResponse<GroupSpdPrcnData>> {
-    return this.http.reqAndWait<GroupSpdPrcnData>('group_get_spd_prcn', {
+    return this.http.reqAndWait('group_get_spd_prcn', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
     });
@@ -227,11 +227,11 @@ export class MotionApi {
   // ================================
 
   async clearAlarms(): Promise<ApiResponse<MotnCmdData>> {
-    return this.http.reqAndWait<MotnCmdData>('clear_alarms', DEFAULT_PAYLOADS.motion);
+    return this.http.reqAndWait('clear_alarms', DEFAULT_PAYLOADS.motion);
   }
 
   async emergencyStop(): Promise<ApiResponse<MotnCmdData>> {
-    return this.http.reqAndWait<MotnCmdData>('emergency_stop', DEFAULT_PAYLOADS.motion);
+    return this.http.reqAndWait('emergency_stop', DEFAULT_PAYLOADS.motion);
   }
 
   // ================================

@@ -1,5 +1,6 @@
 import type { ApiError, ApiResponse, BaseResponse } from '../types';
 import type { CommandExecutor, CommandOptions, CommandTransport } from './types';
+import type { CommandEndpoint, CommandRequest, CommandResponse } from './endpoints';
 
 export const DEFAULT_COMMAND_MAX_ATTEMPTS = 40;
 export const DEFAULT_COMMAND_WAIT_TIME_MS = 50;
@@ -52,11 +53,11 @@ function isCommandResponse(value: unknown): value is BaseResponse {
 export class CommandClient implements CommandExecutor {
   constructor(private readonly http: CommandTransport) {}
 
-  async execute<T extends BaseResponse>(
-    endpoint: string,
-    data?: unknown,
+  async execute<K extends CommandEndpoint>(
+    endpoint: K,
+    data: CommandRequest<NoInfer<K>>,
     options: CommandOptions = {}
-  ): Promise<ApiResponse<T>> {
+  ): Promise<ApiResponse<CommandResponse<K>>> {
     const {
       maxAttempts = DEFAULT_COMMAND_MAX_ATTEMPTS,
       waitTime = DEFAULT_COMMAND_WAIT_TIME_MS,
@@ -85,7 +86,7 @@ export class CommandClient implements CommandExecutor {
       done: false,
     };
 
-    const postResponse = await this.http.post<T>(endpoint, payload, requestOptions);
+    const postResponse = await this.http.post<CommandResponse<K>>(endpoint, payload, requestOptions);
     if (!postResponse.success) return postResponse;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -99,7 +100,7 @@ export class CommandClient implements CommandExecutor {
         return failure({ code: 'CANCELLED', message: 'Command polling was cancelled' });
       }
 
-      const response = await this.http.get<T>(`${endpoint}/${cmd_idx}`, requestOptions);
+      const response = await this.http.get<CommandResponse<K>>(`${endpoint}/${cmd_idx}`, requestOptions);
       if (!response.success) return response;
 
       if (!isCommandResponse(response.data)) {

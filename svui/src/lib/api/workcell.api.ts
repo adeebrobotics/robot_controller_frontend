@@ -28,7 +28,7 @@ export class WorkcellApi {
   // ================================
 
   async convSetSpd(convIdx: number, speed: number): Promise<ApiResponse<ConvSpdData>> {
-    return this.http.reqAndWait<ConvSpdData>('conv_set_spd', {
+    return this.http.reqAndWait('conv_set_spd', {
       ...DEFAULT_PAYLOADS.conveyor,
       cnv_idx: convIdx,
       cnv_spd: speed,
@@ -39,14 +39,14 @@ export class WorkcellApi {
    * Get conveyor speed (Typst §4.4)
    */
   async convGetSpd(convIdx: number): Promise<ApiResponse<ConvSpdData>> {
-    return this.http.reqAndWait<ConvSpdData>('conv_get_spd', {
+    return this.http.reqAndWait('conv_get_spd', {
       ...DEFAULT_PAYLOADS.conveyor,
       cnv_idx: convIdx,
     });
   }
 
   async convCalibratePos(convIdx: number, camIdx: number): Promise<ApiResponse<ConvCamData>> {
-    return this.http.reqAndWait<ConvCamData>(
+    return this.http.reqAndWait(
       'conv_calibrate_pos',
       { ...DEFAULT_PAYLOADS.base, cnv_idx: convIdx, cam_idx: camIdx },
       CALIB_REQ_OPTS
@@ -54,7 +54,7 @@ export class WorkcellApi {
   }
 
   async contCalibratePos(contIdx: number, camIdx: number): Promise<ApiResponse<ContCamData>> {
-    return this.http.reqAndWait<ContCamData>(
+    return this.http.reqAndWait(
       'cont_calibrate_pos',
       { ...DEFAULT_PAYLOADS.base, cnt_idx: contIdx, cam_idx: camIdx },
       CALIB_REQ_OPTS
@@ -66,7 +66,7 @@ export class WorkcellApi {
     convIdx: number = 0,
     camIdx: number = 0
   ): Promise<ApiResponse<ConvCamData>> {
-    return this.http.reqAndWait<ConvCamData>(
+    return this.http.reqAndWait(
       'conv_cam_calibrate_pos',
       {
         ...DEFAULT_PAYLOADS.base,
@@ -83,7 +83,7 @@ export class WorkcellApi {
     contIdx: number = 0,
     camIdx: number = 0
   ): Promise<ApiResponse<ContCamData>> {
-    return this.http.reqAndWait<ContCamData>(
+    return this.http.reqAndWait(
       'cont_cam_calibrate_pos',
       {
         ...DEFAULT_PAYLOADS.base,
@@ -102,7 +102,7 @@ export class WorkcellApi {
     label: string,
     dropRz: number
   ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_intercept_pickup', {
+    return this.http.reqAndWait('group_conv_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -119,7 +119,7 @@ export class WorkcellApi {
     label: string,
     dropRz: number
   ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.http.reqAndWait<GroupContInterceptData>('group_cont_intercept_pickup', {
+    return this.http.reqAndWait('group_cont_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnt_idx: contIdx,
@@ -134,7 +134,7 @@ export class WorkcellApi {
     convIdx: number,
     coordType: string
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.http.reqAndWait<GroupConvData>('group_conv_descend', {
+    return this.http.reqAndWait('group_conv_descend', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -147,7 +147,7 @@ export class WorkcellApi {
     convIdx: number,
     coordType: string
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.http.reqAndWait<GroupConvData>('group_conv_track_pickup', {
+    return this.http.reqAndWait('group_conv_track_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -160,7 +160,7 @@ export class WorkcellApi {
     convIdx: number,
     coordType: string
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.http.reqAndWait<GroupConvData>('group_conv_track_dropoff', {
+    return this.http.reqAndWait('group_conv_track_dropoff', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -173,7 +173,7 @@ export class WorkcellApi {
     convIdx: number,
     coordType: string
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.http.reqAndWait<GroupConvData>('group_conv_ascend', {
+    return this.http.reqAndWait('group_conv_ascend', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -188,7 +188,7 @@ export class WorkcellApi {
     label: string,
     dropRz: number
   ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_pickup', {
+    return this.http.reqAndWait('group_conv_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -205,7 +205,7 @@ export class WorkcellApi {
     label: string,
     dropRz: number
   ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_intercept_pickup', {
+    return this.http.reqAndWait('group_conv_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -220,7 +220,7 @@ export class WorkcellApi {
     convIdx: number,
     prtIdx: number
   ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_intercept_dropoff', {
+    return this.http.reqAndWait('group_conv_intercept_dropoff', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -233,7 +233,7 @@ export class WorkcellApi {
     convIdx: number,
     prtIdx: number
   ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.http.reqAndWait<GroupConvInterceptData>('group_conv_dropoff', {
+    return this.http.reqAndWait('group_conv_dropoff', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
@@ -250,7 +250,7 @@ export class WorkcellApi {
     cntIdx: number,
     prtIdx: number
   ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.http.reqAndWait<GroupContInterceptData>('group_cont_intercept_dropoff', {
+    return this.http.reqAndWait('group_cont_intercept_dropoff', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
@@ -262,7 +262,7 @@ export class WorkcellApi {
     cntIdx: number,
     prtIdx: number
   ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.http.reqAndWait<GroupContInterceptData>('group_cont_intercept_pickup', {
+    return this.http.reqAndWait('group_cont_intercept_pickup', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
@@ -273,7 +273,7 @@ export class WorkcellApi {
     groupIdx: number,
     cntIdx: number
   ): Promise<ApiResponse<GroupContData>> {
-    return this.http.reqAndWait<GroupContData>('group_cont_descend', {
+    return this.http.reqAndWait('group_cont_descend', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
     });
@@ -283,7 +283,7 @@ export class WorkcellApi {
     groupIdx: number,
     cntIdx: number
   ): Promise<ApiResponse<GroupContData>> {
-    return this.http.reqAndWait<GroupContData>('group_cont_track_dropoff', {
+    return this.http.reqAndWait('group_cont_track_dropoff', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
     });
@@ -293,7 +293,7 @@ export class WorkcellApi {
     groupIdx: number,
     cntIdx: number
   ): Promise<ApiResponse<GroupContData>> {
-    return this.http.reqAndWait<GroupContData>('group_cont_track_pickup', {
+    return this.http.reqAndWait('group_cont_track_pickup', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
     });
@@ -303,7 +303,7 @@ export class WorkcellApi {
     groupIdx: number,
     cntIdx: number
   ): Promise<ApiResponse<GroupContData>> {
-    return this.http.reqAndWait<GroupContData>('group_cont_ascend', {
+    return this.http.reqAndWait('group_cont_ascend', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
     });
@@ -314,7 +314,7 @@ export class WorkcellApi {
     cntIdx: number,
     prtIdx: number
   ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.http.reqAndWait<GroupContInterceptData>('group_cont_dropoff', {
+    return this.http.reqAndWait('group_cont_dropoff', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
@@ -326,7 +326,7 @@ export class WorkcellApi {
     cntIdx: number,
     prtIdx: number
   ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.http.reqAndWait<GroupContInterceptData>('group_cont_pickup', {
+    return this.http.reqAndWait('group_cont_pickup', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
@@ -334,13 +334,13 @@ export class WorkcellApi {
   }
 
   async contSetEmpty(cntIdx: number): Promise<ApiResponse<ContData>> {
-    return this.http.reqAndWait<ContData>('cont_set_empty', {
+    return this.http.reqAndWait('cont_set_empty', {
       cnt_idx: cntIdx,
     });
   }
 
   async contSetFull(cntIdx: number, prtIdx: number): Promise<ApiResponse<ContPartData>> {
-    return this.http.reqAndWait<ContPartData>('cont_set_full', {
+    return this.http.reqAndWait('cont_set_full', {
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
     });
@@ -355,7 +355,7 @@ export class WorkcellApi {
     jIdx: number,
     kIdx: number
   ): Promise<ApiResponse<GroupContPickupIdxData>> {
-    return this.http.reqAndWait<GroupContPickupIdxData>('group_cont_intercept_pickup_idx', {
+    return this.http.reqAndWait('group_cont_intercept_pickup_idx', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
@@ -375,7 +375,7 @@ export class WorkcellApi {
     jIdx: number,
     kIdx: number
   ): Promise<ApiResponse<GroupContPickupIdxData>> {
-    return this.http.reqAndWait<GroupContPickupIdxData>('group_cont_pickup_idx', {
+    return this.http.reqAndWait('group_cont_pickup_idx', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
@@ -387,11 +387,11 @@ export class WorkcellApi {
   }
 
   async contNotEmpty(cntIdx: number): Promise<ApiResponse<ContBoolData>> {
-    return this.http.reqAndWait<ContBoolData>('cont_not_empty', { cnt_idx: cntIdx, val: false });
+    return this.http.reqAndWait('cont_not_empty', { cnt_idx: cntIdx, val: false });
   }
 
   async contNotFull(cntIdx: number, prtIdx: number): Promise<ApiResponse<ContPartBoolData>> {
-    return this.http.reqAndWait<ContPartBoolData>('cont_not_full', {
+    return this.http.reqAndWait('cont_not_full', {
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
       val: false,
