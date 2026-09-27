@@ -1,5 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server';
+import { getServerInstance } from './api-runtime';
 import { logger } from '$lib/utils/logger';
 import type { InterfacesData, SwVersionResponse } from '../api/types';
 import { dev } from '$app/environment';

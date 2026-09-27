@@ -8,7 +8,7 @@ import type {
   StatusData,
   ApiError,
 } from './types';
-import type { BaseApi } from './base';
+import type { RobotApi } from './robot-api-client';
 import { DEFAULT_PAYLOADS } from './payloads';
 
 /**
@@ -20,7 +20,7 @@ export class TelemetryApi {
   private instantQueryCache = new Map<string, { data: any; timestamp: number }>();
   private readonly CACHE_EXPIRY_MS = 5000; // 5 seconds cache expiry
 
-  constructor(protected http: BaseApi) {}
+  constructor(protected http: RobotApi) {}
 
   /**
    * Helper method for cached instant queries

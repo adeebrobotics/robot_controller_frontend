@@ -25,10 +25,12 @@ export const DEFAULT_PAYLOADS = {
 } as const;
 
 /**
- * waitTime: [ms], maxAttempts: max num of get rsp polling after the initial post cmd.
- * Omron servo drives may take up to 1.5 min to enter op mode due to internal ethercat master retries.
+ * waitTime: [ms], maxAttempts: max number of GET polls after the initial POST.
+ * REQ_OP is given a longer command deadline because EtherCAT slaves may take
+ * time to enter operational mode. The master API-store circuit breaker remains
+ * the absolute upper bound for any period of pending server requests.
  */
-export const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 24 };
+export const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 20 };
 export const REQ_OP_TIMEOUT_MS = REQ_OP_REQ_OPTS.waitTime * REQ_OP_REQ_OPTS.maxAttempts;
 export const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 }; 
 export const COE_META_REQ_OPTS  = { waitTime: 20, maxAttempts: 10 };

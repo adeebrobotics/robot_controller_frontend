@@ -129,7 +129,7 @@ The telemetry transport selection lives in `TelemetryService`; command transport
 
 ## 5. Legacy protocol adapter
 
-The current controller uses a POST-and-poll protocol: `POST /endpoint` with `{ cmd_idx, ...payload }` returns `{ done: false }`, then `GET /endpoint/{cmd_idx}` polls every 50 ms until `{ done: true, rslt: 0 }`, with a 35-second master timeout. `BaseApi.reqAndWait()` implements this.
+The current controller uses a POST-and-poll protocol: `POST /endpoint` with `{ cmd_idx, ...payload }` returns `{ done: false }`, then `GET /endpoint/{cmd_idx}` polls every 50 ms until `{ done: true, rslt: 0 }`, with a 60-second master timeout. The default command polling deadline is 40 attempts (~2 seconds excluding HTTP time); `requestOp` uses 20 attempts at 5-second intervals, but remains capped by the master timeout.
 
 The adapter maps legacy wire semantics onto the target command lifecycle:
 

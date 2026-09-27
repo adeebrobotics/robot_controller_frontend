@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Settings2, Sun, Moon, OctagonAlert, Settings } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
-    import { getServerInstance } from '$lib/api/server';
+    import { getServerInstance } from '$lib/services/api-runtime';
     import { ui } from '$lib/stores/system/ui.svelte';
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { Button } from "$lib/components/ui/button/index.js";

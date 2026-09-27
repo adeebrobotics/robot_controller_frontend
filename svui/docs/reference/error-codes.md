@@ -12,7 +12,7 @@ Error codes produced by the API layer and UI.
 | `REQUEST_ERROR` | `BaseApi.handleError()` | Axios setup failed (bad config, DNS, etc.) | Check server configuration |
 | `TIMEOUT` | `BaseApi.reqAndWait()` | Polling exceeded max attempts (default 40 × 50ms = 2s) | Backend command is slow or stuck |
 | `CANCELLED` | `BaseApi.reqAndWait()` | `apiStore.waitClearVersion` changed during polling | User navigated away or cleared waiting |
-| `MASTER_TIMEOUT` | `apiStore` | 35 seconds with no completed request | Server is unresponsive — reset server state and refresh page |
+| `MASTER_TIMEOUT` | `apiStore` | 60 seconds with pending API requests | Server is unresponsive — reset server state and refresh page |
 | `UNKNOWN` | Default fallback | Unclassified error | Inspect `details` field |
 
 ---

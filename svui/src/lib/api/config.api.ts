@@ -1,12 +1,12 @@
 import type { ApiResponse, ConfigSaveData } from './types';
-import type { BaseApi } from './base';
+import type { HttpApi } from './base/types';
 
 /**
  * Config API
  * Direct endpoints for loading, saving, and querying controller configuration files.
  */
 export class ConfigApi {
-  constructor(protected http: BaseApi) {}
+  constructor(protected http: HttpApi) {}
 
   /**
    * Fetch the active configuration from the controller

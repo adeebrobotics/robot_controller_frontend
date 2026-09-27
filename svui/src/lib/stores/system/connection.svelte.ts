@@ -1,7 +1,7 @@
 // stores/connection.svelte.ts
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { getServerInstance, initServer } from '$lib/api/server';
+import { getServerInstance, initServer } from '$lib/services/api-runtime';
 import { get, derived } from 'svelte/store';
 import { startStatusTracking } from './runtime.svelte';
 

@@ -50,11 +50,9 @@ export interface ApiConfig {
 /**
  * Generic API response wrapper
  */
-export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;  // Making data optional to handle undefined case
-  error?: ApiError;
-}
+export type ApiResponse<T> =
+  | { success: true; data: T; error?: undefined; status?: number }
+  | { success: false; data?: undefined; error: ApiError; status?: number };
 
 /**
  * API error details
@@ -69,16 +67,6 @@ export interface ApiError {
  * Supported HTTP methods
  */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
-
-/**
- * Base request options
- */
-export interface RequestOptions extends Record<string, unknown> {
-  timeout?: number;
-  headers?: Record<string, string>;
-  params?: Record<string, string>;
-  silent?: boolean;
-}
 
 /**
  * API info response for root endpoint
@@ -125,7 +113,16 @@ export interface StatusData extends BaseResponse {
  * Configuration save data with filename
  * Matches backend ConfigSaveData structure
  */
-export interface ConfigSaveData {
+export interface ConfigSaveData extends BaseResponse {
   config: unknown;     // Full configuration object
   file_name: string;   // Filename to save to (empty string = overwrite current)
+}
+
+export interface SwVersionResponse extends BaseResponse {
+  version: string;
+}
+
+export interface SlaveCountResponse extends BaseResponse {
+  num_slaves: number;
+  num_slvs?: number;
 }

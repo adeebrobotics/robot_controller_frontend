@@ -94,7 +94,7 @@ The controller exposes two planes. Full contracts: [controller RPC/API](./02-rpc
 
 **Command plane** — explicit RPC operations with stable identity, lifecycle, deadlines, and idempotency. The current `cmd_idx`/`done`/`rslt` protocol maps to this model through a compatibility adapter, so the HMI can adopt the target contract while the controller protocol evolves.
 
-A fast control-link heartbeat marks the HMI link degraded after missed beats; the degraded state inhibits new jog commands and releases active jog leases. The 35-second master timeout remains a separate catastrophic circuit breaker for stuck operations.
+A fast control-link heartbeat marks the HMI link degraded after missed beats; the degraded state inhibits new jog commands and releases active jog leases. The 60-second master timeout remains a separate catastrophic circuit breaker for stuck operations.
 
 ## 5. HMI data layer
 

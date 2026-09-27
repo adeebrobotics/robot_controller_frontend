@@ -56,7 +56,7 @@
 
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { getServerInstance } from '$lib/api/server';
+  import { getServerInstance } from '$lib/services/api-runtime';
   import type { ApiResponse } from '$lib/api/types';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────

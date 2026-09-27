@@ -1,7 +1,7 @@
 // Controller configuration store
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { loadConfiguration, writeConfiguration, listConfigurationFiles } from '$lib/api/config';
+import { loadConfiguration, writeConfiguration, listConfigurationFiles } from '$lib/services/configuration.service';
 import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';

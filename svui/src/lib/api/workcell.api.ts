@@ -13,7 +13,7 @@ import type {
   ContBoolData,
   ContPartBoolData,
 } from './types';
-import type { BaseApi } from './base';
+import type { CommandApi } from './robot-api-client';
 import { DEFAULT_PAYLOADS, CALIB_REQ_OPTS } from './payloads';
 
 /**
@@ -21,7 +21,7 @@ import { DEFAULT_PAYLOADS, CALIB_REQ_OPTS } from './payloads';
  * Handles conveyors, containers, cameras/vision calibration, and coordinated tracking/intercepts.
  */
 export class WorkcellApi {
-  constructor(protected http: BaseApi) {}
+  constructor(protected http: CommandApi) {}
 
   // ================================
   // Conveyor Operations

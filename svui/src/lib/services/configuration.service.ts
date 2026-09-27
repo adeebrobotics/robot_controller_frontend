@@ -1,6 +1,5 @@
 import type { Controller } from '../types/controller.types';
-import type { ApiResponse } from './types';
-import { getServer } from './server';
+import { getServer } from './api-runtime';
 
 export class ConfigError extends Error {
     constructor(

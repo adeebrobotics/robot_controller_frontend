@@ -16,7 +16,7 @@ import type {
   GroupSpdPrcnData,
   MotnCmdData,
 } from './types';
-import type { BaseApi } from './base';
+import type { CommandApi } from './robot-api-client';
 import { DEFAULT_PAYLOADS, MOTION_REQ_OPTS } from './payloads';
 
 /**
@@ -24,7 +24,7 @@ import { DEFAULT_PAYLOADS, MOTION_REQ_OPTS } from './payloads';
  * Handles robot kinematics, axis & group trajectories, jogging, and emergency stopping.
  */
 export class MotionApi {
-  constructor(protected http: BaseApi) {}
+  constructor(protected http: CommandApi) {}
 
   // ================================
   // Axis Motion Operations

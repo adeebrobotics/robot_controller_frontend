@@ -48,8 +48,8 @@ import type {
   CoeObjInfoData,
 } from './types';
 
-import { BaseApi } from './base';
-import { logger } from '../utils/logger';
+import type { HttpApi } from './base/types';
+import type { RobotApi } from './robot-api-client';
 import { TelemetryApi } from './telemetry.api';
 import { MotionApi } from './motion.api';
 import { ControlApi } from './control.api';
@@ -59,9 +59,9 @@ import { WorkcellApi } from './workcell.api';
 
 /**
  * Server API facade
- * Composes domain-specific API clients into a unified interface for 100% backwards compatibility.
+ * Facade over the controller's domain-specific API clients.
  */
-export class ServerApi extends BaseApi {
+export class ServerApi {
   public readonly telemetry: TelemetryApi;
   public readonly motion: MotionApi;
   public readonly control: ControlApi;
@@ -69,14 +69,13 @@ export class ServerApi extends BaseApi {
   public readonly system: SystemApi;
   public readonly workcell: WorkcellApi;
 
-  constructor(config: { baseUrl: string; timeout: number }) {
-    super(config);
-    this.telemetry = new TelemetryApi(this);
-    this.motion = new MotionApi(this);
-    this.control = new ControlApi(this);
-    this.configApi = new ConfigApi(this);
-    this.system = new SystemApi(this);
-    this.workcell = new WorkcellApi(this);
+  constructor(dependencies: { http: HttpApi; controller: RobotApi }) {
+    this.telemetry = new TelemetryApi(dependencies.controller);
+    this.motion = new MotionApi(dependencies.controller);
+    this.control = new ControlApi(dependencies.controller);
+    this.configApi = new ConfigApi(dependencies.http);
+    this.system = new SystemApi(dependencies.controller);
+    this.workcell = new WorkcellApi(dependencies.controller);
   }
 
   // ================================
@@ -678,41 +677,3 @@ export class ServerApi extends BaseApi {
     return this.telemetry.getStatusInst();
   }
 }
-
-// Global server instance tracking
-let serverInstance: ServerApi | null = null;
-
-const DEFAULT_CONFIG = {
-  baseUrl: '/api',
-  timeout: 5000,
-};
-
-/**
- * Initialize the server with custom configuration
- * This should be called once at application startup
- */
-export function initServer(config = DEFAULT_CONFIG): ServerApi {
-  logger.info('Initializing server with config:', config);
-  serverInstance = new ServerApi(config);
-  return serverInstance;
-}
-
-/**
- * Original getServer function
- */
-function getServer(): ServerApi {
-  if (!serverInstance) {
-    throw new Error('Server not initialized. Call initServer first.');
-  }
-  return serverInstance;
-}
-
-/**
- * Get the server instance
- * This will throw an error if the server has not been initialized
- */
-export function getServerInstance(): ServerApi {
-  return getServer();
-}
-
-export { getServer };

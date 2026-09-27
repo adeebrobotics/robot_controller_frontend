@@ -177,6 +177,8 @@ All POST endpoints follow this pattern:
 
 1. `POST /endpoint` with `{ cmd_idx, ...payload }` → server acknowledges with `{ rslt, done: false }`
 2. Poll `GET /endpoint/{cmd_idx}` every 50ms until `{ done: true, rslt: 0 }`
-3. Max 40 attempts (~2s), then timeout
+3. Default command budget: 40 polls (~2s, excluding HTTP request time), then timeout. Individual commands may specify a longer polling budget.
+
+`requestOp()` uses 20 polls at 5-second intervals (100 seconds of polling, excluding HTTP request time) to allow EtherCAT slaves time to enter OP. This exceptional command deadline exceeds the API store's 60-second master circuit breaker, so the master breaker can abort it after 60 seconds if requests remain pending. The master breaker is the authoritative upper bound on continuous pending API work; it disables server actions until server state is reset. Poll intervals are intentionally conservative for `requestOp` and may be reduced after measuring backend cycle latency; routine HTTP requests are expected to complete in under 100ms.
 
 Instant query endpoints (`*_Inst`) return cached data immediately via GET — no polling.

@@ -41,7 +41,7 @@ DISCONNECTED → CONNECTING → CONNECTED → HEARTBEAT_FAIL
 - **Reconnect** — on heartbeat recovery or user retry, the session re-establishes, telemetry resubscribes, and configuration reloads if the revision changed.
 - **Disconnect** — explicit user action or session loss; all controller-scoped stores reset.
 
-The 35-second master timeout remains a separate catastrophic circuit breaker for stuck operations (see [03-command-lifecycle.md](./03-command-lifecycle.md) §8). The fast heartbeat handles transient link loss; the master timeout handles a stuck controller.
+The 60-second master timeout remains a separate catastrophic circuit breaker for stuck operations (see [03-command-lifecycle.md](./03-command-lifecycle.md) §8). The fast heartbeat handles transient link loss; the master timeout handles a stuck controller.
 
 Session re-establishment on controller restart or HMI restart is an explicit reinitialization: connect, load configuration, initialize stores, start telemetry. The HMI does not silently resume a stale session.
 

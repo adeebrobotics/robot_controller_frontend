@@ -14,7 +14,7 @@ import type {
   CoeObjInfoData,
   ApiError,
 } from './types';
-import type { BaseApi } from './base';
+import type { RobotApi } from './robot-api-client';
 import {
   DEFAULT_PAYLOADS,
   REQ_OP_REQ_OPTS,
@@ -32,7 +32,7 @@ export class SystemApi {
   private coeCache = new Map<string, { data: any; timestamp: number }>();
   private readonly CACHE_EXPIRY_MS = 10000;
 
-  constructor(protected http: BaseApi) {}
+  constructor(protected http: RobotApi) {}
 
   private async getCachedInstantQuery<T extends BaseResponse>(
     cacheKey: string,

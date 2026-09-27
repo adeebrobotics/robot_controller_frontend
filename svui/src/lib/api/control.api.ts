@@ -8,7 +8,7 @@ import type {
   GroupAlarmsData,
   MotnCmdData,
 } from './types';
-import type { BaseApi } from './base';
+import type { CommandApi } from './robot-api-client';
 import { DEFAULT_PAYLOADS } from './payloads';
 
 /**
@@ -16,7 +16,7 @@ import { DEFAULT_PAYLOADS } from './payloads';
  * Handles hardware actuation, servo power, alarm management, digital I/O, and tool end-effectors.
  */
 export class ControlApi {
-  constructor(protected http: BaseApi) {}
+  constructor(protected http: CommandApi) {}
 
   // ================================
   // Axis Servo & Power

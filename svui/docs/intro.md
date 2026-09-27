@@ -138,9 +138,11 @@ It blocks the main UI until each step succeeds and reports errors inline.
 ### Connection lifecycle
 
 The connection store is the single source of truth for whether the server is
-reachable. A **35-second master timeout** acts as a circuit breaker: if no
-command completes within that window the UI disables all server
-communication and the operator must reset state before issuing new commands.
+reachable. A **60-second master timeout** in the API store acts as a circuit
+breaker: if API requests remain pending for that window, the UI aborts active
+requests and disables server communication until the operator resets state.
+This is the authoritative upper bound on continuous pending work, even though
+`requestOp` has a longer configured per-command polling budget of 20 × 5 seconds.
 Position tracking and panel-level polling only run while the connection is
 healthy.
 

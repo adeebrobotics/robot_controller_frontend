@@ -7,7 +7,7 @@
 // Returns a unified result
 
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server';
+import { getServerInstance } from './api-runtime';
 import { logger } from '$lib/utils/logger';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 
