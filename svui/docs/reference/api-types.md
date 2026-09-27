@@ -4,11 +4,12 @@ Core types for HTTP communication with the backend.
 
 ## BaseResponse
 
-Every backend response extends this interface. The polling pattern (`BaseApi.reqAndWait()`) checks `done` and `rslt` to determine command completion.
+Every backend command response extends this interface. The polling pattern (`BaseApi.reqAndWait()`) checks `done` and `rslt` to determine command completion.
 
 ```ts
 // src/lib/api/types/common.ts
 interface BaseResponse {
+  cmd_idx?: number;    // command tracking index
   rslt: number;        // uint16 result code, 0 = success
   done: boolean;       // true when command has completed
   timestamp?: number;  // Unix ms, present on instant query responses
@@ -39,7 +40,7 @@ interface ApiError {
 ## Command Response Types
 
 ```ts
-interface CmdRspRslt extends BaseResponse {}
+interface EcatCmdData extends BaseResponse {}
 
 interface MotnCmdData extends BaseResponse {}
 
@@ -47,8 +48,8 @@ interface SwVersionResponse extends BaseResponse {
   version: string;
 }
 
-interface SlaveCountResponse extends BaseResponse {
-  num_slvs: number;
+interface NumSlvsData extends BaseResponse {
+  num_slaves: number;  // number of EtherCAT slaves detected
 }
 
 interface ApiInfo extends BaseResponse {
@@ -62,6 +63,18 @@ interface InterfacesData extends BaseResponse {
 interface ConfigSaveData {
   config: unknown;     // full Controller config object
   file_name: string;   // empty string = overwrite current config
+}
+
+interface ServerConfig {
+  address: string;
+  port: string;
+}
+
+interface ServerConfigResponse {
+  success: boolean;
+  data?: ServerConfig;
+  message?: string;
+  error?: string;
 }
 ```
 

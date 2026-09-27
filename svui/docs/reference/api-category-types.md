@@ -1,12 +1,14 @@
 # Axis, Group, Conveyor, Container, and COE API Types
 
-Request/response types for specific endpoint categories. Source: `src/lib/api/types/`.
+Request and response types for specific endpoint categories matching the controller backend.
+
+Source: `src/lib/api/types/` & Rust controller definitions [`motn_cmd.rs`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/motn_cmd.rs), [`ecat_cmd.rs`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/ecat_cmd.rs).
 
 ---
 
 ## Axis Types
 
-All axis responses extend `BaseResponse` (`rslt`, `done`) plus `axs_idx`.
+All axis responses extend `BaseResponse` (`cmd_idx`, `rslt`, `done`) plus `axs_idx`.
 
 ```ts
 // src/lib/api/types/axis.ts
@@ -16,7 +18,7 @@ interface AxisData extends BaseResponse {
 }
 
 interface AxisCurrPosData extends AxisData {
-  curr_pos: number;     // float64
+  curr_pos: number;     // float64 — current position in deg or mm
 }
 
 interface AxisMovePosData extends AxisData {
@@ -31,13 +33,13 @@ interface AxisMoveRelData extends AxisData {
   rel_pos: number;      // float64 — relative displacement
 }
 
-interface AxisDigOutData extends AxisData {
-  bit_off: number;      // uint8 — digital output bit offset
-  val: boolean;
+interface AxisDigData extends AxisData {
+  bit_off: number;      // uint8 — digital I/O bit offset
+  val: boolean;         // boolean state (read or write)
 }
 
 interface AxisAlarmsData extends AxisData {
-  alarms: number[];     // uint64[] — alarm codes
+  alarms: number[];     // uint16[] — active alarm codes
 }
 
 interface AxisSleepData extends AxisData {
@@ -45,11 +47,11 @@ interface AxisSleepData extends AxisData {
 }
 
 interface AxisSpdPrcnData extends AxisData {
-  prcn: number;         // uint8 — speed percentage
+  prcn: number;         // uint8 — speed profile percentage (1-100)
 }
 
 interface AxisBoolData extends AxisData {
-  val: boolean;         // generic boolean (used for motion_done)
+  val: boolean;         // generic boolean response (e.g. motion_done)
 }
 ```
 
@@ -67,45 +69,45 @@ interface GroupData extends BaseResponse {
 }
 
 interface GroupBoolData extends GroupData {
-  val: boolean;
+  val: boolean;         // generic boolean response (e.g. motion_done)
 }
 
 interface GroupMovePosData extends GroupData {
   end_pos: number[];    // float64[] — target position array
-  coord_type: string;   // "JOINT" | "WORLD" | etc.
+  coord_type: string;   // "Joint" | "World"
 }
 
 interface GroupMoveRelData extends GroupData {
   rel_pos: number[];    // float64[] — relative displacement array
-  coord_type: string;
+  coord_type: string;   // "Joint" | "World"
 }
 
-interface GroupDigOutData extends GroupData {
-  axs_idx: number;      // which axis within the group
+interface GroupDigData extends GroupData {
+  axs_idx: number;      // which axis/coupler within the cell
   bit_off: number;      // uint8
   val: boolean;
 }
 
 interface GroupBgnPosData extends GroupData {
   coord_type: string;
-  bgn_pos: number[];    // float64[] — beginning position
+  bgn_pos: number[];    // float64[] — beginning position of next move in queue
 }
 
 interface GroupCurrPosData extends GroupData {
-  joint_pos: number[];  // float64[] — current joint positions
-  world_pos: number[];  // float64[] — current Cartesian positions
+  joint_pos: number[];  // float64[] — current joint positions [deg]
+  world_pos: number[];  // float64[] — current Cartesian positions [mm, deg]
 }
 
 interface GroupAlarmsData extends GroupData {
-  alarms: number[];     // uint64[]
+  alarms: number[];     // uint16[] — active alarm codes across group
 }
 
 interface GroupSleepData extends GroupData {
-  t_tot: number;        // float64
+  t_tot: number;        // float64 — dwell duration in seconds
 }
 
 interface GroupSpdPrcnData extends GroupData {
-  prcn: number;         // uint8
+  prcn: number;         // uint8 — speed profile percentage (1-100)
 }
 ```
 
@@ -118,7 +120,7 @@ interface GroupSpdPrcnData extends GroupData {
 
 interface ConvSpdData extends BaseResponse {
   cnv_idx: number;
-  cnv_spd: number;      // float64 — speed in mm/s
+  cnv_spd: number;      // float64 — linear speed in mm/s
 }
 
 interface ConvCamData extends BaseResponse {
@@ -126,22 +128,26 @@ interface ConvCamData extends BaseResponse {
   cam_idx: number;
 }
 
-interface ContCamData extends BaseResponse {
-  cnt_idx: number;
-  cam_idx: number;
-}
-
-interface GroupConvInterceptData extends GroupData {
+interface GroupConvCamData extends GroupData {
   cnv_idx: number;
-  prt_idx: number;
-  label: string;
-  drop_rz: number;      // float64
-  found: boolean;
+  cam_idx: number;
 }
 
 interface GroupConvData extends GroupData {
   cnv_idx: number;
-  coord_type: string;
+}
+
+interface GroupConvPickupData extends GroupData {
+  cnv_idx: number;
+  prt_idx: number;
+  label: string;
+  drop_rz: number;      // float64 — orientation angle in group frame
+}
+
+interface GroupConvDropoffData extends GroupData {
+  cnv_idx: number;
+  prt_idx: number;
+  drop_rz: number;      // float64 — orientation angle in group frame
 }
 ```
 
@@ -152,13 +158,39 @@ interface GroupConvData extends GroupData {
 ```ts
 // src/lib/api/types/container.ts
 
-interface GroupContInterceptData extends GroupData {
+interface ContCamData extends BaseResponse {
   cnt_idx: number;
-  prt_idx: number;
+  cam_idx: number;
+}
+
+interface GroupContCamData extends GroupData {
+  cnt_idx: number;
+  cam_idx: number;
 }
 
 interface GroupContData extends GroupData {
   cnt_idx: number;
+}
+
+interface GroupContPickupData extends GroupData {
+  cnt_idx: number;
+  prt_idx: number;
+  drop_rz: number;      // float64 — orientation angle
+}
+
+interface GroupContDropoffData extends GroupData {
+  cnt_idx: number;
+  prt_idx: number;
+  drop_rz: number;      // float64 — orientation angle
+}
+
+interface GroupContPickupIdxData extends GroupData {
+  cnt_idx: number;
+  prt_idx: number;
+  drop_rz: number;
+  i_idx: number;        // grid row index
+  j_idx: number;        // grid column index
+  k_idx: number;        // grid layer index
 }
 
 interface ContData extends BaseResponse {
@@ -170,20 +202,37 @@ interface ContPartData extends ContData {
 }
 
 interface ContBoolData extends ContData {
-  val: boolean;
+  val: boolean;         // boolean status (e.g. not empty)
 }
 
 interface ContPartBoolData extends ContPartData {
-  val: boolean;
+  val: boolean;         // boolean status (e.g. not full)
+}
+```
+
+---
+
+## Instant Query and Status Types
+
+```ts
+// src/lib/api/types/status.ts
+
+interface AxisStatus {
+  curr_pos: number;
+  alarms: number[];
+  servo_on: boolean;
 }
 
-interface GroupContPickupIdxData extends GroupData {
-  cnt_idx: number;
-  prt_idx: number;
-  drop_rz: number;
-  i_idx: number;        // grid row index
-  j_idx: number;        // grid column index
-  k_idx: number;        // grid layer index
+interface GroupStatus {
+  curr_joint_pos: number[];
+  curr_world_pos: number[];
+  alarms: number[];
+  servo_on: boolean;
+}
+
+interface StatusData extends BaseResponse {
+  axes_status: AxisStatus[];
+  groups_status: GroupStatus[];
 }
 ```
 
@@ -217,7 +266,7 @@ interface Cia402OpModeData extends BaseResponse {
   op_mode: number;      // uint8 — CiA 402 operation mode
 }
 
-interface CoeNumObjectsData extends BaseResponse {
+interface CoeNumObjData extends BaseResponse {
   slv_idx: number;
   num_objects: number;
 }

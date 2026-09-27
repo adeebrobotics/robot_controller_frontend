@@ -1,10 +1,11 @@
-use std::{env, f64::consts::PI, sync::{LazyLock, RwLock}};
+use std::{env, path::Path, println, sync::{LazyLock, RwLock}};
 
 use serde::{Serialize, Deserialize};
 
-pub const BASE_CYCLE_TIME_US: u64 = 250;
-pub const DEG_PER_RAD: f64 = 180.0/PI;
-pub const RAD_PER_DEG: f64 = PI/180.0;
+use crate::constants::{BASE_CYCLE_TIME_US, DEG_PER_RAD, RAD_PER_DEG};
+
+pub const DEFAULT_ENCO_RESOL_BITS: u8 = 20;  // although many motors are over 20 bits, its safer to use the smaller value
+pub const DEFAULT_RATED_TRQ: u32 = 1270;     // default rated trq used for virtual axes (400W Yaskawa or Omron servo motor)
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct Server {
@@ -23,10 +24,18 @@ pub struct Ethernet {
     pub prioritize_usr_space_eth_drv: bool,
 }
 
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy)]
+pub enum DCSyncMode {
+    MasterShift,
+    SlaveShift,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct EtherCAT {
     pub esi_file_path:         String,
     pub prioritize_esi_config: bool,
+    #[serde(default)]
+    pub dc_sync_mode:          DCSyncMode,
     pub cycle_time:            u32,         // [us]
     pub shift_time:            u32,         // [% cycle time]
     pub rx_frame_timeout:      Option<u32>, // [us] only supported on unix based platforms, i.e Linux or MacOS
@@ -42,8 +51,8 @@ pub struct MoveProfile {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct MoveParams {
-    pub joint: MoveProfile,
-    pub world: MoveProfile,
+    pub rotational: MoveProfile,
+    pub linear: MoveProfile,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
@@ -95,6 +104,13 @@ pub struct SerialDHConfig {
     pub joint_type:  Vec<JointType>,
 }
 
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone, Copy)]
+pub enum WorldType {
+    XYZ,
+    XYZRz,
+    XYZRxyz,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub enum GroupType {
     Gantry   ( GantryConfig ),
@@ -115,6 +131,12 @@ pub enum WorldLimitsType {
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
+pub enum EndEffType {
+    Suction,  // this supports consistent label alignment if text is identifiable via AI (this is the default mode)
+    Gripper,  // can not always support text label aligment, due to restrictions with gripping orientation during pickup
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct DigSignal {
     pub axs_idx: usize,
     pub bit_off: u8,
@@ -123,6 +145,7 @@ pub struct DigSignal {
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
 pub struct EndEffConfig {
+    pub r#type: Option<EndEffType>,
     pub engage: DigSignal,
     pub eject:  Option<DigSignal>,
 }
@@ -135,6 +158,8 @@ pub struct GroupConfig {
     pub group_type:           GroupType,
     pub world_limits_type:    Option<WorldLimitsType>,
     pub end_eff:              Option<EndEffConfig>,
+    pub model_name:           Option<String>,    // optional name of robot model and name of folder inside web-based UI code for glb files used in 3D simulation
+    pub world_type:           WorldType,         // coord system used for world position command and feedback, i.e [x, y, z, Rz] vs [x, y, z, Rx, Ry, Rz]
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Clone)]
@@ -200,38 +225,33 @@ pub struct CycleConfig {
 }
 
 #[derive(Debug, Default, Serialize, Deserialize, PartialEq, Clone)]
+#[serde(default)]
 pub struct Config {
-    #[serde(default)]
     pub server:               Server,
-    #[serde(default)]
     pub debug:                Debug,
-    #[serde(default)]
     pub ethernet:             Ethernet,
-    #[serde(default)]
     pub ethercat:             EtherCAT,
-    #[serde(default)]
     pub move_params:          MoveParams,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub axes:                 Vec<AxisConfig>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub groups:               Vec<GroupConfig>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub cameras:              Vec<CameraConfig>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub conveyors:            Vec<ConveyorConfig>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub containers:           Vec<ContainerConfig>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub parts:                Vec<PartConfig>,
-    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub cycles:               Vec<CycleConfig>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize, PartialEq, Clone)]
+pub struct ConfigSaveData {
+    pub config:    Config,
+    pub file_name: String,
 }
 
 impl Default for Server {
     fn default() -> Self {
         Self {
-            ip: [127, 0, 0, 1],
-            port: 5000,
+            ip: [0, 0, 0, 0],
+            port: 55000,
         }
     }
 }
@@ -253,11 +273,18 @@ impl Default for Ethernet {
     }
 }
 
+impl Default for DCSyncMode {
+    fn default() -> Self {
+        Self::MasterShift
+    }
+}
+
 impl Default for EtherCAT {
     fn default() -> Self {
         Self {
             esi_file_path:         "ESI/".to_owned(),
             prioritize_esi_config: true,
+            dc_sync_mode:          DCSyncMode::default(),
             cycle_time:            4000,
             shift_time:            30,
             rx_frame_timeout:      Some(12000),
@@ -268,13 +295,13 @@ impl Default for EtherCAT {
 impl Default for MoveParams {
     fn default() -> Self {
         Self {
-            joint: MoveProfile {
+            rotational: MoveProfile {
                 max_vel: 500.0,
                 max_acc: 7500.0,
                 max_dec: 7500.0,
                 max_jrk: 150000.0,
             },
-            world: MoveProfile {
+            linear: MoveProfile {
                 max_vel: 3000.0,
                 max_acc: 110000.0,
                 max_dec: 110000.0,
@@ -284,6 +311,43 @@ impl Default for MoveParams {
     }
 }
 
+impl Default for AxisConfig {
+    fn default() -> Self {
+        Self {
+            enco_offst: 0,
+            enco_resol: Some(DEFAULT_ENCO_RESOL_BITS),
+            rated_trq:  Some(DEFAULT_RATED_TRQ),
+            gear_ratio: 1.0,
+            slv_idx:    None,
+            linear:     None,
+            min_pos:    None,
+            max_pos:    None,
+        }
+    }
+}
+
+impl MoveProfile {
+    pub fn apply_t_scale(&mut self, t_scale: f64) {
+        self.max_vel *= t_scale;
+        self.max_acc *= t_scale*t_scale;
+        self.max_dec *= t_scale*t_scale;
+        self.max_jrk *= t_scale*t_scale*t_scale;
+    }
+
+    pub fn apply_scale(&mut self, scale: f64) {
+        self.max_vel *= scale;
+        self.max_acc *= scale;
+        self.max_dec *= scale;
+        self.max_jrk *= scale;
+    }
+}
+
+impl MoveParams {
+    pub fn apply_scale(&mut self, scale: f64) {
+        self.rotational.apply_scale(scale);
+        self.linear.apply_scale(scale);
+    }
+}
 
 pub static CONFIG: LazyLock<RwLock<Config>> = LazyLock::new(|| RwLock::new(read_config_file(&get_config_file_path() )));
 
@@ -319,10 +383,10 @@ pub fn is_axis_linear(axis: &AxisConfig) -> bool {
 
 pub fn convert_config(config: &mut Config, unit_convert: UnitConvert) {
 
-    val_unit_convert(&mut config.move_params.joint.max_vel, unit_convert);
-    val_unit_convert(&mut config.move_params.joint.max_acc, unit_convert);
-    val_unit_convert(&mut config.move_params.joint.max_dec, unit_convert);
-    val_unit_convert(&mut config.move_params.joint.max_jrk, unit_convert);
+    val_unit_convert(&mut config.move_params.rotational.max_vel, unit_convert);
+    val_unit_convert(&mut config.move_params.rotational.max_acc, unit_convert);
+    val_unit_convert(&mut config.move_params.rotational.max_dec, unit_convert);
+    val_unit_convert(&mut config.move_params.rotational.max_jrk, unit_convert);
 
     for axis in config.axes.iter_mut() {
         if !is_axis_linear(axis) { // linear axes should not be converted and should remain in [mm]
@@ -363,17 +427,20 @@ pub fn convert_config(config: &mut Config, unit_convert: UnitConvert) {
     }
 }
 
+const DEFAULT_CONFIG_FILE: &str = "./config_files/app_config.yml";
+
 fn get_config_file_path() -> String {
     let config_file_path = env::args().nth(1);
     if config_file_path.is_none() {
-        return "".to_owned()
+        return DEFAULT_CONFIG_FILE.to_owned();
     }
     config_file_path.unwrap()
 }
 
 pub fn read_config_file(config_file_path: &str) -> Config {
 
-    let mut config: Config = if !config_file_path.is_empty() {
+    // this api may get called with a non existing default config file path, in which case we use a default config as well
+    let mut config: Config = if !config_file_path.is_empty() && Path::new(config_file_path).exists() {
         serde_yaml::from_reader(std::fs::File::open(config_file_path).unwrap()).unwrap()
     }
     else {
@@ -394,16 +461,37 @@ pub fn read_config_file(config_file_path: &str) -> Config {
     config
 }
 
-pub fn write_config_file(mut config: Config) {
+pub fn write_config_file(file_name: &str) {
 
-    let mut config_file_path = get_config_file_path();
-    if config_file_path.is_empty() {
-        config_file_path = "app_config.yml".to_owned();
-        println!("No config file path provided, config will be written to the default file path: ./app_config.yml")
+    let file_path;
+
+    if file_name.is_empty() {
+        file_path = get_config_file_path();
+        if env::args().nth(1).is_none() { // check the arg bec user may run the code with the default config in the cmd line, we shouldn't gen the warn below in such a case
+            println!("No config file path provided, config will be written to the default file path: {:}", DEFAULT_CONFIG_FILE)
+        }
     }
+    else {
+        file_path = "config_files/".to_owned() + &file_name;
+    }
+
+    // need to create a temporary copy for unit conversion
+    let mut config = CONFIG.read().unwrap().clone();
 
     convert_config(&mut config, UnitConvert::ToUser);
 
-    let writer = std::fs::OpenOptions::new().write(true).truncate(true).open(config_file_path).unwrap();
+    let writer = std::fs::OpenOptions::new().write(true).truncate(true).create(true).open(file_path).unwrap();
     serde_yaml::to_writer(writer, &config).expect("config serialization failed");
+}
+
+pub fn get_delta_config(group_config: &GroupConfig) -> &DeltaConfig {
+    let mut delta_config_option = None;
+    match &group_config.group_type {
+        GroupType::Delta ( delta_config ) => {
+            delta_config_option = Some(delta_config);
+        },
+        GroupType::Gantry   ( .. ) => { },
+        GroupType::SerialDH ( .. ) => { },
+    }
+    delta_config_option.unwrap()
 }

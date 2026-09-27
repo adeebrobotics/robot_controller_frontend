@@ -1,15 +1,18 @@
 # Controller Configuration Schema
 
-The `Controller` type is the top-level configuration object. It maps to the YAML config file the backend reads and writes.
+The `Controller` type is the top-level configuration object. It maps to the YAML config file (`app_config.yml`) that the backend reads and writes.
 
-Source: `src/lib/types/controller.types.ts`
+Source: `src/lib/types/controller.types.ts` & Rust backend [`tools::configuration::config::Config`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/config.rs)
 
 ## Controller
 
 ```ts
 interface Controller {
+  server: Server;
+  debug: Debug;
   ethernet: Ethernet;
   ethercat: Ethercat;
+  move_params: MoveParams;
   axes: Axis[];
   groups: Group[];
   cameras: Camera[];
@@ -22,14 +25,31 @@ interface Controller {
 }
 ```
 
-## Network
+## System and Network
+
+### Server
+
+```ts
+interface Server {
+  ip: [number, number, number, number];  // IPv4 array, e.g. [0, 0, 0, 0]
+  port: number;                          // Default: 55000
+}
+```
+
+### Debug
+
+```ts
+interface Debug {
+  log_level: number;  // uint8: 0 = quiet, higher = verbose
+}
+```
 
 ### Ethernet
 
 ```ts
 interface Ethernet {
-  interface_name: string;
-  prioritize_usr_space_eth_drv: boolean;
+  interface_name?: string;               // e.g. "eth0"
+  prioritize_usr_space_eth_drv: boolean; // default true
 }
 ```
 
@@ -37,15 +57,36 @@ interface Ethernet {
 
 ```ts
 interface Ethercat {
-  esi_file_path: string;
-  prioritize_esi_config: boolean;
+  esi_file_path: string;                     // e.g. "ESI/"
+  prioritize_esi_config: boolean;            // default true
   dc_sync_mode: "MasterShift" | "SlaveShift";
-  cycle_time: number;        // nanoseconds
-  shift_time: number;        // nanoseconds
-  rx_frame_timeout: number;  // nanoseconds
-  end_eff: "Suction" | "Gripper";
+  cycle_time: number;                        // microseconds (multiples of 250 us required)
+  shift_time: number;                        // % of cycle_time
+  rx_frame_timeout?: number;                 // microseconds (Linux/macOS only)
 }
 ```
+
+---
+
+## Global Move Parameters (MoveParams)
+
+Limits applied globally to multi-axis trajectory generation and interpolation.
+
+```ts
+interface MoveParams {
+  rotational: MoveProfile;
+  linear: MoveProfile;
+}
+
+interface MoveProfile {
+  max_vel: number;  // deg/s (rotational) or mm/s (linear)
+  max_acc: number;  // deg/s² or mm/s²
+  max_dec: number;  // deg/s² or mm/s²
+  max_jrk: number;  // deg/s³ or mm/s³
+}
+```
+
+---
 
 ## Hardware Components
 
@@ -53,13 +94,14 @@ interface Ethercat {
 
 ```ts
 interface Axis {
-  enco_offst: number;    // encoder offset
-  enco_resol?: number;   // encoder resolution
-  gear_ratio: number;
-  slv_idx?: number;      // EtherCAT slave index
-  linear?: boolean;      // true = prismatic, false = revolute
-  min_pos?: number;
-  max_pos?: number;
+  enco_offst: number;    // encoder zero position offset [tics]
+  enco_resol?: number;   // encoder resolution in bits (default 20)
+  rated_trq?: number;    // motor rated torque [mN·m] (default 1270)
+  gear_ratio: number;    // motor rev / mechanism unit
+  slv_idx?: number;      // EtherCAT slave index (None = virtual axis)
+  linear?: boolean;      // true = linear [mm], false = rotational [deg]
+  min_pos?: number;      // software lower limit [deg or mm]
+  max_pos?: number;      // software upper limit [deg or mm]
 }
 ```
 
@@ -68,12 +110,16 @@ interface Axis {
 ```ts
 interface Group {
   axs_idx_vec: number[];          // indices into Controller.axes
-  pos: [number, number, number, number, number, number];
-  blending: BlendingType;
-  group_type: GroupType;
+  pos: [number, number, number, number, number, number]; // [x, y, z, Rx, Ry, Rz]
+  blending?: string;              // trajectory blending algorithm
+  group_type: GroupType;          // kinematics model
   world_limits_type?: WorldLimitsType;
-  model_name?: string;
+  end_eff?: EndEffConfig;         // tooling definition
+  model_name?: string;            // 3D GLTF asset folder in UI
+  world_type: WorldType;          // "XYZ" | "XYZRz" | "XYZRxyz"
 }
+
+type WorldType = "XYZ" | "XYZRz" | "XYZRxyz";
 
 type GroupType =
   | { Delta: DeltaType }
@@ -85,18 +131,18 @@ type GroupType =
 
 ```ts
 interface DeltaType {
-  base_radius: number;
-  base_offset: number;
-  upper_arm_length: number;
-  lower_arm_length: number;
-  platform_offset: number;
-  platform_radius: number;
+  base_radius: number;          // mm
+  base_offset: number;          // mm
+  upper_arm_length: number;     // mm
+  lower_arm_length: number;     // mm
+  platform_offset: number;      // mm
+  platform_radius: number;      // mm
   motor_angles: [number, number, number];  // degrees
-  upper_arm_mass: number;
-  lower_arm_mass: number;
-  lower_plate_mass: number;
-  upper_arm_cm_radius: number;
-  upper_arm_cm_inertia: number;
+  upper_arm_mass: number;       // kg
+  lower_arm_mass: number;       // kg
+  lower_plate_mass: number;     // kg
+  upper_arm_cm_radius: number;  // mm
+  upper_arm_cm_inertia: number; // kg·mm²
 }
 ```
 
@@ -112,15 +158,11 @@ interface SerialDHType {
 }
 ```
 
-The robot model identifier is configured on the containing `Group.model_name` field. `group_type` selects the kinematics configuration; model loading uses the group-level identifier and its matching parameter block.
-
 ### GantryType
 
 ```ts
 interface GantryType {
-  x_len: number;
-  y_len: number;
-  z_len: number;
+  // Gantry-specific configuration
 }
 ```
 
@@ -128,21 +170,32 @@ interface GantryType {
 
 ```ts
 type WorldLimitsType =
-  | { CylindricalZ: CylindricalZ }
-  | { Cuboid: Cuboid };
+  | { CylindricalZ: CylindricalZ };
 
 interface CylindricalZ {
-  z_min: number;
-  z_max: number;
-  r_xy_max: number;
-}
-
-interface Cuboid {
-  x_min: number; x_max: number;
-  y_min: number; y_max: number;
-  z_min: number; z_max: number;
+  z_min: number;    // mm
+  z_max: number;    // mm
+  r_xy_max: number; // mm
 }
 ```
+
+### End-Effector Configuration (EndEffConfig)
+
+```ts
+interface EndEffConfig {
+  type?: "Suction" | "Gripper";
+  engage: DigSignal;
+  eject?: DigSignal;
+}
+
+interface DigSignal {
+  axs_idx: number;  // axis/slave index hosting the bit
+  bit_off: number;  // bit offset position
+  delay: number;    // actuation delay in seconds
+}
+```
+
+---
 
 ## Perception
 
@@ -150,12 +203,12 @@ interface Cuboid {
 
 ```ts
 interface Camera {
-  id: string;
+  id: string;               // <Vendor>-<Serial>
   exposure_time: number;    // microseconds
   pixel_size: number;       // micrometers
   focal_length: number;     // millimeters
   pos: [number, number, number, number, number, number];
-  fixed_image_path?: string;
+  fixed_image_path?: string; // mock image for simulation
 }
 ```
 
@@ -168,7 +221,6 @@ interface Conveyor {
   cam_idx_vec: number[];   // indices into Controller.cameras
   pos: [number, number, number, number, number, number];
   descend_dist: number;    // mm
-  end_eff_delay?: number;  // seconds
 }
 ```
 
@@ -176,14 +228,14 @@ interface Conveyor {
 
 ```ts
 interface Container {
-  width: number;       // mm
-  length: number;      // mm
-  height: number;      // mm
-  width_space: number;
-  length_space: number;
-  cam_idx_vec: number[];
+  width: number;           // mm
+  length: number;          // mm
+  height: number;          // mm
+  width_space: number;     // mm between parts
+  length_space: number;    // mm between parts
+  cam_idx_vec: number[];   // camera indices
   pos: [number, number, number, number, number, number];
-  descend_dist: number;
+  descend_dist: number;    // mm
 }
 ```
 
@@ -195,11 +247,13 @@ interface Part {
   length: number;           // mm
   height: number;           // mm
   mass: number;             // kg
-  inertia_zz: number;
-  label: string;            // unique identifier
-  max_linear_error: number; // mm
+  inertia_zz: number;       // kg·mm²
+  label: string;            // "", "alphabetic", "alphanumeric", or "text"
+  max_linear_error: number; // acceptable dimension error margin [%]
 }
 ```
+
+---
 
 ## Automation
 
@@ -211,19 +265,12 @@ interface Cycle {
   cnv_idx: number;
   cnt_idx: number;
   prt_idx: number;
-  prcn: number;                  // precision percentage
+  prcn: number;                  // precision / velocity percentage (uint8: 1-100)
   cnv_pickup_timeout: number;    // seconds
-  cnv_spd: number;               // mm/s
+  cnv_spd?: number;              // mm/s (optional, eliminates camera requirement for dropoff)
   cycle_type: 'CnvToCnt' | 'CntToCnv';
-  start_signal: Signal;
-  done_signal: Signal;
-  world_limits_type?: CycleWorldLimits;
-}
-
-interface Signal {
-  axs_idx: number;
-  bit_off: number;
-  delay: number;
+  start_signal: DigSignal;
+  done_signal: DigSignal;
 }
 ```
 

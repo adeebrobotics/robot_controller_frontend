@@ -1,16 +1,17 @@
 {
   "api_reference": {
-    "version": "0.0.8",
-    "last_updated": "2025-01-15",
-    "description": "Complete API reference for Adeeb Robotics Controller",
+    "version": "0.0.9999",
+    "last_updated": "2026-09-27",
+    "description": "Complete API reference for Adeeb Robotics Controller (ARC)",
     "base_url": "http://localhost:55000",
-    "async_pattern_note": "Most endpoints follow POST (start) + GET (check completion) async pattern",
+    "api_prefix": "/api",
+    "async_pattern_note": "Most operational endpoints follow POST /api/<endpoint> (initiate) + GET /api/<endpoint>/<cmd_idx> (poll completion) async pattern. When payload is 'none', send empty JSON body {} for POST requests.",
     "endpoints": {
       "root": {
         "api": {
           "method": "GET",
           "path": "/",
-          "description": "Root API endpoint - Hello message",
+          "description": "Root API endpoint - Hello greeting message",
           "response": "ApiResponse"
         }
       },
@@ -18,22 +19,47 @@
         "get_sw_release_version": {
           "method": "GET",
           "path": "/get_sw_release_version",
-          "description": "Returns the current software release version",
+          "description": "Returns the current software release version string",
           "response": "&'static str"
+        },
+        "reset": {
+          "method": "POST",
+          "path": "/reset",
+          "description": "Triggers controller software reset",
+          "payload": "none"
+        },
+        "get_server_config": {
+          "method": "GET",
+          "path": "/config/server",
+          "description": "Returns current server address and port configuration",
+          "response": "ServerConfigResponse"
+        },
+        "post_server_config": {
+          "method": "POST",
+          "path": "/config/server",
+          "description": "Updates server address and port configuration (persisted in cookie)",
+          "payload": "ServerConfig",
+          "response": "ServerConfigResponse"
         }
       },
       "configuration": {
         "get_config": {
           "method": "GET",
           "path": "/get_config",
-          "description": "Returns the current configuration in JSON format",
+          "description": "Returns the current active configuration converted to user units (degrees, mm)",
           "response": "Config"
         },
         "save_config": {
           "method": "POST",
           "path": "/save_config",
-          "description": "Saves the configuration to the config file in JSON format",
+          "description": "Converts configuration from user units, sets active configuration, and writes to YAML file",
           "payload": "ConfigSaveData"
+        },
+        "get_config_files": {
+          "method": "GET",
+          "path": "/get_config_files",
+          "description": "Returns list of available YAML configuration files located in config_files/",
+          "response": "Vec<String>"
         }
       },
       "network_initialization": {
@@ -41,27 +67,50 @@
           "start": {
             "method": "POST",
             "path": "/init_network",
-            "description": "Initiates network initialization request",
-            "payload": "none"
+            "description": "Initiates EtherCAT network initialization request",
+            "payload": "EcatCmdData"
           },
           "check": {
-            "method": "GET", 
-            "path": "/init_network",
-            "description": "Checks network initialization completion",
+            "method": "GET",
+            "path": "/init_network/<cmd_idx>",
+            "description": "Checks EtherCAT network initialization completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "EcatCmdData"
+          }
+        },
+        "get_interfaces": {
+          "start": {
+            "method": "POST",
+            "path": "/get_interfaces",
+            "description": "Initiates request to enumerate available network interface adapters",
+            "payload": "InterfacesData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/get_interfaces/<cmd_idx>",
+            "description": "Checks interface enumeration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "InterfacesData"
           }
         },
         "init_axes": {
           "start": {
             "method": "POST",
             "path": "/init_axes",
-            "description": "Initiates axes initialization request",
-            "payload": "none"
+            "description": "Initiates axes initialization and kinematics setup request",
+            "payload": "MotnCmdData"
           },
           "check": {
             "method": "GET",
-            "path": "/init_axes", 
+            "path": "/init_axes/<cmd_idx>",
             "description": "Checks axes initialization completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "MotnCmdData"
           }
         },
@@ -69,13 +118,16 @@
           "start": {
             "method": "POST",
             "path": "/req_preop",
-            "description": "Initiates pre-operational mode request",
-            "payload": "none"
+            "description": "Requests EtherCAT slaves transition to Pre-Operational (Pre-Op) state",
+            "payload": "EcatCmdData"
           },
           "check": {
             "method": "GET",
-            "path": "/req_preop",
-            "description": "Checks pre-operational mode completion",
+            "path": "/req_preop/<cmd_idx>",
+            "description": "Checks Pre-Operational mode transition completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "EcatCmdData"
           }
         },
@@ -83,13 +135,16 @@
           "start": {
             "method": "POST",
             "path": "/req_op",
-            "description": "Initiates operational mode request", 
-            "payload": "none"
+            "description": "Requests EtherCAT slaves transition to Operational (Op) state",
+            "payload": "EcatCmdData"
           },
           "check": {
             "method": "GET",
-            "path": "/req_op",
-            "description": "Checks operational mode completion",
+            "path": "/req_op/<cmd_idx>",
+            "description": "Checks Operational mode transition completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "EcatCmdData"
           }
         },
@@ -97,28 +152,172 @@
           "start": {
             "method": "POST",
             "path": "/get_number_of_slaves",
-            "description": "Initiates slave count request",
-            "payload": "none"
+            "description": "Initiates slave count enumeration request",
+            "payload": "NumSlvsData"
           },
           "check": {
             "method": "GET",
-            "path": "/get_number_of_slaves",
+            "path": "/get_number_of_slaves/<cmd_idx>",
             "description": "Checks slave count completion",
-            "response": "NumSlvsEcatData"
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "NumSlvsData"
           }
-        },
-        "get_interfaces": {
+        }
+      },
+      "ethercat_commands": {
+        "get_number_of_coe_objects": {
           "start": {
             "method": "POST",
-            "path": "/get_interfaces",
-            "description": "Initiates network interfaces request",
-            "payload": "none"
+            "path": "/get_number_of_coe_objects",
+            "description": "Initiates query for number of CoE objects for specified slave",
+            "payload": "CoeNumObjData"
           },
           "check": {
             "method": "GET",
-            "path": "/get_interfaces",
-            "description": "Checks network interfaces completion",
-            "response": "InterfacesData"
+            "path": "/get_number_of_coe_objects/<cmd_idx>",
+            "description": "Checks CoE object count completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeNumObjData"
+          }
+        },
+        "get_coe_object_info": {
+          "start": {
+            "method": "POST",
+            "path": "/get_coe_object_info",
+            "description": "Initiates query for CoE object metadata by object and subindex",
+            "payload": "CoeObjInfoData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/get_coe_object_info/<cmd_idx>",
+            "description": "Checks CoE object metadata completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeObjInfoData"
+          }
+        },
+        "coe_rd_u8": {
+          "start": {
+            "method": "POST",
+            "path": "/coe_rd_u8",
+            "description": "Initiates 8-bit CoE object read request",
+            "payload": "CoeU8Data"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/coe_rd_u8/<cmd_idx>",
+            "description": "Checks 8-bit CoE object read completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeU8Data"
+          }
+        },
+        "coe_rd_u16": {
+          "start": {
+            "method": "POST",
+            "path": "/coe_rd_u16",
+            "description": "Initiates 16-bit CoE object read request",
+            "payload": "CoeU16Data"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/coe_rd_u16/<cmd_idx>",
+            "description": "Checks 16-bit CoE object read completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeU16Data"
+          }
+        },
+        "coe_rd_u32": {
+          "start": {
+            "method": "POST",
+            "path": "/coe_rd_u32",
+            "description": "Initiates 32-bit CoE object read request",
+            "payload": "CoeU32Data"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/coe_rd_u32/<cmd_idx>",
+            "description": "Checks 32-bit CoE object read completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeU32Data"
+          }
+        },
+        "coe_wr_u8": {
+          "start": {
+            "method": "POST",
+            "path": "/coe_wr_u8",
+            "description": "Initiates 8-bit CoE object write request",
+            "payload": "CoeU8Data"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/coe_wr_u8/<cmd_idx>",
+            "description": "Checks 8-bit CoE object write completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeU8Data"
+          }
+        },
+        "coe_wr_u16": {
+          "start": {
+            "method": "POST",
+            "path": "/coe_wr_u16",
+            "description": "Initiates 16-bit CoE object write request",
+            "payload": "CoeU16Data"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/coe_wr_u16/<cmd_idx>",
+            "description": "Checks 16-bit CoE object write completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeU16Data"
+          }
+        },
+        "coe_wr_u32": {
+          "start": {
+            "method": "POST",
+            "path": "/coe_wr_u32",
+            "description": "Initiates 32-bit CoE object write request",
+            "payload": "CoeU32Data"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/coe_wr_u32/<cmd_idx>",
+            "description": "Checks 32-bit CoE object write completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "CoeU32Data"
+          }
+        },
+        "set_cia402_op_mode": {
+          "start": {
+            "method": "POST",
+            "path": "/set_cia402_op_mode",
+            "description": "Initiates setting CiA 402 drive operation mode (e.g. 8 for CSP)",
+            "payload": "Cia402OpModeData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/set_cia402_op_mode/<cmd_idx>",
+            "description": "Checks setting CiA 402 mode completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "Cia402OpModeData"
           }
         }
       },
@@ -127,13 +326,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_servo_on",
-            "description": "Initiates servo on request",
+            "description": "Initiates servo on (power enable) request for axis",
             "payload": "AxisData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_servo_on",
+            "path": "/axis_servo_on/<cmd_idx>",
             "description": "Checks servo on completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisData"
           }
         },
@@ -141,13 +343,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_servo_off",
-            "description": "Initiates servo off request",
+            "description": "Initiates servo off (power disable) request for axis",
             "payload": "AxisData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_servo_off",
+            "path": "/axis_servo_off/<cmd_idx>",
             "description": "Checks servo off completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisData"
           }
         },
@@ -155,13 +360,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_move_pos",
-            "description": "Initiates absolute position movement request",
+            "description": "Initiates absolute target position move for axis",
             "payload": "AxisMovePosData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_move_pos",
-            "description": "Checks absolute position movement completion",
+            "path": "/axis_move_pos/<cmd_idx>",
+            "description": "Checks absolute position move completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisMovePosData"
           }
         },
@@ -169,13 +377,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_move_vel",
-            "description": "Initiates velocity movement request",
+            "description": "Initiates continuous velocity move for axis",
             "payload": "AxisMoveVelData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_move_vel",
-            "description": "Checks velocity movement completion",
+            "path": "/axis_move_vel/<cmd_idx>",
+            "description": "Checks velocity move command acceptance",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisMoveVelData"
           }
         },
@@ -183,13 +394,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_move_rel",
-            "description": "Initiates relative position movement request",
+            "description": "Initiates relative displacement move for axis",
             "payload": "AxisMoveRelData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_move_rel",
-            "description": "Checks relative position movement completion",
+            "path": "/axis_move_rel/<cmd_idx>",
+            "description": "Checks relative position move completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisMoveRelData"
           }
         },
@@ -197,13 +411,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_move_home",
-            "description": "Initiates axis home movement request",
+            "description": "Initiates homing movement for axis",
             "payload": "AxisData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_move_home",
-            "description": "Checks axis home movement completion",
+            "path": "/axis_move_home/<cmd_idx>",
+            "description": "Checks homing movement completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisData"
           }
         },
@@ -211,13 +428,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_get_curr_pos",
-            "description": "Initiates getting current position request",
+            "description": "Initiates asynchronous request to retrieve current axis position",
             "payload": "AxisCurrPosData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_get_curr_pos",
-            "description": "Checks getting current position completion",
+            "path": "/axis_get_curr_pos/<cmd_idx>",
+            "description": "Retrieves current axis position",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisCurrPosData"
           }
         },
@@ -225,13 +445,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_write_dig_out",
-            "description": "Append a digital write command to the axis motion queue",
+            "description": "Appends a digital output write command to axis motion queue",
             "payload": "AxisDigData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_write_dig_out",
-            "description": "Checks if digital write command is appended to axis motion queue",
+            "path": "/axis_write_dig_out/<cmd_idx>",
+            "description": "Checks digital output command completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisDigData"
           }
         },
@@ -239,13 +462,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_read_dig_in",
-            "description": "Initiates an immediate digital read request",
+            "description": "Reads digital input bit state for axis",
             "payload": "AxisDigData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_read_dig_in",
-            "description": "Checks digital read completion",
+            "path": "/axis_read_dig_in/<cmd_idx>",
+            "description": "Checks digital input bit read completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisDigData"
           }
         },
@@ -253,13 +479,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_motion_done",
-            "description": "Initiates axis motion done request",
+            "description": "Initiates query whether axis motion has completed",
             "payload": "AxisBoolData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_motion_done",
-            "description": "Checks axis motion done completion",
+            "path": "/axis_motion_done/<cmd_idx>",
+            "description": "Returns whether axis motion has completed",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisBoolData"
           }
         },
@@ -267,13 +496,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_quick_stop",
-            "description": "Initiates axis quick stop request",
+            "description": "Initiates emergency deceleration stop for axis",
             "payload": "AxisData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_quick_stop",
-            "description": "Checks axis quick stop completion",
+            "path": "/axis_quick_stop/<cmd_idx>",
+            "description": "Checks quick stop completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisData"
           }
         },
@@ -281,13 +513,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_clear_alarms",
-            "description": "Initiates axis clear alarms request",
+            "description": "Initiates clearing alarms for axis",
             "payload": "AxisData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_clear_alarms",
-            "description": "Checks axis clear alarms completion",
+            "path": "/axis_clear_alarms/<cmd_idx>",
+            "description": "Checks clearing alarms completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisData"
           }
         },
@@ -295,13 +530,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_get_alarms",
-            "description": "Initiates getting axis alarms request",
+            "description": "Initiates retrieving active alarm codes for axis",
             "payload": "AxisAlarmsData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_get_alarms",
-            "description": "Checks getting axis alarms completion",
+            "path": "/axis_get_alarms/<cmd_idx>",
+            "description": "Checks active alarm retrieval completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisAlarmsData"
           }
         },
@@ -309,13 +547,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_zero",
-            "description": "Initiates axis zero request",
+            "description": "Initiates zeroing / calibration of axis position",
             "payload": "AxisData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_zero",
-            "description": "Checks axis zero completion",
+            "path": "/axis_zero/<cmd_idx>",
+            "description": "Checks zeroing completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisData"
           }
         },
@@ -323,13 +564,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_sleep",
-            "description": "Initiates axis sleep request",
+            "description": "Appends dwell sleep duration to axis motion queue",
             "payload": "AxisSleepData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_sleep",
-            "description": "Checks axis sleep completion",
+            "path": "/axis_sleep/<cmd_idx>",
+            "description": "Checks sleep duration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisSleepData"
           }
         },
@@ -337,13 +581,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_set_spd_prcn",
-            "description": "Initiates setting axis speed request",
+            "description": "Sets axis speed profile limit as percentage of maximum (1-100)",
             "payload": "AxisSpdPrcnData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_set_spd_prcn",
-            "description": "Checks setting axis speed completion",
+            "path": "/axis_set_spd_prcn/<cmd_idx>",
+            "description": "Checks speed percentage set completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisSpdPrcnData"
           }
         },
@@ -351,13 +598,16 @@
           "start": {
             "method": "POST",
             "path": "/axis_get_spd_prcn",
-            "description": "Initiates getting axis speed request",
+            "description": "Retrieves axis speed percentage limit",
             "payload": "AxisSpdPrcnData"
           },
           "check": {
             "method": "GET",
-            "path": "/axis_get_spd_prcn",
-            "description": "Checks getting axis speed completion",
+            "path": "/axis_get_spd_prcn/<cmd_idx>",
+            "description": "Checks speed percentage retrieval completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "AxisSpdPrcnData"
           }
         }
@@ -367,13 +617,16 @@
           "start": {
             "method": "POST",
             "path": "/group_servo_on",
-            "description": "Initiates group servo on request",
+            "description": "Initiates servo on for all axes in group",
             "payload": "GroupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_servo_on",
+            "path": "/group_servo_on/<cmd_idx>",
             "description": "Checks group servo on completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupData"
           }
         },
@@ -381,13 +634,16 @@
           "start": {
             "method": "POST",
             "path": "/group_servo_off",
-            "description": "Initiates group servo off request",
+            "description": "Initiates servo off for all axes in group",
             "payload": "GroupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_servo_off",
+            "path": "/group_servo_off/<cmd_idx>",
             "description": "Checks group servo off completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupData"
           }
         },
@@ -395,13 +651,16 @@
           "start": {
             "method": "POST",
             "path": "/group_move_pos",
-            "description": "Initiates group absolute position movement request",
+            "description": "Appends multi-axis position trajectory move in Joint or World frame",
             "payload": "GroupMovePosData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_move_pos",
-            "description": "Checks group absolute position movement completion",
+            "path": "/group_move_pos/<cmd_idx>",
+            "description": "Checks group position move completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupMovePosData"
           }
         },
@@ -409,13 +668,16 @@
           "start": {
             "method": "POST",
             "path": "/group_move_rel",
-            "description": "Initiates group relative position movement request",
+            "description": "Appends relative displacement trajectory move for group",
             "payload": "GroupMoveRelData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_move_rel",
-            "description": "Checks group relative position movement completion",
+            "path": "/group_move_rel/<cmd_idx>",
+            "description": "Checks group relative move completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupMoveRelData"
           }
         },
@@ -423,83 +685,16 @@
           "start": {
             "method": "POST",
             "path": "/group_move_home",
-            "description": "Initiates group home movement request",
+            "description": "Initiates group homing movement",
             "payload": "GroupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_move_home",
-            "description": "Checks group home movement completion",
-            "response": "GroupData"
-          }
-        },
-        "group_write_dig_out": {
-          "start": {
-            "method": "POST",
-            "path": "/group_write_dig_out",
-            "description": "Append a digital write command to the group motion queue",
-            "payload": "GroupDigData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/group_write_dig_out",
-            "description": "Checks if digital write command is appended to group motion queue",
-            "response": "GroupDigData"
-          }
-        },
-        "group_motion_done": {
-          "start": {
-            "method": "POST",
-            "path": "/group_motion_done",
-            "description": "Initiates group motion completion request",
-            "payload": "GroupBoolData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/group_motion_done",
-            "description": "Checks group motion completion",
-            "response": "GroupBoolData"
-          }
-        },
-        "group_end_eff_engage": {
-          "start": {
-            "method": "POST",
-            "path": "/group_end_eff_engage",
-            "description": "Initiates group end effector engagement request",
-            "payload": "GroupData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/group_end_eff_engage",
-            "description": "Checks group end effector engagement completion",
-            "response": "GroupData"
-          }
-        },
-        "group_end_eff_eject": {
-          "start": {
-            "method": "POST",
-            "path": "/group_end_eff_eject",
-            "description": "Initiates group end effector eject request",
-            "payload": "GroupData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/group_end_eff_eject",
-            "description": "Checks group end effector eject completion",
-            "response": "GroupData"
-          }
-        },
-        "group_end_eff_clear": {
-          "start": {
-            "method": "POST",
-            "path": "/group_end_eff_clear",
-            "description": "Initiates group end effector clear request",
-            "payload": "GroupData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/group_end_eff_clear",
-            "description": "Checks group end effector clear completion",
+            "path": "/group_move_home/<cmd_idx>",
+            "description": "Checks group homing completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupData"
           }
         },
@@ -507,13 +702,16 @@
           "start": {
             "method": "POST",
             "path": "/group_get_bgn_pos",
-            "description": "Initiates next motion queue begin position request",
+            "description": "Requests next trajectory move begin position in queue",
             "payload": "GroupBgnPosData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_get_bgn_pos",
-            "description": "Checks next motion queue begin position completion",
+            "path": "/group_get_bgn_pos/<cmd_idx>",
+            "description": "Checks begin position retrieval response",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupBgnPosData"
           }
         },
@@ -521,27 +719,67 @@
           "start": {
             "method": "POST",
             "path": "/group_get_curr_pos",
-            "description": "Initiates getting group current position request",
+            "description": "Requests current joint and Cartesian positions of group",
             "payload": "GroupCurrPosData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_get_curr_pos",
-            "description": "Checks getting group current position completion",
+            "path": "/group_get_curr_pos/<cmd_idx>",
+            "description": "Checks current position response",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupCurrPosData"
+          }
+        },
+        "group_write_dig_out": {
+          "start": {
+            "method": "POST",
+            "path": "/group_write_dig_out",
+            "description": "Appends digital output write command to group queue",
+            "payload": "GroupDigData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/group_write_dig_out/<cmd_idx>",
+            "description": "Checks group digital output command completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupDigData"
+          }
+        },
+        "group_motion_done": {
+          "start": {
+            "method": "POST",
+            "path": "/group_motion_done",
+            "description": "Initiates query whether group trajectory has completed",
+            "payload": "GroupBoolData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/group_motion_done/<cmd_idx>",
+            "description": "Returns whether group trajectory has completed",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupBoolData"
           }
         },
         "group_quick_stop": {
           "start": {
             "method": "POST",
             "path": "/group_quick_stop",
-            "description": "Initiates group quick stop request",
+            "description": "Initiates quick deceleration stop for group",
             "payload": "GroupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_quick_stop",
+            "path": "/group_quick_stop/<cmd_idx>",
             "description": "Checks group quick stop completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupData"
           }
         },
@@ -549,13 +787,16 @@
           "start": {
             "method": "POST",
             "path": "/group_clear_alarms",
-            "description": "Initiates group clear alarms request",
+            "description": "Initiates clearing alarms for all axes in group",
             "payload": "GroupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_clear_alarms",
+            "path": "/group_clear_alarms/<cmd_idx>",
             "description": "Checks group clear alarms completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupData"
           }
         },
@@ -563,13 +804,16 @@
           "start": {
             "method": "POST",
             "path": "/group_get_alarms",
-            "description": "Initiates group get alarms request",
+            "description": "Initiates retrieving active alarms across group",
             "payload": "GroupAlarmsData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_get_alarms",
-            "description": "Checks group get alarms completion",
+            "path": "/group_get_alarms/<cmd_idx>",
+            "description": "Checks group alarms retrieval response",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupAlarmsData"
           }
         },
@@ -577,13 +821,16 @@
           "start": {
             "method": "POST",
             "path": "/group_zero",
-            "description": "Initiates group zero request",
+            "description": "Initiates group position zeroing / calibration",
             "payload": "GroupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_zero",
-            "description": "Checks group zero completion",
+            "path": "/group_zero/<cmd_idx>",
+            "description": "Checks group zeroing completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupData"
           }
         },
@@ -591,13 +838,16 @@
           "start": {
             "method": "POST",
             "path": "/group_sleep",
-            "description": "Initiates group sleep request",
+            "description": "Appends dwell duration to group trajectory queue",
             "payload": "GroupSleepData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_sleep",
-            "description": "Checks group sleep completion",
+            "path": "/group_sleep/<cmd_idx>",
+            "description": "Checks group dwell duration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupSleepData"
           }
         },
@@ -605,13 +855,16 @@
           "start": {
             "method": "POST",
             "path": "/group_set_spd_prcn",
-            "description": "Initiates setting group move profile velocity, acceleration and jerk as % of max supported value",
+            "description": "Sets group profile velocity/accel percentage of maximum",
             "payload": "GroupSpdPrcnData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_set_spd_prcn",
-            "description": "Checks setting group move profile completion",
+            "path": "/group_set_spd_prcn/<cmd_idx>",
+            "description": "Checks group speed percentage set completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupSpdPrcnData"
           }
         },
@@ -619,14 +872,102 @@
           "start": {
             "method": "POST",
             "path": "/group_get_spd_prcn",
-            "description": "Initiates getting group move profile velocity, acceleration and jerk as % of max supported value",
+            "description": "Retrieves group speed profile percentage",
             "payload": "GroupSpdPrcnData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_get_spd_prcn",
-            "description": "Checks getting group move profile completion",
+            "path": "/group_get_spd_prcn/<cmd_idx>",
+            "description": "Checks group speed percentage retrieval completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupSpdPrcnData"
+          }
+        },
+        "group_end_eff_engage": {
+          "start": {
+            "method": "POST",
+            "path": "/group_end_eff_engage",
+            "description": "Appends end effector engagement actuation to group queue",
+            "payload": "GroupData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/group_end_eff_engage/<cmd_idx>",
+            "description": "Checks end effector engagement completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupData"
+          }
+        },
+        "group_end_eff_eject": {
+          "start": {
+            "method": "POST",
+            "path": "/group_end_eff_eject",
+            "description": "Appends end effector ejection actuation to group queue",
+            "payload": "GroupData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/group_end_eff_eject/<cmd_idx>",
+            "description": "Checks end effector ejection completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupData"
+          }
+        },
+        "group_end_eff_clear": {
+          "start": {
+            "method": "POST",
+            "path": "/group_end_eff_clear",
+            "description": "Appends clearing end effector actuation states",
+            "payload": "GroupData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/group_end_eff_clear/<cmd_idx>",
+            "description": "Checks end effector clear completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupData"
+          }
+        },
+        "clear_alarms": {
+          "start": {
+            "method": "POST",
+            "path": "/clear_alarms",
+            "description": "Initiates clearing all alarms across entire system",
+            "payload": "MotnCmdData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/clear_alarms/<cmd_idx>",
+            "description": "Checks global clear alarms completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "MotnCmdData"
+          }
+        },
+        "emergency_stop": {
+          "start": {
+            "method": "POST",
+            "path": "/emergency_stop",
+            "description": "Triggers immediate emergency stop on all motion",
+            "payload": "MotnCmdData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/emergency_stop/<cmd_idx>",
+            "description": "Checks emergency stop execution status",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "MotnCmdData"
           }
         }
       },
@@ -635,27 +976,84 @@
           "start": {
             "method": "POST",
             "path": "/conv_set_spd",
-            "description": "Initiates setting conveyor speed request",
+            "description": "Sets speed of designated conveyor axis",
             "payload": "ConvSpdData"
           },
           "check": {
             "method": "GET",
-            "path": "/conv_set_spd",
+            "path": "/conv_set_spd/<cmd_idx>",
             "description": "Checks setting conveyor speed completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "ConvSpdData"
+          }
+        },
+        "conv_get_spd": {
+          "start": {
+            "method": "POST",
+            "path": "/conv_get_spd",
+            "description": "Requests speed of designated conveyor axis",
+            "payload": "ConvSpdData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/conv_get_spd/<cmd_idx>",
+            "description": "Checks conveyor speed retrieval response",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "ConvSpdData"
+          }
+        },
+        "conv_calibrate_pos": {
+          "start": {
+            "method": "POST",
+            "path": "/conv_calibrate_pos",
+            "description": "Initiates conveyor camera position calibration",
+            "payload": "ConvCamData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/conv_calibrate_pos/<cmd_idx>",
+            "description": "Checks conveyor camera calibration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "ConvCamData"
+          }
+        },
+        "conv_cam_calibrate_pos": {
+          "start": {
+            "method": "POST",
+            "path": "/conv_cam_calibrate_pos",
+            "description": "Initiates group-assisted conveyor camera calibration",
+            "payload": "GroupConvCamData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/conv_cam_calibrate_pos/<cmd_idx>",
+            "description": "Checks group conveyor camera calibration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupConvCamData"
           }
         },
         "group_conv_intercept_pickup": {
           "start": {
             "method": "POST",
             "path": "/group_conv_intercept_pickup",
-            "description": "Initiates conveyor intercept for pick-up request",
+            "description": "Initiates dynamic conveyor tracking and pickup calculation",
             "payload": "GroupConvPickupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_intercept_pickup",
-            "description": "Checks conveyor intercept for pick-up completion",
+            "path": "/group_conv_intercept_pickup/<cmd_idx>",
+            "description": "Checks conveyor intercept pickup completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvPickupData"
           }
         },
@@ -663,13 +1061,16 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_intercept_dropoff",
-            "description": "Initiates conveyor intercept for drop-off request",
+            "description": "Initiates dynamic conveyor tracking and dropoff calculation",
             "payload": "GroupConvDropoffData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_intercept_dropoff",
-            "description": "Checks conveyor intercept for drop-off completion",
+            "path": "/group_conv_intercept_dropoff/<cmd_idx>",
+            "description": "Checks conveyor intercept dropoff completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvDropoffData"
           }
         },
@@ -677,13 +1078,16 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_descend",
-            "description": "Initiates conveyor descend request",
+            "description": "Appends descent trajectory onto conveyor surface",
             "payload": "GroupConvData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_descend",
-            "description": "Checks conveyor descend completion",
+            "path": "/group_conv_descend/<cmd_idx>",
+            "description": "Checks conveyor descent completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvData"
           }
         },
@@ -691,13 +1095,16 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_track_pickup",
-            "description": "Initiates tracking conveyor pick up request",
+            "description": "Tracks conveyor motion synchronously while engaging gripper",
             "payload": "GroupConvData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_track_pickup",
-            "description": "Checks tracking conveyor pick up completion",
+            "path": "/group_conv_track_pickup/<cmd_idx>",
+            "description": "Checks conveyor tracking pickup completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvData"
           }
         },
@@ -705,13 +1112,16 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_track_dropoff",
-            "description": "Initiates tracking conveyor drop-off request",
+            "description": "Tracks conveyor motion synchronously while ejecting part",
             "payload": "GroupConvData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_track_dropoff",
-            "description": "Checks tracking conveyor drop-off completion",
+            "path": "/group_conv_track_dropoff/<cmd_idx>",
+            "description": "Checks conveyor tracking dropoff completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvData"
           }
         },
@@ -719,13 +1129,16 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_ascend",
-            "description": "Initiates conveyor ascend request",
+            "description": "Appends ascent trajectory away from conveyor surface",
             "payload": "GroupConvData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_ascend",
-            "description": "Checks conveyor ascend completion",
+            "path": "/group_conv_ascend/<cmd_idx>",
+            "description": "Checks conveyor ascent completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvData"
           }
         },
@@ -733,13 +1146,16 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_pickup",
-            "description": "Initiates group conveyor pickup request",
+            "description": "Executes complete composite conveyor pickup sequence",
             "payload": "GroupConvPickupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_pickup",
-            "description": "Checks group conveyor pickup completion",
+            "path": "/group_conv_pickup/<cmd_idx>",
+            "description": "Checks composite conveyor pickup completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvPickupData"
           }
         },
@@ -747,29 +1163,69 @@
           "start": {
             "method": "POST",
             "path": "/group_conv_dropoff",
-            "description": "Initiates group conveyor drop-off request",
+            "description": "Executes complete composite conveyor dropoff sequence",
             "payload": "GroupConvDropoffData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_conv_dropoff",
-            "description": "Checks group conveyor drop-off completion",
+            "path": "/group_conv_dropoff/<cmd_idx>",
+            "description": "Checks composite conveyor dropoff completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupConvDropoffData"
           }
         }
       },
       "container_operations": {
+        "cont_calibrate_pos": {
+          "start": {
+            "method": "POST",
+            "path": "/cont_calibrate_pos",
+            "description": "Initiates container camera position calibration",
+            "payload": "ContCamData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/cont_calibrate_pos/<cmd_idx>",
+            "description": "Checks container camera calibration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "ContCamData"
+          }
+        },
+        "cont_cam_calibrate_pos": {
+          "start": {
+            "method": "POST",
+            "path": "/cont_cam_calibrate_pos",
+            "description": "Initiates group-assisted container camera calibration",
+            "payload": "GroupContCamData"
+          },
+          "check": {
+            "method": "GET",
+            "path": "/cont_cam_calibrate_pos/<cmd_idx>",
+            "description": "Checks group container camera calibration completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
+            "response": "GroupContCamData"
+          }
+        },
         "group_cont_intercept_dropoff": {
           "start": {
             "method": "POST",
             "path": "/group_cont_intercept_dropoff",
-            "description": "Initiates container intercept at drop-off request",
+            "description": "Calculates trajectory and intercepts container drop-off position",
             "payload": "GroupContDropoffData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_intercept_dropoff",
-            "description": "Checks container intercept at drop-off completion",
+            "path": "/group_cont_intercept_dropoff/<cmd_idx>",
+            "description": "Checks container drop-off intercept completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContDropoffData"
           }
         },
@@ -777,13 +1233,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_intercept_pickup",
-            "description": "Initiates container intercept at pick-up request",
+            "description": "Calculates trajectory and intercepts container pick-up position",
             "payload": "GroupContPickupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_intercept_pickup",
-            "description": "Checks container intercept at pick-up completion",
+            "path": "/group_cont_intercept_pickup/<cmd_idx>",
+            "description": "Checks container pick-up intercept completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContPickupData"
           }
         },
@@ -791,13 +1250,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_intercept_pickup_idx",
-            "description": "Initiates queuing a group move to a position directly above the indexed part in the container",
+            "description": "Calculates container pickup intercept at specific (i,j,k) grid slot",
             "payload": "GroupContPickupIdxData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_intercept_pickup_idx",
-            "description": "Checks queuing group move to indexed part completion",
+            "path": "/group_cont_intercept_pickup_idx/<cmd_idx>",
+            "description": "Checks indexed container pickup intercept completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContPickupIdxData"
           }
         },
@@ -805,13 +1267,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_descend",
-            "description": "Initiates container descend request",
+            "description": "Appends descent trajectory into container cell",
             "payload": "GroupContData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_descend",
-            "description": "Checks container descend completion",
+            "path": "/group_cont_descend/<cmd_idx>",
+            "description": "Checks container descent completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContData"
           }
         },
@@ -819,13 +1284,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_track_dropoff",
-            "description": "Initiates tracking container drop-off request",
+            "description": "Executes part placement at container location",
             "payload": "GroupContData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_track_dropoff",
-            "description": "Checks tracking container drop-off completion",
+            "path": "/group_cont_track_dropoff/<cmd_idx>",
+            "description": "Checks container placement completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContData"
           }
         },
@@ -833,13 +1301,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_track_pickup",
-            "description": "Initiates tracking container pick-up request",
+            "description": "Executes part capture at container location",
             "payload": "GroupContData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_track_pickup",
-            "description": "Checks tracking container pick-up completion",
+            "path": "/group_cont_track_pickup/<cmd_idx>",
+            "description": "Checks container capture completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContData"
           }
         },
@@ -847,13 +1318,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_ascend",
-            "description": "Initiates container ascend request",
+            "description": "Appends ascent trajectory out of container cell",
             "payload": "GroupContData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_ascend",
-            "description": "Checks container ascend completion",
+            "path": "/group_cont_ascend/<cmd_idx>",
+            "description": "Checks container ascent completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContData"
           }
         },
@@ -861,13 +1335,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_dropoff",
-            "description": "Initiates container drop-off request",
+            "description": "Executes composite container dropoff cycle",
             "payload": "GroupContDropoffData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_dropoff",
-            "description": "Checks container drop-off completion",
+            "path": "/group_cont_dropoff/<cmd_idx>",
+            "description": "Checks composite container dropoff completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContDropoffData"
           }
         },
@@ -875,13 +1352,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_pickup",
-            "description": "Initiates container pick-up request",
+            "description": "Executes composite container pickup cycle",
             "payload": "GroupContPickupData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_pickup",
-            "description": "Checks container pick-up completion",
+            "path": "/group_cont_pickup/<cmd_idx>",
+            "description": "Checks composite container pickup completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContPickupData"
           }
         },
@@ -889,13 +1369,16 @@
           "start": {
             "method": "POST",
             "path": "/group_cont_pickup_idx",
-            "description": "Initiates container part pick-up in motion queue using auto part indexing",
+            "description": "Executes composite container pickup at specific (i,j,k) grid slot",
             "payload": "GroupContPickupIdxData"
           },
           "check": {
             "method": "GET",
-            "path": "/group_cont_pickup_idx",
-            "description": "Checks container part pick-up using auto part indexing completion",
+            "path": "/group_cont_pickup_idx/<cmd_idx>",
+            "description": "Checks composite indexed container pickup completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "GroupContPickupIdxData"
           }
         },
@@ -903,13 +1386,16 @@
           "start": {
             "method": "POST",
             "path": "/cont_set_empty",
-            "description": "Initiates setting internal container part count to zero request",
+            "description": "Resets internal container part count to zero",
             "payload": "ContData"
           },
           "check": {
             "method": "GET",
-            "path": "/cont_set_empty",
-            "description": "Checks setting internal container part count to zero completion",
+            "path": "/cont_set_empty/<cmd_idx>",
+            "description": "Checks setting container empty completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "ContData"
           }
         },
@@ -917,13 +1403,16 @@
           "start": {
             "method": "POST",
             "path": "/cont_set_full",
-            "description": "Initiates setting internal container part count to full request",
+            "description": "Sets internal container part count to full with specified part type",
             "payload": "ContPartData"
           },
           "check": {
             "method": "GET",
-            "path": "/cont_set_full",
-            "description": "Checks setting internal container part count to full completion",
+            "path": "/cont_set_full/<cmd_idx>",
+            "description": "Checks setting container full completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "ContPartData"
           }
         },
@@ -931,13 +1420,16 @@
           "start": {
             "method": "POST",
             "path": "/cont_not_empty",
-            "description": "Initiates checking container is not empty request",
+            "description": "Queries whether container currently holds one or more parts",
             "payload": "ContBoolData"
           },
           "check": {
             "method": "GET",
-            "path": "/cont_not_empty",
-            "description": "Checks container is not empty completion",
+            "path": "/cont_not_empty/<cmd_idx>",
+            "description": "Checks container not empty query completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "ContBoolData"
           }
         },
@@ -945,144 +1437,17 @@
           "start": {
             "method": "POST",
             "path": "/cont_not_full",
-            "description": "Initiates checking container is not full request",
+            "description": "Queries whether container can accept additional parts of given type",
             "payload": "ContPartBoolData"
           },
           "check": {
             "method": "GET",
-            "path": "/cont_not_full",
-            "description": "Checks container is not full completion",
+            "path": "/cont_not_full/<cmd_idx>",
+            "description": "Checks container not full query completion",
+            "path_params": {
+              "cmd_idx": "usize"
+            },
             "response": "ContPartBoolData"
-          }
-        }
-      },
-      "ethercat_commands": {
-        "coe_wr_u8": {
-          "start": {
-            "method": "POST",
-            "path": "/coe_wr_u8",
-            "description": "Initiates U8 write request",
-            "payload": "CoeU8Data"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/coe_wr_u8",
-            "description": "Checks U8 write completion",
-            "response": "CoeU8Data"
-          }
-        },
-        "coe_wr_u16": {
-          "start": {
-            "method": "POST",
-            "path": "/coe_wr_u16",
-            "description": "Initiates U16 write request",
-            "payload": "CoeU16Data"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/coe_wr_u16",
-            "description": "Checks U16 write completion",
-            "response": "CoeU16Data"
-          }
-        },
-        "coe_wr_u32": {
-          "start": {
-            "method": "POST",
-            "path": "/coe_wr_u32",
-            "description": "Initiates U32 write request",
-            "payload": "CoeU32Data"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/coe_wr_u32",
-            "description": "Checks U32 write completion",
-            "response": "CoeU32Data"
-          }
-        },
-        "coe_rd_u8": {
-          "start": {
-            "method": "POST",
-            "path": "/coe_rd_u8",
-            "description": "Initiates U8 read request",
-            "payload": "CoeU8Data"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/coe_rd_u8",
-            "description": "Checks U8 read completion",
-            "response": "CoeU8Data"
-          }
-        },
-        "coe_rd_u16": {
-          "start": {
-            "method": "POST",
-            "path": "/coe_rd_u16",
-            "description": "Initiates U16 read request",
-            "payload": "CoeU16Data"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/coe_rd_u16",
-            "description": "Checks U16 read completion",
-            "response": "CoeU16Data"
-          }
-        },
-        "coe_rd_u32": {
-          "start": {
-            "method": "POST",
-            "path": "/coe_rd_u32",
-            "description": "Initiates U32 read request",
-            "payload": "CoeU32Data"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/coe_rd_u32",
-            "description": "Checks U32 read completion",
-            "response": "CoeU32Data"
-          }
-        },
-        "set_cia402_op_mode": {
-          "start": {
-            "method": "POST",
-            "path": "/set_cia402_op_mode",
-            "description": "Initiates CIA402 operation mode setting request",
-            "payload": "Cia402OpModeData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/set_cia402_op_mode",
-            "description": "Checks CIA402 operation mode setting completion",
-            "response": "Cia402OpModeData"
-          }
-        }
-      },
-      "system_control": {
-        "clear_alarms": {
-          "start": {
-            "method": "POST",
-            "path": "/clear_alarms",
-            "description": "Initiates clear all alarms request",
-            "payload": "MotnCmdData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/clear_alarms",
-            "description": "Checks clear all alarms completion",
-            "response": "MotnCmdData"
-          }
-        },
-        "emergency_stop": {
-          "start": {
-            "method": "POST",
-            "path": "/emergency_stop",
-            "description": "Initiates emergency stop request",
-            "payload": "MotnCmdData"
-          },
-          "check": {
-            "method": "GET",
-            "path": "/emergency_stop",
-            "description": "Checks emergency stop completion",
-            "response": "MotnCmdData"
           }
         }
       },
@@ -1090,7 +1455,7 @@
         "axis_get_curr_pos_inst": {
           "method": "GET",
           "path": "/axis_get_curr_pos_inst/<axs_idx>",
-          "description": "Get instant axis current position (no async pattern)",
+          "description": "Returns current actual position of specified axis synchronously without async polling",
           "path_params": {
             "axs_idx": "usize"
           },
@@ -1099,7 +1464,7 @@
         "group_get_curr_pos_inst": {
           "method": "GET",
           "path": "/group_get_curr_pos_inst/<grp_idx>",
-          "description": "Get instant group current position (no async pattern)",
+          "description": "Returns current joint and Cartesian positions of group synchronously without async polling",
           "path_params": {
             "grp_idx": "usize"
           },
@@ -1108,7 +1473,7 @@
         "axis_get_alarms_inst": {
           "method": "GET",
           "path": "/axis_get_alarms_inst/<axs_idx>",
-          "description": "Get instant axis alarms (no async pattern)",
+          "description": "Returns active alarm codes for specified axis synchronously without async polling",
           "path_params": {
             "axs_idx": "usize"
           },
@@ -1117,11 +1482,28 @@
         "group_get_alarms_inst": {
           "method": "GET",
           "path": "/group_get_alarms_inst/<grp_idx>",
-          "description": "Get instant group alarms (no async pattern)",
+          "description": "Returns active alarm codes across specified group synchronously without async polling",
           "path_params": {
             "grp_idx": "usize"
           },
           "response": "GroupAlarmsData"
+        },
+        "get_coe_object_info_inst": {
+          "method": "GET",
+          "path": "/get_coe_object_info_inst/<slv_idx>/<obj_idx>/<sub_index>",
+          "description": "Returns CoE CANopen object description directly from slave synchronously without async polling",
+          "path_params": {
+            "slv_idx": "usize",
+            "obj_idx": "usize",
+            "sub_index": "u8"
+          },
+          "response": "CoeObjInfoData"
+        },
+        "get_status_inst": {
+          "method": "GET",
+          "path": "/get_status_inst",
+          "description": "Returns composite real-time status (positions, alarms, servo state) of all axes and groups synchronously without async polling",
+          "response": "StatusData"
         }
       }
     },
@@ -1131,9 +1513,69 @@
           "message": "String"
         }
       },
+      "ServerConfig": {
+        "fields": {
+          "address": "String",
+          "port": "String"
+        }
+      },
+      "ServerConfigResponse": {
+        "fields": {
+          "success": "bool",
+          "data": "Option<ServerConfig>",
+          "message": "Option<String>",
+          "error": "Option<String>"
+        }
+      },
+      "ConfigSaveData": {
+        "fields": {
+          "config": "Config",
+          "file_name": "String"
+        }
+      },
+      "EcatCmdData": {
+        "fields": {
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "NumSlvsData": {
+        "fields": {
+          "num_slaves": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "InterfacesData": {
+        "fields": {
+          "interfaces": "Vec<String>",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "MotnCmdData": {
+        "fields": {
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
       "AxisData": {
         "fields": {
           "axs_idx": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "AxisBoolData": {
+        "fields": {
+          "axs_idx": "usize",
+          "val": "bool",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1142,6 +1584,7 @@
         "fields": {
           "axs_idx": "usize",
           "end_pos": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1150,6 +1593,7 @@
         "fields": {
           "axs_idx": "usize",
           "end_vel": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1158,6 +1602,7 @@
         "fields": {
           "axs_idx": "usize",
           "rel_pos": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1166,6 +1611,7 @@
         "fields": {
           "axs_idx": "usize",
           "curr_pos": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1175,14 +1621,7 @@
           "axs_idx": "usize",
           "bit_off": "u8",
           "val": "bool",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "AxisBoolData": {
-        "fields": {
-          "axs_idx": "usize",
-          "val": "bool",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1191,6 +1630,7 @@
         "fields": {
           "axs_idx": "usize",
           "alarms": "Vec<u16>",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1199,6 +1639,7 @@
         "fields": {
           "axs_idx": "usize",
           "t_tot": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1207,6 +1648,7 @@
         "fields": {
           "axs_idx": "usize",
           "prcn": "u8",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1214,6 +1656,16 @@
       "GroupData": {
         "fields": {
           "grp_idx": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "GroupBoolData": {
+        "fields": {
+          "grp_idx": "usize",
+          "val": "bool",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1223,6 +1675,7 @@
           "grp_idx": "usize",
           "end_pos": "Vec<f64>",
           "coord_type": "String",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1232,24 +1685,7 @@
           "grp_idx": "usize",
           "rel_pos": "Vec<f64>",
           "coord_type": "String",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "GroupBgnPosData": {
-        "fields": {
-          "grp_idx": "usize",
-          "coord_type": "String",
-          "bgn_pos": "Vec<f64>",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "GroupCurrPosData": {
-        "fields": {
-          "grp_idx": "usize",
-          "joint_pos": "Vec<f64>",
-          "world_pos": "Vec<f64>",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1260,14 +1696,27 @@
           "axs_idx": "usize",
           "bit_off": "u8",
           "val": "bool",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
       },
-      "GroupBoolData": {
+      "GroupBgnPosData": {
         "fields": {
           "grp_idx": "usize",
-          "val": "bool",
+          "coord_type": "String",
+          "bgn_pos": "Vec<f64>",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "GroupCurrPosData": {
+        "fields": {
+          "grp_idx": "usize",
+          "joint_pos": "Vec<f64>",
+          "world_pos": "Vec<f64>",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1276,6 +1725,7 @@
         "fields": {
           "grp_idx": "usize",
           "alarms": "Vec<u16>",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1284,6 +1734,7 @@
         "fields": {
           "grp_idx": "usize",
           "t_tot": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1292,6 +1743,35 @@
         "fields": {
           "grp_idx": "usize",
           "prcn": "u8",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "ConvSpdData": {
+        "fields": {
+          "cnv_idx": "usize",
+          "cnv_spd": "f64",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "ConvCamData": {
+        "fields": {
+          "cnv_idx": "usize",
+          "cam_idx": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "GroupConvCamData": {
+        "fields": {
+          "grp_idx": "usize",
+          "cnv_idx": "usize",
+          "cam_idx": "usize",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1300,6 +1780,7 @@
         "fields": {
           "grp_idx": "usize",
           "cnv_idx": "usize",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1311,6 +1792,7 @@
           "prt_idx": "usize",
           "label": "String",
           "drop_rz": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1321,6 +1803,26 @@
           "cnv_idx": "usize",
           "prt_idx": "usize",
           "drop_rz": "f64",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "ContCamData": {
+        "fields": {
+          "cnt_idx": "usize",
+          "cam_idx": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "GroupContCamData": {
+        "fields": {
+          "grp_idx": "usize",
+          "cnt_idx": "usize",
+          "cam_idx": "usize",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1329,16 +1831,7 @@
         "fields": {
           "grp_idx": "usize",
           "cnt_idx": "usize",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "GroupContDropoffData": {
-        "fields": {
-          "grp_idx": "usize",
-          "cnt_idx": "usize",
-          "prt_idx": "usize",
-          "drop_rz": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1349,6 +1842,18 @@
           "cnt_idx": "usize",
           "prt_idx": "usize",
           "drop_rz": "f64",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "GroupContDropoffData": {
+        "fields": {
+          "grp_idx": "usize",
+          "cnt_idx": "usize",
+          "prt_idx": "usize",
+          "drop_rz": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1362,14 +1867,7 @@
           "i_idx": "usize",
           "j_idx": "usize",
           "k_idx": "usize",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "ConvSpdData": {
-        "fields": {
-          "cnv_idx": "usize",
-          "cnv_spd": "f64",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1377,6 +1875,7 @@
       "ContData": {
         "fields": {
           "cnt_idx": "usize",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1385,6 +1884,7 @@
         "fields": {
           "cnt_idx": "usize",
           "prt_idx": "usize",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1393,6 +1893,7 @@
         "fields": {
           "cnt_idx": "usize",
           "val": "bool",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1402,38 +1903,7 @@
           "cnt_idx": "usize",
           "prt_idx": "usize",
           "val": "bool",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "MotnCmdData": {
-        "fields": {
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "EcatCmdData": {
-        "fields": {
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "ConfigSaveData": {
-        "fields": {
-          "config": "Config",
-          "file_name": "String"
-        }
-      },
-      "NumSlvsEcatData": {
-        "fields": {
-          "num_slaves": "usize",
-          "rslt": "u16",
-          "done": "bool"
-        }
-      },
-      "InterfacesData": {
-        "fields": {
-          "interfaces": "Vec<String>",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1444,6 +1914,7 @@
           "index": "u16",
           "sub_index": "u8",
           "val": "u8",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1454,6 +1925,7 @@
           "index": "u16",
           "sub_index": "u8",
           "val": "u16",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1464,6 +1936,7 @@
           "index": "u16",
           "sub_index": "u8",
           "val": "u32",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1472,6 +1945,55 @@
         "fields": {
           "slv_idx": "usize",
           "op_mode": "u8",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "CoeNumObjData": {
+        "fields": {
+          "slv_idx": "usize",
+          "num_objects": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "CoeObjInfoData": {
+        "fields": {
+          "slv_idx": "usize",
+          "obj_idx": "usize",
+          "sub_index": "u8",
+          "index": "u16",
+          "base_data_type": "String",
+          "name": "String",
+          "access": "String",
+          "elements": "usize",
+          "cmd_idx": "usize",
+          "rslt": "u16",
+          "done": "bool"
+        }
+      },
+      "AxisStatus": {
+        "fields": {
+          "curr_pos": "f64",
+          "alarms": "Vec<u16>",
+          "servo_on": "bool"
+        }
+      },
+      "GroupStatus": {
+        "fields": {
+          "curr_joint_pos": "Vec<f64>",
+          "curr_world_pos": "Vec<f64>",
+          "alarms": "Vec<u16>",
+          "servo_on": "bool"
+        }
+      },
+      "StatusData": {
+        "fields": {
+          "axes_status": "Vec<AxisStatus>",
+          "groups_status": "Vec<GroupStatus>",
+          "cmd_idx": "usize",
           "rslt": "u16",
           "done": "bool"
         }
@@ -1484,81 +2006,90 @@
     "error_codes": {
       "motion_errors": {
         "0x0000": "Success",
-        "0x1001": "Initialization axes network error",
+        "0x1001": "Network error",
         "0x1002": "Invalid axis index",
         "0x1003": "Invalid group index",
         "0x1004": "Invalid conveyor index",
         "0x1005": "Invalid container index",
         "0x1006": "Invalid part index",
-        "0x1007": "Invalid digital io bit offset",
-        "0x1008": "Axis index not in group",
-        "0x1009": "Motion commanded while not servoed on",
-        "0x100A": "Joint position limits reached",
-        "0x100B": "Joint velocity limits reached",
-        "0x100C": "Joint torque limits reached",
-        "0x100D": "World position limits reached",
-        "0x100E": "World velocity limits reached",
-        "0x100F": "World torque limits reached",
-        "0x1010": "Small or zero length trajectory append dropped",
-        "0x1011": "Servo off commanded while motion running",
-        "0x1012": "Axis and group command traj attempting to move the same axis",
-        "0x1013": "Conveyor part not found",
-        "0x1014": "Conveyor speed not initialized",
-        "0x1015": "Conveyor speed exceeds group speed",
-        "0x1016": "Conveyor intercept solution did not converge",
-        "0x1017": "Conveyor vert traj failed, max x vel/acc required during move exceeded",
-        "0x1018": "Move append while an alarm present",
-        "0x1019": "Move append while a vel move is running",
-        "0x101A": "Move append joint traj to a world trajectory on a group that has non unique inv kin solution, is not allowed",
-        "0x101B": "Quick stop append traj failed, quick stop already running",
-        "0x101C": "Motion command mismatch",
-        "0x101D": "Forward kinematics unreachable",
-        "0x101E": "Inverse kinematics non convergent",
-        "0x101F": "Inverse kinematics unreachable",
-        "0x1020": "Inverse kinematics singularity",
-        "0x1021": "No end effector config available",
-        "0x1022": "Container was being filled by parts of one type, and then switched to another part type before getting full",
-        "0x1023": "A dropoff with auto fill was made while the container is already full",
-        "0x1024": "A pickup with auto empty was made while the container is already empty",
-        "0x1025": "Container fill index invalid",
-        "0x1026": "Speed percent can't be zero",
-        "0x1027": "Emergency stop pressed",
+        "0x1007": "Invalid camera index",
+        "0x1008": "Invalid digital io bit offset",
+        "0x1009": "Axis index not in group",
+        "0x100A": "Motion commanded while not servoed on",
+        "0x100B": "Joint position limits reached",
+        "0x100C": "Joint velocity limits reached",
+        "0x100D": "Joint torque limits reached",
+        "0x100E": "World position limits reached",
+        "0x100F": "World velocity limits reached",
+        "0x1010": "World torque limits reached",
+        "0x1011": "Small or zero length trajectory append dropped",
+        "0x1012": "Servo off commanded while motion running",
+        "0x1013": "Axis and group command traj attempting to move the same axis",
+        "0x1014": "Conveyor part not found",
+        "0x1015": "Conveyor speed not initialized",
+        "0x1016": "Conveyor speed exceeds group speed",
+        "0x1017": "Conveyor intercept solution did not converge",
+        "0x1018": "Conveyor vert traj failed, max x vel/acc required during move exceeded",
+        "0x1019": "Move append while an alarm present",
+        "0x101A": "Move append while a vel move is running",
+        "0x101B": "Move append joint traj to a world trajectory on a group that has non unique inv kin solution, is not allowed",
+        "0x101C": "Quick stop append traj failed, quick stop already running",
+        "0x101D": "Motion command mismatch",
+        "0x101E": "Forward kinematics unreachable",
+        "0x101F": "Inverse kinematics non convergent",
+        "0x1020": "Inverse kinematics unreachable",
+        "0x1021": "Inverse kinematics singularity",
+        "0x1022": "No end effector config available",
+        "0x1023": "Container was being filled by parts of one type, and then switched to another part type before getting full",
+        "0x1024": "A dropoff with auto fill was made while the container is already full",
+        "0x1025": "A pickup with auto empty was made while the container is already empty",
+        "0x1026": "Container fill index invalid",
+        "0x1027": "Speed percent can't be zero",
+        "0x1028": "Emergency stop pressed",
+        "0x1029": "Motion axis internal fault occurred",
+        "0x102A": "Calibration letter not found",
+        "0x102B": "Camera Id provided in the config file not found",
+        "0x102C": "Camera fixed image path provided in the config file invalid or not found",
+        "0x102D": "Controller reset required to complete command",
         "0x1FFF": "Unspecified motion error"
       },
       "ethercat_errors": {
         "0x0000": "Success",
-        "0x0001": "Invalid slave index",
-        "0x0002": "Uninitialized slave index",
-        "0x0003": "Uninitialized station address",
-        "0x0004": "Working counter not incremental",
-        "0x0005": "Frame receive time out",
-        "0x0006": "Frame command mismatch",
-        "0x0007": "ESI file not found",
-        "0x0008": "SM data cat section not found in SSI",
-        "0x0009": "Register response mismatch",
-        "0x000A": "SSI maximum byte length reached",
-        "0x000B": "Max retries reached, while polling coe sm1 response mbox ready status",
-        "0x000C": "CoE mbox emergency",
-        "0x000D": "CoE mbox abort code",
-        "0x000E": "Cia operational mode maximum retries reached",
-        "0x000F": "Ecat command mismatch"
+        "0x0001": "Version string length insufficient",
+        "0x0002": "Invalid slave index",
+        "0x0003": "Uninitialized slave index",
+        "0x0004": "Uninitialized station address",
+        "0x0005": "Working counter not incremented",
+        "0x0006": "Frame receive timeout",
+        "0x0007": "Frame command mismatch",
+        "0x0008": "ESI file not found",
+        "0x0009": "SM data category section not found in SSI",
+        "0x000A": "Register response mismatch",
+        "0x000B": "SSI maximum byte length exceeded",
+        "0x000C": "Max retries reached, while polling coe sm1 response mbox ready status",
+        "0x000D": "CoE mbox emergency",
+        "0x000E": "CoE mbox abort code",
+        "0x000F": "CiA operational mode maximum retries reached",
+        "0x0010": "EtherCAT command mismatch",
+        "0x0011": "CoE object unsupported",
+        "0x0FFF": "Unspecified EtherCAT error"
       }
     },
     "usage_notes": {
-      "async_pattern": "Most operations follow POST (initiate) + GET (check completion) pattern. POST starts the operation, GET checks if it's done.",
-      "cors": "CORS headers are configured to allow requests from http://127.0.0.1:5173",
+      "async_pattern": "Most operations follow POST (initiate) + GET (check completion) pattern. POST starts the operation, GET checks if it's done using /api/<endpoint>/<cmd_idx>.",
+      "cors": "CORS headers are configured to allow requests from http://127.0.0.1:5173 with POST, GET, PATCH, OPTIONS",
       "coordinate_types": "Coordinate types can be 'Joint' or 'World'",
-      "units": "Position units are in degrees for rotational axes and mm for linear axes. Internal calculations use radians.",
-      "alarm_codes": "Alarm codes equal 0x1000 plus the value of the corresponding error code",
+      "units": "Position units are in degrees for rotational axes and mm for linear axes in user configuration and external API. Internal calculations use radians.",
+      "alarm_codes": "Active alarm codes equal 0x1000 plus the value of the corresponding motion error code (e.g. 0x2001 to 0x202D)",
       "instant_queries": "Instant query endpoints (_inst) return immediate results without async pattern",
       "payload_none": "When payload is 'none', send empty JSON body {} for POST requests"
     },
     "statistics": {
-      "total_endpoints": 162,
-      "async_pairs": 75,
-      "instant_queries": 4,
-      "single_endpoints": 3,
-      "payload_types": 26
+      "total_endpoints": 178,
+      "async_pairs": 83,
+      "instant_queries": 6,
+      "single_endpoints": 6,
+      "payload_types": 44
     }
   }
 }
