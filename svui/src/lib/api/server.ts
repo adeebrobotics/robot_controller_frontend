@@ -43,13 +43,13 @@ import type {
   ApiInfo,
   InterfacesData,
   StatusData,
-  ConfigSaveData,
   CoeNumObjectsData,
   CoeObjInfoData,
 } from './types';
 
 import type { HttpApi } from './base/types';
 import type { RobotApi } from './robot-api-client';
+import type { Controller } from '$lib/types/controller.types';
 import { TelemetryApi } from './telemetry.api';
 import { MotionApi } from './motion.api';
 import { ControlApi } from './control.api';
@@ -98,11 +98,11 @@ export class ServerApi {
   // Configuration
   // ================================
 
-  async getConfig(): Promise<ApiResponse<any>> {
+  async getConfig(): Promise<ApiResponse<Controller>> {
     return this.configApi.getConfig();
   }
 
-  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<ConfigSaveData>> {
+  async saveConfig(config: Controller, fileName: string = ''): Promise<ApiResponse<unknown>> {
     return this.configApi.saveConfig(config, fileName);
   }
 

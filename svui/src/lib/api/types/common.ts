@@ -1,6 +1,7 @@
 /**
  * Common API types used across all endpoints
  */
+import type { Controller } from '$lib/types/controller.types';
 
 /**
  * Common API response interfaces
@@ -68,10 +69,8 @@ export interface ApiError {
  */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-/**
- * API info response for root endpoint
- */
-export interface ApiInfo extends BaseResponse {
+/** Root endpoint response (GET /api). */
+export interface ApiInfo {
   message: string;
 }
 
@@ -109,13 +108,10 @@ export interface StatusData extends BaseResponse {
   groups_status: GroupStatus[]; // Status for all groups
 }
 
-/**
- * Configuration save data with filename
- * Matches backend ConfigSaveData structure
- */
-export interface ConfigSaveData extends BaseResponse {
-  config: unknown;     // Full configuration object
-  file_name: string;   // Filename to save to (empty string = overwrite current)
+/** Request payload for saving configuration, as accepted by the backend. */
+export interface ConfigSaveData {
+  config: Controller;
+  file_name: string;
 }
 
 export interface SwVersionResponse extends BaseResponse {

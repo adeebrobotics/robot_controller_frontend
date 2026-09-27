@@ -1,5 +1,6 @@
 import type { ApiResponse, ConfigSaveData } from './types';
 import type { HttpApi } from './base/types';
+import type { Controller } from '$lib/types/controller.types';
 
 /**
  * Config API
@@ -11,8 +12,8 @@ export class ConfigApi {
   /**
    * Fetch the active configuration from the controller
    */
-  async getConfig(): Promise<ApiResponse<any>> {
-    return this.http.get<any>('get_config');
+  async getConfig(): Promise<ApiResponse<Controller>> {
+    return this.http.get<Controller>('get_config');
   }
 
   /**
@@ -20,14 +21,12 @@ export class ConfigApi {
    * @param config - Complete configuration object
    * @param fileName - Optional filename (empty string = default active file)
    */
-  async saveConfig(config: unknown, fileName: string = ''): Promise<ApiResponse<ConfigSaveData>> {
+  async saveConfig(config: Controller, fileName: string = ''): Promise<ApiResponse<unknown>> {
     const payload: ConfigSaveData = {
-      rslt: 0,
-      done: false,
       config,
       file_name: fileName,
     };
-    return this.http.post<ConfigSaveData>('save_config', payload);
+    return this.http.post<unknown>('save_config', payload);
   }
 
   /**

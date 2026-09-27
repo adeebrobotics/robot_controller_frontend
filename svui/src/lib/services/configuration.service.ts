@@ -21,7 +21,7 @@ export async function loadConfiguration(): Promise<Controller> {
         if (!response.success) {
             throw new ConfigError('Failed to load robot config');
         }
-        return response.data as unknown as Controller;
+        return response.data;
     } catch (error) {
         if (error instanceof ConfigError) {
             throw error;
