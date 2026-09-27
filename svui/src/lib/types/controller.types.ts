@@ -281,6 +281,9 @@ export enum BlendingMode {
 /** Blending type union */
 export type BlendingType = 'quintic' | 'cubic' | 'linear' | 'none' | '' | BlendingMode;
 
+/** World Type Enum: Cartesian command and feedback coordinate system */
+export type WorldType = 'XYZ' | 'XYZRz' | 'XYZRxyz';
+
 export interface Group {
     /** Array of axis indices used in this group */
     axs_idx_vec: number[];
@@ -290,6 +293,8 @@ export interface Group {
     blending: BlendingType;
     /** Group type configuration */
     group_type: GroupType;
+    /** Coordinate system used for world position command and feedback */
+    world_type?: WorldType;
     /** Optional world limits configuration */
     world_limits_type?: WorldLimitsType;
     /** Optional end‑effector configuration */

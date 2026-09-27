@@ -3,7 +3,7 @@
   import JogTabs from './components/JogTabs.svelte';
   import { getAxisConfig, getAxisSettings } from '$lib/config/jog-config';
   import { jogService, type AxisName } from '$lib/services/jog.service';
-  import { getRobotGroupKind } from '$lib/painters/axes';
+  import { getGroupWorldType } from '$lib/painters/axes';
   import type { WorldAxisName } from './types/jog-panel.types';
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
@@ -28,15 +28,38 @@
     }
   });
 
+  // Current WorldType from active robot group (Group 0)
+  const currentWorldType = $derived(getGroupWorldType(config.configuration()?.groups?.[0]));
+
   // Get current position from controller status store
   const storePosition = $derived(controllerStatus.currentPosition());
 
-  // Extract world position for PositionCard
-  const worldPosition = $derived({
-    x: storePosition?.worldPos?.[0] ?? 0,
-    y: storePosition?.worldPos?.[1] ?? 0,
-    z: storePosition?.worldPos?.[2] ?? 0,
-    rz: storePosition?.worldPos?.[3] ?? 0
+  // Extract world position for PositionCard according to world_type
+  const worldPosition = $derived.by(() => {
+    const rawPos = storePosition?.worldPos ?? [];
+    if (currentWorldType === 'XYZ') {
+      return {
+        x: rawPos[0] ?? 0,
+        y: rawPos[1] ?? 0,
+        z: rawPos[2] ?? 0
+      };
+    } else if (currentWorldType === 'XYZRz') {
+      return {
+        x: rawPos[0] ?? 0,
+        y: rawPos[1] ?? 0,
+        z: rawPos[2] ?? 0,
+        rz: rawPos[3] ?? 0
+      };
+    } else { // XYZRxyz
+      return {
+        x: rawPos[0] ?? 0,
+        y: rawPos[1] ?? 0,
+        z: rawPos[2] ?? 0,
+        rx: rawPos[3] ?? 0,
+        ry: rawPos[4] ?? 0,
+        rz: rawPos[5] ?? 0
+      };
+    }
   });
 
   // Extract joint positions for AxisJogTab - dynamic array
@@ -111,7 +134,7 @@
   }
 
 
-  async function handleMoveToPosition(position: { x: number; y: number; z: number; rz: number }) {
+  async function handleMoveToPosition(position: Record<string, number>) {
     if (jogState.isMoving) return;
     
     logger.info('Move to position requested:', position);
@@ -119,13 +142,28 @@
     jogState.lastError = null;
     
     try {
+      let targetPosition: number[];
+      if (currentWorldType === 'XYZ') {
+        targetPosition = [position.x ?? 0, position.y ?? 0, position.z ?? 0];
+      } else if (currentWorldType === 'XYZRz') {
+        targetPosition = [position.x ?? 0, position.y ?? 0, position.z ?? 0, position.rz ?? 0];
+      } else { // XYZRxyz
+        targetPosition = [
+          position.x ?? 0,
+          position.y ?? 0,
+          position.z ?? 0,
+          position.rx ?? 0,
+          position.ry ?? 0,
+          position.rz ?? 0
+        ];
+      }
+
       // Use backend API to move to world position
-      const targetPosition = [position.x, position.y, position.z, position.rz];
       const result = await motionService.groupMoveToPosition(
-        0,           // Group 0 for main robot group
+        0,              // Group 0 for main robot group
         targetPosition, // World coordinates array
-        'World',     // World coordinate system
-        8            // Precision (default value from config)
+        'World',        // World coordinate system
+        8               // Precision (default value from config)
       );
       
       if (result.success) {
@@ -184,18 +222,21 @@
     jogState.lastError = null;
     
     try {
-      const group0 = config.configuration()?.groups?.[0];
-      const robotKind = getRobotGroupKind(group0);
-      const isSerialDH = robotKind === 'SerialDH';
+      let movement: number[];
+      let axisMap: Record<string, number>;
 
-      // Create movement array: 6 elements for SerialDH [x, y, z, rx, ry, rz], 4 for Delta [x, y, z, rz]
-      const movement = isSerialDH ? [0, 0, 0, 0, 0, 0] : [0, 0, 0, 0];
+      if (currentWorldType === 'XYZ') {
+        movement = [0, 0, 0];
+        axisMap = { 'x': 0, 'y': 1, 'z': 2 };
+      } else if (currentWorldType === 'XYZRz') {
+        movement = [0, 0, 0, 0];
+        axisMap = { 'x': 0, 'y': 1, 'z': 2, 'rz': 3 };
+      } else { // XYZRxyz
+        movement = [0, 0, 0, 0, 0, 0];
+        axisMap = { 'x': 0, 'y': 1, 'z': 2, 'rx': 3, 'ry': 4, 'rz': 5 };
+      }
       
-      const axisMap: Record<string, number> = isSerialDH
-        ? { 'x': 0, 'y': 1, 'z': 2, 'rx': 3, 'ry': 4, 'rz': 5 }
-        : { 'x': 0, 'y': 1, 'z': 2, 'rz': 3 };
-      
-      const axisIndex = axisMap[axis];
+      const axisIndex = axisMap[axis.toLowerCase()];
       if (axisIndex !== undefined) {
         movement[axisIndex] = value;
         
@@ -213,7 +254,7 @@
           jogState.lastError = result.error || `Failed to move ${axis} in world coordinates`;
         }
       } else {
-        jogState.lastError = `Unknown world axis: ${axis}`;
+        jogState.lastError = `Axis ${axis} is not supported for world type ${currentWorldType}`;
       }
       
     } catch (error) {
@@ -233,6 +274,7 @@
   <!-- Position Card - Top Section -->
   <PositionCard 
     position={worldPosition}
+    worldType={currentWorldType}
     isMoving={jogState.isMoving}
     onMoveTo={handleMoveToPosition}
   />
@@ -246,6 +288,7 @@
       currentPosition={jointPosition}
       isMoving={jogState.isMoving}
       lastError={jogState.lastError}
+      worldType={currentWorldType}
       servoControls={jogState.servoControls}
       onTabChange={handleTabChange}
       onStepSizeChange={handleStepSizeChange}

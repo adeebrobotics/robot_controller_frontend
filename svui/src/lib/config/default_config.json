@@ -69,6 +69,7 @@
       "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       "blending": "quintic",
       "model_name": "Adeeb-D1000Z",
+      "world_type": "XYZRz",
       "world_limits_type": {
         "CylindricalZ": {
           "z_min": 665.0,
@@ -98,6 +99,7 @@
       "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       "blending": "quintic",
       "model_name": "KUKA-LBR-iiwa-14-R820",
+      "world_type": "XYZRxyz",
       "group_type": {
         "SerialDH": {
           "theta": [0, 0, 0, 0, 0, 0],
@@ -119,6 +121,7 @@
       "axs_idx_vec": [0, 1, 2, 3],
       "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       "blending": "quintic",
+      "world_type": "XYZ",
       "group_type": {
         "Gantry": {
            "x_len": 500,

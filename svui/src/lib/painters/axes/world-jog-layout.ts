@@ -2,18 +2,73 @@ import type { BaseAxis } from './base-axis';
 import type { LinearAxisParams, TiltedCircleAxisParams, Projected3DArcAxisParams } from './axis-params';
 import type { MarkerClickEvent } from './axis-types';
 import { SimpleAxisFactory } from './simple-axis-factory';
-import type { GroupConfig } from '$lib/stores/controller/group.svelte';
+import type { WorldType, Group } from '$lib/types/controller.types';
+import type { WorldAxisName } from '$lib/components/panels/jog/types/jog-panel.types';
+import { logger } from '$lib/utils/logger';
 
-export type RobotGroupKind = 'Delta' | 'SerialDH';
+export type { WorldType };
 
 /**
- * Determine robot group kind from group configuration
+ * Normalizes a raw world_type string or tag (e.g. "!XYZRz", "!XYZ", "XYZRxyz") to WorldType.
+ * Defaults to 'XYZ' if missing or unrecognized.
  */
-export function getRobotGroupKind(group: GroupConfig | null | undefined): RobotGroupKind {
-  if (group?.group_type && 'SerialDH' in group.group_type) {
-    return 'SerialDH';
+export function normalizeWorldType(value: unknown): WorldType {
+  if (typeof value === 'string') {
+    const cleaned = value.replace(/^!/, '').trim();
+    if (cleaned === 'XYZ' || cleaned === 'XYZRz' || cleaned === 'XYZRxyz') {
+      return cleaned;
+    }
+  } else if (value && typeof value === 'object') {
+    const key = Object.keys(value)[0]?.replace(/^!/, '').trim();
+    if (key === 'XYZ' || key === 'XYZRz' || key === 'XYZRxyz') {
+      return key;
+    }
   }
-  return 'Delta';
+  return 'XYZ';
+}
+
+/**
+ * Gets normalized WorldType from a motion group, defaulting to 'XYZ'.
+ */
+export function getGroupWorldType(group: { world_type?: unknown } | null | undefined): WorldType {
+  if (group?.world_type) {
+    return normalizeWorldType(group.world_type);
+  }
+  return 'XYZ';
+}
+
+export interface WorldDofDescriptor {
+  key: WorldAxisName;
+  label: string;
+  kind: 'linear' | 'rotary';
+  unit: 'mm' | 'deg';
+}
+
+export function getWorldDofsForType(worldType: WorldType): WorldDofDescriptor[] {
+  switch (worldType) {
+    case 'XYZ':
+      return [
+        { key: 'x', label: 'X', kind: 'linear', unit: 'mm' },
+        { key: 'y', label: 'Y', kind: 'linear', unit: 'mm' },
+        { key: 'z', label: 'Z', kind: 'linear', unit: 'mm' }
+      ];
+    case 'XYZRz':
+      return [
+        { key: 'x', label: 'X', kind: 'linear', unit: 'mm' },
+        { key: 'y', label: 'Y', kind: 'linear', unit: 'mm' },
+        { key: 'z', label: 'Z', kind: 'linear', unit: 'mm' },
+        { key: 'rz', label: 'RZ', kind: 'rotary', unit: 'deg' }
+      ];
+    case 'XYZRxyz':
+      return [
+        { key: 'x', label: 'X', kind: 'linear', unit: 'mm' },
+        { key: 'y', label: 'Y', kind: 'linear', unit: 'mm' },
+        { key: 'z', label: 'Z', kind: 'linear', unit: 'mm' },
+        { key: 'rx', label: 'RX', kind: 'rotary', unit: 'deg' },
+        { key: 'ry', label: 'RY', kind: 'rotary', unit: 'deg' },
+        { key: 'rz', label: 'RZ', kind: 'rotary', unit: 'deg' }
+      ];
+  }
 }
 
 export interface WorldJogLayoutOptions {
@@ -51,10 +106,10 @@ export function getLinearAxesCoords(hAngleRad: number, center: [number, number],
 }
 
 /**
- * Creates the set of BaseAxis instances for World Jog based on robot group kind
+ * Creates the set of BaseAxis instances for World Jog based on world_type
  */
 export function createWorldJogAxes(
-  robotKind: RobotGroupKind,
+  worldType: WorldType,
   options?: WorldJogLayoutOptions,
   onMarkerClick?: (event: MarkerClickEvent) => void
 ): BaseAxis[] {
@@ -70,7 +125,7 @@ export function createWorldJogAxes(
 
   const axes: BaseAxis[] = [];
 
-  // Linear Axes (X, Y, Z)
+  // Linear Axes (X, Y, Z) - drawn for all world types
   const xAxisParams: LinearAxisParams = {
     type: 'linear',
     start: axCoords.x[0],
@@ -98,8 +153,13 @@ export function createWorldJogAxes(
     SimpleAxisFactory.createAxis('z', 'Z', '#2563eb', zAxisParams, undefined, onMarkerClick)
   );
 
-  if (robotKind === 'Delta') {
-    // Delta: XYZ + RZ
+  if (worldType === 'XYZ') {
+    // XYZ: Only linear axes
+    return axes;
+  }
+
+  if (worldType === 'XYZRz') {
+    // XYZRz: Linear axes + RZ
     if (options?.rz?.type === 'tiltedCircle') {
       const rzParams: TiltedCircleAxisParams = {
         type: 'tiltedCircle',
@@ -130,8 +190,8 @@ export function createWorldJogAxes(
         SimpleAxisFactory.createAxis('rz', 'RZ', '#9333ea', rzParams, undefined, onMarkerClick)
       );
     }
-  } else {
-    // SerialDH: XYZ + RX, RY, RZ
+  } else if (worldType === 'XYZRxyz') {
+    // XYZRxyz: Linear axes + RX, RY, RZ
     if (options?.mode === 'tiltedCircle' || options?.rz?.type === 'tiltedCircle') {
       const rzParams: TiltedCircleAxisParams = {
         type: 'tiltedCircle',

@@ -6,7 +6,7 @@
     AxesManager,
     createWorldJogAxes,
     DrawingUtils,
-    type RobotGroupKind,
+    type WorldType,
     type MarkerClickEvent
   } from '$lib/painters/axes';
 
@@ -18,7 +18,7 @@
 
   // Current active preset & projection mode
   let activePreset = $state<LayoutPreset>('onAxis');
-  let selectedKind = $state<RobotGroupKind>('SerialDH');
+  let selectedWorldType = $state<WorldType>('XYZRxyz');
   let projectionMode = $state<'projected3D' | 'tiltedCircle'>('projected3D');
 
   // General layout params
@@ -84,7 +84,7 @@
   function applyPreset(preset: LayoutPreset) {
     activePreset = preset;
     if (preset === 'onAxis') {
-      selectedKind = 'SerialDH';
+      selectedWorldType = 'XYZRxyz';
       projectionMode = 'projected3D';
       tiltAngle = 15;
       axisLength = 175;
@@ -103,7 +103,7 @@
       ryStartAngle = 225;
       ryEndAngle = 45;
     } else if (preset === 'interAxis') {
-      selectedKind = 'SerialDH';
+      selectedWorldType = 'XYZRxyz';
       projectionMode = 'projected3D';
       tiltAngle = 15;
       axisLength = 175;
@@ -122,7 +122,7 @@
       ryStartAngle = 0;
       ryEndAngle = 90;
     } else if (preset === 'delta') {
-      selectedKind = 'Delta';
+      selectedWorldType = 'XYZRz';
       projectionMode = 'projected3D';
       tiltAngle = 15;
       axisLength = 175;
@@ -131,7 +131,7 @@
       rzStartAngle = -45;
       rzEndAngle = 135;
     } else if (preset === 'legacy2D') {
-      selectedKind = 'SerialDH';
+      selectedWorldType = 'XYZRxyz';
       projectionMode = 'tiltedCircle';
       tiltAngle = 15;
       axisLength = 175;
@@ -163,7 +163,7 @@
     if (projectionMode === 'tiltedCircle') {
       // Legacy 2D mode
       const axes = createWorldJogAxes(
-        selectedKind,
+        selectedWorldType,
         {
           canvasWidth,
           canvasHeight,
@@ -204,7 +204,7 @@
     } else {
       // True 3D Axonometric Projection mode
       const axes = createWorldJogAxes(
-        selectedKind,
+        selectedWorldType,
         {
           canvasWidth,
           canvasHeight,
@@ -252,7 +252,7 @@
 
   $effect(() => {
     // Re-run whenever reactive tuning state changes
-    const _k = selectedKind;
+    const _k = selectedWorldType;
     const _p = projectionMode;
     const _t = tiltAngle;
     const _l = axisLength;
@@ -288,7 +288,7 @@
           <Badge variant={projectionMode === 'projected3D' ? 'default' : 'secondary'}>
             {projectionMode === 'projected3D' ? 'True 3D Axonometric' : 'Legacy 2D Ellipse'}
           </Badge>
-          <Badge variant="outline">{selectedKind}</Badge>
+          <Badge variant="outline">{selectedWorldType}</Badge>
         </div>
         <p class="text-sm text-muted-foreground mt-1">
           Visual test harness and parameter tuner for true 3D-projected rotational axes (RX, RY, RZ).
@@ -425,7 +425,7 @@
                 </div>
               </div>
 
-              {#if selectedKind === 'SerialDH'}
+              {#if selectedWorldType === 'XYZRxyz'}
                 <!-- RX Arc -->
                 <div class="space-y-2 border-t pt-2">
                   <div class="flex items-center justify-between">

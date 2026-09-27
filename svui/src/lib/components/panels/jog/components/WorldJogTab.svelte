@@ -3,7 +3,7 @@
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Loader2, CheckCircle } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
-  import { AxesManager, createWorldJogAxes, getRobotGroupKind, type MarkerClickEvent } from '$lib/painters/axes';
+  import { AxesManager, createWorldJogAxes, getGroupWorldType, type MarkerClickEvent, type WorldType } from '$lib/painters/axes';
   import type { JogTabsProps, WorldAxisName } from '../types/jog-panel.types';
   import { getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
@@ -15,13 +15,16 @@
     stepSize: JogTabsProps['stepSize'];
     isMoving: boolean;
     lastError: string | null;
+    worldType?: WorldType;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
     onAxisMove?: (axis: AxisName, value: number) => void;
     onWorldMove?: (axis: WorldAxisName, value: number) => void; // For world coordinate movements
     onErrorDismiss?: () => void;
   }
 
-  let { stepSize, isMoving, lastError, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, worldType, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+
+  const effectiveWorldType = $derived(worldType ?? getGroupWorldType(config.configuration()?.groups?.[0]));
 
   // Elegant Svelte 5 reactive pattern - access store's derived values directly
   // 1. Check Group 0 status (Robot) instead of all axes for world jog availability
@@ -145,16 +148,17 @@
     showServoDialog = false;
   }
 
-  function initializeAxes() {
+  function initializeAxes(type: WorldType) {
     if (!canvas) return;
+
+    if (axesManager) {
+      axesManager.dispose();
+    }
 
     axesManager = new AxesManager(canvas);
 
-    const group0 = config.configuration()?.groups?.[0];
-    const robotKind = getRobotGroupKind(group0);
-
     const axes = createWorldJogAxes(
-      robotKind,
+      type,
       {
         canvasWidth,
         canvasHeight,
@@ -168,9 +172,12 @@
     axesManager.initialize();
   }
 
-  // Canvas initialization
-  onMount(() => {
-    initializeAxes();
+  // Reactively re-initialize axes when canvas or worldType changes
+  $effect(() => {
+    const type = effectiveWorldType;
+    if (canvas) {
+      initializeAxes(type);
+    }
   });
 
   onDestroy(() => {

@@ -265,6 +265,13 @@ export const validateGroup = (group: Group): void => {
     
     /* NEW: validate end‑effector if present */  
     validateEndEffector(group.end_eff);
+
+    if (group.world_type !== undefined && group.world_type !== null) {
+        const raw = String(group.world_type).replace(/^!/, '').trim();
+        if (!['XYZ', 'XYZRz', 'XYZRxyz'].includes(raw)) {
+            throw new ValidationError(`Invalid world_type: ${group.world_type}. Must be XYZ, XYZRz, or XYZRxyz`);
+        }
+    }
  
     if ('Delta' in group.group_type) {
     validateDeltaType(group.group_type.Delta);

@@ -15,6 +15,9 @@ export interface StepSizeConfig {
   large: number;
 }
 
+import type { WorldType } from '$lib/types/controller.types';
+export type { WorldType };
+
 export type WorldAxisName = 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz';
 
 export interface MovementCommand {
@@ -47,6 +50,7 @@ export interface JogTabsProps {
   currentPosition: JogPanelState['currentPosition'];
   isMoving: boolean;
   lastError: string | null;
+  worldType?: WorldType;
   servoControls: {
     individualAxes: boolean[];
     worldGroupEnabled: boolean;

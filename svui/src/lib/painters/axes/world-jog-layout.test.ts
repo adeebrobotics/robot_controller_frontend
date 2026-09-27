@@ -1,38 +1,94 @@
 import { describe, it, expect, vi } from 'vitest';
-import { getRobotGroupKind, createWorldJogAxes } from './world-jog-layout';
+import {
+  normalizeWorldType,
+  getGroupWorldType,
+  getWorldDofsForType,
+  createWorldJogAxes
+} from './world-jog-layout';
 import { SimpleTiltedCircleAxis } from './simple-tilted-circle-axis';
 import { DrawingUtils } from '../utils/drawing-utils';
 import type { MarkerClickEvent } from './axis-types';
 
 describe('World Jog Layout & Axis Drawing', () => {
-  describe('getRobotGroupKind', () => {
-    it('identifies SerialDH from group configuration', () => {
-      const group = { group_type: { SerialDH: {} } } as any;
-      expect(getRobotGroupKind(group)).toBe('SerialDH');
+  describe('normalizeWorldType', () => {
+    it('normalizes string values with and without YAML exclamation mark tag', () => {
+      expect(normalizeWorldType('XYZ')).toBe('XYZ');
+      expect(normalizeWorldType('!XYZ')).toBe('XYZ');
+      expect(normalizeWorldType('XYZRz')).toBe('XYZRz');
+      expect(normalizeWorldType('!XYZRz')).toBe('XYZRz');
+      expect(normalizeWorldType('XYZRxyz')).toBe('XYZRxyz');
+      expect(normalizeWorldType('!XYZRxyz')).toBe('XYZRxyz');
     });
 
-    it('identifies Delta from group configuration', () => {
-      const group = { group_type: { Delta: {} } } as any;
-      expect(getRobotGroupKind(group)).toBe('Delta');
+    it('normalizes object representations from YAML tag parsers', () => {
+      expect(normalizeWorldType({ XYZ: null })).toBe('XYZ');
+      expect(normalizeWorldType({ '!XYZRz': null })).toBe('XYZRz');
+      expect(normalizeWorldType({ XYZRxyz: {} })).toBe('XYZRxyz');
     });
 
-    it('defaults to Delta when group or group_type is missing', () => {
-      expect(getRobotGroupKind(null)).toBe('Delta');
-      expect(getRobotGroupKind(undefined)).toBe('Delta');
-      expect(getRobotGroupKind({} as any)).toBe('Delta');
+    it('defaults to XYZ for missing or unrecognized values', () => {
+      expect(normalizeWorldType(null)).toBe('XYZ');
+      expect(normalizeWorldType(undefined)).toBe('XYZ');
+      expect(normalizeWorldType('')).toBe('XYZ');
+      expect(normalizeWorldType('UnknownType')).toBe('XYZ');
+    });
+  });
+
+  describe('getGroupWorldType', () => {
+    it('extracts and normalizes world_type from group', () => {
+      expect(getGroupWorldType({ world_type: '!XYZRz' })).toBe('XYZRz');
+      expect(getGroupWorldType({ world_type: 'XYZRxyz' })).toBe('XYZRxyz');
+      expect(getGroupWorldType({ world_type: '!XYZ' })).toBe('XYZ');
+    });
+
+    it('defaults to XYZ when group or world_type is missing', () => {
+      expect(getGroupWorldType(null)).toBe('XYZ');
+      expect(getGroupWorldType(undefined)).toBe('XYZ');
+      expect(getGroupWorldType({})).toBe('XYZ');
+    });
+  });
+
+  describe('getWorldDofsForType', () => {
+    it('returns 3 DOFs for XYZ', () => {
+      const dofs = getWorldDofsForType('XYZ');
+      expect(dofs).toHaveLength(3);
+      expect(dofs.map(d => d.key)).toEqual(['x', 'y', 'z']);
+      expect(dofs.every(d => d.kind === 'linear' && d.unit === 'mm')).toBe(true);
+    });
+
+    it('returns 4 DOFs for XYZRz', () => {
+      const dofs = getWorldDofsForType('XYZRz');
+      expect(dofs).toHaveLength(4);
+      expect(dofs.map(d => d.key)).toEqual(['x', 'y', 'z', 'rz']);
+      expect(dofs.find(d => d.key === 'rz')?.kind).toBe('rotary');
+      expect(dofs.find(d => d.key === 'rz')?.unit).toBe('deg');
+    });
+
+    it('returns 6 DOFs for XYZRxyz', () => {
+      const dofs = getWorldDofsForType('XYZRxyz');
+      expect(dofs).toHaveLength(6);
+      expect(dofs.map(d => d.key)).toEqual(['x', 'y', 'z', 'rx', 'ry', 'rz']);
+      expect(dofs.filter(d => d.kind === 'rotary')).toHaveLength(3);
     });
   });
 
   describe('createWorldJogAxes', () => {
-    it('creates 4 axes for Delta (XYZ + RZ)', () => {
-      const axes = createWorldJogAxes('Delta');
+    it('creates 3 axes for XYZ (only X, Y, Z linear)', () => {
+      const axes = createWorldJogAxes('XYZ');
+      expect(axes).toHaveLength(3);
+      const names = axes.map(a => a.name);
+      expect(names).toEqual(['x', 'y', 'z']);
+    });
+
+    it('creates 4 axes for XYZRz (XYZ + RZ)', () => {
+      const axes = createWorldJogAxes('XYZRz');
       expect(axes).toHaveLength(4);
       const names = axes.map(a => a.name);
       expect(names).toEqual(['x', 'y', 'z', 'rz']);
     });
 
-    it('creates 6 axes for SerialDH (XYZ + RZ + RX + RY)', () => {
-      const axes = createWorldJogAxes('SerialDH');
+    it('creates 6 axes for XYZRxyz (XYZ + RZ + RX + RY)', () => {
+      const axes = createWorldJogAxes('XYZRxyz');
       expect(axes).toHaveLength(6);
       const names = axes.map(a => a.name);
       expect(names).toEqual(['x', 'y', 'z', 'rz', 'rx', 'ry']);
@@ -40,7 +96,7 @@ describe('World Jog Layout & Axis Drawing', () => {
 
     it('wires click events correctly to onMarkerClick callback', () => {
       const clickHandler = vi.fn();
-      const axes = createWorldJogAxes('SerialDH', undefined, clickHandler);
+      const axes = createWorldJogAxes('XYZRxyz', undefined, clickHandler);
 
       const rxAxis = axes.find(a => a.name === 'rx') as SimpleTiltedCircleAxis;
       expect(rxAxis).toBeDefined();
@@ -59,7 +115,7 @@ describe('World Jog Layout & Axis Drawing', () => {
 
     it('wires negative click correctly', () => {
       const clickHandler = vi.fn();
-      const axes = createWorldJogAxes('SerialDH', undefined, clickHandler);
+      const axes = createWorldJogAxes('XYZRxyz', undefined, clickHandler);
 
       const ryAxis = axes.find(a => a.name === 'ry') as SimpleTiltedCircleAxis;
       expect(ryAxis).toBeDefined();
@@ -115,7 +171,7 @@ describe('World Jog Layout & Axis Drawing', () => {
     });
 
     it('renders on canvas context without throwing', () => {
-      const axes = createWorldJogAxes('SerialDH');
+      const axes = createWorldJogAxes('XYZRxyz');
       const mockCtx = {
         save: vi.fn(),
         restore: vi.fn(),

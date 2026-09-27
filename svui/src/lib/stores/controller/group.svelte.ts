@@ -40,6 +40,7 @@ export function createNewGroup(groupData?: Partial<GroupConfig>): GroupConfig {
     _uid: nanoid(8),
     axs_idx_vec: [],
     pos: [0, 0, 0, 0, 0, 0],
+    world_type: 'XYZ',
     group_type: {
       Delta: {
         base_radius: 200,
