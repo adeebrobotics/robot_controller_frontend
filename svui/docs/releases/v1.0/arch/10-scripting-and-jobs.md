@@ -11,19 +11,47 @@ The scripting subsystem provides browser-based Python editing, validation, and t
 
 This document specifies the two-stage model, the Pyodide Worker architecture and protocol, preview and dry-run, the job manifest, controller-side execution, cancellation semantics, sandbox boundaries, and the strategic role of browser staging. Service responsibilities are in [06-service-architecture.md](./06-service-architecture.md); command lifecycle in [03-command-lifecycle.md](./03-command-lifecycle.md).
 
-## 2. Two-stage model
+## 2. Execution architecture: Web staging vs Local execution
+
+The scripting subsystem supports two distinct execution paths and an authoritative hand-off model, designed for complete script portability between **Simulation Mode** (digital twin) and **Direct Running** (physical hardware):
 
 ```text
-Stage 1 — Browser (Pyodide Worker)
-  Edit · lint · syntax check · dry-run · trajectory preview
+Path A — Run on Web (Safer for testing)
+  Pyodide WASM Worker · browser memory sandbox · proxied REST API calls
+  Edit · lint · syntax check · dry-run · 3D trajectory preview · digital-twin simulation
 
-Stage 2 — Controller (job execution)
-  Validate · authorize · execute · report · audit
+Path B — Run Script (Local)
+  Native Python session (python3) · host process bridge · direct socket/IPC
+  Full Python ecosystem (NumPy, OpenCV, sensors) · production cycle execution
+
+Stage 2 — Controller job hand-off
+  Manifest validation · authorization · deterministic execution · audit trail
 ```
 
-The Worker is a staging area. It runs Python against mock kinematic classes, draws predicted 3D waypoints in Three.js, and produces a sanitized trajectory or job request. The controller receives the manifest, validates it against authoritative configuration and limits, authorizes it, executes it deterministically, and reports status and telemetry back to the HMI.
+### 2.1 The Parity Principle (Zero-Change Portability)
+A central v1.0 requirement is that the **exact same Python script file** runs without modification across all four operational permutations:
+1. **Web Staging in Simulation Mode**: Pyodide runs in the browser, issuing proxied `/api` calls against the virtual kinematic engine.
+2. **Web Staging on Live Hardware**: Pyodide runs in the browser, issuing proxied `/api` calls to physical EtherCAT drives with memory isolation.
+3. **Local Direct in Simulation Mode**: Native `python3` session runs on the host machine against the local simulator/dummy backend.
+4. **Local Direct on Live Hardware**: Native `python3` session runs on the controller host with direct hardware real-time control.
 
-The separation gives interactive editing and preview in the browser while keeping execution authority, determinism, and audit in the controller. The same kinematics crate compiles to WASM for browser staging and native for controller execution, providing sim-to-real parity: a trajectory validated in the digital twin matches the physical controller down to machine tolerance.
+The client library (`arc.py`) automatically discovers its runtime environment:
+- If `sys.modules['__main__'].SERVER_URL` is set: connects via the browser web proxy (`http://localhost:5173/api`).
+- If `ARC_SERVER_URL` or `SERVER_URL` is present in environment: connects to the specified remote controller IP.
+- Default fallback: connects to local controller endpoint `http://127.0.0.1:55000/api`.
+
+### 2.2 Script File Management & Disk Path Loading
+The HMI script editor provides persistent filesystem disk path integration:
+- **Disk Path Input Bar**: Allows typing or pasting absolute/relative filesystem paths (`/home/user/scripts/palletize.py`).
+- **Open / Load Action**: Reads the script file from disk and populates the CodeMirror editor.
+- **Native & Web File Browsing**: In Tauri desktop builds, integrates with OS native file pickers; in web browser builds, utilizes HTML5 File API (`<input type="file" accept=".py,.txt" />`).
+- **Dirty State Tracking**: Real-time buffer diffing indicates whether editor changes diverge from the on-disk file.
+- **Hot Reload**: Reloads the file from disk if modified externally by a developer IDE.
+
+### 2.3 Run on Web (Safer for Testing) vs Run Script (Local)
+The operator selects the execution strategy directly from the editor header:
+- **Run on Web**: Uses Pyodide in the Web Worker. This mode is explicitly designated as "Safer for testing": it cannot access the host operating system, cannot corrupt local files, and an infinite loop or unhandled exception is safely terminated by destroying the worker (`worker.terminate()`) without affecting the controller or UI responsiveness.
+- **Run Script (Local)**: Spawns a native `python3` process on the host machine. Output (stdout/stderr) streams unbuffered into the HMI terminal. Stopping a local script dispatches a process signal (`SIGINT` then `SIGKILL`) and simultaneously issues an emergency stop to the controller if motion is active.
 
 ## 3. Pyodide Worker architecture
 

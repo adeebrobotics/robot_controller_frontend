@@ -190,6 +190,32 @@ Each phase is designed to be **non-breaking and independently verifiable**, ensu
 
 ---
 
+## 6. Phase 6: Python Scripting Subsystem v1.0 (Simulation & Direct Running, Disk Path Loading, Web vs Local)
+
+**Goal:** Establish 100% script portability between simulation mode and real hardware, disk path file loading, and dual execution modes. Full specification: [`python-scripting-requirements.md`](./python-scripting-requirements.md).
+
+### Step 6.1: Dynamic Runtime Resolution in `arc.py`
+* **Actions:**
+  - Update `static/pymodules/arc.py` and `backend_resources/adeeb_robotics_controller_dummy/arc.py`.
+  - Implement `_resolve_server_url()`: auto-detect Pyodide Web Worker (`sys.modules['__main__'].SERVER_URL`) vs native execution (`os.environ.get('ARC_SERVER_URL', 'http://127.0.0.1:55000/api')`).
+  - Add `set_server_url(url)` programmatic override and `is_simulation_mode()` introspection.
+  - Ensures identical script code executes seamlessly across simulation and hardware.
+
+### Step 6.2: Disk Path Loading in Script Editor
+* **Actions:**
+  - In `PyodideEditorPanel`: add disk path input bar, "Open" trigger, "Browse..." native/web file picker, and "Reload" action.
+  - Support dirty state indicator (`Modified` vs `Saved`) and presets dropdown (`pack_expo_demo.py`).
+  - Provide host filesystem access bridge via Tauri IPC (`dialog.open`, `fs.readTextFile`) and web file input fallback.
+
+### Step 6.3: Dual Execution Engine (Run on Web vs Run Script Local)
+* **Actions:**
+  - Add execution mode toggle in editor UI:
+    - **Run on Web (Safer for testing)**: Pyodide Web Worker, proxied REST API calls, memory isolation, immediate worker kill on Stop.
+    - **Run Script (Local)**: Spawns native `python3` session, direct loopback HTTP/IPC, unbuffered terminal streaming, PID tracking with `SIGINT`/`SIGKILL` cleanup and E-Stop interlock.
+  - Implement `localScriptRunner.service.ts` to manage native session lifecycle.
+
+---
+
 ## Summary Matrix of Migration Phases
 
 | Phase | Description | Key Files Affected | Risk Level | Breaking? |
@@ -199,3 +225,4 @@ Each phase is designed to be **non-breaking and independently verifiable**, ensu
 | **Phase 3** | Split `server.ts` into modular API clients | `src/lib/api/*` | Low (Wrapped) | No |
 | **Phase 4** | Extract `ConfigService` & `TelemetryService` | `config.service.ts`, `telemetry.service.ts` | Medium | No |
 | **Phase 5** | Authoritative config reload & SSE streaming | `ConfigManager.svelte`, `telemetry.api.ts` | Low | No |
+| **Phase 6** | Python Scripting v1.0 (Simulation/Hardware, Disk Path, Web/Local) | `arc.py`, `pyodide-editor-panel.svelte`, `localScriptRunner.service.ts` | Low | No |
