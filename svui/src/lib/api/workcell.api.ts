@@ -3,8 +3,14 @@ import type {
   ConvSpdData,
   ConvCamData,
   ContCamData,
+  GroupConvCamData,
+  GroupContCamData,
+  GroupConvPickupData,
+  GroupConvDropoffData,
   GroupConvInterceptData,
   GroupConvData,
+  GroupContDropoffData,
+  GroupContPickupData,
   GroupContInterceptData,
   GroupContData,
   GroupContPickupIdxData,
@@ -65,7 +71,7 @@ export class WorkcellApi {
     grpIdx: number = 0,
     convIdx: number = 0,
     camIdx: number = 0
-  ): Promise<ApiResponse<ConvCamData>> {
+  ): Promise<ApiResponse<GroupConvCamData>> {
     return this.http.reqAndWait(
       'conv_cam_calibrate_pos',
       {
@@ -82,7 +88,7 @@ export class WorkcellApi {
     grpIdx: number = 0,
     contIdx: number = 0,
     camIdx: number = 0
-  ): Promise<ApiResponse<ContCamData>> {
+  ): Promise<ApiResponse<GroupContCamData>> {
     return this.http.reqAndWait(
       'cont_cam_calibrate_pos',
       {
@@ -100,8 +106,8 @@ export class WorkcellApi {
     convIdx: number,
     prtIdx: number,
     label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvPickupData>> {
     return this.http.reqAndWait('group_conv_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
@@ -116,68 +122,58 @@ export class WorkcellApi {
     groupIdx: number,
     contIdx: number,
     prtIdx: number,
-    label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContPickupData>> {
     return this.http.reqAndWait('group_cont_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnt_idx: contIdx,
       prt_idx: prtIdx,
-      label,
       drop_rz: dropRz,
     });
   }
 
   async groupConvDescend(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
     return this.http.reqAndWait('group_conv_descend', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
-      coord_type: coordType,
     });
   }
 
   async groupConvTrackPickup(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
     return this.http.reqAndWait('group_conv_track_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
-      coord_type: coordType,
     });
   }
 
   async groupConvTrackDropoff(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
     return this.http.reqAndWait('group_conv_track_dropoff', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
-      coord_type: coordType,
     });
   }
 
   async groupConvAscend(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
     return this.http.reqAndWait('group_conv_ascend', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
-      coord_type: coordType,
     });
   }
 
@@ -186,8 +182,8 @@ export class WorkcellApi {
     convIdx: number,
     prtIdx: number,
     label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvPickupData>> {
     return this.http.reqAndWait('group_conv_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
@@ -203,8 +199,8 @@ export class WorkcellApi {
     convIdx: number,
     prtIdx: number,
     label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvPickupData>> {
     return this.http.reqAndWait('group_conv_intercept_pickup', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
@@ -218,26 +214,30 @@ export class WorkcellApi {
   async groupConvInterceptDropoff(
     groupIdx: number,
     convIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvDropoffData>> {
     return this.http.reqAndWait('group_conv_intercept_dropoff', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
       prt_idx: prtIdx,
+      drop_rz: dropRz,
     });
   }
 
   async groupConvDropoff(
     groupIdx: number,
     convIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvDropoffData>> {
     return this.http.reqAndWait('group_conv_dropoff', {
       ...DEFAULT_PAYLOADS.group,
       grp_idx: groupIdx,
       cnv_idx: convIdx,
       prt_idx: prtIdx,
+      drop_rz: dropRz,
     });
   }
 
@@ -248,24 +248,28 @@ export class WorkcellApi {
   async groupContInterceptDropoff(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContDropoffData>> {
     return this.http.reqAndWait('group_cont_intercept_dropoff', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
+      drop_rz: dropRz,
     });
   }
 
   async groupContInterceptPickup(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContPickupData>> {
     return this.http.reqAndWait('group_cont_intercept_pickup', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
+      drop_rz: dropRz,
     });
   }
 
@@ -312,24 +316,28 @@ export class WorkcellApi {
   async groupContDropoff(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContDropoffData>> {
     return this.http.reqAndWait('group_cont_dropoff', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
+      drop_rz: dropRz,
     });
   }
 
   async groupContPickup(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContPickupData>> {
     return this.http.reqAndWait('group_cont_pickup', {
       grp_idx: groupIdx,
       cnt_idx: cntIdx,
       prt_idx: prtIdx,
+      drop_rz: dropRz,
     });
   }
 

@@ -12,6 +12,7 @@ import type {
   Cia402OpModeData,
   CmdRspRslt,
   CoeNumObjectsData,
+  CoeObjInfoData,
   CoeU8Data,
   CoeU16Data,
   CoeU32Data,
@@ -25,11 +26,17 @@ import type {
   GroupAlarmsData,
   GroupBgnPosData,
   GroupBoolData,
+  GroupContCamData,
   GroupContData,
+  GroupContDropoffData,
   GroupContInterceptData,
+  GroupContPickupData,
   GroupContPickupIdxData,
+  GroupConvCamData,
   GroupConvData,
+  GroupConvDropoffData,
   GroupConvInterceptData,
+  GroupConvPickupData,
   GroupCurrPosData,
   GroupData,
   GroupDigOutData,
@@ -57,9 +64,7 @@ type CoeValueRequest = CommandRequestFields & {
   sub_index: number;
   val: number;
 };
-type GroupContInterceptPickupRequest = GroupRequest &
-  { cnt_idx: number; prt_idx: number } &
-  ({ label: string; drop_rz: number } | { label?: never; drop_rz?: never });
+
 
 /** Each command endpoint owns the payload it accepts and the response it returns. */
 export interface CommandEndpoints {
@@ -147,6 +152,10 @@ export interface CommandEndpoints {
     request: CommandRequestFields & { slv_idx: number; num_objects: number };
     response: CoeNumObjectsData;
   };
+  get_coe_object_info: {
+    request: CommandRequestFields & { slv_idx: number; obj_idx: number; sub_index: number };
+    response: CoeObjInfoData;
+  };
 
   // Telemetry commands using the legacy POST-and-poll protocol
   axis_get_curr_pos: {
@@ -164,7 +173,7 @@ export interface CommandEndpoints {
     response: ConvSpdData;
   };
   conv_get_spd: {
-    request: CommandRequestFields & { cnv_idx: number };
+    request: CommandRequestFields & { cnv_idx: number; cnv_spd?: number };
     response: ConvSpdData;
   };
   conv_calibrate_pos: {
@@ -177,11 +186,11 @@ export interface CommandEndpoints {
   };
   conv_cam_calibrate_pos: {
     request: CommandRequestFields & { grp_idx: number; cnv_idx: number; cam_idx: number };
-    response: ConvCamData;
+    response: GroupConvCamData;
   };
   cont_cam_calibrate_pos: {
     request: CommandRequestFields & { grp_idx: number; cnt_idx: number; cam_idx: number };
-    response: ContCamData;
+    response: GroupContCamData;
   };
   group_conv_intercept_pickup: {
     request: GroupRequest & {
@@ -190,26 +199,30 @@ export interface CommandEndpoints {
       label: string;
       drop_rz: number;
     };
-    response: GroupConvInterceptData;
+    response: GroupConvPickupData;
   };
   group_cont_intercept_pickup: {
-    request: GroupContInterceptPickupRequest;
-    response: GroupContInterceptData;
+    request: GroupRequest & {
+      cnt_idx: number;
+      prt_idx: number;
+      drop_rz: number;
+    };
+    response: GroupContPickupData;
   };
   group_conv_descend: {
-    request: GroupRequest & { cnv_idx: number; coord_type: string };
+    request: GroupRequest & { cnv_idx: number };
     response: GroupConvData;
   };
   group_conv_track_pickup: {
-    request: GroupRequest & { cnv_idx: number; coord_type: string };
+    request: GroupRequest & { cnv_idx: number };
     response: GroupConvData;
   };
   group_conv_track_dropoff: {
-    request: GroupRequest & { cnv_idx: number; coord_type: string };
+    request: GroupRequest & { cnv_idx: number };
     response: GroupConvData;
   };
   group_conv_ascend: {
-    request: GroupRequest & { cnv_idx: number; coord_type: string };
+    request: GroupRequest & { cnv_idx: number };
     response: GroupConvData;
   };
   group_conv_pickup: {
@@ -219,19 +232,19 @@ export interface CommandEndpoints {
       label: string;
       drop_rz: number;
     };
-    response: GroupConvInterceptData;
+    response: GroupConvPickupData;
   };
   group_conv_intercept_dropoff: {
-    request: GroupRequest & { cnv_idx: number; prt_idx: number };
-    response: GroupConvInterceptData;
+    request: GroupRequest & { cnv_idx: number; prt_idx: number; drop_rz: number };
+    response: GroupConvDropoffData;
   };
   group_conv_dropoff: {
-    request: GroupRequest & { cnv_idx: number; prt_idx: number };
-    response: GroupConvInterceptData;
+    request: GroupRequest & { cnv_idx: number; prt_idx: number; drop_rz: number };
+    response: GroupConvDropoffData;
   };
   group_cont_intercept_dropoff: {
-    request: GroupRequest & { cnt_idx: number; prt_idx: number };
-    response: GroupContInterceptData;
+    request: GroupRequest & { cnt_idx: number; prt_idx: number; drop_rz: number };
+    response: GroupContDropoffData;
   };
   group_cont_descend: {
     request: GroupRequest & { cnt_idx: number };
@@ -250,12 +263,12 @@ export interface CommandEndpoints {
     response: GroupContData;
   };
   group_cont_dropoff: {
-    request: GroupRequest & { cnt_idx: number; prt_idx: number };
-    response: GroupContInterceptData;
+    request: GroupRequest & { cnt_idx: number; prt_idx: number; drop_rz: number };
+    response: GroupContDropoffData;
   };
   group_cont_pickup: {
-    request: GroupRequest & { cnt_idx: number; prt_idx: number };
-    response: GroupContInterceptData;
+    request: GroupRequest & { cnt_idx: number; prt_idx: number; drop_rz: number };
+    response: GroupContPickupData;
   };
   cont_set_empty: { request: { cnt_idx: number }; response: ContData };
   cont_set_full: { request: { cnt_idx: number; prt_idx: number }; response: ContPartData };

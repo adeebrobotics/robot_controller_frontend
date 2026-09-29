@@ -99,18 +99,18 @@ export const apiEndpoints = [
         handler: () => systemService.requestOperational(),
         payload: {} // Empty payload for POST request
     },       
-    // {
-    //     name: 'Get network interfaces',
-    //     group: 'Network',
-    //     handler: () => systemService.getInterfaceList(),
-    //     payload: null // No payload for this GET request
-    // },
-    // {
-    //     name: 'Get Slave Count',
-    //     group: 'Network',
-    //     handler: () => systemService.getSlaveCount(),
-    //     payload: null // No payload for this GET request
-    // },
+    {
+        name: 'Get network interfaces',
+        group: 'Network',
+        handler: () => systemService.getInterfaceList(),
+        payload: { interfaces: [] }
+    },
+    {
+        name: 'Get Slave Count',
+        group: 'Network',
+        handler: () => systemService.getSlaveCount(),
+        payload: { num_slaves: 0 }
+    },
     {
         name: 'Axis Servo On (Axis 0)',
         group: 'Motion',
@@ -147,13 +147,12 @@ export const apiEndpoints = [
         handler: () => motionService.groupGetPosition(0),
         payload: { grp_idx: 0 }
     },
-    // this isn't very usefull unless the user can modify the speed value
-    // {
-    //     name: 'Set Conveyor Speed (Conveyor 0)',
-    //     group: 'Conveyor',
-    //     handler: () => conveyorService.setSpeed(0, 100),
-    //     payload: { cnv_idx: 0, spd: 100 }
-    // },
+    {
+        name: 'Set Conveyor Speed (Conveyor 0)',
+        group: 'Conveyor',
+        handler: () => conveyorService.setSpeed(0, 100),
+        payload: { cnv_idx: 0, cnv_spd: 100 }
+    },
     {
         name: 'Conveyor Calibrate Pos (Conveyor 0, Camera 0)',
         group: 'Conveyor',

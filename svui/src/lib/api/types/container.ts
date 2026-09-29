@@ -2,11 +2,38 @@ import type { BaseResponse } from './common';
 import type { GroupData } from './group';
 
 /**
- * Group container intercept data
+ * Group container camera data (from cont_cam_calibrate_pos)
+ */
+export interface GroupContCamData extends GroupData {
+  cnt_idx: number;
+  cam_idx: number;
+}
+
+/**
+ * Group container dropoff data (from group_cont_intercept_dropoff and group_cont_dropoff)
+ */
+export interface GroupContDropoffData extends GroupData {
+  cnt_idx: number;
+  prt_idx: number;
+  drop_rz: number;
+}
+
+/**
+ * Group container pickup data (from group_cont_intercept_pickup and group_cont_pickup)
+ */
+export interface GroupContPickupData extends GroupData {
+  cnt_idx: number;
+  prt_idx: number;
+  drop_rz: number;
+}
+
+/**
+ * Group container intercept data (backward compatibility alias)
  */
 export interface GroupContInterceptData extends GroupData {
   cnt_idx: number;
   prt_idx: number;
+  drop_rz?: number;
 }
 
 /**

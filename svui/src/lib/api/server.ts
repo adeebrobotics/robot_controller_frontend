@@ -25,6 +25,10 @@ import type {
   ConvSpdData,
   ConvCamData,
   ContCamData,
+  GroupConvCamData,
+  GroupContCamData,
+  GroupConvPickupData,
+  GroupConvDropoffData,
   GroupConvInterceptData,
   GroupConvData,
   CoeU8Data,
@@ -33,6 +37,8 @@ import type {
   Cia402OpModeData,
   SwVersionResponse,
   SlaveCountResponse,
+  GroupContDropoffData,
+  GroupContPickupData,
   GroupContInterceptData,
   GroupContData,
   GroupContPickupIdxData,
@@ -358,7 +364,7 @@ export class ServerApi {
     grpIdx: number = 0,
     convIdx: number = 0,
     camIdx: number = 0
-  ): Promise<ApiResponse<ConvCamData>> {
+  ): Promise<ApiResponse<GroupConvCamData>> {
     return this.workcell.convCamCalibratePos(grpIdx, convIdx, camIdx);
   }
 
@@ -366,7 +372,7 @@ export class ServerApi {
     grpIdx: number = 0,
     contIdx: number = 0,
     camIdx: number = 0
-  ): Promise<ApiResponse<ContCamData>> {
+  ): Promise<ApiResponse<GroupContCamData>> {
     return this.workcell.contCamCalibratePos(grpIdx, contIdx, camIdx);
   }
 
@@ -375,8 +381,8 @@ export class ServerApi {
     convIdx: number,
     prtIdx: number,
     label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvPickupData>> {
     return this.workcell.groupConvIntercept(groupIdx, convIdx, prtIdx, label, dropRz);
   }
 
@@ -384,42 +390,37 @@ export class ServerApi {
     groupIdx: number,
     contIdx: number,
     prtIdx: number,
-    label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.workcell.groupContIntercept(groupIdx, contIdx, prtIdx, label, dropRz);
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContPickupData>> {
+    return this.workcell.groupContIntercept(groupIdx, contIdx, prtIdx, dropRz);
   }
 
   async groupConvDescend(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.workcell.groupConvDescend(groupIdx, convIdx, coordType);
+    return this.workcell.groupConvDescend(groupIdx, convIdx);
   }
 
   async groupConvTrackPickup(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.workcell.groupConvTrackPickup(groupIdx, convIdx, coordType);
+    return this.workcell.groupConvTrackPickup(groupIdx, convIdx);
   }
 
   async groupConvTrackDropoff(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.workcell.groupConvTrackDropoff(groupIdx, convIdx, coordType);
+    return this.workcell.groupConvTrackDropoff(groupIdx, convIdx);
   }
 
   async groupConvAscend(
     groupIdx: number,
-    convIdx: number,
-    coordType: string
+    convIdx: number
   ): Promise<ApiResponse<GroupConvData>> {
-    return this.workcell.groupConvAscend(groupIdx, convIdx, coordType);
+    return this.workcell.groupConvAscend(groupIdx, convIdx);
   }
 
   async groupConvPickup(
@@ -427,8 +428,8 @@ export class ServerApi {
     convIdx: number,
     prtIdx: number,
     label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvPickupData>> {
     return this.workcell.groupConvPickup(groupIdx, convIdx, prtIdx, label, dropRz);
   }
 
@@ -437,25 +438,27 @@ export class ServerApi {
     convIdx: number,
     prtIdx: number,
     label: string,
-    dropRz: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvPickupData>> {
     return this.workcell.groupConvInterceptPickup(groupIdx, convIdx, prtIdx, label, dropRz);
   }
 
   async groupConvInterceptDropoff(
     groupIdx: number,
     convIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.workcell.groupConvInterceptDropoff(groupIdx, convIdx, prtIdx);
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvDropoffData>> {
+    return this.workcell.groupConvInterceptDropoff(groupIdx, convIdx, prtIdx, dropRz);
   }
 
   async groupConvDropoff(
     groupIdx: number,
     convIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupConvInterceptData>> {
-    return this.workcell.groupConvDropoff(groupIdx, convIdx, prtIdx);
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupConvDropoffData>> {
+    return this.workcell.groupConvDropoff(groupIdx, convIdx, prtIdx, dropRz);
   }
 
   // ================================
@@ -465,17 +468,19 @@ export class ServerApi {
   async groupContInterceptDropoff(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.workcell.groupContInterceptDropoff(groupIdx, cntIdx, prtIdx);
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContDropoffData>> {
+    return this.workcell.groupContInterceptDropoff(groupIdx, cntIdx, prtIdx, dropRz);
   }
 
   async groupContInterceptPickup(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.workcell.groupContInterceptPickup(groupIdx, cntIdx, prtIdx);
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContPickupData>> {
+    return this.workcell.groupContInterceptPickup(groupIdx, cntIdx, prtIdx, dropRz);
   }
 
   async groupContDescend(
@@ -509,17 +514,19 @@ export class ServerApi {
   async groupContDropoff(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.workcell.groupContDropoff(groupIdx, cntIdx, prtIdx);
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContDropoffData>> {
+    return this.workcell.groupContDropoff(groupIdx, cntIdx, prtIdx, dropRz);
   }
 
   async groupContPickup(
     groupIdx: number,
     cntIdx: number,
-    prtIdx: number
-  ): Promise<ApiResponse<GroupContInterceptData>> {
-    return this.workcell.groupContPickup(groupIdx, cntIdx, prtIdx);
+    prtIdx: number,
+    dropRz: number = 0
+  ): Promise<ApiResponse<GroupContPickupData>> {
+    return this.workcell.groupContPickup(groupIdx, cntIdx, prtIdx, dropRz);
   }
 
   async contSetEmpty(cntIdx: number): Promise<ApiResponse<ContData>> {
@@ -643,6 +650,14 @@ export class ServerApi {
 
   async getNumberOfCoeObjects(slvIdx: number): Promise<ApiResponse<CoeNumObjectsData>> {
     return this.system.getNumberOfCoeObjects(slvIdx);
+  }
+
+  async getCoeObjectInfo(
+    slvIdx: number,
+    objIdx: number,
+    subIndex: number
+  ): Promise<ApiResponse<CoeObjInfoData>> {
+    return this.system.getCoeObjectInfo(slvIdx, objIdx, subIndex);
   }
 
   async getCoeObjectInfoInst(

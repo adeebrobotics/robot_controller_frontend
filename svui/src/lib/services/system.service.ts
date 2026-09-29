@@ -177,7 +177,7 @@ export class SystemService extends BaseService {
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to get slave count');
                 }
-                return response.data.num_slvs || 0;
+                return response.data.num_slaves ?? response.data.num_slvs ?? 0;
             })
         );
     }

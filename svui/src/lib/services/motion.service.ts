@@ -210,14 +210,11 @@ export class MotionService extends BaseService {
                     throw new Error(`Failed to enable servo for group ${groupIndex}`);
                 }
                 
-                // First, send the move command
+                // Send the move command (awaits completion via reqAndWait)
                 const moveResponse = await server.groupMovePos(groupIndex, position, coordType);
                 if (!moveResponse.success || !moveResponse.data || moveResponse.data.rslt !== 0) {
                     throw new Error(`Failed to move group ${groupIndex} to position ${position}`);
                 }
-                
-                // Then wait for motion to complete
-                await this.groupMotionDoneWait(groupIndex);
             })
         );
     }

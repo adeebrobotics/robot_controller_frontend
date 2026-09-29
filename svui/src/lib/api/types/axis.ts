@@ -36,12 +36,16 @@ export interface AxisMoveRelData extends AxisData {
 }
 
 /**
- * Axis digital output data
+ * Axis digital I/O data (read input or write output)
+ * Backend: AxisDigData
  */
 export interface AxisDigOutData extends AxisData {
   bit_off: number;  // uint8
   val: boolean;
 }
+
+export type AxisDigData = AxisDigOutData;
+
 
 /**
  * Axis alarms data

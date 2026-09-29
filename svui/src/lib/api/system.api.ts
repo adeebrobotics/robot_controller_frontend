@@ -293,6 +293,23 @@ export class SystemApi {
     );
   }
 
+  async getCoeObjectInfo(
+    slvIdx: number,
+    objIdx: number,
+    subIndex: number
+  ): Promise<ApiResponse<CoeObjInfoData>> {
+    return this.http.reqAndWait(
+      'get_coe_object_info',
+      {
+        ...DEFAULT_PAYLOADS.base,
+        slv_idx: slvIdx,
+        obj_idx: objIdx,
+        sub_index: subIndex,
+      },
+      COE_META_REQ_OPTS
+    );
+  }
+
   async getCoeObjectInfoInst(
     slvIdx: number,
     objIdx: number,
@@ -303,3 +320,4 @@ export class SystemApi {
     return this.getCachedInstantQuery<CoeObjInfoData>(cacheKey, endpoint);
   }
 }
+

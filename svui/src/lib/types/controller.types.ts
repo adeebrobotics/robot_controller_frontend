@@ -305,12 +305,39 @@ export interface Group {
 
 
 
+export interface ServerConfigBlock {
+    ip: [number, number, number, number];
+    port: number;
+}
+
+export interface DebugConfigBlock {
+    log_level: number;
+}
+
+export interface MoveProfile {
+    max_vel: number;
+    max_acc: number;
+    max_dec: number;
+    max_jrk: number;
+}
+
+export interface MoveParams {
+    rotational: MoveProfile;
+    linear: MoveProfile;
+}
+
 // Main Controller Type
 export interface Controller {
+    /** Server network host configuration */
+    server?: ServerConfigBlock;
+    /** Debug log configuration */
+    debug?: DebugConfigBlock;
     /** Ethernet configuration */
     ethernet: Ethernet;
     /** EtherCAT configuration */
     ethercat: Ethercat;
+    /** Trajectory move parameters */
+    move_params?: MoveParams;
     /** Array of axis configurations */
     axes: Axis[];
     /** Array of group configurations */
@@ -330,6 +357,7 @@ export interface Controller {
     /** Optional deprecated model property (for backward compatibility) */
     model?: string;
 }
+
 
 
 
