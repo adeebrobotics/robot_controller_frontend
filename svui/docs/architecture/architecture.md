@@ -54,7 +54,7 @@ Key panels: Jog, Viz3D, Settings, Scripting, ServerState, SysTray. See [Store AP
 
 Key services: MotionService, JogService, ConveyorService, ContainerService, SystemService, PyodideWorkerService, RobotLoader.
 
-**Layer 4: API Layer** handles HTTP communication with the backend using a POST+GET polling pattern. It provides request tracking, error management, and a master timeout circuit breaker (35 seconds).
+**Layer 4: API Layer** handles HTTP communication with the backend using a POST+GET polling pattern. It provides request tracking, error management, and a 60-second master timeout circuit breaker.
 
 Three main classes: BaseApi (Axios wrapper), ServerApi (~70+ typed endpoints), apiStore (request tracking). See [Server API](../reference/server-api.md) for all endpoints and [API Types](../reference/api-types.md) for response schemas.
 
@@ -63,8 +63,10 @@ Three main classes: BaseApi (Axios wrapper), ServerApi (~70+ typed endpoints), a
 Backend commands use a POST+GET polling pattern because they are not idempotent:
 
 1. **POST /endpoint** with `{ cmd_idx, ...payload }` → Server acknowledges with `{ done: false }`
-2. **Poll GET /endpoint/{cmd_idx}** every 50ms until `{ done: true, rslt: 0 }` (max 40 attempts, ~2s)
-3. **Master timeout** — 35 seconds with no completion disables the server; user must reset state
+2. **Poll GET /endpoint/{cmd_idx}** every 50ms until `{ done: true, rslt: 0 }` (default max 40 attempts, ~2s excluding HTTP time)
+3. **Master timeout** — 60 seconds of pending API work aborts active requests and disables the server; user must reset state
+
+`requestOp` overrides the default with 20 polls at 5-second intervals (100 seconds of polling). Since this per-command budget exceeds the master circuit breaker, the breaker intentionally remains the effective upper bound and may terminate `requestOp` at 60 seconds.
 
 Instant queries (`*_Inst` endpoints) return cached data immediately via GET. See [Command Pattern](command-pattern.md) for detailed rationale and [Interval Config](../reference/interval-config.md) for timing values.
 

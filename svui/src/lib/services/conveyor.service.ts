@@ -1,5 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server';
+import { getServerInstance } from './api-runtime';
 import { logger } from '../utils/logger';
 import { syslog } from "./syslog.service";
 
@@ -72,11 +72,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async descendToTarget(groupIndex: number, conveyorIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+    public async descendToTarget(groupIndex: number, conveyorIndex: number, _coordType?: string): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvDescend(groupIndex, conveyorIndex, coordType);
+                const response = await server.groupConvDescend(groupIndex, conveyorIndex);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to descend to target for group ${groupIndex}`);
@@ -85,11 +85,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async trackTarget(groupIndex: number, conveyorIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+    public async trackTarget(groupIndex: number, conveyorIndex: number, _coordType?: string): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvTrackPickup(groupIndex, conveyorIndex, coordType);
+                const response = await server.groupConvTrackPickup(groupIndex, conveyorIndex);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to track target for group ${groupIndex}`);
@@ -98,11 +98,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async ascendFromTarget(groupIndex: number, conveyorIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+    public async ascendFromTarget(groupIndex: number, conveyorIndex: number, _coordType?: string): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvAscend(groupIndex, conveyorIndex, coordType);
+                const response = await server.groupConvAscend(groupIndex, conveyorIndex);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to ascend from target for group ${groupIndex}`);

@@ -74,17 +74,17 @@ The API request tracking implements a four-state machine to detect stuck backend
 **States:**
 - `CLEAR` — No pending requests
 - `PENDING` — Requests in flight, timeout timer running
-- `TIMEOUT` — 35 seconds elapsed without completion
+- `TIMEOUT` — 60 seconds elapsed with pending requests
 - `SERVER_DISABLED` — Server locked out, all requests rejected
 
 **Transition Flow:**
 - `CLEAR` → `PENDING` (first request begins)
 - `PENDING` → `CLEAR` (all requests complete)
-- `PENDING` → `TIMEOUT` → `SERVER_DISABLED` (35s elapsed)
+- `PENDING` → `TIMEOUT` → `SERVER_DISABLED` (60s elapsed)
 - `SERVER_DISABLED` → `CLEAR` (user resets server state)
 
 **Timeout Value:**
-The 35-second timeout accommodates slow operations like calibration (20-30s) while detecting stuck backends quickly. This value is hardcoded and not configurable.
+The 60-second master timeout is the circuit breaker for continuous pending API work. It aborts active requests and disables server actions until reset. Per-command polling budgets are separate: the default is 40 × 50ms (~2s, excluding HTTP time), while `requestOp` is configured for 20 × 5s. Because the `requestOp` budget exceeds 60 seconds, the master timeout is its effective upper bound. Values are hardcoded and not configurable.
 
 **Circuit Breaker Pattern:**
 Once the server enters `SERVER_DISABLED` state, all subsequent requests are rejected until the user explicitly resets the server state. This prevents cascading failures and forces the user to investigate the root cause.

@@ -1,4 +1,5 @@
 import type { JogPanelState, StepSizeConfig, AxisConfig } from '../components/panels/jog/types/jog-panel.types';
+import type { AxisName } from '../services/jog.service';
 import { controllerStore } from '../stores/controller/index.svelte';
 
 /**
@@ -122,7 +123,7 @@ export function getStepSizeDisplayText(stepSize: 'small' | 'medium' | 'large'): 
 export function getAxisConfig(): AxisConfig[] {
   const axes = controllerStore.getAxes();
   return axes.map((axis, index) => ({
-    key: `axis${index}`,
+    key: `axis${index}` as AxisName,
     label: axis.name || `Axis ${index}`,
     color: AXIS_COLORS[index % AXIS_COLORS.length],
     isLinear: axis.linear || false,

@@ -2,78 +2,101 @@
 import { config } from './config.svelte';
 import type { Container } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
+
 import { nanoid } from 'nanoid';
+
+// Define container interface with _uid
+export interface ContainerConfig extends Container {
+  _uid?: string;
+}
 
 // Re-export types
 export type { Container };
 
 // Get all containers from configuration
-export function getContainers(): Container[] {
+export function getContainers(): ContainerConfig[] {
   const containers = config.configuration()?.containers || [];
-  return containers;
+  return containers as ContainerConfig[];
 }
 
-// Get a specific container by ID
-export function getContainer(id: string): Container | null {
+// Get a specific container by index or _uid
+export function getContainer(identifier: number | string): ContainerConfig | null {
   const containers = getContainers();
-  return containers.find(container => container.id === id) || null;
+  if (typeof identifier === 'number') {
+    return (identifier >= 0 && identifier < containers.length) ? containers[identifier] : null;
+  }
+  return containers.find(c => c._uid === identifier) || null;
 }
 
-// Get container index by ID
-export function getContainerIndex(id: string): number {
+// Get container index by index or _uid
+export function getContainerIndex(identifier: number | string): number {
+  if (typeof identifier === 'number') return identifier;
   const containers = getContainers();
-  return containers.findIndex(container => container.id === id);
+  return containers.findIndex(c => c._uid === identifier);
 }
 
-// Generate a new container with default values
-export function createNewContainer(): Container {
+// Generate a new container with default values and unique _uid
+export function createNewContainer(data?: Partial<ContainerConfig>): ContainerConfig {
   return {
-    id: nanoid(6),
-    width: 100,
-    length: 100,
-    height: 50,
-    width_space: 10,
-    length_space: 10,
+    _uid: nanoid(8),
+    width: 80.0,
+    length: 325.0,
+    height: 3.0,
+    width_space: 0.0,
+    length_space: 15.0,
     cam_idx_vec: [],
     pos: [0, 0, 0, 0, 0, 0],
-    descend_dist: 10
+    descend_dist: 10,
+    ...data
   };
 }
 
-// Add a new container to the configuration
-export function addContainer(container: Container) {
-  return config.addComponent('containers', container);
+// Add a new container to the configuration (appends to end of array)
+export function addContainer(containerData?: Partial<ContainerConfig>) {
+  const newContainer = createNewContainer(containerData);
+  const result = config.addComponent('containers', newContainer);
+  if (!result.success) {
+    logger.error('Failed to add container:', result.error);
+  }
+  return result;
 }
 
-// Update an existing container
-export function updateContainer(container: Container) {
-  const index = getContainerIndex(container.id);
-  if (index === -1) {
-    logger.error(`Container with ID ${container.id} not found`);
-    return false;
+// Update an existing container by index or _uid
+export function updateContainer(containerData: ContainerConfig, targetIndex?: number) {
+  const containers = getContainers();
+  let index = targetIndex;
+  if (index === undefined && containerData._uid) {
+    index = containers.findIndex(c => c._uid === containerData._uid);
+  }
+  if (index === undefined || index < 0 || index >= containers.length) {
+    logger.error(`Invalid container index: ${index}`);
+    return { success: false, error: `Invalid container index: ${index}` };
   }
 
-  return config.updateComponent('containers', index, container);
+  const result = config.updateComponent('containers', index, containerData);
+  if (!result.success) {
+    logger.error(`Failed to update container at index ${index}:`, result.error);
+  }
+  return result;
 }
 
-// Remove a container by ID
-export function removeContainer(id: string) {
-  const index = getContainerIndex(id);
-  if (index === -1) {
-    logger.error(`Invalid container ID: ${id}`);
-    return false;
-  }
+// Check if a container can be safely removed
+export function canRemoveContainer(index?: number) {
+  return config.canRemoveComponent('containers', index);
+}
 
-  // Note: Currently only supports removing the last container
-  // as per the config store implementation
-  return config.removeLastComponent('containers');
+// Remove a container (defaults to last element matching backend policy)
+export function removeContainer(index?: number) {
+  const result = config.removeComponent('containers', index);
+  if (!result.success) {
+    logger.error('Failed to remove container:', result.error);
+  }
+  return result;
 }
 
 // Remove the last container from the configuration
 export function removeLastContainer() {
-  // Note: This implementation only removes the last container
-  // as per the config store implementation
-  return config.removeLastComponent('containers');
+  return removeContainer();
 }
 
 // Export the container store functions as a single object for compatibility
@@ -84,6 +107,7 @@ export const container = {
   createNewContainer,
   addContainer,
   updateContainer,
+  canRemoveContainer,
   removeContainer,
   removeLastContainer
 };

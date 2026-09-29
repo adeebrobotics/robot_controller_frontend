@@ -9,11 +9,7 @@ type StepSizeKey = 'small' | 'medium' | 'large';
 import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
 
 export interface JogPosition {
-  axis0: number;  // Motor 1 (Delta) angle in degrees
-  axis1: number;  // Motor 2 (Delta) angle in degrees
-  axis2: number;  // Motor 3 (Delta) angle in degrees
-  axis3: number;  // RZ Rotation angle in degrees
-  axis4: number;  // Conveyor position in mm
+  [key: string]: number;
 }
 
 export interface JogState {
@@ -22,17 +18,47 @@ export interface JogState {
   lastError: string | null;
 }
 
+export type AxisName = string;
+
+/**
+ * Resolves an axis name or number to a 0-based axis index.
+ * Handles "axis0" -> 0, "axis5" -> 5, "6" -> 6, 6 -> 6.
+ */
+export function parseAxisIndex(axis: AxisName | number): number {
+  if (typeof axis === 'number') {
+    return Number.isInteger(axis) && axis >= 0 ? axis : -1;
+  }
+  if (typeof axis === 'string') {
+    const match = axis.match(/^axis(\d+)$/i) || axis.match(/^(\d+)$/);
+    if (match) {
+      return parseInt(match[1], 10);
+    }
+  }
+  return -1;
+}
+
+export const AXIS_INDEX_MAP: Record<string, number> = new Proxy(
+  { axis0: 0, axis1: 1, axis2: 2, axis3: 3, axis4: 4 } as Record<string, number>,
+  {
+    get(target, prop: string) {
+      if (prop in target) return target[prop];
+      const parsed = parseAxisIndex(prop);
+      return parsed >= 0 ? parsed : undefined;
+    }
+  }
+);
+
 export class JogService {
   private static instance: JogService;
   private state: Writable<JogState>;
   private groupIndex = 0; // Default group
   private currentStepSize: StepSizeKey = 'medium';
-  private movementQueue: Array<{ axisName: string, value: number }> = [];
+  private movementQueue: Array<{ axisName: AxisName, value: number }> = [];
   private isProcessingQueue = false;
 
   private constructor() {
     this.state = writable<JogState>({
-      position: { axis0: 0, axis1: 0, axis2: 0, axis3: 0, axis4: 0 },
+      position: {},
       isMoving: false,
       lastError: null
     });
@@ -47,13 +73,13 @@ export class JogService {
     }
     return JogService.instance;
   }
-    
+
    get store () {
-    return { subscribe: this.state.subscribe };  
+    return { subscribe: this.state.subscribe };
    }
 
    get stepSize() {
-    return this.currentStepSize; 
+    return this.currentStepSize;
   }
 
   public setStepSize(stepSize: StepSizeKey): void {
@@ -66,21 +92,13 @@ export class JogService {
       if (response.success && response.data) {
         // Use jointAngles for individual axis positions
         const jointAngles = response.data.jointAngles || [];
-        
-        // Map joint angles to axis positions with missing value handling
-        const position = {
-          axis0: jointAngles[0] ?? 0,  // Motor 1 (Delta) - default to 0 if missing
-          axis1: jointAngles[1] ?? 0,  // Motor 2 (Delta) - default to 0 if missing
-          axis2: jointAngles[2] ?? 0,  // Motor 3 (Delta) - default to 0 if missing
-          axis3: jointAngles[3] ?? 0,  // RZ Rotation - default to 0 if missing
-          axis4: jointAngles[4] ?? 0   // Conveyor - default to 0 if missing
-        };
-        
-        // Check for missing axes and warn
-        if (jointAngles.length < 5) {
-          console.warn(`Missing axis values: expected 5 axes, got ${jointAngles.length}. Missing axes defaulted to 0.`);
-        }
-        
+
+        // Map joint angles to axis positions dynamically
+        const position: Record<string, number> = {};
+        jointAngles.forEach((angle, idx) => {
+          position[`axis${idx}`] = angle ?? 0;
+        });
+
         this.state.update(state => ({
           ...state,
           position,
@@ -94,12 +112,12 @@ export class JogService {
       }));
     }
   }
-  
+
   public getStepValue(axisValue: number, isLinear?: boolean): number {
     // Calculate step value based on the current step size setting
     // and the normalized axis value (-1 to 1)
     let stepSize: number;
-    
+
     if (isLinear !== undefined) {
       // Use appropriate step sizes based on axis type
       const stepSizes = isLinear ? LINEAR_STEP_SIZES : ANGULAR_STEP_SIZES;
@@ -108,31 +126,30 @@ export class JogService {
       // Fallback to linear step sizes if axis type is unknown
       stepSize = LINEAR_STEP_SIZES[this.currentStepSize];
     }
-    
+
     return axisValue * stepSize;
   }
 
   /**
    * Zero a specific axis
    */
-  public async zeroAxis(axisName: string): Promise<void> {
+  public async zeroAxis(axisName: AxisName | number): Promise<void> {
     // Set moving state
     this.state.update(state => ({ ...state, isMoving: true, lastError: null }));
-    
+
     try {
-      // Extract axis index from axis name (e.g., 'axis0' -> 0)
-      const axisIndex = parseInt(axisName.replace('axis', ''));
-      if (isNaN(axisIndex)) {
-        throw new Error(`Invalid axis name: ${axisName}`);
+      const axisIndex = parseAxisIndex(axisName);
+      if (axisIndex < 0) {
+        throw new Error(`Invalid axis identifier for zero: ${String(axisName)}`);
       }
-      
+
       // Execute axis zero command
       const response = await motionService.axisZero(axisIndex);
-      
+
       if (!response.success) {
         throw new Error(response.error || 'Unknown error during axis zero');
       }
-      
+
       // Refresh position after zero
       await this.refreshPosition();
     } catch (error) {
@@ -151,21 +168,22 @@ export class JogService {
    * Movements are processed sequentially to ensure the robot has completed
    * one movement before starting the next
    */
-  public queueAxisMovement(axisName: string, value: number): void {
+  public queueAxisMovement(axisName: AxisName | number, value: number): void {
+    const key = String(axisName);
     // Replace any existing movement for the same axis in the queue
-    const existingIndex = this.movementQueue.findIndex(move => move.axisName === axisName);
+    const existingIndex = this.movementQueue.findIndex(move => move.axisName === key);
     if (existingIndex >= 0) {
-      this.movementQueue[existingIndex] = { axisName, value };
+      this.movementQueue[existingIndex] = { axisName: key, value };
     } else {
-      this.movementQueue.push({ axisName, value });
+      this.movementQueue.push({ axisName: key, value });
     }
-    
+
     // Start processing the queue if it's not already being processed
     if (!this.isProcessingQueue) {
       this.processMovementQueue();
     }
   }
-  
+
   /**
    * Process movements in the queue one at a time
    */
@@ -173,14 +191,14 @@ export class JogService {
     if (this.isProcessingQueue || this.movementQueue.length === 0) {
       return;
     }
-    
+
     this.isProcessingQueue = true;
-    
+
     try {
       while (this.movementQueue.length > 0) {
         const { axisName, value } = this.movementQueue[0];
         await this.moveAxis(axisName, value);
-        
+
         // Remove the processed movement
         this.movementQueue.shift();
       }
@@ -188,44 +206,42 @@ export class JogService {
       this.isProcessingQueue = false;
     }
   }
-  
+
   /**
    * Execute a single axis movement using individual axis APIs
    */
-  private async moveAxis(axisName: string, value: number): Promise<void> {
+  private async moveAxis(axisName: AxisName | number, value: number): Promise<void> {
     // Set moving state
     this.state.update(state => ({ ...state, isMoving: true, lastError: null }));
-    
+
     try {
-      // Extract axis index from axis name (e.g., 'axis0' -> 0)
-      const axisIndex = parseInt(axisName.replace('axis', ''));
-      if (isNaN(axisIndex)) {
-        // Skip unknown axes
-        return;
+      const axisIndex = parseAxisIndex(axisName);
+      if (axisIndex < 0) {
+        throw new Error(`Invalid axis identifier for move: ${String(axisName)}`);
       }
-      
+
       // Get axis configuration to determine if it's linear
       const axes = controllerStore.getAxes();
       const axis = axes[axisIndex];
       const isLinear = axis?.linear || false;
-      
+
       // Calculate the movement step based on axis type
       const step = this.getStepValue(value, isLinear);
-      
+
       // Execute individual axis movement
       const response = await motionService.axisMoveRelative(
         axisIndex,
         step,
         100 // Precision value (may need adjustment)
       );
-      
+
       if (!response.success) {
         throw new Error(response.error || 'Unknown error during movement');
       }
-      
+
       // Wait for motion to complete
       await motionService.axisMotionDoneWait(axisIndex);
-      
+
       // Refresh position after move
       await this.refreshPosition();
     } catch (error) {
@@ -233,7 +249,7 @@ export class JogService {
         ...state,
         lastError: error instanceof Error ? error.message : String(error)
       }));
-      
+
       // Clear the queue on error
       this.movementQueue = [];
     } finally {
@@ -244,4 +260,4 @@ export class JogService {
 }
 
 // Export a singleton instance
-export const jogService = JogService.getInstance(); 
+export const jogService = JogService.getInstance();

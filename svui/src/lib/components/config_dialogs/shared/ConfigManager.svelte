@@ -3,6 +3,7 @@
 
   import { DEBUG } from '$lib/config/debug';
   import { logger } from '$lib/utils/logger';
+  import { toast } from 'svelte-sonner';
   import * as Dialog from "$lib/components/ui/dialog";
   import ConfigList from '$lib/components/config_dialogs/shared/ConfigList.svelte';
   import ConfirmDialog from '$lib/components/config_dialogs/shared/ConfirmDialog.svelte';
@@ -15,7 +16,8 @@
   import ContainersConfig from '$lib/components/config_dialogs/ContainersConfig.svelte';
   import PartsConfig from '$lib/components/config_dialogs/PartsConfig.svelte';
   import CyclesConfig from '$lib/components/config_dialogs/CyclesConfig.svelte';
-  import { any } from 'three/tsl';
+  import { CfgType } from '$lib/types/controller.types';
+  import { toSingularName, toPluralName } from '$lib/adapters/entity-naming.adapter';
 
   // Import other specialized config dialogs as needed
   // Props
@@ -32,9 +34,9 @@
   } = $props<{
     item?: any;  // Generic item prop for detail/edit views - can be typed more specifically if needed
     store: any;
-    itemType: string;
+    itemType: CfgType;
     returnToParent?: () => void;
-    createNewItem: (type: string) => any;  // Function to create new items
+    createNewItem: (type: CfgType) => any;  // Function to create new items
     // Dialog prop types
     open?: boolean;
     title?: string;
@@ -54,155 +56,138 @@
   
   // State for view management
   let view = $state<'list' | 'detail' | 'edit'>('list');
-  let selectedId = $state<string | number | null>(null);
-  let originalId = $state<string | number | null>(null); // Track original IDX for camera IDX changes
-  let selectedItem = $state<any | null>(null);
+  let selectedUid = $state<string | null>(null);
   let pendingAction = $state<(() => void) | null>(null);
   let confirmDialogOpen = $state(false);
   
-  let items = $state([]);
+  let items = $state<any[]>([]);
 
- // Find item by ID or IDX
-function findItemById(idx: string | number | null) {
-  if (idx === null) return null;
-  const itemsArray = Array.isArray(items) ? items : [];
-  
-  // For cameras: search by 'id' field
-  if (itemType === 'camera') {
-    return itemsArray.find((item: any) => item.idx === idx) || null;
-  }
-  
-  // For other types: search by 'idx' field
-  if (itemsArray.length > 0 && typeof itemsArray[0] === 'object' && 'idx' in itemsArray[0]) {
-    return itemsArray.find((item: any) => item.idx === idx) || null;
-  }
-  
-  // Fallback: numeric index lookup
-  if (typeof idx === 'number') return itemsArray[idx] ?? null;
-  return null;
-}
-  
+  let selectedItem = $derived.by(() => {
+    if (itemType === CfgType.ETHERCAT || itemType === CfgType.ETHERNET) {
+      return items[0] ?? null;
+    }
+    if (!selectedUid) return null;
+    return items.find((i: any) => i._uid === selectedUid) ?? null;
+  });
+
+  let selectedIndex = $derived.by(() => {
+    if (itemType === CfgType.ETHERCAT || itemType === CfgType.ETHERNET) return 0;
+    if (!selectedUid) return -1;
+    return items.findIndex((i: any) => i._uid === selectedUid);
+  });
   
   // View handlers
   function showList() {
     view = 'list';
-    selectedId = null;
-    originalId = null;
-    selectedItem = null;
+    selectedUid = null;
   }
   
-  function showDetail(idx: number | string) {
-    if (DEBUG) console.log("Showing detail for IDX:", idx);  
-    selectedId = idx;
-    originalId = idx; // Track original IDX
-    selectedItem = findItemById(idx);
+  function showDetail(uid: string) {
+    if (DEBUG) console.log("Showing detail for UID:", uid);  
+    selectedUid = uid;
     view = 'detail';
   }
   
-  function showEdit(idx: number | string | null = selectedId) {
-    if (idx !== null) {
-      selectedId = idx;
-      originalId = idx; // Track original IDX when entering edit mode
-      selectedItem = findItemById(idx);
+  function showEdit(uid: string | null = selectedUid) {
+    if (uid !== null) {
+      selectedUid = uid;
       view = 'edit';
     }
   }
   
   // CRUD operations
   function handleAdd() {
-    // Create new item using the provided function
-    const newItem = createNewItem(itemType);
-    
-    // 1. Determine the new index based on current items
-    const newIdx = items.length;
-    newItem.idx = newIdx;
-    let addResult: any = false;
-    // Add to store and get the new IDX
-    let newId;
-    // if (itemType === 'group') {
-    //   newId = store.addGroup(newItem);
-    //   items = store.getGroups();
-    //   } else {
-    // }
+    let addResult: any = { success: false, error: `Unsupported item type: ${itemType}` };
+
     switch (itemType) {
-      case 'axis': 
-        newId = store.addAxis(newItem); 
+      case CfgType.AXIS: {
+        const itemData = createNewItem ? createNewItem(CfgType.AXIS) : store.createNewAxis?.();
+        addResult = store.addAxis(itemData);
         break;
-      case 'part': 
-        newId = store.addPart(newItem); 
-        break;
-      case 'camera':
-        // FIX: Pass current count so createNewCamera uses sequential ID
-        const cameraCount = store.getCameras?.()?.length ?? 0;
-        const newCamera = store.createNewCamera(cameraCount); // ← pass count
+      }
+      case CfgType.CAMERA: {
+        const cameraCount = store.getCameras?.()?.length ?? items.length;
+        const newCamera = store.createNewCamera ? store.createNewCamera(cameraCount) : createNewItem(CfgType.CAMERA);
         addResult = store.addCamera(newCamera);
         break;
-      case 'conveyor':
-        newId = store.addConveyor(newItem);
+      }
+      case CfgType.PART: {
+        const itemData = createNewItem ? createNewItem(CfgType.PART) : store.createNewPart?.();
+        addResult = store.addPart(itemData);
         break;
-      case 'container':
-        newId = store.addContainer(newItem);
+      }
+      case CfgType.CONVEYOR: {
+        const itemData = createNewItem ? createNewItem(CfgType.CONVEYOR) : store.createNewConveyor?.();
+        addResult = store.addConveyor(itemData);
         break;
-      case 'cycle':
-        newId = store.addCycle(newItem);
+      }
+      case CfgType.CONTAINER: {
+        const itemData = createNewItem ? createNewItem(CfgType.CONTAINER) : store.createNewContainer?.();
+        addResult = store.addContainer(itemData);
         break;
-      case 'group':
-        newId = store.addGroup(newItem);
+      }
+      case CfgType.CYCLE: {
+        const itemData = createNewItem ? createNewItem(CfgType.CYCLE) : store.createNewCycle?.();
+        addResult = store.addCycle(itemData);
         break;
+      }
+      case CfgType.GROUP: {
+        const itemData = createNewItem ? createNewItem(CfgType.GROUP) : store.createNewGroup?.();
+        addResult = store.addGroup(itemData);
+        break;
+      }
     }
-      if (addResult === false) {
-    console.error(`Failed to add ${itemType}`);
-    return;
-  }
 
-    // 2. Refresh the local 'items' array so the list isn't empty
+    if (!addResult || !addResult.success) {
+      const errorMsg = addResult?.error || `Failed to add ${toSingularName(itemType)}`;
+      console.error(errorMsg);
+      toast.error(errorMsg);
+      return;
+    }
+
+    // Refresh local items and open edit mode for the newly created item
     loadConfigData();
-    // 3. Use the ID returned by the store, or our calculated one
-    showEdit(newId !== undefined ? newId : newIdx); // Fallback to last item if newId is not returned
+    const createdUid = addResult.item?._uid ?? items[items.length - 1]?._uid;
+    showEdit(createdUid);
   }
   
   // Handle save operation
   function handleSave(data: any) {
-    // Update store with consistent parameter signatures
-    if (DEBUG) console.log("Saving item:", {...data}, "Original IDX:", originalId, "New IDX:", data.idx);
+    if (DEBUG) console.log("Saving item:", {...data}, "UID:", selectedUid, "Index:", selectedIndex);
     
-    // For cameras, allow IDX changes by passing originalId
-    if (itemType === 'camera') {
-      // Pass originalId as string if it changed
-      const origId = (originalId !== data.idx) ? String(originalId) : undefined;
-      store.updateCamera(data, origId);
-    } else {
-      // Perform IDX check only for these types - for cameras, the store method will handle IDX changes
-      if (selectedId !== null && selectedId !== data.idx) {
-        console.error("Selected IDX does not match item IDX, aborting save");
-        return; // SAVE ABORTED due to IDX mismatch - this should not happen if the UI is consistent
-      }
+    let saveResult: any;
+    const targetIdx = selectedIndex >= 0 ? selectedIndex : undefined;
 
-    // Update the item in the store based on its type
     switch (itemType) {
-        case 'axis': store.updateAxis(data); break;
-        case 'part': store.updatePart(data); break;
-        case 'conveyor': store.updateConveyor(data); break;
-        case 'container': store.updateContainer(data); break;
-        case 'cycle': store.updateCycle(data); break;
-        case 'group': store.updateGroup(data); break;
-        case 'ethercat': store.updateEthercatConfig(data); break;
-        case 'ethernet': store.updateEthernetConfig(data); break; 
-      }
+      case CfgType.AXIS: saveResult = store.updateAxis(data, targetIdx); break;
+      case CfgType.CAMERA: saveResult = store.updateCamera(data, undefined, targetIdx); break;
+      case CfgType.PART: saveResult = store.updatePart(data, targetIdx); break;
+      case CfgType.CONVEYOR: saveResult = store.updateConveyor(data, targetIdx); break;
+      case CfgType.CONTAINER: saveResult = store.updateContainer(data, targetIdx); break;
+      case CfgType.CYCLE: saveResult = store.updateCycle(data, targetIdx); break;
+      case CfgType.GROUP: saveResult = store.updateGroup(data, targetIdx); break;
+      case CfgType.ETHERCAT: saveResult = store.updateEthercatConfig(data); break;
+      case CfgType.ETHERNET: saveResult = store.updateEthernetConfig(data); break; 
     }
 
-  // THE FIX: Refresh the list to catch the updated values
-  loadConfigData();
-  // For cameras use id, for others use idx
-  selectedId = itemType === 'camera' ? data.id : data.idx;
-  view = 'detail';
-}
+    if (saveResult && saveResult.success === false) {
+      toast.error(saveResult.error || `Failed to save ${toSingularName(itemType)}`);
+      return;
+    }
+
+    toast.success(`Saved ${toSingularName(itemType)}`);
+    loadConfigData();
+    if (data._uid) {
+      selectedUid = data._uid;
+    }
+    view = 'detail';
+  }
   
   // Handle cancel operation
   function handleCancel() {
     if (view === 'edit') {
-      if(selectedId !== null){
-        showDetail(selectedId);
+      if (selectedUid !== null) {
+        showDetail(selectedUid);
       }
     } else {
       showList();
@@ -210,110 +195,116 @@ function findItemById(idx: string | number | null) {
   }
   
   // Handle remove operation
-  function handleRemove(data: { idx: string | number, item: any }) {
-    pendingAction = () => {
-     if (itemType === 'cycle') {
-       if (typeof store.removeCycle === 'function') {
-         store.removeCycle(data.idx);
-      } 
-      
-  } else {
-      const storeMethod = `removeLast${itemType.charAt(0).toUpperCase() + itemType.slice(1)}`;
-      if (typeof store[storeMethod] === 'function') {
-        store[storeMethod](data.idx);
-      }
+  function handleRemove(uid: string, item: any, index: number) {
+    const targetIdx = index !== undefined ? index : items.findIndex(i => i._uid === uid);
+
+    // Enforce backend constraint via domain-specific canRemove checks
+    let check: { allowable: boolean; reason?: string } = { allowable: true };
+    switch (itemType) {
+      case CfgType.AXIS:      check = store.canRemoveAxis(targetIdx); break;
+      case CfgType.CAMERA:    check = store.canRemoveCamera(targetIdx); break;
+      case CfgType.GROUP:     check = store.canRemoveGroup(targetIdx); break;
+      case CfgType.CONVEYOR:  check = store.canRemoveConveyor(targetIdx); break;
+      case CfgType.CONTAINER: check = store.canRemoveContainer(targetIdx); break;
+      case CfgType.PART:      check = store.canRemovePart(targetIdx); break;
+      case CfgType.CYCLE:     check = store.canRemoveCycle(targetIdx); break;
     }
-    loadConfigData();
-    showList();
-    confirmDialogOpen = false;
-  };
+
+    if (!check.allowable) {
+      const msg = check.reason || `Only the last ${toSingularName(itemType)} (index ${items.length - 1}) can be removed in this version`;
+      toast.error(msg);
+      return;
+    }
+
+    pendingAction = () => {
+      let result: any;
+      switch (itemType) {
+        case CfgType.AXIS:      result = store.removeAxis(targetIdx); break;
+        case CfgType.CAMERA:    result = store.removeCamera(targetIdx); break;
+        case CfgType.PART:      result = store.removePart(targetIdx); break;
+        case CfgType.CONVEYOR:  result = store.removeConveyor(targetIdx); break;
+        case CfgType.CONTAINER: result = store.removeContainer(targetIdx); break;
+        case CfgType.CYCLE:     result = store.removeCycle(targetIdx); break;
+        case CfgType.GROUP:     result = store.removeGroup(targetIdx); break;
+      }
+
+      if (result && result.success === false) {
+        toast.error(result.error || `Failed to remove ${toSingularName(itemType)}`);
+        return;
+      }
+
+      toast.success(`Removed ${toSingularName(itemType)}`);
+      loadConfigData();
+      showList();
+      confirmDialogOpen = false;
+    };
     confirmDialogOpen = true;
-}
+  }
 
   function confirmRemove() {
     pendingAction?.();
     pendingAction = null;
     confirmDialogOpen = false;
   }
-  
-  // Simple item content renderer for the list view
-  function getItemContent(item: any) {
-  const label = itemType.charAt(0).toUpperCase() + itemType.slice(1);
-    return `${label} ${item.idx ?? ''}`;
-    // return `${itemType} ${item.idx}`;
-  }
 
   // Load configuration data based on the current itemType
   function loadConfigData() {
     if (DEBUG) console.log(`Loading config data for itemType: ${itemType}`); 
     // Reset view state first
-    if (itemType !== 'ethercat' && itemType !== 'ethernet') { 
+    if (itemType !== CfgType.ETHERCAT && itemType !== CfgType.ETHERNET) { 
       view = 'list';
-      selectedId = null;
-      selectedItem = null;
+      selectedUid = null;
     }
     
     // Then load the appropriate data
     switch (itemType) {
-      case 'axis': 
+      case CfgType.AXIS: 
         items = store.getAxes?.() || []; 
         break;
-      case 'part': 
+      case CfgType.PART: 
         items = store.getParts?.() || []; 
         break;
-      case 'camera': 
+      case CfgType.CAMERA: 
         items = store.getCameras?.() || []; 
         break;
-      case 'conveyor': 
+      case CfgType.CONVEYOR: 
         items = store.getConveyors?.() || []; 
         break;
-      case 'container': 
+      case CfgType.CONTAINER: 
         items = store.getContainers?.() || []; 
         break;
-      case 'cycle': 
+      case CfgType.CYCLE: 
         items = store.getCycles?.() || [];
         break;
-      case 'group': 
+      case CfgType.GROUP: 
         items = store.getGroups?.() || []; 
         break;
-      case 'ethercat': 
-        // For ethercat, we'll use a single item approach
+      case CfgType.ETHERCAT: 
         const ethercatConfig = store.getEthercatConfig?.();
-        // call the config dialog with the config
-        selectedId = 'ethercat';
-        selectedItem = ethercatConfig;
+        items = ethercatConfig ? [ethercatConfig] : [];
+        selectedUid = 'ethercat';
         view = 'detail';
         break;
-      case 'ethernet':
-      // For ethernet, same approach as ethercat
-      const ethernetConfig = store.getEthernetConfig?.();
-      selectedId = 'ethernet';
-      selectedItem = ethernetConfig;
-      view = 'detail';
-      break;
+      case CfgType.ETHERNET:
+        const ethernetConfig = store.getEthernetConfig?.();
+        items = ethernetConfig ? [ethernetConfig] : [];
+        selectedUid = 'ethernet';
+        view = 'detail';
+        break;
     }
   }
 
-  function handleSelect(data: { idx: number | string, item: any }) {
-  selectedItem = data.item;
-  // For cameras, use the camera's id; for others use idx
-  selectedId = itemType === 'camera' ? data.item.id : data.idx;
-  originalId = selectedId;
-  view = 'detail';
-}
+  function handleSelect(uid: string) {
+    showDetail(uid);
+  }
 
-  function handleEdit(data: { idx: number | string, item: any }) {
-  selectedItem = data.item;
-  selectedId = itemType === 'camera' ? data.item.id : data.idx;
-  originalId = selectedId;
-  view = 'edit';
-}
-
+  function handleEdit(uid: string) {
+    showEdit(uid);
+  }
 
   // Track itemType changes to prepare for next dialog open
   $effect(() => {
     if (DEBUG) console.log(`itemType changed to: ${itemType}`);
-    // We don't load data here anymore - it will be loaded when the dialog opens
   });
 
 </script>
@@ -323,11 +314,12 @@ function findItemById(idx: string | number | null) {
   onOpenChange={(isOpen) => {
     if (!isOpen) {
       // Reset state when closing 
-      if (itemType === 'ethernet' || itemType === 'ethercat') {
-        view = 'detail'; // or 'list' depending on your preference 
-        selectedId = null; 
-        selectedItem = null; 
+      if (itemType === CfgType.ETHERNET || itemType === CfgType.ETHERCAT) {
+        view = 'detail';
+      } else {
+        view = 'list';
       }
+      selectedUid = null;
       pendingAction = null; 
       confirmDialogOpen = false;
     }
@@ -354,32 +346,30 @@ function findItemById(idx: string | number | null) {
         onAdd={handleAdd}
         onEdit={handleEdit}
         onRemoveLast={handleRemove}
-        title={`${itemType.charAt(0).toUpperCase() + itemType.slice(1)}s`}
-        itemName={itemType.charAt(0).toUpperCase() + itemType.slice(1)}
-         getItemContent={(item, index) => {
-      // For cameras: display the ID (e.g., "camera-1")
-      if (itemType === 'camera') {
-        return`Camera ${index}`;
-      }
-      // For others: display idx + 1
-      const label = itemType.charAt(0).toUpperCase() + itemType.slice(1);
-      return `${label} ${item.idx !== undefined ? item.idx : index}`;
-    }}
-  /> {:else if selectedItem}
-      {#if itemType !== 'ethercat' && itemType !== 'ethernet'}
+        title={toPluralName(itemType)}
+        itemName={toSingularName(itemType)}
+        getItemContent={(item, index) => {
+          if (itemType === CfgType.CAMERA) {
+            return item.id || `Camera ${index}`;
+          }
+          return `${toSingularName(itemType)} ${index}`;
+        }}
+      />
+ {:else if selectedItem}
+      {#if itemType !== CfgType.ETHERCAT && itemType !== CfgType.ETHERNET}
         <div class="mb-4">
           <button 
             class="flex items-center text-sm text-blue-600 hover:text-blue-800"
             onclick={showList}
           >
-            ← Back to {itemType}s
+            ← Back to {toPluralName(itemType).toLowerCase()}
           </button>
         </div>
       {/if}
 
       <!-- Render the appropriate specialized config dialog based on itemType -->
 
-      {#if itemType === 'ethercat'}
+      {#if itemType === CfgType.ETHERCAT}
       <EthercatConfig
         item={selectedItem}
         editMode={true}
@@ -387,7 +377,7 @@ function findItemById(idx: string | number | null) {
         onCancel={handleCancel}
         onEdit={() => showEdit()}   
       />
-      {:else if itemType === 'ethernet'}
+      {:else if itemType === CfgType.ETHERNET}
       <EthernetConfig
         item={selectedItem}  
         editMode={true} 
@@ -395,7 +385,7 @@ function findItemById(idx: string | number | null) {
         onCancel={handleCancel}
         onEdit={() => showEdit()}
       />
-      {:else if itemType === 'camera' && selectedItem}
+      {:else if itemType === CfgType.CAMERA && selectedItem}
         <CamerasConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -403,7 +393,7 @@ function findItemById(idx: string | number | null) {
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
-        {:else if itemType === 'axis' && selectedItem}
+        {:else if itemType === CfgType.AXIS && selectedItem}
         <AxesConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -411,7 +401,7 @@ function findItemById(idx: string | number | null) {
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
-      {:else if itemType === 'group' && selectedItem}
+      {:else if itemType === CfgType.GROUP && selectedItem}
         <GroupsConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -419,7 +409,7 @@ function findItemById(idx: string | number | null) {
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
-      {:else if itemType === 'conveyor' && selectedItem}
+      {:else if itemType === CfgType.CONVEYOR && selectedItem}
         <ConveyorsConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -427,7 +417,7 @@ function findItemById(idx: string | number | null) {
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
-      {:else if itemType === 'container' && selectedItem}
+      {:else if itemType === CfgType.CONTAINER && selectedItem}
         <ContainersConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -435,7 +425,7 @@ function findItemById(idx: string | number | null) {
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
-      {:else if itemType === 'part' && selectedItem}
+      {:else if itemType === CfgType.PART && selectedItem}
         <PartsConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -443,7 +433,7 @@ function findItemById(idx: string | number | null) {
           onCancel={handleCancel}
           onEdit={() => showEdit()}
         />
-      {:else if itemType === 'cycle' && selectedItem}
+      {:else if itemType === CfgType.CYCLE && selectedItem}
         <CyclesConfig
           item={selectedItem}
           editMode={view === 'edit'}
@@ -456,8 +446,8 @@ function findItemById(idx: string | number | null) {
       {:else}
         <!-- Fallback for types without specialized dialogs -->
         <div class="p-4 border rounded-md">
-          <h3 class="text-lg font-medium mb-4">{itemType.charAt(0).toUpperCase() + itemType.slice(1)} Configuration</h3>
-          <p class="text-muted-foreground">No specialized configuration dialog available for {itemType}.</p>
+          <h3 class="text-lg font-medium mb-4">{toSingularName(itemType)} Configuration</h3>
+          <p class="text-muted-foreground">No specialized configuration dialog available for {toSingularName(itemType)}.</p>
           <pre class="mt-4 p-4 bg-muted rounded-md overflow-auto">{JSON.stringify(selectedItem, null, 2)}</pre>
           
           <div class="mt-4 flex justify-end gap-2">
@@ -490,8 +480,8 @@ function findItemById(idx: string | number | null) {
     <ConfirmDialog
       open={confirmDialogOpen}
       onOpenChange={(isOpen) => confirmDialogOpen = isOpen}
-      title={`Remove ${itemType}`}
-      message={`Are you sure you want to remove this ${itemType}? This action cannot be undone.`}
+      title={`Remove ${toSingularName(itemType)}`}
+      message={`Are you sure you want to remove this ${toSingularName(itemType)}? This action cannot be undone.`}
       confirmLabel="Remove"
       onConfirm={() => pendingAction?.()}
       destructive={true}

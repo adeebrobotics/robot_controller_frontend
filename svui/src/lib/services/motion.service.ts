@@ -7,7 +7,7 @@
 // Returns a unified result
 
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server';
+import { getServerInstance } from './api-runtime';
 import { logger } from '$lib/utils/logger';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 
@@ -80,6 +80,12 @@ export class MotionService extends BaseService {
         distance: number,
         precision: number
     ): Promise<ServiceResponse<void>> {
+        if (typeof axisIndex !== 'number' || isNaN(axisIndex) || axisIndex < 0) {
+            return {
+                success: false,
+                error: `Invalid axis index: ${axisIndex}`
+            };
+        }
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
@@ -204,14 +210,11 @@ export class MotionService extends BaseService {
                     throw new Error(`Failed to enable servo for group ${groupIndex}`);
                 }
                 
-                // First, send the move command
+                // Send the move command (awaits completion via reqAndWait)
                 const moveResponse = await server.groupMovePos(groupIndex, position, coordType);
                 if (!moveResponse.success || !moveResponse.data || moveResponse.data.rslt !== 0) {
                     throw new Error(`Failed to move group ${groupIndex} to position ${position}`);
                 }
-                
-                // Then wait for motion to complete
-                await this.groupMotionDoneWait(groupIndex);
             })
         );
     }

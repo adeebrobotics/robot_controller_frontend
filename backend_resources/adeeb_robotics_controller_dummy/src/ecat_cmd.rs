@@ -1,47 +1,55 @@
 use rocket::serde::{Serialize, Deserialize};
 
+#[repr(u16)]
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
 pub enum EcatErr {
-    _VerStrLenInsuf = 0x0001,
-    _InvalidSlvIdx  = 0x0002,
-    _UnInitaSlvIdx  = 0x0003,
-    _UnInitStatAddr = 0x0004,
-    _WorkCntNotIncr = 0x0005,
-    _FrameRecvTmOut = 0x0006,
-    _FrmCmdMismatch = 0x0007,
-    _ESIFileNotFond = 0x0008,
-    _SMDatNotFndSSI = 0x0009, // SM data cat section not found in SSI
-    _RegRspMismatch = 0x000A,
-    _SSIMaxByteLeng = 0x000B,
-    _CoEMboxMaxPoll = 0x000C, // Max retries reached, while polling coe sm1 responce mbox ready status
-    _CoEMBoxEmergnc = 0x000D,
-    _CoEMBoxAbrtCod = 0x000E,
-    _CiaOpModMaxRtr = 0x000F,
-    _EctCmdMismatch = 0x0010, // Ecat command mismatch
+    VerStrLenInsuf = 0x0001,
+    InvalidSlvIdx  = 0x0002,
+    UnInitaSlvIdx  = 0x0003,
+    UnInitStatAddr = 0x0004,
+    WorkCntNotIncr = 0x0005,
+    FrameRecvTmOut = 0x0006,
+    FrmCmdMismatch = 0x0007,
+    ESIFileNotFond = 0x0008,
+    SMDatNotFndSSI = 0x0009, // SM data cat section not found in SSI
+    RegRspMismatch = 0x000A,
+    SSIMaxByteLeng = 0x000B,
+    CoEMboxMaxPoll = 0x000C, // Max retries reached, while polling coe sm1 responce mbox ready status
+    CoEMBoxEmergnc = 0x000D,
+    CoEMBoxAbrtCod = 0x000E,
+    CiaOpModMaxRtr = 0x000F,
+    EctCmdMismatch = 0x0010, // Ecat command mismatch
+    CoEObjUnsprted = 0x0011,
 
     #[default]
     UnspecifiedErr = 0x0FFF, // unspecified ecat error
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+impl Into<u16> for EcatErr {
+    fn into(self) -> u16 {
+        self as u16
+    }
+}
+
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EcatCmdData {
     pub cmd_idx:    usize,
     pub rslt:       u16,
     pub done:       bool,
 }
 
-impl Default for EcatCmdData {
-    fn default() -> Self {
-        EcatCmdData {
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SlvBoolData {
+    pub slv_idx:    usize,
+    pub val:        bool,
+
+    pub cmd_idx:    usize,
+    pub rslt:       u16,
+    pub done:       bool,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-pub struct LinkUpEcatData {
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LinkUpData {
     pub link_up:    bool,
 
     pub cmd_idx:    usize,
@@ -49,19 +57,7 @@ pub struct LinkUpEcatData {
     pub done:       bool,
 }
 
-impl Default for LinkUpEcatData {
-    fn default() -> Self {
-        LinkUpEcatData {
-            link_up: true,
-
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InterfacesData {
     pub interfaces: Vec<String>,
 
@@ -70,20 +66,8 @@ pub struct InterfacesData {
     pub done:       bool,
 }
 
-impl Default for InterfacesData {
-    fn default() -> Self {
-        InterfacesData {
-            interfaces: vec![],
-
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-pub struct NumSlvsEcatData {
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NumSlvsData {
     pub num_slaves: usize,
 
     pub cmd_idx:    usize,
@@ -91,20 +75,8 @@ pub struct NumSlvsEcatData {
     pub done:       bool,
 }
 
-impl Default for NumSlvsEcatData {
-    fn default() -> Self {
-        NumSlvsEcatData {
-            num_slaves: 0,
-
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-pub struct NumCoeObjEcatData {
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoeNumObjData {
     pub slv_idx:     usize,
     pub num_objects: usize,
 
@@ -113,20 +85,24 @@ pub struct NumCoeObjEcatData {
     pub done:        bool,
 }
 
-impl Default for NumCoeObjEcatData {
-    fn default() -> Self {
-        NumCoeObjEcatData {
-            slv_idx: 0,
-            num_objects: 0,
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoeObjInfoData {
+    pub slv_idx:        usize,  // input
+    pub obj_idx:        usize,  // input
+    pub sub_index:      u8,     // input
 
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
+    pub index:          u16,    // output
+    pub base_data_type: String, // output
+    pub name:           String, // output
+    pub access:         String, // output
+    pub elements:       usize,  // output
+
+    pub cmd_idx: usize,
+    pub rslt:    u16,
+    pub done:    bool,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CoeU8Data {
     pub slv_idx:   usize,
     pub index:     u16,
@@ -138,22 +114,7 @@ pub struct CoeU8Data {
     pub done:      bool,
 }
 
-impl Default for CoeU8Data {
-    fn default() -> Self {
-        CoeU8Data {
-            slv_idx: 0,
-            index: 0,
-            sub_index: 0,
-            val: 0,
-
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CoeU16Data {
     pub slv_idx:   usize,
     pub index:     u16,
@@ -165,22 +126,7 @@ pub struct CoeU16Data {
     pub done:      bool,
 }
 
-impl Default for CoeU16Data {
-    fn default() -> Self {
-        CoeU16Data {
-            slv_idx: 0,
-            index: 0,
-            sub_index: 0,
-            val: 0,
-
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CoeU32Data {
     pub slv_idx:   usize,
     pub index:     u16,
@@ -192,22 +138,7 @@ pub struct CoeU32Data {
     pub done:      bool,
 }
 
-impl Default for CoeU32Data {
-    fn default() -> Self {
-        CoeU32Data {
-            slv_idx: 0,
-            index: 0,
-            sub_index: 0,
-            val: 0,
-
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cia402OpModeData {
     pub slv_idx: usize,
     pub op_mode: u8,
@@ -217,15 +148,30 @@ pub struct Cia402OpModeData {
     pub done:    bool,
 }
 
-impl Default for Cia402OpModeData {
-    fn default() -> Self {
-        Cia402OpModeData {
-            slv_idx: 0,
-            op_mode: 0,
+#[derive(Clone, PartialEq)]
+pub enum EcatCmd {
+    InitNetwork     { data: EcatCmdData },
+    ReqPreOp        { data: EcatCmdData },
+    ReqOp           { data: EcatCmdData },
 
-            cmd_idx: 0,
-            rslt: 0,
-            done: true,
-        }
-    }
+    IsLinkUp        { data: LinkUpData },
+    GetIntrf        { data: InterfacesData },
+    GetNumSlvs      { data: NumSlvsData },
+    GetCoeNumObjs   { data: CoeNumObjData },
+    GetCoeObjInfo   { data: CoeObjInfoData},
+
+    CoeRdU8         { data: CoeU8Data },
+    CoeWrU8         { data: CoeU8Data },
+
+    CoeRdU16        { data: CoeU16Data },
+    CoeWrU16        { data: CoeU16Data },
+
+    CoeRdU32        { data: CoeU32Data },
+    CoeWrU32        { data: CoeU32Data },
+
+    SetCia402OpMode { data: Cia402OpModeData },
+
+    IsCia402Slave   { data: SlvBoolData },
+
+    ResetFrame      { data: EcatCmdData },
 }

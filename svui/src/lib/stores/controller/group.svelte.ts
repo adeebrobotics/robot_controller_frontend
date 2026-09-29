@@ -3,70 +3,121 @@ import { config } from './config.svelte';
 import type { Group } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
 
-// Define group interface with id and name fields
+import { nanoid } from 'nanoid';
+
+// Define group interface with _uid
 export interface GroupConfig extends Group {
-  idx: number;
-  name: string;
+  _uid?: string;
+  name?: string;
 }
 
 // Re-export types
 export type { Group };
 
-// Get all groups from configuration (IDs already injected by config store)
+// Get all groups from configuration
 export function getGroups(): GroupConfig[] {
   const groups = config.configuration()?.groups || [];
   return groups as GroupConfig[];
 }
 
-// Get a specific group by index
-export function getGroup(index: number): GroupConfig | null {
+// Get a specific group by index or _uid
+export function getGroup(identifier: number | string): GroupConfig | null {
   const groups = getGroups();
-  return (index >= 0 && index < groups.length) ? groups[index] : null;
+  if (typeof identifier === 'number') {
+    return (identifier >= 0 && identifier < groups.length) ? groups[identifier] : null;
+  }
+  return groups.find(g => g._uid === identifier) || null;
 }
 
-// Create a new group with ID (used when adding new groups)
-export function createNewGroup(groupData: Omit<GroupConfig, 'idx' | 'name'>): GroupConfig {
-  const groups = getGroups();
-  const newIdx = groups.length; // New ID is the next array index
-  
+// Helper to format group name from index
+export function getGroupName(index: number): string {
+  return `Group ${index}`;
+}
+
+// Create a new group with default values and unique _uid
+export function createNewGroup(groupData?: Partial<GroupConfig>): GroupConfig {
   return {
-    idx: newIdx,
-    name: `Group ${newIdx}`,
+    _uid: nanoid(8),
+    axs_idx_vec: [],
+    pos: [0, 0, 0, 0, 0, 0],
+    world_type: 'XYZ',
+    group_type: {
+      Delta: {
+        base_radius: 200,
+        base_offset: 50,
+        upper_arm_length: 250,
+        lower_arm_length: 500,
+        platform_offset: 50,
+        platform_radius: 60,
+        motor_angles: [0, 120, 240],
+        upper_arm_mass: 1,
+        lower_arm_mass: 0.5,
+        lower_plate_mass: 0.5,
+        upper_arm_cm_radius: 100,
+        upper_arm_cm_inertia: 1000
+      }
+    },
     ...groupData
   };
 }
 
-// Add a new group to the configuration
-export function addGroup(group: Omit<GroupConfig, 'idx' | 'name'>) {
-  const newGroup = createNewGroup(group);
-  return config.addComponent('groups', newGroup);
+// Add a new group to the configuration (appends to end of array)
+export function addGroup(groupData?: Partial<GroupConfig>) {
+  const newGroup = createNewGroup(groupData);
+  const result = config.addComponent('groups', newGroup);
+  if (!result.success) {
+    logger.error('Failed to add new group:', result.error);
+  }
+  return result;
 }
 
-// Update an existing group by ID
-export function updateGroup(group: GroupConfig) {
-  const index = group.idx;
+// Update an existing group by index or _uid
+export function updateGroup(groupData: GroupConfig, targetIndex?: number) {
   const groups = getGroups();
+  let index = targetIndex;
+  if (index === undefined && groupData._uid) {
+    index = groups.findIndex(g => g._uid === groupData._uid);
+  }
   
   if (index === undefined || index < 0 || index >= groups.length) {
     logger.error(`Invalid group index: ${index}`);
-    return false;
+    return { success: false, error: `Invalid group index: ${index}` };
   }
   
-  return config.updateComponent('groups', index, group);
+  const result = config.updateComponent('groups', index, groupData);
+  if (!result.success) {
+    logger.error(`Failed to update group at index ${index}:`, result.error);
+  }
+  return result;
+}
+
+// Check if a group can be safely removed
+export function canRemoveGroup(index?: number) {
+  return config.canRemoveComponent('groups', index);
+}
+
+// Remove a group (defaults to last element matching backend policy)
+export function removeGroup(index?: number) {
+  const result = config.removeComponent('groups', index);
+  if (!result.success) {
+    logger.error('Failed to remove group:', result.error);
+  }
+  return result;
 }
 
 // Remove the last group from the configuration
 export function removeLastGroup() {
-  // Note: This implementation only removes the last group
-  // as per the config store implementation
-  return config.removeLastComponent('groups');
+  return removeGroup();
 }
 
 // Export the group store functions as a single object for compatibility
 export const group = {
   getGroups,
   getGroup,
+  createNewGroup,
   addGroup,
   updateGroup,
+  canRemoveGroup,
+  removeGroup,
   removeLastGroup
 };

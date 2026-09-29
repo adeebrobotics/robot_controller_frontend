@@ -1,7 +1,7 @@
 // Controller store index
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { server } from './server.svelte';
+import { server } from './runtime/server.svelte';
 import { config } from './config.svelte';
 import { validation } from './validation.svelte';
 import { axis } from './axis.svelte';
@@ -12,7 +12,7 @@ import { conveyor } from './conveyor.svelte';
 import { container } from './container.svelte';
 import { group } from './group.svelte';
 import { cycle } from './cycles.svelte';
-import { controllerStatus } from './status.svelte';
+import { controllerStatus } from './runtime/status.svelte';
 import { ethernet } from './ethernet.svelte';
 
 // Import system store for connection functionality
@@ -65,19 +65,24 @@ export const controllerStore = {
   getRobotModelName: config.getRobotModelName,
   setRobotModelName: config.setRobotModelName,
   
+  // Component removal & check methods
+  canRemoveComponent: config.canRemoveComponent,
+  removeComponent: config.removeComponent,
+  removeLastComponent: config.removeLastComponent,
+
   // Axis management
   getAxes: axis.getAxes,
   getAxis: axis.getAxis,
+  createNewAxis: axis.createNewAxis,
   addAxis: axis.addAxis,
   updateAxis: axis.updateAxis,
+  canRemoveAxis: axis.canRemoveAxis,
+  removeAxis: axis.removeAxis,
   removeLastAxis: axis.removeLastAxis,
-  
 
   // Ethernet management 
   getEthernetConfig: ethernet.getEthernetConfig,
   updateEthernetConfig: ethernet.updateEthernetConfig,
-  // updateNetworkConfig: ethernet.updateNetworkConfig,
-
    
   // Ethercat management
   getEthercatConfig: ethercat.getEthercatConfig,
@@ -92,6 +97,8 @@ export const controllerStore = {
   isCameraIdDuplicate: camera.isCameraIdDuplicate,
   addCamera: camera.addCamera,
   updateCamera: camera.updateCamera,
+  canRemoveCamera: camera.canRemoveCamera,
+  removeCamera: camera.removeCamera,
   removeLastCamera: camera.removeLastCamera,
   
   // Part management
@@ -101,39 +108,52 @@ export const controllerStore = {
   createNewPart: part.createNewPart,
   addPart: part.addPart,
   updatePart: part.updatePart,
+  canRemovePart: part.canRemovePart,
+  removePart: part.removePart,
   removeLastPart: part.removeLastPart,
   
   // Conveyor management
   getConveyors: conveyor.getConveyors,
   getConveyor: conveyor.getConveyor,
   getConveyorIndex: conveyor.getConveyorIndex,
+  createNewConveyor: conveyor.createNewConveyor,
   addConveyor: conveyor.addConveyor,
   updateConveyor: conveyor.updateConveyor,
+  canRemoveConveyor: conveyor.canRemoveConveyor,
+  removeConveyor: conveyor.removeConveyor,
   removeLastConveyor: conveyor.removeLastConveyor,
-  
 
   // Container management
   getContainers: container.getContainers,
   getContainer: container.getContainer,
   getContainerIndex: container.getContainerIndex,
+  createNewContainer: container.createNewContainer,
   addContainer: container.addContainer,
   updateContainer: container.updateContainer,
+  canRemoveContainer: container.canRemoveContainer,
+  removeContainer: container.removeContainer,
   removeLastContainer: container.removeLastContainer,
 
   // Group management
   getGroups: group.getGroups,
   getGroup: group.getGroup,
+  createNewGroup: group.createNewGroup,
   addGroup: group.addGroup,
   updateGroup: group.updateGroup,
+  canRemoveGroup: group.canRemoveGroup,
+  removeGroup: group.removeGroup,
   removeLastGroup: group.removeLastGroup,
 
   // Cycle management
   getCycles: cycle.getCycles,
   getCycle: cycle.getCycle,
   getCycleIndex: cycle.getCycleIndex,
+  createNewCycle: cycle.createNewCycle,
   addCycle: cycle.addCycle,
   updateCycle: cycle.updateCycle,
+  canRemoveCycle: cycle.canRemoveCycle,
   removeCycle: cycle.removeCycle,
+  removeLastCycle: cycle.removeLastCycle,
   
   // Connection functionality from system store
   isConnected: () => systemConnection.isConnected(),

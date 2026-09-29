@@ -105,7 +105,7 @@ Pure reactive data store for robot controller status. Receives updates from the 
 
 **Note:** Tracking state and the polling loop have moved to the `runtime` store (see [runtime](#runtime)). This store is pure data — it does not manage intervals.
 
-Source: `src/lib/stores/controller/status.svelte.ts`
+Source: `src/lib/stores/controller/runtime/status.svelte.ts`
 
 | Getter / Method | Returns |
 |-----------------|---------|

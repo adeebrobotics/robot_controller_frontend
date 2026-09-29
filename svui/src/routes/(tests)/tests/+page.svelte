@@ -55,7 +55,47 @@
                 </div>
             </div>
 
-            <!-- Placeholder for future test categories -->
+            <!-- World Jog Axis Tests -->
+            <div class="bg-card border rounded-lg p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-semibold">World Jog Axis Tests</h2>
+                        <p class="text-muted-foreground">Test pages for 2D/3D projected world jog axes (Linear & Rotational)</p>
+                    </div>
+                </div>
+
+                <div class="grid gap-4">
+                    <a 
+                        href="/tests/jog-axes" 
+                        class="block p-4 border rounded-lg hover:bg-muted/50 transition-colors group"
+                    >
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-medium group-hover:text-primary transition-colors">
+                                    World Jog Axis Visualizer & Tuner
+                                </h3>
+                                <p class="text-sm text-muted-foreground mt-1">
+                                    Interactive canvas testing XYZ linear axes and RX, RY, RZ tilted arcs with presets for Delta and SerialDH
+                                </p>
+                                <div class="flex gap-2 mt-2">
+                                    <Badge variant="secondary" class="text-xs">SerialDH (6-DOF)</Badge>
+                                    <Badge variant="secondary" class="text-xs">Delta (4-DOF)</Badge>
+                                    <Badge variant="secondary" class="text-xs">Tilted Arcs</Badge>
+                                    <Badge variant="secondary" class="text-xs">Click Events</Badge>
+                                </div>
+                            </div>
+                            <svg class="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                    </a>
+                </div>
+            </div>
             <div class="bg-card border rounded-lg p-6 opacity-50">
                 <div class="flex items-center gap-3 mb-4">
                     <div class="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">

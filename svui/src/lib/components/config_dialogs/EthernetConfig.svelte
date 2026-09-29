@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { validateEthernetConfig, updateEthernetConfig } from '$lib/stores/controller/ethernet.svelte';
   import { onMount } from 'svelte';
   import type { Ethernet } from '$lib/types/controller.types';
   import { Button } from "$lib/components/ui/button";
@@ -13,7 +12,7 @@
   // Props using Svelte 5 runes
   let {
     item,
-    editMode = true,
+    editMode = false,
     onSave,
     onCancel,
     onEdit
@@ -37,7 +36,6 @@
   let lastItemJson = $state<string>('');
 
   // Initialize editing state when item changes
-  // FIX: Only run when item actually changes
   $effect(() => {
     if (!item) return;
 
@@ -54,76 +52,40 @@
     try {
       editingEthernet = JSON.parse(currentItemJson);
       originalEthernet = JSON.parse(currentItemJson);
-      
-      console.log('Initialized from item change:', {
-         editingEthernet,
-         originalEthernet
-       }); 
     } catch (error) {
        console.error("Error initializing ethernet config:", error);
     }
   }); 
 
   // Check for changes 
-  const hasChanges = $derived(
-    editingEthernet !== null &&
-    originalEthernet !== null &&
-    JSON.stringify(editingEthernet) !== JSON.stringify(originalEthernet)
-  );
+  const hasChanges = $derived.by(() => {
+    if (!editingEthernet || !originalEthernet) return false;
+    try {
+      return JSON.stringify(editingEthernet) !== JSON.stringify(originalEthernet);
+    } catch (error) {
+      console.error("Error comparing ethernet:", error);
+      return false;
+    }
+  });
 
   // Reset function
   function resetEthernetConfig(): void {
     if (!originalEthernet) return;
     try {
       editingEthernet = JSON.parse(JSON.stringify(originalEthernet));
-      console.log('Reset to original');
     } catch (error) {
       console.error("Error resetting:", error);
     }
   }
 
-  // Save handler
-  // function handleSave(): void {
-  //   if (editingEthernet){
-  //     onSave(editingEthernet);
-  //   }
-  // }
+  // Save handler - delegates to parent via onSave prop
   function handleSave() {
     if (!editingEthernet) {
       console.error('No ethernet config to save');
       return;
     }
 
-    console.log('🔍 handleSave called with:', editingEthernet);
-    
-    // Validate first
-    const validation = validateEthernetConfig(editingEthernet);
-    if (!validation.valid) {
-      console.error('Validation failed:', validation.errors);
-      return;
-    }
-    
-    // Update in-memory config using the proper method
-    const updated = updateEthernetConfig(editingEthernet);
-    console.log('Updated in-memory:', updated);
-    
-    if (updated) {
-      console.log('In-memory config updated! Click "Save Config" to write to YAML.');
-      // Exit edit mode after successful in-memory update
-      editMode = false;
-
-     // Save to YAML file
-     // if (updated) {
-     //   config.writeToServer()
-     //     .then(() => {
-     //       console.log('SAVED TO YAML!');
-     //       // Optional: exit edit mode after successful save
-     //       editMode = false;
-     //     })
-     //     .catch((err: unknown) => {
-     //       console.error('FAILED TO SAVE:', err);
-     //     });
-    }
+    onSave(editingEthernet);
   }
 
   // Handle cancel action 

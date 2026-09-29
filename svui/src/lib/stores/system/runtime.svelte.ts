@@ -14,8 +14,8 @@
 // tracking sets positionUpdatedAt. Status tracking monitors staleness and
 // exposes statusHealth for connection monitoring.
 import { logger } from '$lib/utils/logger';
-import { controllerStatus } from '$lib/stores/controller/status.svelte';
-import { getServerInstance } from '$lib/api/server';
+import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
+import { getServerInstance } from '$lib/services/api-runtime';
 import { getUpdateIntervals } from '$lib/config/intervals';
 import type { StatusData } from '$lib/api/types/common';
 
@@ -71,7 +71,7 @@ export function startStatusTracking(): void {
         const server = getServerInstance();
         const response = await server.getStatusInst();
 
-        if (response.success && response.data) {
+        if (response.success) {
           const data = response.data as StatusData;
           const prev = controllerStatus.currentStatus();
           if (!prev || (data.timestamp ?? 0) > (prev.timestamp ?? 0)) {
@@ -123,7 +123,7 @@ export function startPositionTracking(): void {
         const server = getServerInstance();
         const response = await server.getStatusInst();
 
-        if (response.success && response.data) {
+        if (response.success) {
           const data = response.data as StatusData;
           const prev = controllerStatus.currentStatus();
           if (!prev || (data.timestamp ?? 0) > (prev.timestamp ?? 0)) {

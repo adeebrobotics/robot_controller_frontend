@@ -6,13 +6,101 @@
     import { ChevronDown, ChevronUp, RotateCcw, Square } from '@lucide/svelte';
     import { apiStore, type ApiLogEntry } from '$lib/stores/system/api.svelte';
 
+    interface ApiEndpointGroup {
+        callName: string;
+        totalCalls: number;
+        errorCalls: number;
+        latestTimestamp: number;
+        entries: ApiLogEntry[];
+    }
+
     // Local state
-    let isExpanded = false;
-    let expandedEntries = new Set<string>();
+    let isExpanded = $state(false);
+    let expandedEntries = $state(new Set<string>());
+    let expandedGroups = $state(new Set<string>());
 
     // Function to toggle card expansion
     function toggleExpansion() {
         isExpanded = !isExpanded;
+    }
+
+    // Helper to determine if an entry represents an error
+    function isErrorEntry(entry: ApiLogEntry): boolean {
+        return !entry.success && (entry.endTime !== undefined || !!entry.error);
+    }
+
+    // Helper to determine if an entry is still waiting
+    function isWaitingEntry(entry: ApiLogEntry): boolean {
+        return entry.endTime === undefined && !entry.error;
+    }
+
+    // Extract base API call name (e.g. 'get_status_inst', 'init_network/12345' -> 'init_network')
+    function getEndpointGroupKey(endpoint: string): string {
+        if (!endpoint) return 'unknown';
+        let cleaned = endpoint.split('?')[0].trim();
+        if (cleaned.startsWith('/')) {
+            cleaned = cleaned.substring(1);
+        }
+        const parts = cleaned.split('/');
+        if (parts.length > 1 && /^\d+$/.test(parts[parts.length - 1])) {
+            return parts.slice(0, -1).join('/');
+        }
+        return cleaned || 'unknown';
+    }
+
+    // Derived reactive groups
+    let groupedCalls = $derived.by(() => {
+        const map = new Map<string, ApiEndpointGroup>();
+        for (const entry of apiStore.log) {
+            const key = getEndpointGroupKey(entry.endpoint);
+            let group = map.get(key);
+            if (!group) {
+                group = {
+                    callName: key,
+                    totalCalls: 0,
+                    errorCalls: 0,
+                    latestTimestamp: entry.startTime,
+                    entries: []
+                };
+                map.set(key, group);
+            }
+            group.totalCalls++;
+            if (isErrorEntry(entry)) {
+                group.errorCalls++;
+            }
+            if (entry.startTime > group.latestTimestamp) {
+                group.latestTimestamp = entry.startTime;
+            }
+            group.entries.push(entry);
+        }
+
+        const groups = Array.from(map.values()).sort((a, b) => b.latestTimestamp - a.latestTimestamp);
+        for (const group of groups) {
+            group.entries.sort((a, b) => b.startTime - a.startTime);
+        }
+        return groups;
+    });
+
+    let totalErrorCalls = $derived(
+        apiStore.log.filter(isErrorEntry).length
+    );
+
+    // Function to toggle group expansion
+    function toggleGroupExpansion(groupKey: string) {
+        if (expandedGroups.has(groupKey)) {
+            expandedGroups.delete(groupKey);
+        } else {
+            expandedGroups.add(groupKey);
+        }
+        expandedGroups = new Set(expandedGroups);
+    }
+
+    function expandAllGroups() {
+        expandedGroups = new Set(groupedCalls.map(g => g.callName));
+    }
+
+    function collapseAllGroups() {
+        expandedGroups = new Set();
     }
 
     // Function to toggle entry expansion
@@ -22,7 +110,7 @@
         } else {
             expandedEntries.add(entryId);
         }
-        expandedEntries = new Set(expandedEntries); // Trigger reactivity
+        expandedEntries = new Set(expandedEntries);
     }
 
     // Function to format timestamp
@@ -66,27 +154,13 @@
         return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
     }
 
-    // Function to get summary of payload
-    function getPayloadSummary(payload: any): string {
-        if (!payload) return 'none';
-        
-        if (Array.isArray(payload)) {
-            return `Array[${payload.length}]`;
-        }
-        
-        if (typeof payload === 'object') {
-            const keys = Object.keys(payload);
-            return keys.length === 0 ? '{}' : `{${keys.slice(0, 2).join(', ')}${keys.length > 2 ? '...' : ''}}`;
-        }
-        
-        return String(payload).substring(0, 20) + (String(payload).length > 20 ? '...' : '');
-    }
-
     // Clear log function
     function clearLog() {
         apiStore.clearLog();
         expandedEntries.clear();
         expandedEntries = new Set(expandedEntries);
+        expandedGroups.clear();
+        expandedGroups = new Set(expandedGroups);
     }
 
     // Clear waiting function
@@ -107,8 +181,13 @@
                 {/if}
                 {#if apiStore.log.length > 0}
                     <Badge variant="outline">
-                        {apiStore.log.length} entries
+                        {apiStore.log.length} {apiStore.log.length === 1 ? 'call' : 'calls'}
                     </Badge>
+                    {#if totalErrorCalls > 0}
+                        <Badge variant="destructive">
+                            {totalErrorCalls} {totalErrorCalls === 1 ? 'error' : 'errors'}
+                        </Badge>
+                    {/if}
                 {/if}
             </div>
             <div class="flex items-center space-x-2">
@@ -155,120 +234,138 @@
                     <p class="text-xs mt-1 opacity-60">Stores last 1000 API requests</p>
                 </div>
             {:else}
-                <div class="h-80 overflow-y-auto">
+                <div class="flex items-center justify-between mb-2 text-xs text-muted-foreground">
+                    <span>{groupedCalls.length} {groupedCalls.length === 1 ? 'call type' : 'call types'}</span>
+                    <div class="flex items-center space-x-1">
+                        <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" onclick={expandAllGroups}>
+                            Expand all
+                        </Button>
+                        <span>•</span>
+                        <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" onclick={collapseAllGroups}>
+                            Collapse all
+                        </Button>
+                    </div>
+                </div>
+
+                <div class="h-80 overflow-y-auto pr-1">
                     <div class="space-y-2">
-                        {#each apiStore.log.slice().reverse() as entry (entry.id)}
-                            <div class="border rounded-lg p-3 {entry.isWaiting ? 'border-yellow-200 dark:border-yellow-800' : entry.success ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center space-x-2 flex-1 min-w-0">
-                                        <Badge class="{getMethodColor(entry.method)} text-xs px-2 py-0.5">
-                                            {entry.isReqAndWait ? 'REQ+WAIT' : entry.method}
-                                        </Badge>
-                                        <span class="text-sm font-mono truncate">
-                                            {entry.endpoint}
+                        {#each groupedCalls as group (group.callName)}
+                            <div class="border rounded-lg overflow-hidden bg-card/60 transition-colors {group.errorCalls > 0 ? 'border-red-300 dark:border-red-900/60' : 'border-border'}">
+                                <!-- Group Header Trigger -->
+                                <button
+                                    type="button"
+                                    class="w-full flex items-center justify-between p-3 text-left hover:bg-muted/50 transition-colors cursor-pointer"
+                                    onclick={() => toggleGroupExpansion(group.callName)}
+                                >
+                                    <div class="flex items-center space-x-2 min-w-0 flex-1">
+                                        <span class="text-sm font-mono font-semibold truncate text-foreground">
+                                            {group.callName}
                                         </span>
-                                        {#if entry.isWaiting}
-                                            <Badge class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 text-xs px-2 py-0.5 animate-pulse">
-                                                WAITING
+                                        <Badge variant="outline" class="text-xs px-2 py-0.5">
+                                            {group.totalCalls} {group.totalCalls === 1 ? 'call' : 'calls'}
+                                        </Badge>
+                                        {#if group.errorCalls > 0}
+                                            <Badge variant="destructive" class="text-xs px-2 py-0.5 font-medium">
+                                                {group.errorCalls} {group.errorCalls === 1 ? 'error' : 'errors'}
                                             </Badge>
                                         {:else}
-                                            <Badge class="{getStatusColor(entry)} text-xs px-2 py-0.5">
-                                                {entry.success ? entry.status || 'OK' : entry.error?.code || 'ERROR'}
+                                            <Badge variant="secondary" class="text-xs px-2 py-0.5 text-muted-foreground font-normal">
+                                                0 errors
                                             </Badge>
                                         {/if}
                                     </div>
-                                    <div class="flex items-center space-x-2 text-xs text-muted-foreground">
-                                        <span>{formatDuration(entry.duration)}</span>
-                                        <span>{formatTimestamp(entry.startTime)}</span>
-                                        <Button 
-                                            variant="ghost" 
-                                            size="sm"
-                                            class="h-6 w-6 p-0"
-                                            onclick={() => toggleEntryExpansion(entry.id)}
-                                        >
-                                            {#if expandedEntries.has(entry.id)}
-                                                <ChevronUp class="h-3 w-3" />
-                                            {:else}
-                                                <ChevronDown class="h-3 w-3" />
-                                            {/if}
-                                        </Button>
+                                    <div class="flex items-center space-x-2 text-xs text-muted-foreground pl-2">
+                                        <span>{formatTimestamp(group.latestTimestamp)}</span>
+                                        {#if expandedGroups.has(group.callName)}
+                                            <ChevronUp class="h-4 w-4" />
+                                        {:else}
+                                            <ChevronDown class="h-4 w-4" />
+                                        {/if}
                                     </div>
-                                </div>
+                                </button>
 
-                                {#if expandedEntries.has(entry.id)}
-                                    <div class="mt-3 space-y-2">
-                                        <Separator />
-                                        
-                                        {#if entry.requestData}
-                                            <div>
-                                                <p class="text-xs font-medium mb-1 text-muted-foreground">Request:</p>
-                                                <pre class="bg-muted p-2 rounded text-xs overflow-auto max-h-32">
-{JSON.stringify(entry.requestData, null, 2)}
-                                                </pre>
-                                            </div>
-                                        {/if}
-
-                                        {#if entry.responseData}
-                                            <div>
-                                                <p class="text-xs font-medium mb-1 text-muted-foreground">
-                                                    {entry.isReqAndWait ? 'Final Response:' : 'Response:'}
-                                                </p>
-                                                <pre class="bg-muted p-2 rounded text-xs overflow-auto max-h-32">
-{JSON.stringify(entry.responseData, null, 2)}
-                                                </pre>
-                                            </div>
-                                        {/if}
-
-                                        {#if entry.isReqAndWait && entry.getResponses && entry.getResponses.length > 0}
-                                            <div>
-                                                <p class="text-xs font-medium mb-1 text-muted-foreground">
-                                                    GET Responses ({entry.getResponses.length}):
-                                                </p>
-                                                <div class="space-y-2 max-h-48 overflow-y-auto">
-                                                    {#each entry.getResponses as getResp, index}
-                                                        <div class="bg-muted/50 p-2 rounded text-xs">
-                                                            <div class="flex justify-between items-center mb-1">
-                                                                <span class="font-medium">GET #{index + 1}</span>
-                                                                <div class="flex items-center space-x-2">
-                                                                    <Badge class="{getResp.success ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'} text-xs px-1 py-0">
-                                                                        {getResp.success ? getResp.status || 'OK' : getResp.error?.code || 'ERROR'}
-                                                                    </Badge>
-                                                                    <span class="text-muted-foreground">
-                                                                        {formatTimestamp(getResp.timestamp)}
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                            {#if getResp.responseData}
-                                                                <pre class="bg-background p-1 rounded overflow-auto max-h-20">
-{JSON.stringify(getResp.responseData, null, 2)}
-                                                                </pre>
+                                <!-- Group Calls List -->
+                                {#if expandedGroups.has(group.callName)}
+                                    <div class="border-t bg-muted/20 p-2 space-y-2">
+                                        {#each group.entries as entry (entry.id)}
+                                            <div class="border rounded-md p-2.5 bg-background {isWaitingEntry(entry) ? 'border-yellow-200 dark:border-yellow-800' : entry.success ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}">
+                                                <div class="flex items-center justify-between">
+                                                    <div class="flex items-center space-x-2 flex-1 min-w-0">
+                                                        <Badge class="{getMethodColor(entry.method)} text-xs px-1.5 py-0">
+                                                            {entry.method}
+                                                        </Badge>
+                                                        <span class="text-xs font-mono truncate text-muted-foreground">
+                                                            {entry.endpoint}
+                                                        </span>
+                                                        {#if isWaitingEntry(entry)}
+                                                            <Badge class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 text-xs px-1.5 py-0 animate-pulse">
+                                                                WAITING
+                                                            </Badge>
+                                                        {:else}
+                                                            <Badge class="{getStatusColor(entry)} text-xs px-1.5 py-0">
+                                                                {entry.success ? entry.status || 'OK' : entry.error?.code || 'ERROR'}
+                                                            </Badge>
+                                                        {/if}
+                                                    </div>
+                                                    <div class="flex items-center space-x-2 text-xs text-muted-foreground">
+                                                        <span>{formatDuration(entry.duration)}</span>
+                                                        <span>{formatTimestamp(entry.startTime)}</span>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="sm"
+                                                            class="h-6 w-6 p-0"
+                                                            onclick={() => toggleEntryExpansion(entry.id)}
+                                                        >
+                                                            {#if expandedEntries.has(entry.id)}
+                                                                <ChevronUp class="h-3 w-3" />
+                                                            {:else}
+                                                                <ChevronDown class="h-3 w-3" />
                                                             {/if}
-                                                            {#if getResp.error}
-                                                                <pre class="bg-destructive/10 border border-destructive/20 p-1 rounded overflow-auto max-h-20 text-destructive">
-{JSON.stringify(getResp.error, null, 2)}
+                                                        </Button>
+                                                    </div>
+                                                </div>
+
+                                                {#if expandedEntries.has(entry.id)}
+                                                    <div class="mt-2.5 space-y-2">
+                                                        <Separator />
+                                                        
+                                                        {#if entry.requestData}
+                                                            <div>
+                                                                <p class="text-xs font-medium mb-1 text-muted-foreground">Request:</p>
+                                                                <pre class="bg-muted p-2 rounded text-xs overflow-auto max-h-32 font-mono">
+{JSON.stringify(entry.requestData, null, 2)}
                                                                 </pre>
+                                                            </div>
+                                                        {/if}
+
+                                                        {#if entry.responseData}
+                                                            <div>
+                                                                <p class="text-xs font-medium mb-1 text-muted-foreground">Response:</p>
+                                                                <pre class="bg-muted p-2 rounded text-xs overflow-auto max-h-32 font-mono">
+{JSON.stringify(entry.responseData, null, 2)}
+                                                                </pre>
+                                                            </div>
+                                                        {/if}
+
+                                                        {#if entry.error}
+                                                            <div>
+                                                                <p class="text-xs font-medium mb-1 text-destructive">Error:</p>
+                                                                <pre class="bg-destructive/10 border border-destructive/20 p-2 rounded text-xs overflow-auto max-h-32 text-destructive font-mono">
+{JSON.stringify(entry.error, null, 2)}
+                                                                </pre>
+                                                            </div>
+                                                        {/if}
+
+                                                        <div class="text-xs text-muted-foreground grid grid-cols-2 gap-2">
+                                                            <div>Started: {formatTimestamp(entry.startTime)}</div>
+                                                            {#if entry.endTime}
+                                                                <div>Ended: {formatTimestamp(entry.endTime)}</div>
                                                             {/if}
                                                         </div>
-                                                    {/each}
-                                                </div>
+                                                    </div>
+                                                {/if}
                                             </div>
-                                        {/if}
-
-                                        {#if entry.error}
-                                            <div>
-                                                <p class="text-xs font-medium mb-1 text-destructive">Error:</p>
-                                                <pre class="bg-destructive/10 border border-destructive/20 p-2 rounded text-xs overflow-auto max-h-32 text-destructive">
-{JSON.stringify(entry.error, null, 2)}
-                                                </pre>
-                                            </div>
-                                        {/if}
-
-                                        <div class="text-xs text-muted-foreground grid grid-cols-2 gap-2">
-                                            <div>Started: {formatTimestamp(entry.startTime)}</div>
-                                            {#if entry.endTime}
-                                                <div>Ended: {formatTimestamp(entry.endTime)}</div>
-                                            {/if}
-                                        </div>
+                                        {/each}
                                     </div>
                                 {/if}
                             </div>

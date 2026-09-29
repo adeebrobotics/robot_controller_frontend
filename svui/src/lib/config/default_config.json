@@ -9,6 +9,8 @@
   "ethercat": {
     "esi_file_path": "ESI/",
     "prioritize_esi_config": true,
+    "dc_sync_mode": "MasterShift",
+    "end_eff": "Suction",
     "cycle_time": 4000,
     "shift_time": 30,
     "rx_frame_timeout": 750
@@ -66,6 +68,8 @@
       "axs_idx_vec": [0, 1, 2, 3],
       "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       "blending": "quintic",
+      "model_name": "Adeeb-D1000Z",
+      "world_type": "XYZRz",
       "world_limits_type": {
         "CylindricalZ": {
           "z_min": 665.0,
@@ -75,7 +79,6 @@
       },
       "group_type": {
         "Delta": {
-          "model_name": "D1000Z",
           "base_radius": 255.0,
           "base_offset": 60.0,
           "upper_arm_length": 416.92325433,
@@ -95,9 +98,10 @@
       "axs_idx_vec": [0, 1, 2, 3, 4, 5],
       "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       "blending": "quintic",
+      "model_name": "KUKA-LBR-iiwa-14-R820",
+      "world_type": "XYZRxyz",
       "group_type": {
         "SerialDH": {
-          "model_name": "KUKA_KR6",
           "theta": [0, 0, 0, 0, 0, 0],
           "a": [25, 315, 35, 0, 0, 0],
           "d": [400, 0, 0, 670, 0, 158],
@@ -117,6 +121,7 @@
       "axs_idx_vec": [0, 1, 2, 3],
       "pos": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
       "blending": "quintic",
+      "world_type": "XYZ",
       "group_type": {
         "Gantry": {
            "x_len": 500,

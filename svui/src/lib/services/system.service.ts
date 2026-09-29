@@ -1,6 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import type { Controller } from '../types/controller.types';
-import { getServerInstance } from '../api/server';
+import { getServerInstance } from './api-runtime';
 import { logger } from '$lib/utils/logger';
 import type { InterfacesData, SwVersionResponse } from '../api/types';
 import { dev } from '$app/environment';
@@ -19,7 +18,6 @@ export interface VersionInfo {
 
 /**
  * SystemService handles system-level operations including:
- * - Configuration management
  * - Software information
  * - Network initialization and control
  * - Slave management
@@ -92,36 +90,6 @@ export class SystemService extends BaseService {
         );
     }
 
-    // Configuration Management
-    
-    public async getConfiguration(): Promise<ServiceResponse<Controller>> {
-        return this.handleResponse(
-            this.retry(async () => {
-                const server = getServerInstance();
-                const response = await server.getConfig();
-                if (!response.success) {
-                    throw new Error('Failed to get configuration');
-                }
-                // We need to cast the response data to Controller type
-                // In a real application, you would validate the data structure
-                return response.data as unknown as Controller;
-            })
-        );
-    }
-
-    public async setConfiguration(config: Controller, fileName: string = ''): Promise<ServiceResponse<Controller>> {
-        return this.handleResponse(
-            this.retry(async () => {
-                const server = getServerInstance();
-                const response = await server.saveConfig(config, fileName);
-                if (!response.success) {
-                    throw new Error('Failed to save configuration');
-                }
-                // Return the config instead of updating the store directly
-                return config;
-            })
-        );
-    }
 
     // Network Management (from NetworkService)
 
@@ -209,7 +177,7 @@ export class SystemService extends BaseService {
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to get slave count');
                 }
-                return response.data.num_slvs || 0;
+                return response.data.num_slaves ?? response.data.num_slvs ?? 0;
             })
         );
     }

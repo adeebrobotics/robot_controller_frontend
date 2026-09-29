@@ -1,7 +1,7 @@
 // stores/connection.svelte.ts
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { getServerInstance, initServer } from '$lib/api/server';
+import { getServerInstance, initServer } from '$lib/services/api-runtime';
 import { get, derived } from 'svelte/store';
 import { startStatusTracking } from './runtime.svelte';
 
@@ -73,7 +73,9 @@ export function createConnectionStore() {
       if (response.success) {
         logger.info('Server connected', { version: response.data });
         _isConnected = true;
-        _softwareVersion = String(response.data);
+        _softwareVersion = typeof response.data === 'object' && response.data !== null && 'version' in response.data
+          ? String((response.data as any).version)
+          : String(response.data || '');
         _connectionError = null;
         _lastHeartbeatTstamp = Date.now();
         // Start status tracking automatically when connected

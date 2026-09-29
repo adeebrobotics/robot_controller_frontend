@@ -11,6 +11,8 @@
   import ConfigManager from "$lib/components/config_dialogs/shared/ConfigManager.svelte";
   import { connection } from '$lib/stores/system/index.svelte';
   import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
+  import { CfgType } from '$lib/types/controller.types';
+  import { getEntityMetadata } from '$lib/adapters/entity-naming.adapter';
   import { Badge } from '$lib/components/ui/badge';
   import { Separator } from '$lib/components/ui/separator';
   import { toast } from 'svelte-sonner';
@@ -21,7 +23,7 @@
   let serverPort = $state(connection.serverPort());
   let configDialogOpen = $state(false);
   
-  let selectedComponentType = $state("");
+  let selectedComponentType = $state<CfgType | "">("");
   let loading = $state(false);
   let saving = $state(false);
   let hasChanges = $state(false);
@@ -41,17 +43,24 @@
   onDestroy(() => {
   });
 
-  const configSections = [
-    { id: "ethernet", name: "Ethernet", icon: "🖧" },
-    { id: "ethercat", name: "Ethercat", icon: "⚡" },
-    { id: "axis", name: "Axes", icon: "↔️" },
-    { id: "group", name: "Groups", icon: "🤖" },
-    { id: "camera", name: "Cameras", icon: "📷" },
-    { id: "conveyor", name: "Conveyors", icon: "➡️" },
-    { id: "container", name: "Containers", icon: "🧱" },
-    { id: "part", name: "Parts", icon: "📦" },
-    { id: "cycle", name: "Cycles", icon: "🔁"}
-  ];
+  const configSections: { id: CfgType; name: string; icon: string }[] = [
+    CfgType.ETHERNET,
+    CfgType.ETHERCAT,
+    CfgType.AXIS,
+    CfgType.GROUP,
+    CfgType.CAMERA,
+    CfgType.CONVEYOR,
+    CfgType.CONTAINER,
+    CfgType.PART,
+    CfgType.CYCLE
+  ].map((type) => {
+    const meta = getEntityMetadata(type);
+    return {
+      id: type,
+      name: meta?.plural ?? type,
+      icon: meta?.icon ?? '⚙️'
+    };
+  });
 
   // Initialize from system store on mount
   // Use connection store values directly - baseUrl is a proxy path (/api), not a full URL
@@ -102,37 +111,20 @@
     }
   }
 
-  function createNewItem(type: string) {
-    // Create new item based on type
-    // TODO: use a (the createNewItem) function from the store instead
+  function createNewItem(type: CfgType) {
     switch (type) {
-      case 'axis': return { enco_offst: 0, enco_resol: 20, gear_ratio: 1, slv_idx: 0, linear: true };
-      case 'camera': return controller.createNewCamera();
-      case 'conveyor': return { width: 400, length: 1000, cam_idx_vec: [], pos: [0, 0, 0, 0, 0, 0], descend_dist: 10, end_eff_delay: 0.1 };
-      case 'container':return {width: 80.0, length: 325.0, height: 3.0, width_space: 0.0, length_space: 15.0, cam_idx_vec: [0], pos: [-160.0, -142.5, 831.0, 0.0, 0.0, 90.0], descend_dist: 30.0}
-      case 'part': return controller.createNewPart();
-      case 'cycle': return { grp_idx: 0, cnv_idx: 0, cnt_idx: 0, prt_idx: 0, prcn: 120, cnv_pickup_timeout: 2.0, cnv_spd: 30.0, cycle_type: 'CnvToCnt',start_signal: { axs_idx: 1, bit_off: 18, delay: 0.1 }, done_signal: { axs_idx: 1, bit_off: 19 , delay: 0.1 }};
-      
-      case 'group': 
-        return { 
-          axs_idx_vec: [0, 1, 2, 3, 4, 5], 
-          pos: [0, 0, 0, 0, 0, 0], 
-          blending: 'quintic', 
-          group_type: { 
-            
-            
-             "SerialDH": {
-                "model_name": "KUKA",
-                "theta": [0,0,0,0,0,0], "a": [0,0,0,0,0,0], "d": [0,0,0,0,0,0], "alpha": [0,0,0,0,0,0],
-                "joint_type": ["Revolute","Revolute","Revolute","Revolute","Revolute","Revolute"]
-             }
-          } 
-        };
+      case CfgType.AXIS: return controller.createNewAxis();
+      case CfgType.CAMERA: return controller.createNewCamera();
+      case CfgType.CONVEYOR: return controller.createNewConveyor();
+      case CfgType.CONTAINER: return controller.createNewContainer();
+      case CfgType.PART: return controller.createNewPart();
+      case CfgType.CYCLE: return controller.createNewCycle();
+      case CfgType.GROUP: return controller.createNewGroup();
       default: return {};
     }
   }
 
-  function openConfigDialog(type: string) {
+  function openConfigDialog(type: CfgType) {
     // #region agent log
     logger.debug('[DEBUG-H3,H4] Settings button clicked', { type, beforeState: configDialogOpen });
     // #endregion
@@ -352,14 +344,17 @@
   </form>
   
   <!-- Config Dialog -->
-  <ConfigManager
-    store={controller}
-    title={`${selectedComponentType.charAt(0).toUpperCase() + selectedComponentType.slice(1)} Configuration`}
-    description={`Configure ${selectedComponentType} settings`}
-    itemType={selectedComponentType}
-    createNewItem={createNewItem}
-    bind:open={configDialogOpen}
-  />
+  {#if selectedComponentType}
+    {@const activeSection = configSections.find((s) => s.id === selectedComponentType)}
+    <ConfigManager
+      store={controller}
+      title={`${activeSection ? activeSection.name : selectedComponentType} Configuration`}
+      description={`Configure ${activeSection ? activeSection.name.toLowerCase() : selectedComponentType} settings`}
+      itemType={selectedComponentType}
+      createNewItem={createNewItem}
+      bind:open={configDialogOpen}
+    />
+  {/if}
 
   <!-- Default Config Confirmation Dialog -->
   <Dialog.Root bind:open={defaultConfigConfirmOpen}>

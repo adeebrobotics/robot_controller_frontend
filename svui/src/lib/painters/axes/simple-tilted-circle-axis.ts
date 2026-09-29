@@ -39,7 +39,8 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
             this.params.center, 
             this.params.radius, 
             this.params.tiltAngle, 
-            angle
+            angle,
+            this.params.rotation || 0
         );
     }
     
@@ -70,7 +71,7 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
     draw(ctx: CanvasRenderingContext2D): void {
         if (!ctx) return;
         
-        const { center, radius, tiltAngle, startAngle, endAngle } = this.params;
+        const { center, radius, tiltAngle, startAngle, endAngle, rotation = 0 } = this.params;
 
         // Calculate middle angle
         const midAngle = (startAngle + endAngle) / 2;
@@ -89,7 +90,7 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
         DrawingUtils.drawTiltedCircleSegment(
             ctx, center, radius, tiltAngle,
             positiveStartAngle, positiveEndAngle,
-            this.color, 2
+            this.color, 2, false, 1.0, rotation
         );
         
         // Draw negative side of tilted circle segment (dashed line)
@@ -97,7 +98,9 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
             ctx, center, radius, tiltAngle,
             negativeStartAngle, negativeEndAngle,
             this.color, 2,
-            true // dashed
+            true, // dashed
+            1.0,
+            rotation
         );
         
         // Draw center marker
@@ -131,22 +134,27 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
     private drawArrowTip(ctx: CanvasRenderingContext2D, angle: number, isStart: boolean): void {
         const pos = this.getPositionAtAngle(angle);
         
-        // Calculate tangent direction for the tilted circle
-        const radians = (angle * Math.PI) / 180;
-        const tiltRadians = (this.params.tiltAngle * Math.PI) / 180;
+        // Analytic derivative along increasing theta:
+        // x0 = R * cos(theta), y0 = -R * sin(theta) * cos(tilt)
+        // dx0/dtheta = -R * sin(theta), dy0/dtheta = -R * cos(tilt) * cos(theta)
+        const thetaRad = (angle * Math.PI) / 180;
+        const tiltRad = (this.params.tiltAngle * Math.PI) / 180;
+        const rotRad = ((this.params.rotation || 0) * Math.PI) / 180;
         
-        // Calculate the tangent vector at this point on the tilted circle
-        let tangentAngle = radians + Math.PI / 2;
-        if (isStart) tangentAngle += Math.PI; // Reverse direction for start arrow
+        const dx0 = -this.params.radius * Math.sin(thetaRad);
+        const dy0 = -this.params.radius * Math.cos(tiltRad) * Math.cos(thetaRad);
         
-        // Apply tilt transformation to the tangent direction
-        const tangentX = Math.cos(tangentAngle) * Math.cos(tiltRadians);
-        const tangentY = Math.sin(tangentAngle) * Math.sin(tiltRadians) + Math.cos(tangentAngle) * Math.sin(tiltRadians);
+        const cosRot = Math.cos(rotRad);
+        const sinRot = Math.sin(rotRad);
         
-        // Normalize the tangent vector
-        const tangentLength = Math.sqrt(tangentX * tangentX + tangentY * tangentY);
-        const normalizedTangentX = tangentX / tangentLength;
-        const normalizedTangentY = tangentY / tangentLength;
+        const vx = dx0 * cosRot - dy0 * sinRot;
+        const vy = dx0 * sinRot + dy0 * cosRot;
+        
+        const len = Math.sqrt(vx * vx + vy * vy) || 1;
+        // Direction vector along arrowhead point
+        const dir = isStart ? -1 : 1;
+        const tangentX = (vx / len) * dir;
+        const tangentY = (vy / len) * dir;
         
         const arrowLength = this.arrowSize;
         const arrowWidth = this.arrowSize * 0.6;
@@ -155,11 +163,11 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
         const tipX = pos[0];
         const tipY = pos[1];
         
-        const backX = tipX - normalizedTangentX * arrowLength;
-        const backY = tipY - normalizedTangentY * arrowLength;
+        const backX = tipX - tangentX * arrowLength;
+        const backY = tipY - tangentY * arrowLength;
         
-        const perpX = -normalizedTangentY * arrowWidth / 2;
-        const perpY = normalizedTangentX * arrowWidth / 2;
+        const perpX = -tangentY * (arrowWidth / 2);
+        const perpY = tangentX * (arrowWidth / 2);
         
         // Draw arrow
         ctx.fillStyle = this.color;
@@ -175,8 +183,20 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
      * Draw axis label
      */
     drawLabel(ctx: CanvasRenderingContext2D): void {
-        const { center } = this.params;
-        const labelPos: [number, number] = [center[0], center[1] - 70];
+        if (this.params.labelPosition) {
+            DrawingUtils.drawText(ctx, this.label, this.params.labelPosition, this.color);
+            return;
+        }
+        
+        const { center, radius, tiltAngle, startAngle, endAngle, rotation = 0 } = this.params;
+        const midAngle = (startAngle + endAngle) / 2;
+        const labelPos = DrawingUtils.getPointOnTiltedCircle(
+            center,
+            radius + 18,
+            tiltAngle,
+            midAngle,
+            rotation
+        );
         DrawingUtils.drawText(ctx, this.label, labelPos, this.color);
     }
     

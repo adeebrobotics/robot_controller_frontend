@@ -1,90 +1,60 @@
 // Controller configuration store
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { loadConfiguration, writeConfiguration, listConfigurationFiles } from '$lib/api/config';
+import { loadConfiguration, writeConfiguration, listConfigurationFiles } from '$lib/services/configuration.service';
 import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
-import { robotLoader } from '$lib/services/robot_loader';
+import { isKnownModelId, SUPPORTED_ROBOT_MODELS } from '$lib/config/model_registry';
 import { nanoid } from 'nanoid';
 import { axis } from './axis.svelte';
+import { toSchemaKey, type ControllerCollectionKey } from '$lib/adapters/entity-naming.adapter';
 
 /**
  * Injects UI-only hash IDs into config arrays that need them.
+/**
+ * Injects UI-only unique identifier (_uid) into config collections.
  * Called once when config is loaded from server or default.
  */
-function injectUIIds(config: Controller): void {
-   // FIX: ethernet is a single object, not an array
-  if (config.ethernet && !(config.ethernet as any).idx) {
-    (config.ethernet as any).idx = nanoid(6);
+export function injectUIUids(config: Controller): void {
+  const sections = ['axes', 'groups', 'containers', 'conveyors', 'cycles', 'parts', 'cameras'] as const;
+  for (const s of sections) {
+    const list = config[s];
+    if (Array.isArray(list)) {
+      list.forEach((item: any) => {
+        if (!item._uid) item._uid = nanoid(8);
+      });
+    }
   }
 
-  // FIX: ethercat is also a single object, not an array
-  if (config.ethercat && !(config.ethercat as any).idx) {
-    (config.ethercat as any).idx = nanoid(6);
+  if (config.ethernet && !(config.ethernet as any)._uid) {
+    (config.ethernet as any)._uid = nanoid(8);
   }
-
-  // Containers don't have backend IDs - inject hash IDs
-  config.containers?.forEach((container: any, idx: number) => {
-    container.idx = idx;
-  });
-  
-  // Conveyors don't have backend IDs - inject hash IDs
-  config.conveyors?.forEach((conveyor: any, idx: number) => {
-    conveyor.idx = idx;
-  });
-  
-  // Cycles don't have backend IDs - inject hash IDs
-   config.cycles?.forEach((cycle: any, idx: number) => {
-    cycle.idx = idx;
-  });
-  
-  // Axes use numeric IDs (array index) - inject them
-  config.axes?.forEach((axis: any, idx: number) => {
-    axis.idx = idx;
-  });
-  
-  // Groups use numeric IDs (array index) - inject them
-  config.groups?.forEach((group: any, idx: number) => {
-    group.idx = idx;
-  });
-
-  // Parts don't have backend IDs - inject hash IDs
-  config.parts?.forEach((part: any, idx: number) => {
-      part.idx = idx;
-  });
+  if (config.ethercat && !(config.ethercat as any)._uid) {
+    (config.ethercat as any)._uid = nanoid(8);
+  }
 }
- 
+
 /**
- * Strips UI-only IDs from config before saving to backend.
+ * Strips UI-only _uid identifiers from config before sending to backend.
  * Returns a clean copy without modifying the original.
  */
-function stripUIIds(config: Controller): Controller {
+export function stripUIUids(config: Controller): Controller {
   const cleaned = deepClone(config);
-  
-  // Remove UI-only hash IDs before sending to backend
-  cleaned.parts?.forEach((part: any) => delete part.idx);
-  cleaned.containers?.forEach((container: any) => delete container.idx);
-  cleaned.conveyors?.forEach((conveyor: any) => delete conveyor.idx);
-  cleaned.cycles?.forEach((cycle: any) => delete cycle.idx);
-  
-  // FIX: ethernet is a single object, not an array
-  if (cleaned.ethernet) {
-    delete (cleaned.ethernet as any).idx;
-  }
-  if (cleaned.ethercat) {
-    delete (cleaned.ethercat as any).idx;
+  const sections = ['axes', 'groups', 'containers', 'conveyors', 'cycles', 'parts', 'cameras'] as const;
+  for (const s of sections) {
+    const list = cleaned[s];
+    if (Array.isArray(list)) {
+      list.forEach((item: any) => {
+        delete item._uid;
+      });
+    }
   }
 
-  // Remove UI-only numeric IDs before sending to backend
-  cleaned.axes?.forEach((axis: any) => {
-    delete axis.idx;
-  });
-  cleaned.groups?.forEach((group: any) => {
-    delete group.idx;
-  });
-  
+  if (cleaned.ethernet) delete (cleaned.ethernet as any)._uid;
+  if (cleaned.ethercat) delete (cleaned.ethercat as any)._uid;
+
   return cleaned;
 }
 
@@ -116,9 +86,9 @@ export function createConfigStore() {
         throw new Error(error);
       }
       
-      // Clone default config and inject UI-only IDs
+      // Clone default config and inject UI-only _uid
       const config = deepClone(defaultConfig) as unknown as Controller;
-      injectUIIds(config);
+      injectUIUids(config);
       
       _configuration = config;
       _originalConfiguration = deepClone(config);
@@ -156,8 +126,8 @@ export function createConfigStore() {
       // Extract version if it exists or use timestamp
       const version = 'version' in config ? String(config.version) : new Date().toISOString();
       
-      // Inject UI-only IDs
-      injectUIIds(config);
+      // Inject UI-only _uid
+      injectUIUids(config);
       
       _configuration = config as Controller;
       _originalConfiguration = deepClone(config) as Controller;
@@ -194,8 +164,8 @@ export function createConfigStore() {
     }
 
     try {
-      // Strip UI-only IDs before sending to backend
-      const configToSave = stripUIIds(_configuration);
+      // Strip UI-only _uid before sending to backend
+      const configToSave = stripUIUids(_configuration);
       await writeConfiguration(configToSave, fileName);
       
       // If a filename was provided, update the current config file
@@ -254,25 +224,19 @@ export function createConfigStore() {
       return null;
     }
 
-    // Prefer model_name from the first group, as per new standard
-    let modelName = _configuration.groups?.[0]?.model_name;
-
-    // Fallback to deprecated top-level model for backward compatibility
-    if (!modelName) {
-      modelName = _configuration.model;
-    }
+    const modelName = _configuration.groups?.[0]?.model_name;
 
     if (!modelName) {
       console.warn('Robot model not found in configuration');
       return null;
     }
 
-    if (!robotLoader.isModelSupported(modelName)) {
+    if (!SUPPORTED_ROBOT_MODELS.includes(modelName as RobotModelType)) {
       console.warn(`Unsupported robot model '${modelName}' in configuration`);
       return null;
     }
 
-    return modelName;
+    return modelName as RobotModelType;
   }
 
   // Set robot model name in configuration
@@ -282,7 +246,7 @@ export function createConfigStore() {
       return false;
     }
 
-    if (!robotLoader.isModelSupported(modelName)) {
+    if (!isKnownModelId(modelName)) {
       logger.error(`Cannot set unsupported robot model: ${modelName}`);
       return false;
     }
@@ -365,147 +329,253 @@ export function createConfigStore() {
   }
 
   // Add a component to a configuration array (e.g., cameras, axes)
-  function addComponent(type: string, component: any) {
+  // Backend semantics: always appends to the end of the array
+  function addComponent(type: ControllerCollectionKey, component: any) {
+    const key = toSchemaKey(type);
     if (!_configuration) {
-      logger.error(`Cannot add ${type}: No configuration loaded`);
-      return false;
+      const error = `Cannot add ${type}: No configuration loaded`;
+      logger.error(error);
+      return { success: false, error };
     }
     
     try {
-      // Check if the type exists in the configuration
-      if (!(type in _configuration)) {
-        logger.error(`Cannot add ${type}: Type does not exist in configuration`);
-        return false;
+      if (!(key in _configuration)) {
+        const error = `Cannot add ${type}: Type does not exist in configuration`;
+        logger.error(error);
+        return { success: false, error };
       }
       
-      // Get the current array of components
-      const configValue = _configuration[type as keyof Controller];
+      const configValue = _configuration[key as keyof Controller];
       if (!Array.isArray(configValue)) {
-        logger.error(`Cannot add to ${type}: Not an array type`);
-        return false;
+        const error = `Cannot add to ${type}: Not an array type`;
+        logger.error(error);
+        return { success: false, error };
       }
       
       const components = [...configValue];
+      const newIndex = components.length;
+
+      // Ensure item has _uid
+      const newComponent = {
+        ...component,
+        _uid: component._uid || nanoid(8)
+      };
+
+      // Append to the end of array (matching backend semantics)
+      components.push(newComponent);
       
-      // Add the new component
-      components.push(component);
-      
-      // Create an update object
       const update = {} as Partial<Controller>;
-      (update as any)[type] = components;
+      (update as any)[key] = components;
       
-      // Update the configuration
       const success = updateConfiguration(update);
-      if (success) {
-        if (DEBUG) console.log(`Added ${type} component`);
+      if (!success) {
+        return { success: false, error: _configurationError || `Failed to update configuration with new ${type}` };
       }
       
-      return success;
+      if (DEBUG) console.log(`Added ${type} component at index ${newIndex}`);
+      return { success: true, newIndex, item: newComponent };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error(`Failed to add ${type} component:`, errorMessage);
-      return false;
+      return { success: false, error: errorMessage };
     }
   }
   
   // Update a component in a configuration array by index
-  function updateComponent(type: string, index: number, updates: any) {
+  function updateComponent(type: ControllerCollectionKey, index: number, updates: any) {
+    const key = toSchemaKey(type);
     if (!_configuration) {
       logger.error(`Cannot update ${type}: No configuration loaded`);
-      return false;
+      return { success: false, error: 'No configuration loaded' };
     }
     
     try {
-      // Check if the type exists in the configuration
-      if (!(type in _configuration)) {
+      if (!(key in _configuration)) {
         logger.error(`Cannot update ${type}: Type does not exist in configuration`);
-        return false;
+        return { success: false, error: `Type ${type} does not exist in configuration` };
       }
       
-      // Get the current array of components
-      const configValue = _configuration[type as keyof Controller];
+      const configValue = _configuration[key as keyof Controller];
       if (!Array.isArray(configValue)) {
         logger.error(`Cannot update ${type}: Not an array type`);
-        return false;
+        return { success: false, error: 'Not an array type' };
       }
       
       const components = [...configValue];
       
-      // Check if index is valid
       if (index < 0 || index >= components.length) {
         logger.error(`Cannot update ${type}: Index ${index} out of range`);
-        return false;
+        return { success: false, error: `Index ${index} out of range` };
       }
       
-      // Update the component at the specified index
-      components[index] = { ...components[index], ...updates };
+      // Preserve existing _uid
+      components[index] = {
+        ...components[index],
+        ...updates,
+        _uid: components[index]._uid || updates._uid || nanoid(8)
+      };
       
-      // Create an update object
       const update = {} as Partial<Controller>;
-      (update as any)[type] = components;
+      (update as any)[key] = components;
       
-      // Update the configuration
       const success = updateConfiguration(update);
-      if (success) {
-        if (DEBUG) console.log(`Updated ${type} component at index ${index}`);
+      if (!success) {
+        return { success: false, error: _configurationError || `Failed to update configuration` };
       }
       
-      return success;
+      if (DEBUG) console.log(`Updated ${type} component at index ${index}`);
+      return { success: true, index, item: components[index] };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error(`Failed to update ${type} component:`, errorMessage);
-      return false;
+      return { success: false, error: errorMessage };
     }
   }
   
-  // Remove the last component from a configuration array
-  function removeLastComponent(type: string) {
+  // Check if a component at a given index can be safely removed
+  function canRemoveComponent(type: ControllerCollectionKey, index?: number): { allowable: boolean; reason?: string } {
+    const key = toSchemaKey(type);
     if (!_configuration) {
-      logger.error(`Cannot remove ${type}: No configuration loaded`);
-      return false;
+      return { allowable: false, reason: 'No configuration loaded' };
+    }
+    if (!(key in _configuration)) {
+      return { allowable: false, reason: `Type ${type} does not exist in configuration` };
+    }
+    const configValue = _configuration[key as keyof Controller];
+    if (!Array.isArray(configValue)) {
+      return { allowable: false, reason: `${type} is not an array` };
+    }
+    if (configValue.length === 0) {
+      return { allowable: false, reason: `No ${type} components to remove` };
+    }
+
+    const lastIdx = configValue.length - 1;
+    const targetIdx = index !== undefined ? index : lastIdx;
+
+    // Backend policy: only the last element of an array can be removed
+    if (targetIdx !== lastIdx) {
+      return {
+        allowable: false,
+        reason: `Only the last item (index ${lastIdx}) can be removed in this version, not index ${targetIdx}`
+      };
+    }
+
+    // Cross-entity reference checks
+    if (key === 'axes') {
+      const groups = _configuration.groups || [];
+      for (let gi = 0; gi < groups.length; gi++) {
+        if (groups[gi].axs_idx_vec?.includes(targetIdx)) {
+          return { allowable: false, reason: `Axis ${targetIdx} is currently assigned to Group ${gi}` };
+        }
+      }
+      const cycles = _configuration.cycles || [];
+      for (let ci = 0; ci < cycles.length; ci++) {
+        if (cycles[ci].start_signal?.axs_idx === targetIdx || cycles[ci].done_signal?.axs_idx === targetIdx) {
+          return { allowable: false, reason: `Axis ${targetIdx} is referenced by Cycle ${ci} I/O signals` };
+        }
+      }
+    } else if (key === 'cameras') {
+      const conveyors = _configuration.conveyors || [];
+      for (let ci = 0; ci < conveyors.length; ci++) {
+        if (conveyors[ci].cam_idx_vec?.includes(targetIdx)) {
+          return { allowable: false, reason: `Camera ${targetIdx} is used by Conveyor ${ci}` };
+        }
+      }
+      const containers = _configuration.containers || [];
+      for (let ci = 0; ci < containers.length; ci++) {
+        if (containers[ci].cam_idx_vec?.includes(targetIdx)) {
+          return { allowable: false, reason: `Camera ${targetIdx} is used by Container ${ci}` };
+        }
+      }
+    } else if (key === 'parts') {
+      const cycles = _configuration.cycles || [];
+      for (let ci = 0; ci < cycles.length; ci++) {
+        if (cycles[ci].prt_idx === targetIdx) {
+          return { allowable: false, reason: `Part ${targetIdx} is used by Cycle ${ci}` };
+        }
+      }
+    } else if (key === 'conveyors') {
+      const cycles = _configuration.cycles || [];
+      for (let ci = 0; ci < cycles.length; ci++) {
+        if (cycles[ci].cnv_idx === targetIdx) {
+          return { allowable: false, reason: `Conveyor ${targetIdx} is used by Cycle ${ci}` };
+        }
+      }
+    } else if (key === 'containers') {
+      const cycles = _configuration.cycles || [];
+      for (let ci = 0; ci < cycles.length; ci++) {
+        if (cycles[ci].cnt_idx === targetIdx) {
+          return { allowable: false, reason: `Container ${targetIdx} is used by Cycle ${ci}` };
+        }
+      }
+    } else if (key === 'groups') {
+      const cycles = _configuration.cycles || [];
+      for (let ci = 0; ci < cycles.length; ci++) {
+        if (cycles[ci].grp_idx === targetIdx) {
+          return { allowable: false, reason: `Group ${targetIdx} is used by Cycle ${ci}` };
+        }
+      }
+    }
+
+    return { allowable: true };
+  }
+
+  // Remove a component from a configuration array (supports explicit index, defaults to last)
+  function removeComponent(type: ControllerCollectionKey, index?: number) {
+    const key = toSchemaKey(type);
+    if (!_configuration) {
+      const error = `Cannot remove ${type}: No configuration loaded`;
+      logger.error(error);
+      return { success: false, error };
     }
     
     try {
-      // Check if the type exists in the configuration
-      if (!(type in _configuration)) {
-        logger.error(`Cannot remove ${type}: Type does not exist in configuration`);
-        return false;
+      if (!(key in _configuration)) {
+        const error = `Cannot remove ${type}: Type does not exist in configuration`;
+        logger.error(error);
+        return { success: false, error };
       }
       
-      // Get the current array of components
-      const configValue = _configuration[type as keyof Controller];
+      const configValue = _configuration[key as keyof Controller];
       if (!Array.isArray(configValue)) {
-        logger.error(`Cannot remove ${type}: Not an array type`);
-        return false;
+        const error = `Cannot remove ${type}: Not an array type`;
+        logger.error(error);
+        return { success: false, error };
+      }
+      
+      const lastIdx = configValue.length - 1;
+      const targetIdx = index !== undefined ? index : lastIdx;
+      
+      const check = canRemoveComponent(type, targetIdx);
+      if (!check.allowable) {
+        const error = check.reason || 'Removal not allowed';
+        logger.error(`Cannot remove ${type} at index ${targetIdx}: ${error}`);
+        return { success: false, error };
       }
       
       const components = [...configValue];
-      
-      // Check if there are any components to remove
-      if (components.length === 0) {
-        logger.error(`Cannot remove ${type}: No components to remove`);
-        return false;
-      }
-      
-      // Remove the last component
       components.pop();
       
-      // Create an update object
       const update = {} as Partial<Controller>;
-      (update as any)[type] = components;
+      (update as any)[key] = components;
       
-      // Update the configuration
       const success = updateConfiguration(update);
-      if (success) {
-        if (DEBUG) console.log(`Removed last ${type} component`);
+      if (!success) {
+        return { success: false, error: _configurationError || `Failed to update configuration after removal` };
       }
       
-      return success;
+      if (DEBUG) console.log(`Removed last ${type} component (index ${targetIdx})`);
+      return { success: true, removedIndex: targetIdx };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       logger.error(`Failed to remove ${type} component:`, errorMessage);
-      return false;
+      return { success: false, error: errorMessage };
     }
+  }
+
+  // Remove the last component from a configuration array
+  function removeLastComponent(type: ControllerCollectionKey) {
+    return removeComponent(type);
   }
 
   // Reset store to initial state
@@ -546,6 +616,8 @@ export function createConfigStore() {
     // Component manipulation methods
     addComponent,
     updateComponent,
+    canRemoveComponent,
+    removeComponent,
     removeLastComponent
   };
 }

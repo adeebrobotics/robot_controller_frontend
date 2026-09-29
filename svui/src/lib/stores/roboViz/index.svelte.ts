@@ -8,7 +8,7 @@ import type { RobotModel, RobotPartOrientations } from '$lib/robo_models/interfa
 import type { RobotModelInput } from '$lib/services/robot_loader';
 import type { RoboVizStore } from './types';
 import { model } from './model.svelte';
-import { controllerStatus, onPositionChange } from '../controller/status.svelte';
+import { controllerStatus, onPositionChange } from '../controller/runtime/status.svelte';
 import { startPositionTracking, stopPositionTracking } from '../system/runtime.svelte';
 
 /**
