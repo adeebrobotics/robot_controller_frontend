@@ -7,18 +7,28 @@ import { SerialDHRobotModel } from '../robo_models/serial_dh/serial_dh_model';
 import { serialDhRobotConfigFromGroup, type SerialDHParams } from '../robo_models/serial_dh/serial_dh_config';
 import { logger } from '$lib/utils/logger';
 
-/**
- * Supported robot model types - single source of truth
- */
-export const SUPPORTED_ROBOT_MODELS = ['Adeeb-D1000Z', 'KUKA-LBR-iiwa-14-R820'] as const;
+import {
+    SUPPORTED_ROBOT_TYPES,
+    type RobotType,
+    isRobotTypeSupported
+} from '$lib/config/model_registry';
+
+export { SUPPORTED_ROBOT_TYPES, type RobotType };
+
+export type RobotModelType = string;
 
 /**
- * Available robot model types for position tracking
+ * Error thrown when attempting to load an unsupported robot type
  */
-export type RobotModelType = typeof SUPPORTED_ROBOT_MODELS[number];
+export class UnsupportedRobotTypeError extends Error {
+    constructor(robotType: string) {
+        super(`Unsupported robot type: ${robotType}. Supported types: ${SUPPORTED_ROBOT_TYPES.join(', ')}`);
+        this.name = 'UnsupportedRobotTypeError';
+    }
+}
 
 /**
- * Error thrown when attempting to load an unsupported robot model
+ * Kept for backward compatibility
  */
 export class UnsupportedRobotModelError extends Error {
     constructor(modelType: string) {
@@ -28,17 +38,58 @@ export class UnsupportedRobotModelError extends Error {
 }
 
 /**
- * Service for managing robot models using the unified RobotModel interface.
- * This service creates and manages robot model instances that handle both
- * 3D visualization and position tracking.
+ * Input to loadModel: Can be a robot type name ('Delta', 'SerialDH'),
+ * a known model name, a complete RobotConfig, or a controller Group.
  */
-
-// TODO: We might note need this split, If we only have the model type, we can
-// probably generate the default config and pass it here.
-export type RobotModelInput = RobotModelType | RobotConfig<any> | ControllerGroup;
+export type RobotModelInput = RobotType | string | RobotConfig<any> | ControllerGroup;
 
 function isControllerGroup(input: RobotModelInput): input is ControllerGroup {
     return typeof input !== 'string' && 'group_type' in input;
+}
+
+function resolveRobotType(input: RobotModelInput): RobotType {
+    if (typeof input === 'string') {
+        if (isRobotTypeSupported(input)) {
+            return input;
+        }
+        throw new UnsupportedRobotTypeError(
+            `Cannot determine robot type for string '${input}'. Supported robot types: ${SUPPORTED_ROBOT_TYPES.join(', ')}`
+        );
+    }
+
+    if (isControllerGroup(input)) {
+        if (input.group_type) {
+            if ('Delta' in input.group_type) return 'Delta';
+            if ('SerialDH' in input.group_type) return 'SerialDH';
+        }
+        const groupKeys = input.group_type ? Object.keys(input.group_type).join(', ') : 'none';
+        throw new UnsupportedRobotTypeError(
+            `Group type '${groupKeys}' has no supported 3D visualization model. Supported types: ${SUPPORTED_ROBOT_TYPES.join(', ')}`
+        );
+    }
+
+    // It's a RobotConfig
+    const modelParams = input.params?.modelParams;
+    if (modelParams) {
+        if ('baseRadius' in modelParams || 'motorAngles' in modelParams) return 'Delta';
+        if (Array.isArray(modelParams.links)) return 'SerialDH';
+    }
+
+    throw new UnsupportedRobotTypeError('Cannot determine robot type from configuration parameters');
+}
+
+function extractModelName(input: RobotModelInput, robotType: RobotType): string {
+    if (typeof input === 'string') {
+        if (input === 'Delta') return 'Adeeb-D1000Z';
+        if (input === 'SerialDH') return 'KUKA-LBR-iiwa-14-R820';
+        return input;
+    }
+
+    if (isControllerGroup(input)) {
+        return input.model_name || (robotType === 'Delta' ? 'Adeeb-D1000Z' : 'KUKA-LBR-iiwa-14-R820');
+    }
+
+    return input.modelId || (robotType === 'Delta' ? 'Adeeb-D1000Z' : 'KUKA-LBR-iiwa-14-R820');
 }
 
 export class RobotLoader {
@@ -60,15 +111,15 @@ export class RobotLoader {
     }
 
     /**
-     * Load a robot model of the specified type.
-     * If the model has already been loaded, returns the existing instance.
-     *
-     * @param modelName The name/type of robot model to load
-     * @returns The loaded robot model (handles both position tracking and 3D visualization)
-     * @throws UnsupportedRobotModelError if the model type is not supported
+     * Load a robot model.
+     * The robot type ('Delta' | 'SerialDH') determines the kinematic model.
+     * The model_name determines the 3D asset folder (/models/<model_name>/).
      */
     public async loadModel(input: RobotModelInput): Promise<RobotModel> {
-        const modelName = this.getModelName(input);
+        const robotType = resolveRobotType(input);
+        const modelName = extractModelName(input, robotType);
+
+        logger.info(`Loading robot model '${modelName}' of type '${robotType}'`);
 
         // Always recreate to ensure latest runtime config is applied
         const existingModel = this.loadedModels.get(modelName);
@@ -77,89 +128,72 @@ export class RobotLoader {
             this.loadedModels.delete(modelName);
         }
 
-        const model = await this.createModel(modelName, input);
+        const model = await this.createModel(robotType, modelName, input);
         this.loadedModels.set(modelName, model);
 
         return model;
     }
 
     /**
-     * Create a new unified robot model instance
+     * Create a new unified robot model instance based on robot type
      */
-    private async createModel(modelName: RobotModelType, input: RobotModelInput): Promise<RobotModel> {
-        switch (modelName) {
-            case 'Adeeb-D1000Z': {
+    private async createModel(
+        robotType: RobotType,
+        modelName: string,
+        input: RobotModelInput
+    ): Promise<RobotModel> {
+        switch (robotType) {
+            case 'Delta': {
                 if (typeof input === 'string') {
-                    return new DeltaRobotModel(DeltaConfig);
+                    return new DeltaRobotModel({ ...DeltaConfig, modelId: modelName });
                 }
 
                 if (isControllerGroup(input)) {
-                    if (!('Delta' in input.group_type)) {
-                        throw new Error(`Group type does not match configured model '${modelName}'`);
-                    }
                     return new DeltaRobotModel(deltaRobotConfigFromGroup(input));
                 }
 
                 const config = input as RobotConfig<DeltaParams>;
-                return new DeltaRobotModel(config);
+                return new DeltaRobotModel({
+                    ...config,
+                    modelId: config.modelId || modelName
+                });
             }
 
-            case 'KUKA-LBR-iiwa-14-R820': {
+            case 'SerialDH': {
                 if (isControllerGroup(input)) {
                     return new SerialDHRobotModel(serialDhRobotConfigFromGroup(input));
                 }
                 if (typeof input === 'string') {
-                    throw new Error(`Model '${modelName}' requires a configured group`);
+                    throw new Error(`SerialDH robot model requires a configured controller group`);
                 }
                 return new SerialDHRobotModel(input as RobotConfig<SerialDHParams>);
             }
+
             default:
-                throw new UnsupportedRobotModelError(modelName);
+                throw new UnsupportedRobotTypeError(robotType);
         }
-    }
-
-    private getModelName(input: RobotModelInput): RobotModelType {
-        if (typeof input === 'string') {
-            if (!this.isModelSupported(input)) {
-                throw new UnsupportedRobotModelError(input);
-            }
-            return input;
-        }
-
-        const modelName = isControllerGroup(input) ? input.model_name : input.modelId;
-        if (!modelName) {
-            throw new UnsupportedRobotModelError('missing group model_name');
-        }
-        if (!this.isModelSupported(modelName)) {
-            throw new UnsupportedRobotModelError(modelName);
-        }
-
-        return modelName;
     }
 
     /**
-     * Check if a model type is supported
+     * Check if a robot kinematic type is supported
      */
-    public isModelSupported(modelName: string): modelName is RobotModelType {
-        return SUPPORTED_ROBOT_MODELS.includes(modelName as RobotModelType);
+    public isTypeSupported(robotType: string): robotType is RobotType {
+        return SUPPORTED_ROBOT_TYPES.includes(robotType as RobotType);
     }
 
     /**
-     * Get a list of all supported robot model types
+     * Get a list of all supported robot types
      */
-    public getSupportedModels(): RobotModelType[] {
-        return [...SUPPORTED_ROBOT_MODELS];
+    public getSupportedTypes(): RobotType[] {
+        return [...SUPPORTED_ROBOT_TYPES];
     }
 
     /**
      * Reset all loaded models
-     *
-     * TODO: DEBUG: there seem to be something wrong with this. Check later.
      */
     public reset(): void {
         this.loadedModels.forEach((model) => {
             model.dispose();
-            // model.reset(); // TODO: do we need?
         });
         this.loadedModels.clear();
     }

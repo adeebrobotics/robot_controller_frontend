@@ -70,10 +70,11 @@
             
             if (DEBUG) console.log('3D renderer initialized');
 
-            // Load the Adeeb-D1000Z model with detailed logging
-            if (DEBUG) console.log('Starting model load for Adeeb-D1000Z');
+            // Load the model using controller group or Delta type
+            if (DEBUG) console.log('Starting model load');
             try {
-                await roboVizStore.loadModel('Adeeb-D1000Z');
+                const targetGroup = controller.configuration()?.groups?.[0] ?? 'Delta';
+                await roboVizStore.loadModel(targetGroup);
                 if (DEBUG) console.log('Model load completed');
             } catch (modelError) {
                 console.error('Model loading failed:', modelError);

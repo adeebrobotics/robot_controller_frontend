@@ -126,6 +126,7 @@ export function deltaRobotConfigFromGroup(group: Group): RobotConfig<DeltaParams
 
     return {
         ...DeltaConfig,
+        modelId: group.model_name || DeltaConfig.modelId,
         params: {
             ...DeltaConfig.params,
             modelParams

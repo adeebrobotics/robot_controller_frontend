@@ -3,24 +3,33 @@ import { logger } from '$lib/utils/logger';
 
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
-import { SerialDHParts } from './serial_dh_parts';
+import { SerialDHParts, createSerialDHParts } from './serial_dh_parts';
 import { forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
 import type { SerialDHParams } from './serial_dh_config';
 import { loadPartsFromConfig } from '../parts/asset_loader';
 
 const MAX_ASSET_JOINTS = Object.keys(SerialDHParts.models).filter((name) => name !== 'base').length;
 
+export interface SerialDHRobotModelOptions {
+  useDraco?: boolean;
+}
+
 export class SerialDHRobotModel implements RobotModel {
   readonly modelId: string;
   readonly config: RobotConfig<SerialDHParams>;
+  private useDraco: boolean;
 
   private rootGroup: Group = new Group();
   private partGroups = new Map<string, Group>();
   private isAssetsLoaded = false;
 
-  constructor(config: RobotConfig<SerialDHParams>) {
+  constructor(
+    config: RobotConfig<SerialDHParams>,
+    options: SerialDHRobotModelOptions = {}
+  ) {
     this.config = config;
     this.modelId = config.modelId;
+    this.useDraco = options.useDraco ?? true;
 
     const links = config.params.modelParams?.links;
     if (!links?.length) {
@@ -41,17 +50,11 @@ export class SerialDHRobotModel implements RobotModel {
 
     try {
       const jointCount = this.links.length;
-      const models = Object.fromEntries(
-        Object.entries(SerialDHParts.models).filter(([partName]) => {
-          if (partName === 'base') return true;
-          const jointIndex = Number(partName.replace('link', ''));
-          return jointIndex <= jointCount;
-        })
-      ) as typeof SerialDHParts.models;
+      const parts = createSerialDHParts(this.modelId, jointCount, { useDraco: this.useDraco });
 
       const loaded = await loadPartsFromConfig(
-        { ...SerialDHParts, models },
-        { useDraco: true }
+        parts,
+        { useDraco: this.useDraco }
       );
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
@@ -60,7 +63,7 @@ export class SerialDHRobotModel implements RobotModel {
       this.rootGroup.rotation.x = Math.PI;
       this.rootGroup.updateMatrixWorld(true);
       this.isAssetsLoaded = true;
-      logger.info('Serial DH 3D assets loaded successfully');
+      logger.info(`Serial DH 3D assets loaded successfully for ${this.modelId} (draco: ${this.useDraco})`);
     } catch (error) {
       logger.error('Failed to load Serial DH 3D assets:', error);
       throw error;

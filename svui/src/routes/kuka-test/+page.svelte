@@ -36,10 +36,7 @@
     // GLTF loader
     const loader = new GLTFLoader();
 
-    const modelUrl = new URL(
-      "../../lib/assets/glb_files/KUKA-LBR-iiwa-14-R820/link_0.glb",
-      import.meta.url
-    ).href;
+    const modelUrl = "/models/KUKA-LBR-iiwa-14-R820/link_0.glb";
 
     loader.load(
       modelUrl,
@@ -94,4 +91,4 @@
   }
 </style>
 
-<canvas bind:this={canvas} />
+<canvas bind:this={canvas}></canvas>

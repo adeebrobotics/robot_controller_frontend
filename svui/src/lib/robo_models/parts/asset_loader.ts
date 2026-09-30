@@ -26,6 +26,18 @@ export interface AssetLoaderOptions {
 }
 
 /**
+ * Resolves the public URL for a robot model part from the static /models directory.
+ *
+ * @param modelName - Model/folder name (e.g. 'Adeeb-D1000Z', 'ARC1000', 'CustomRobot')
+ * @param partFileName - Part file name with or without .glb extension (e.g. 'upper_plate', 'link_0')
+ * @returns The public URL relative to the web root (e.g. '/models/Adeeb-D1000Z/upper_plate.glb')
+ */
+export function getModelPartUrl(modelName: string, partFileName: string): string {
+  const fileName = partFileName.endsWith('.glb') ? partFileName : `${partFileName}.glb`;
+  return `/models/${modelName}/${fileName}`;
+}
+
+/**
  * Result of loading robot parts
  */
 export interface LoadedParts {

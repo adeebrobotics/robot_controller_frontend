@@ -6,7 +6,6 @@ import defaultConfig from '$lib/config/default_config.json';
 import type { Controller, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
-import { isKnownModelId, SUPPORTED_ROBOT_MODELS } from '$lib/config/model_registry';
 import { nanoid } from 'nanoid';
 import { axis } from './axis.svelte';
 import { toSchemaKey, type ControllerCollectionKey } from '$lib/adapters/entity-naming.adapter';
@@ -231,12 +230,7 @@ export function createConfigStore() {
       return null;
     }
 
-    if (!SUPPORTED_ROBOT_MODELS.includes(modelName as RobotModelType)) {
-      console.warn(`Unsupported robot model '${modelName}' in configuration`);
-      return null;
-    }
-
-    return modelName as RobotModelType;
+    return modelName;
   }
 
   // Set robot model name in configuration
@@ -246,10 +240,12 @@ export function createConfigStore() {
       return false;
     }
 
-    if (!isKnownModelId(modelName)) {
-      logger.error(`Cannot set unsupported robot model: ${modelName}`);
+    if (!modelName || typeof modelName !== 'string' || modelName.trim().length === 0) {
+      logger.error('Cannot set robot model: Model name must be a non-empty string');
       return false;
     }
+
+    logger.info(`Setting robot model name: '${modelName}'`);
 
     try {
       // Ensure we have at least one group

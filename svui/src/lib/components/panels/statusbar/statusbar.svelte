@@ -2,9 +2,10 @@
     import { Badge } from "$lib/components/ui/badge";
     import { Separator } from "$lib/components/ui/separator";
     import { systemStore, apiStore, connection } from '$lib/stores/system/index.svelte';
+    import { config } from '$lib/stores/controller/config.svelte';
     
     // Status information
-    let modelStatus = "Adeeb-D1000Z";
+    let modelStatus = $derived(config.getRobotModelName() ?? 'No Model');
     
     // Derive connection status from connection store
     let connectionStatus = $derived.by(() => {
