@@ -3,12 +3,10 @@ import { logger } from '$lib/utils/logger';
 
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
-import { SerialDHParts, createSerialDHParts } from './serial_dh_parts';
+import { createSerialDHParts } from './serial_dh_parts';
 import { forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
 import type { SerialDHParams } from './serial_dh_config';
 import { loadPartsFromConfig } from '../parts/asset_loader';
-
-const MAX_ASSET_JOINTS = Object.keys(SerialDHParts.models).filter((name) => name !== 'base').length;
 
 export interface SerialDHRobotModelOptions {
   useDraco?: boolean;
@@ -34,9 +32,6 @@ export class SerialDHRobotModel implements RobotModel {
     const links = config.params.modelParams?.links;
     if (!links?.length) {
       throw new Error('SerialDH model configuration must contain at least one DH link');
-    }
-    if (links.length > MAX_ASSET_JOINTS) {
-      throw new Error(`SerialDH config has ${links.length} joints, but only ${MAX_ASSET_JOINTS} link assets are available`);
     }
   }
 

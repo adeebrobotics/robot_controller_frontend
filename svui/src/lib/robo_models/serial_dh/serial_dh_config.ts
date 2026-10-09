@@ -41,7 +41,8 @@ export function serialDhRobotConfigFromGroup(group: Group): RobotConfig<SerialDH
 }
 
 export function serialDhLinksFromConfig(dh: SerialDHType): SerialDhLinkConfig[] {
-  const lengths = [dh.theta.length, dh.a.length, dh.d.length, dh.alpha.length, dh.joint_type.length];
+  const jointTypeLength = dh.joint_type ? dh.joint_type.length : dh.theta.length;
+  const lengths = [dh.theta.length, dh.a.length, dh.d.length, dh.alpha.length, jointTypeLength];
   if (lengths.some((length) => length === 0) || !lengths.every((length) => length === lengths[0])) {
     throw new Error('SerialDH theta, a, d, alpha, and joint_type arrays must have the same non-zero length');
   }

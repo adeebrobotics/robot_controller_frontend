@@ -6,13 +6,7 @@ import { getModelPartUrl } from '../parts/asset_loader';
  */
 export type SerialDHPartName = 
     | 'base'
-    | 'link1'
-    | 'link2'
-    | 'link3'
-    | 'link4'
-    | 'link5'
-    | 'link6'
-    | 'link7';
+    | `link${number}`;
 
 export interface SerialDHPartsOptions {
     useDraco?: boolean;
@@ -25,9 +19,9 @@ export function createSerialDHParts(
     modelName: string = 'KUKA-LBR-iiwa-14-R820',
     jointCount: number = 7,
     options: SerialDHPartsOptions = { useDraco: true }
-): RobotParts & { models: Record<string, PartModel | undefined> } {
+): RobotParts & { models: { base: PartModel; [key: string]: PartModel | undefined } } {
     const useDraco = options.useDraco ?? true;
-    const models: Record<string, PartModel> = {
+    const models: { base: PartModel; [key: string]: PartModel | undefined } = {
         base: {
             path: getModelPartUrl(modelName, 'link_0'),
             scale: [1, 1, 1]

@@ -23,7 +23,7 @@ function createModel(jointCount: number): SerialDHRobotModel {
 }
 
 describe('SerialDHRobotModel', () => {
-  it.each([6, 7])('creates orientations for a configured %i-joint chain', (jointCount) => {
+  it.each([4, 6, 7, 8])('creates orientations for a configured %i-joint chain', (jointCount) => {
     const model = createModel(jointCount);
     const orientations = model.getPartOrientations({
       worldPos: [],

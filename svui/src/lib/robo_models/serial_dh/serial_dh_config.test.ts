@@ -21,7 +21,7 @@ function createSerialGroup(jointCount: number): Group {
 }
 
 describe('serialDhRobotConfigFromGroup', () => {
-  it.each([6, 7])('converts a %i-joint group to model units', (jointCount) => {
+  it.each([4, 6, 7, 8])('converts a %i-joint group to model units', (jointCount) => {
     const config = serialDhRobotConfigFromGroup(createSerialGroup(jointCount));
     const links = config.params.modelParams?.links;
 
@@ -34,6 +34,15 @@ describe('serialDhRobotConfigFromGroup', () => {
       a: 0.025,
       d: 0.4
     });
+  });
+
+  it('handles group with undefined joint_type gracefully', () => {
+    const group = createSerialGroup(7);
+    if ('SerialDH' in group.group_type) {
+      delete (group.group_type.SerialDH as any).joint_type;
+    }
+    const config = serialDhRobotConfigFromGroup(group);
+    expect(config.params.dof).toBe(7);
   });
 
   it('rejects inconsistent DH arrays', () => {

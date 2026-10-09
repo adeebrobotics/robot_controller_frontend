@@ -84,7 +84,6 @@ type EditableGroup = GroupConfig & {
   function addJoint() {
     if (!isSerialDHGroup(editingGroup)) return;
     const dh = editingGroup.group_type.SerialDH;
-    if (dh.theta.length >= 7) return;
 
     dh.theta = [...dh.theta, 0];
     dh.d = [...dh.d, 0];
@@ -730,7 +729,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       <Button 
         size="sm" 
         onclick={addJoint} 
-        disabled={!editMode || dh.theta.length >= 7}
+        disabled={!editMode}
       >
           Add Joint
       </Button>
