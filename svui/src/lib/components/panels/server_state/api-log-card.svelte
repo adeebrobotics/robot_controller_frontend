@@ -5,6 +5,7 @@
     import { Separator } from '$lib/components/ui/separator/index.js';
     import { ChevronDown, ChevronUp, RotateCcw, Square } from '@lucide/svelte';
     import { apiStore, type ApiLogEntry } from '$lib/stores/system/api.svelte';
+    import { ui } from '$lib/stores/system/ui.svelte';
 
     interface ApiEndpointGroup {
         callName: string;
@@ -14,10 +15,25 @@
         entries: ApiLogEntry[];
     }
 
+    interface ActiveLogData {
+        groups: ApiEndpointGroup[];
+        totalCalls: number;
+        totalErrors: number;
+    }
+
+    const emptyLogData: ActiveLogData = {
+        groups: [],
+        totalCalls: 0,
+        totalErrors: 0
+    };
+
     // Local state
     let isExpanded = $state(false);
     let expandedEntries = $state(new Set<string>());
     let expandedGroups = $state(new Set<string>());
+
+    // Only compute and subscribe when expanded AND server_state panel is active
+    let isVisible = $derived(isExpanded && ui.isPanel('server_state'));
 
     // Function to toggle card expansion
     function toggleExpansion() {
@@ -48,10 +64,22 @@
         return cleaned || 'unknown';
     }
 
-    // Derived reactive groups
-    let groupedCalls = $derived.by(() => {
+    // Derived reactive groups and error count - ONLY evaluated when isVisible is true
+    let activeLogData = $derived.by<ActiveLogData>(() => {
+        if (!isVisible) {
+            return emptyLogData;
+        }
+
+        const log = apiStore.log;
         const map = new Map<string, ApiEndpointGroup>();
-        for (const entry of apiStore.log) {
+        let totalErrors = 0;
+
+        for (const entry of log) {
+            const isError = isErrorEntry(entry);
+            if (isError) {
+                totalErrors++;
+            }
+
             const key = getEndpointGroupKey(entry.endpoint);
             let group = map.get(key);
             if (!group) {
@@ -65,7 +93,7 @@
                 map.set(key, group);
             }
             group.totalCalls++;
-            if (isErrorEntry(entry)) {
+            if (isError) {
                 group.errorCalls++;
             }
             if (entry.startTime > group.latestTimestamp) {
@@ -78,12 +106,17 @@
         for (const group of groups) {
             group.entries.sort((a, b) => b.startTime - a.startTime);
         }
-        return groups;
+
+        return {
+            groups,
+            totalCalls: log.length,
+            totalErrors
+        };
     });
 
-    let totalErrorCalls = $derived(
-        apiStore.log.filter(isErrorEntry).length
-    );
+    let groupedCalls = $derived(activeLogData.groups);
+    let totalErrorCalls = $derived(activeLogData.totalErrors);
+    let totalCalls = $derived(activeLogData.totalCalls);
 
     // Function to toggle group expansion
     function toggleGroupExpansion(groupKey: string) {
@@ -170,50 +203,54 @@
 </script>
 
 <Card.Root>
-    <Card.Header class="p-4">
+    <Card.Header class="p-4 cursor-pointer select-none" onclick={toggleExpansion}>
         <div class="flex items-center justify-between">
             <div class="flex items-center space-x-2">
                 <Card.Title class="text-sm">API Activity</Card.Title>
-                {#if apiStore.isWaiting}
-                    <Badge variant="secondary" class="animate-pulse">
-                        Waiting
-                    </Badge>
-                {/if}
-                {#if apiStore.log.length > 0}
-                    <Badge variant="outline">
-                        {apiStore.log.length} {apiStore.log.length === 1 ? 'call' : 'calls'}
-                    </Badge>
-                    {#if totalErrorCalls > 0}
-                        <Badge variant="destructive">
-                            {totalErrorCalls} {totalErrorCalls === 1 ? 'error' : 'errors'}
+                {#if isVisible}
+                    {#if apiStore.isWaiting}
+                        <Badge variant="secondary" class="animate-pulse">
+                            Waiting
                         </Badge>
+                    {/if}
+                    {#if totalCalls > 0}
+                        <Badge variant="outline">
+                            {totalCalls} {totalCalls === 1 ? 'call' : 'calls'}
+                        </Badge>
+                        {#if totalErrorCalls > 0}
+                            <Badge variant="destructive">
+                                {totalErrorCalls} {totalErrorCalls === 1 ? 'error' : 'errors'}
+                            </Badge>
+                        {/if}
                     {/if}
                 {/if}
             </div>
             <div class="flex items-center space-x-2">
-                <Button 
-                    variant="ghost" 
-                    size="sm"
-                    disabled={apiStore.log.length === 0}
-                    onclick={clearLog}
-                    title="Clear Log"
-                >
-                    <RotateCcw class="h-3 w-3" />
-                </Button>
-                <Button 
-                    variant="ghost" 
-                    size="sm"
-                    disabled={!apiStore.isWaiting}
-                    onclick={clearWaiting}
-                    title="Clear Waiting"
-                >
-                    <Square class="h-3 w-3" />
-                </Button>
+                {#if isVisible}
+                    <Button 
+                        variant="ghost" 
+                        size="sm"
+                        disabled={totalCalls === 0}
+                        onclick={(e) => { e.stopPropagation(); clearLog(); }}
+                        title="Clear Log"
+                    >
+                        <RotateCcw class="h-3 w-3" />
+                    </Button>
+                    <Button 
+                        variant="ghost" 
+                        size="sm"
+                        disabled={!apiStore.isWaiting}
+                        onclick={(e) => { e.stopPropagation(); clearWaiting(); }}
+                        title="Clear Waiting"
+                    >
+                        <Square class="h-3 w-3" />
+                    </Button>
+                {/if}
                 <Button 
                     variant="ghost" 
                     size="icon"
                     class="h-8 w-8"
-                    onclick={toggleExpansion}
+                    onclick={(e) => { e.stopPropagation(); toggleExpansion(); }}
                 >
                     {#if isExpanded}
                         <ChevronUp class="h-4 w-4" />
@@ -225,9 +262,9 @@
         </div>
     </Card.Header>
 
-    {#if isExpanded}
+    {#if isVisible}
         <Card.Content class="px-4 pb-4 pt-0">
-            {#if apiStore.log.length === 0}
+            {#if totalCalls === 0}
                 <div class="text-center py-8 text-muted-foreground">
                     <p class="text-sm">No API activity yet</p>
                     <p class="text-xs mt-1">Use the test cards below to generate API calls</p>
