@@ -12,7 +12,7 @@
         try {
             console.log('Emergency stop triggered');
             const server = getServerInstance();
-            await server.emergencyStop();
+            await server.motion.emergencyStop();
             console.log('Emergency stop command sent successfully');
         } catch (error) {
             console.error('Failed to send emergency stop command:', error);

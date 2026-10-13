@@ -26,8 +26,8 @@ export function getUpdateIntervals() {
 
     // Default intervals for build/release (slower to reduce dropped frames)
     return {
-        position: 50,         // 200ms for position tracking
-        positionThreshold: 350, // 350ms threshold for position updates
+        position: 200,         // 200ms for position tracking
+        positionThreshold: 100, // 350ms threshold for position updates
         statusTracking: 5000,  // 5s for status tracking
         statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
     };

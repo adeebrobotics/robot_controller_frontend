@@ -87,6 +87,12 @@ Instant query endpoints (ending in `_inst`) execute synchronously on the control
 
 == Configuration Management
 
+The configuration-file routes currently implemented by the backend are listed
+below. `GET /get_config` returns the active in-memory configuration; it does
+not load a named file. `GET /get_config_files` lists `.yml` and `.yaml` files
+from `config_files/`, but there is currently no `POST /load_config` or other
+route for loading a listed file.
+
 #table(
   columns: 4,
   [API Route], [Method], [Description], [Payload / Response],
@@ -95,6 +101,13 @@ Instant query endpoints (ending in `_inst`) execute synchronously on the control
   [`/save_config`], [POST], [Sets configuration and saves to YAML file], [ConfigSaveData],
   [`/get_config_files`], [GET], [Returns a list of available configuration files in config directory], [List of Strings],
 )
+
+`POST /save_config` accepts `{ "config": <Config>, "file_name": <String> }`
+as JSON. It replaces the in-memory active configuration and writes the YAML
+file. An empty `file_name` writes to the startup configuration path (by
+default `./config_files/app_config.yml`; the backend can override this path
+with its first command-line argument). A non-empty name writes to
+`config_files/<file_name>`. The handler returns HTTP 200 with no response body.
 
 = Network and EtherCAT Initialization
 

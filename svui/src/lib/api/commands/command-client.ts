@@ -2,7 +2,7 @@ import type { ApiError, ApiResponse, BaseResponse } from '../types';
 import type { CommandExecutor, CommandOptions, CommandTransport } from './types';
 import type { CommandEndpoint, CommandRequest, CommandResponse } from './endpoints';
 
-export const DEFAULT_COMMAND_MAX_ATTEMPTS = 40;
+export const DEFAULT_COMMAND_MAX_ATTEMPTS = 100;
 export const DEFAULT_COMMAND_WAIT_TIME_MS = 50;
 export const DEFAULT_COMMAND_TIMEOUT_MS =
   DEFAULT_COMMAND_MAX_ATTEMPTS * DEFAULT_COMMAND_WAIT_TIME_MS;

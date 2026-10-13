@@ -68,7 +68,7 @@ export function createConnectionStore() {
     
     try {
       const server = getServer();
-      const response = await server.getSoftwareVersion();
+      const response = await server.system.getSoftwareVersion();
       
       if (response.success) {
         logger.info('Server connected', { version: response.data });

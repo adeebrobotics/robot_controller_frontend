@@ -296,9 +296,9 @@
       const bits = bitsFromType(row.baseDataType);
 
       const apiResp = await withSoftTimeout(
-        bits <= 8  ? s.coeReadU8 (slv, row.index, row.subIndex)
-        : bits <= 16 ? s.coeReadU16(slv, row.index, row.subIndex)
-        :              s.coeReadU32(slv, row.index, row.subIndex),
+        bits <= 8  ? s.system.coeReadU8 (slv, row.index, row.subIndex)
+        : bits <= 16 ? s.system.coeReadU16(slv, row.index, row.subIndex)
+        :              s.system.coeReadU32(slv, row.index, row.subIndex),
         READ_TIMEOUT_MS
       );
 
@@ -328,9 +328,9 @@
     const bits = bitsFromType(row.baseDataType);
 
     const apiResp = await withSoftTimeout(
-      bits <= 8  ? s.coeWriteU8 (slv, row.index, row.subIndex, val)
-      : bits <= 16 ? s.coeWriteU16(slv, row.index, row.subIndex, val)
-      :              s.coeWriteU32(slv, row.index, row.subIndex, val),
+      bits <= 8  ? s.system.coeWriteU8 (slv, row.index, row.subIndex, val)
+      : bits <= 16 ? s.system.coeWriteU16(slv, row.index, row.subIndex, val)
+      :              s.system.coeWriteU32(slv, row.index, row.subIndex, val),
       READ_TIMEOUT_MS
     );
 
@@ -415,7 +415,7 @@
       const s = server();
 
       if (c.metaTotal === 0) {
-        const apiResp = await withSoftTimeout(s.getNumberOfCoeObjects(slv), READ_TIMEOUT_MS);
+        const apiResp = await withSoftTimeout(s.system.getNumberOfCoeObjects(slv), READ_TIMEOUT_MS);
         if (!apiResp) return;
 
         const payload = unwrapApiResponse(apiResp);
@@ -445,7 +445,7 @@
           if (destroyed || tok !== sessionToken) return null;
           try {
             const apiResp = await withSoftTimeout(
-              s.getCoeObjectInfoInst(slv, objIdx, 0),
+              s.system.getCoeObjectInfoInst(slv, objIdx, 0),
               READ_TIMEOUT_MS
             );
             if (!apiResp) return null;
@@ -526,7 +526,7 @@
             try {
               // FIXED: Same ApiResponse unwrapping for children
               const apiResp = await withSoftTimeout(
-                s.getCoeObjectInfoInst(slaveIdx, parent.objIdx, sub),
+                s.system.getCoeObjectInfoInst(slaveIdx, parent.objIdx, sub),
                 READ_TIMEOUT_MS,
               
               );
@@ -673,7 +673,7 @@
   // ─── SLAVE DISCOVERY ──────────────────────────────────────────────────────────
   async function fetchSlaves() {
     try {
-      const apiResp = await withSoftTimeout(server().getNumberOfSlaves(), READ_TIMEOUT_MS);
+      const apiResp = await withSoftTimeout(server().system.getNumberOfSlaves(), READ_TIMEOUT_MS);
       if (!apiResp) { slaveList = [0]; return; }
 
       const payload = unwrapApiResponse(apiResp) as any;

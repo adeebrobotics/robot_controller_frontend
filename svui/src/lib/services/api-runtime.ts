@@ -22,7 +22,7 @@ function composeServer(config: ApiConfig): ServerApi {
   const commands = new TrackedCommandClient(new CommandClient(transport), tracker);
   const controller = new RobotApiClient(http, commands);
 
-  return new ServerApi({ http, controller });
+  return new ServerApi(controller);
 }
 
 /** Application composition entry point for the controller API runtime. */
@@ -38,5 +38,3 @@ export function getServerInstance(): ServerApi {
   }
   return serverInstance;
 }
-
-export const getServer = getServerInstance;

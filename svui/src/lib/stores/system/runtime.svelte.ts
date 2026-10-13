@@ -69,7 +69,7 @@ export function startStatusTracking(): void {
 
       try {
         const server = getServerInstance();
-        const response = await server.getStatusInst();
+        const response = await server.telemetry.getStatusInst();
 
         if (response.success) {
           const data = response.data as StatusData;
@@ -121,7 +121,7 @@ export function startPositionTracking(): void {
       pendingPositionRequest = true;
       try {
         const server = getServerInstance();
-        const response = await server.getStatusInst();
+        const response = await server.telemetry.getStatusInst();
 
         if (response.success) {
           const data = response.data as StatusData;

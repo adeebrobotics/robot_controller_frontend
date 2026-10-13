@@ -13,13 +13,22 @@ The ARC backend provides a RESTful interface over HTTP, with all controller rout
 | `resetController()` | `POST /reset` | Implemented in backend `main.rs:2429`; resets controller state. |
 | `getServerConfig()` | `GET /config/server` | Implemented in backend `main.rs:2836`; returns `{ address, port }`. |
 | `setServerConfig()` | `POST /config/server` | Implemented in backend `main.rs:2874`; updates server config cookie. |
-| `getConfig()` | `GET /get_config` | Live verified; returns active controller configuration converted to user units. |
-| `saveConfig(config, fileName)` | `POST /save_config` | Live verified as a POST route; JSON request is `{ "config": ..., "file_name": "..." }`. |
-| `getConfigFiles()` | `GET /get_config_files` | Live verified; returns a JSON list of available YAML configuration filenames. |
+| `getConfig()` | `GET /get_config` | Returns the in-memory active configuration converted to user units (degrees and millimeters). It does not accept a filename or load a file. |
+| `saveConfig(config, fileName)` | `POST /save_config` | JSON request is `{ "config": ..., "file_name": "..." }`. Replaces the in-memory configuration and writes it to the selected path. The backend responds with HTTP 200 and no response body. |
+| `getConfigFiles()` | `GET /get_config_files` | Returns a JSON list of the `.yml` and `.yaml` filenames found in `config_files/`. |
 
-The save filename defaults to an empty string, which requests the backend's
-default configuration file path (`./config_files/app_config.yml`). Config requests are JSON. Do not send
-`rslt`/`done` command fields with the config payload.
+For `POST /save_config`, an empty `file_name` writes to the configuration path
+used when the backend started. By default this is
+`./config_files/app_config.yml`; a path supplied as the backend's first command
+line argument becomes the startup configuration path instead. A non-empty
+`file_name` writes to `config_files/<file_name>`. The backend updates its
+in-memory active configuration for either form. Configuration requests are
+JSON; do not send `rslt`/`done` command fields with the config payload.
+
+These are the only configuration-file routes currently implemented. There is
+no `POST /load_config` (or file-specific GET route): selecting a filename from
+`GET /get_config_files` does not load or activate that file. `GET /get_config`
+continues to return the current in-memory configuration.
 
 ## Asynchronous command protocol
 

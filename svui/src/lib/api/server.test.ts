@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiResponse, BaseResponse } from './types';
-import type { HttpApi } from './base/types';
 import type { RobotApi } from './robot-api-client';
 import { ServerApi } from './server';
 
 describe('ServerApi composition', () => {
-  it('delegates endpoint calls to domain clients without inheriting transport operations', async () => {
+  it('exposes domain clients without inheriting transport operations', async () => {
     const commandResponse: ApiResponse<BaseResponse> = {
       success: true,
       data: { rslt: 0, done: true },
@@ -18,12 +17,12 @@ describe('ServerApi composition', () => {
       post: vi.fn(),
       reqAndWait: vi.fn().mockResolvedValue(commandResponse),
     } as unknown as RobotApi;
-    const http = controller as unknown as HttpApi;
-    const server = new ServerApi({ http, controller });
+    const server = new ServerApi(controller);
 
-    await expect(server.axisServoOn(2)).resolves.toBe(commandResponse);
+    await expect(server.control.axisServoOn(2)).resolves.toBe(commandResponse);
     expect(controller.reqAndWait).toHaveBeenCalledWith('axis_servo_on', expect.objectContaining({ axs_idx: 2 }));
     expect(Object.getPrototypeOf(ServerApi.prototype)).toBe(Object.prototype);
     expect(server).not.toHaveProperty('request');
+    expect(server).not.toHaveProperty('axisServoOn');
   });
 });

@@ -46,19 +46,20 @@
         "get_config": {
           "method": "GET",
           "path": "/get_config",
-          "description": "Returns the current active configuration converted to user units (degrees, mm)",
+          "description": "Returns the current in-memory active configuration converted to user units (degrees, mm); does not load a file",
           "response": "Config"
         },
         "save_config": {
           "method": "POST",
           "path": "/save_config",
-          "description": "Converts configuration from user units, sets active configuration, and writes to YAML file",
-          "payload": "ConfigSaveData"
+          "description": "Converts configuration from user units, replaces the in-memory active configuration, and writes YAML to the startup config path when file_name is empty (default ./config_files/app_config.yml) or config_files/<file_name> otherwise; returns HTTP 200 with no response body",
+          "payload": "ConfigSaveData",
+          "response": "Empty body (HTTP 200)"
         },
         "get_config_files": {
           "method": "GET",
           "path": "/get_config_files",
-          "description": "Returns list of available YAML configuration files located in config_files/",
+          "description": "Returns filenames of .yml and .yaml configuration files located in config_files/; does not load or activate a file",
           "response": "Vec<String>"
         }
       },

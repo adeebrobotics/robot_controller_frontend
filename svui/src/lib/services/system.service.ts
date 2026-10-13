@@ -80,7 +80,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.getSoftwareVersion();
+                const response = await server.system.getSoftwareVersion();
                 logger.debug('Get software version response:', response);
                 if (!response.success || !response.data) {
                     throw new Error('Failed to get software version');
@@ -97,7 +97,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.resetController();
+                const response = await server.system.resetController();
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Reset controller failed');
                 }
@@ -109,7 +109,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.initNetwork();
+                const response = await server.system.initNetwork();
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Network initialization failed');
                 }
@@ -121,7 +121,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.initAxes();
+                const response = await server.system.initAxes();
                 logger.info('Axes initialization response:', response);
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Axes initialization failed');
@@ -134,7 +134,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.requestPreOp();
+                const response = await server.system.requestPreOp();
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to enter pre-operational mode');
                 }
@@ -146,7 +146,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.requestOp();
+                const response = await server.system.requestOp();
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to enter operational mode');
                 }
@@ -158,7 +158,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.getInterfaces();
+                const response = await server.system.getInterfaces();
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to get interface status');
                 }
@@ -173,7 +173,7 @@ export class SystemService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.getNumberOfSlaves();
+                const response = await server.system.getNumberOfSlaves();
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error('Failed to get slave count');
                 }

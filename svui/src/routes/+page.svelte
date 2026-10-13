@@ -10,16 +10,16 @@
     import Jog from "$lib/components/panels/jog/jog.svelte";
     import SysTray from "$lib/components/panels/systray/systray.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
-    
+
     import { ui } from "$lib/stores/system/ui.svelte";
     import { config } from "$lib/stores/controller/config.svelte";
 
-    let leftPaneSize = 39; // Default size percentage for the left pane (increased by 30%)
+    let leftPaneSize = 39; // Default size percentage for the left pane
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
-    
+
     // State for splash screen visibility
     let showSplashScreen = $state(true);
-    
+
 
 </script>
 
@@ -28,7 +28,7 @@
         <!-- Left sidebar pane - collapsible based on activePanel -->
         <!-- https://next.paneforge.com/docs/examples/conditional-panes -->
         {#if ui.activePanel()}
-            <Resizable.Pane 
+            <Resizable.Pane
                 defaultSize={leftPaneSize}
                 maxSize={maxLeftPaneSize}
                 collapsible={true}
@@ -75,12 +75,12 @@
                         <Viz3D showSplashScreen={showSplashScreen} />
                     </div>
                 </Resizable.Pane>
-                
+
                 <Resizable.Handle withHandle />
-                
+
                 <!-- SysTray section - min 100px, default 200px or 25% -->
-                <Resizable.Pane 
-                    defaultSize={25} 
+                <Resizable.Pane
+                    defaultSize={25}
                     minSize={15}
                     maxSize={60}
                     order={1}
@@ -102,4 +102,3 @@
 <style lang="postcss">
     @reference "tailwindcss";
 </style>
-
