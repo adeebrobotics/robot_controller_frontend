@@ -208,6 +208,93 @@ describe('ApiClient', () => {
     });
   });
 
+  it('ensures reqAndWait poll GET requests pass no body and forward custom options', async () => {
+    const mockAxiosInstance = {
+      request: vi.fn().mockImplementation((reqConfig) => {
+        if (reqConfig.method === 'POST') {
+          return Promise.resolve({ status: 200, data: { done: false, rslt: 0xffff } });
+        }
+        return Promise.resolve({ status: 200, data: { done: true, rslt: 0 } });
+      }),
+    };
+    vi.mocked(axios.create).mockReturnValue(mockAxiosInstance as any);
+
+    const client = new ApiClient(config);
+    const result = await client.reqAndWait(
+      'axis_move_pos',
+      { axs_idx: 1 },
+      {
+        waitTime: 0,
+        headers: { 'X-Custom-Header': 'custom-val' },
+        timeout: 2500,
+      }
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockAxiosInstance.request).toHaveBeenCalledTimes(2);
+
+    const postCall = mockAxiosInstance.request.mock.calls[0][0];
+    expect(postCall.method).toBe('POST');
+    expect(postCall.data).toBeDefined();
+    expect(postCall.headers).toEqual({ 'X-Custom-Header': 'custom-val' });
+    expect(postCall.timeout).toBe(2500);
+
+    const getCall = mockAxiosInstance.request.mock.calls[1][0];
+    expect(getCall.method).toBe('GET');
+    expect(getCall.data).toBeUndefined();
+    expect(getCall.headers).toEqual({ 'X-Custom-Header': 'custom-val' });
+    expect(getCall.timeout).toBe(2500);
+  });
+
+  it('aborts immediately when signal is cancelled during an in-flight poll GET request', async () => {
+    const controller = new AbortController();
+    let pollGetRequested = false;
+
+    const mockAxiosInstance = {
+      request: vi.fn().mockImplementation((reqConfig) => {
+        if (reqConfig.method === 'POST') {
+          return Promise.resolve({ status: 200, data: { done: false, rslt: 0xffff } });
+        }
+        pollGetRequested = true;
+        return new Promise((_, reject) => {
+          reqConfig.signal?.addEventListener(
+            'abort',
+            () => {
+              const err = new Error('canceled');
+              (err as any).name = 'CanceledError';
+              (err as any).code = 'ERR_CANCELED';
+              (err as any).isAxiosError = true;
+              reject(err);
+            },
+            { once: true }
+          );
+        });
+      }),
+    };
+    vi.mocked(axios.isAxiosError).mockImplementation((err: any) => err?.isAxiosError === true);
+    vi.mocked(axios.create).mockReturnValue(mockAxiosInstance as any);
+
+    const client = new ApiClient(config);
+    const promise = client.reqAndWait(
+      'axis_move_pos',
+      { axs_idx: 1 },
+      { waitTime: 0, signal: controller.signal }
+    );
+
+    while (!pollGetRequested) {
+      await new Promise((r) => setTimeout(r, 1));
+    }
+    controller.abort();
+
+    const result = await promise;
+    expect(result).toEqual({
+      success: false,
+      error: { code: 'CANCELLED', message: 'Request was cancelled' },
+      status: undefined,
+    });
+    expect(mockAxiosInstance.request).toHaveBeenCalledTimes(2);
+  });
+
   it('sends falsy bodies for body-bearing methods and maps options', async () => {
     const mockAxiosInstance = {
       request: vi.fn().mockResolvedValue({ status: 200, data: { ok: true } }),

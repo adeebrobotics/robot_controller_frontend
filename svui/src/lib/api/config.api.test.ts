@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from './types';
-import type { HttpApi } from './base/types';
+import type { RobotApi } from './client';
 import type { Controller } from '$lib/types/controller.types';
 import { ConfigApi } from './config.api';
 

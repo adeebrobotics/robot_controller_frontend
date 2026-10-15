@@ -72,11 +72,10 @@ Industrial robotics controllers (e.g., KUKA KRC, Beckhoff TwinCAT, Fanuc R-30iB,
 * **Remediation for Alpha:** Decode the 16-bit statusword (Object 0x6041) into explicit CiA 402 state pills in the Jog and EtherCAT panels.
 
 ### 2.4. Timeout Budget Conflict: Master Circuit Breaker vs. `requestOp`
-* **Current Defect:** 
-  - `apiStore` master timeout circuit breaker: `MASTER_TIMEOUT_MS = 60,000 ms` (60 seconds).
-  - EtherCAT operational mode request in [`payloads.ts:33`](file:///data/web/Omar/robot_controller_frontend/svui/src/lib/api/payloads.ts#L33): `REQ_OP_TIMEOUT_MS = 5000ms * 20 attempts = 100,000 ms` (100 seconds).
-* **Conflict:** If an EtherCAT network with multiple physical slaves takes 65 seconds to transition to operational mode, `apiStore`'s master timeout will abort the connection at 60s, disable the server, and report a fatal timeout while `requestOp` was actually still validly progressing.
-* **Remediation:** Adjust `REQ_OP_REQ_OPTS` to `{ waitTime: 2500, maxAttempts: 20 }` (50s) to keep it strictly within the 60s master circuit breaker envelope.
+* **Resolution:** 
+  - `apiStore` master timeout circuit breaker: `MASTER_TIMEOUT_MS = 120,000 ms` (120 seconds).
+  - EtherCAT operational mode request in [`payloads.ts`](file:///data/web/Omar/robot_controller_frontend/svui/src/lib/api/payloads.ts): `REQ_OP_REQ_OPTS = 5000ms * 20 attempts = 100,000 ms` (100 seconds).
+* **Alignment:** Raising `MASTER_TIMEOUT_MS` to 120s provides a 20-second buffer over `REQ_OP_REQ_OPTS` (100s), allowing multi-slave EtherCAT network transitions to complete without premature server circuit breaker tripping.
 
 ---
 
@@ -334,6 +333,6 @@ export const initServer = Server.init;
 - [ ] **Implement `POST /load_config`** in Rocket dummy backend and `ConfigApi`.
 - [ ] **Embed `getMotnErrorInfo`** into `CommandClient` error messages.
 - [ ] **Remove fake cache returns** from `TelemetryApi.getCachedInstantQuery`.
-- [ ] **Align `REQ_OP_TIMEOUT_MS`** (50s) to be less than `MASTER_TIMEOUT_MS` (60s).
+- [x] **Align `REQ_OP_REQ_OPTS`** (100s) to be within `MASTER_TIMEOUT_MS` (120s).
 - [ ] **Migrate `jog.service.ts`** from Svelte 4 `writable` to Svelte 5 `$state`.
 - [ ] **Pass `precision` / speed percentage** correctly in motion commands.

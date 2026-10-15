@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '$lib/api/types';
 import { ApiStoreRequestTracker } from './api-store-tracker';
 import { apiStore } from '$lib/stores/system/api.svelte';
@@ -60,5 +60,42 @@ describe('ApiStoreRequestTracker', () => {
       success: false,
       error: { code: 'CANCELLED', message: 'Waiting cleared' },
     });
+  });
+
+  it('triggers master timeout circuit breaker after 120s of continuous pending work', async () => {
+    vi.useFakeTimers();
+    try {
+      let signal: AbortSignal | undefined;
+      const operation = tracker.track({ method: 'POST', endpoint: 'req_op' }, (requestSignal) => {
+        signal = requestSignal;
+        return new Promise<ApiResponse<never>>((resolve) => {
+          requestSignal.addEventListener('abort', () => {
+            resolve({ success: false, error: { code: 'CANCELLED', message: 'Cancelled' } });
+          }, { once: true });
+        });
+      });
+
+      expect(apiStore.pendingCount).toBe(1);
+      expect(apiStore.isServerDisabled).toBe(false);
+
+      // At 60s, master timeout should not have triggered (since it was raised to 120s)
+      vi.advanceTimersByTime(60000);
+      expect(apiStore.isServerDisabled).toBe(false);
+      expect(signal?.aborted).toBe(false);
+
+      // At 120s, master timeout triggers and disables server
+      vi.advanceTimersByTime(60000);
+      expect(apiStore.isServerDisabled).toBe(true);
+      expect(signal?.aborted).toBe(true);
+
+      await expect(operation).resolves.toMatchObject({
+        success: false,
+        error: { code: 'CANCELLED' },
+      });
+      expect(apiStore.pendingCount).toBe(0);
+      expect(apiStore.serverErrorMessage).toContain('No response from the server');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

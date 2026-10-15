@@ -29,9 +29,9 @@ interface ApiStoreState {
 }
 
 const MAX_LOG_ENTRIES = 1000;
-// Circuit breaker for all continuously pending API work. This intentionally
-// caps the longer requestOp command polling budget.
-export const MASTER_TIMEOUT_MS = 60000;
+// Circuit breaker for all continuously pending API work. Set to 120s to safely
+// accommodate long-running operations (such as req_op at 100s) with buffer.
+export const MASTER_TIMEOUT_MS = 120000;
 
 export function createApiStore() {
   // Private reactive state

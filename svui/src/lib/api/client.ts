@@ -217,7 +217,12 @@ export class ApiClient implements RobotApi {
           return failure({ code: 'CANCELLED', message: 'Command polling was cancelled' });
         }
 
-        const pollResponse = await this.rawRequest<T>('GET', `${endpoint}/${cmd_idx}`, { ...reqOpts, signal });
+        const pollResponse = await this.rawRequest<T>(
+          'GET',
+          `${endpoint}/${cmd_idx}`,
+          undefined,
+          { ...reqOpts, signal }
+        );
         if (!pollResponse.success) return pollResponse;
 
         if (!isCommandResponse(pollResponse.data)) {
