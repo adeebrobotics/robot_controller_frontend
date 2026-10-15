@@ -63,7 +63,7 @@ export class ConveyorService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.workcell.groupConvIntercept(groupIndex, conveyorIndex, partIndex, label, dropRz);
+                const response = await server.workcell.groupConvInterceptPickup(groupIndex, conveyorIndex, partIndex, label, dropRz);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to intercept target for group ${groupIndex}`);
