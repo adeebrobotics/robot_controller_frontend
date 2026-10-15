@@ -12,7 +12,8 @@ function createConfigApi() {
     request: vi.fn(),
     get,
     post,
-  } as unknown as HttpApi;
+    reqAndWait: vi.fn(),
+  } as unknown as RobotApi;
 
   return { api: new ConfigApi(http), get, post };
 }
