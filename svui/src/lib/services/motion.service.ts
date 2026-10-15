@@ -329,19 +329,6 @@ export class MotionService extends BaseService {
         );
     }
 
-    // System Control Methods
-    public async emergencyStop(): Promise<ServiceResponse<void>> {
-        return this.handleResponse(
-            this.retry(async () => {
-                const server = getServerInstance();
-                const response = await server.motion.emergencyStop();
-                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
-                    throw new Error('Failed to execute emergency stop');
-                }
-            })
-        );
-    }
-
     public async clearAlarms(): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {

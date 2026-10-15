@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { motionService } from '$lib/services/motion.service';
+    import { systemService } from '$lib/services/system.service';
     import { roboVizStore } from '$lib/stores/roboViz/index.svelte';
     import { base } from '$app/paths';
 
@@ -25,7 +25,10 @@
         
         // Send emergency stop command
         try {
-            await motionService.emergencyStop();
+            const response = await systemService.emergencyStop();
+            if (!response.success) {
+                throw new Error(response.error || 'Emergency stop command failed');
+            }
         } catch (error) {
             console.error('Failed to send emergency stop command:', error);
         }

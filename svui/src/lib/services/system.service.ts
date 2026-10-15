@@ -1,7 +1,17 @@
 import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from './api-runtime';
 import { logger } from '$lib/utils/logger';
-import type { InterfacesData, SwVersionResponse } from '../api/types';
+import type {
+    ApiResponse,
+    BaseResponse,
+    CoeNumObjectsData,
+    CoeObjInfoData,
+    CoeU8Data,
+    CoeU16Data,
+    CoeU32Data,
+    InterfacesData,
+    SwVersionResponse,
+} from '../api/types';
 import { dev } from '$app/environment';
 
 export interface EnvironmentInfo {
@@ -20,7 +30,7 @@ export interface VersionInfo {
  * SystemService handles system-level operations including:
  * - Software information
  * - Network initialization and control
- * - Slave management
+ * - Slave and CoE management
  * - Environment and version information
  */
 export class SystemService extends BaseService {
@@ -167,6 +177,17 @@ export class SystemService extends BaseService {
         );
     }
 
+    public async emergencyStop(): Promise<ServiceResponse<void>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const response = await getServerInstance().system.emergencyStop();
+                if (!response.success || !response.data?.done || response.data.rslt !== 0) {
+                    throw new Error(response.error?.message || 'Failed to execute emergency stop');
+                }
+            })
+        );
+    }
+
     // Slave Management
     
     public async getSlaveCount(): Promise<ServiceResponse<number>> {
@@ -180,6 +201,70 @@ export class SystemService extends BaseService {
                 return response.data.num_slaves ?? response.data.num_slvs ?? 0;
             })
         );
+    }
+
+    public async getCoeObjectCount(slvIdx: number): Promise<ServiceResponse<CoeNumObjectsData>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const response = await getServerInstance().system.getNumberOfCoeObjects(slvIdx);
+                return this.requireSuccessfulCommand(response, 'Failed to get CoE object count');
+            })
+        );
+    }
+
+    public async getCoeObjectInfo(
+        slvIdx: number,
+        objIdx: number,
+        subIndex: number
+    ): Promise<ServiceResponse<CoeObjInfoData>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const response = await getServerInstance().system.getCoeObjectInfoInst(slvIdx, objIdx, subIndex);
+                return this.requireSuccessfulCommand(response, 'Failed to get CoE object metadata');
+            })
+        );
+    }
+
+    public async readCoeValue(
+        slvIdx: number,
+        index: number,
+        subIndex: number,
+        bitLength: 8 | 16 | 32
+    ): Promise<ServiceResponse<CoeU8Data | CoeU16Data | CoeU32Data>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const response = await getServerInstance().system.coeRead(slvIdx, index, subIndex, bitLength);
+                return this.requireSuccessfulCommand(response, 'Failed to read CoE value');
+            })
+        );
+    }
+
+    public async writeCoeValue(
+        slvIdx: number,
+        index: number,
+        subIndex: number,
+        value: number,
+        bitLength: 8 | 16 | 32
+    ): Promise<ServiceResponse<CoeU8Data | CoeU16Data | CoeU32Data>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const response = await getServerInstance().system.coeWrite(slvIdx, index, subIndex, value, bitLength);
+                return this.requireSuccessfulCommand(response, 'Failed to write CoE value');
+            })
+        );
+    }
+
+    private requireSuccessfulCommand<T extends BaseResponse>(
+        response: ApiResponse<T>,
+        fallbackMessage: string
+    ): T {
+        if (!response.success || !response.data) {
+            throw new Error(response.success ? fallbackMessage : response.error.message || fallbackMessage);
+        }
+        if (response.data.rslt !== 0) {
+            throw new Error(fallbackMessage);
+        }
+        return response.data;
     }
 }
 

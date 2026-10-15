@@ -7,10 +7,26 @@ import type { ApiResponse, BaseResponse, ApiError } from '../types';
  */
 export class InstantQueryCache {
   private readonly cache = new Map<string, { data: unknown; timestamp: number }>();
+  private readonly inFlight = new Map<string, Promise<ApiResponse<BaseResponse>>>();
 
   constructor(public readonly expiryMs: number) {}
 
-  async execute<T extends BaseResponse>(
+  execute<T extends BaseResponse>(
+    cacheKey: string,
+    fetcher: () => Promise<ApiResponse<T>>
+  ): Promise<ApiResponse<T>> {
+    const existingRequest = this.inFlight.get(cacheKey);
+    if (existingRequest) return existingRequest as Promise<ApiResponse<T>>;
+
+    const request = Promise.resolve().then(() => this.fetchAndCache(cacheKey, fetcher));
+    this.inFlight.set(cacheKey, request as Promise<ApiResponse<BaseResponse>>);
+    void request.then(() => {
+      if (this.inFlight.get(cacheKey) === request) this.inFlight.delete(cacheKey);
+    });
+    return request;
+  }
+
+  private async fetchAndCache<T extends BaseResponse>(
     cacheKey: string,
     fetcher: () => Promise<ApiResponse<T>>
   ): Promise<ApiResponse<T>> {

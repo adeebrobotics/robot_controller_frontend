@@ -220,7 +220,7 @@ describe('Domain Method to Backend Route Contract Test', () => {
       },
       {
         endpoint: 'emergency_stop',
-        call: (s) => s.motion.emergencyStop(),
+        call: (s) => s.system.emergencyStop(),
         expectedPayload: {},
       },
     ];

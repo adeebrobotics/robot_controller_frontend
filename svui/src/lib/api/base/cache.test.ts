@@ -29,6 +29,47 @@ describe('InstantQueryCache', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it('shares an in-flight request for the same cache key', async () => {
+    const cache = new InstantQueryCache(5000);
+    const response: ApiResponse<StatusData> = {
+      success: true,
+      data: { rslt: 0, done: true, axes_status: [], groups_status: [] },
+      status: 200,
+    };
+    let resolveFetch!: (value: ApiResponse<StatusData>) => void;
+    const fetcher = vi.fn(() => new Promise<ApiResponse<StatusData>>((resolve) => {
+      resolveFetch = resolve;
+    }));
+
+    const first = cache.execute('shared_key', fetcher);
+    const second = cache.execute('shared_key', fetcher);
+    await Promise.resolve();
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    resolveFetch(response);
+
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+    expect(firstResult).toEqual(secondResult);
+    expect(firstResult.success).toBe(true);
+  });
+
+  it('does not coalesce requests with different cache keys', async () => {
+    const cache = new InstantQueryCache(5000);
+    const response: ApiResponse<StatusData> = {
+      success: true,
+      data: { rslt: 0, done: true, axes_status: [], groups_status: [] },
+      status: 200,
+    };
+    const fetcher = vi.fn().mockResolvedValue(response);
+
+    await Promise.all([
+      cache.execute('first_key', fetcher),
+      cache.execute('second_key', fetcher),
+    ]);
+
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it('falls back to cached data with isStale: true on subsequent fetch failure', async () => {
     const cache = new InstantQueryCache(5000);
     const mockData: StatusData = {

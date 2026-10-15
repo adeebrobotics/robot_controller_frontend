@@ -175,8 +175,4 @@ export class MotionApi {
   async clearAlarms(): Promise<ApiResponse<MotnCmdData>> {
     return this.http.reqAndWait<MotnCmdData>('clear_alarms', {});
   }
-
-  async emergencyStop(): Promise<ApiResponse<MotnCmdData>> {
-    return this.http.reqAndWait<MotnCmdData>('emergency_stop', {});
-  }
 }

@@ -61,6 +61,10 @@ export class SystemApi {
     return this.http.post<CmdRspRslt>('reset');
   }
 
+  async emergencyStop(): Promise<ApiResponse<CmdRspRslt>> {
+    return this.http.reqAndWait<CmdRspRslt>('emergency_stop', {});
+  }
+
   // ================================
   // Network and Initialization
   // ================================

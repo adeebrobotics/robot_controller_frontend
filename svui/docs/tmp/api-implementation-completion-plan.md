@@ -111,4 +111,6 @@ The following items have been explicitly deferred from the immediate API simplif
 4. **Proxy boundary testing (`routes/api/config/server` and catch-all `routes/api/[...slug]`)**:
    - *Status*: Deferred.
    - *Rationale*: SvelteKit server route boundary testing requires server-side fetch mocking or Playwright E2E coverage, which will be integrated in a subsequent testing milestone.
-
+5. **Emergency stop and master-timeout policy**:
+   - *Status*: Deferred for future review.
+   - *Note*: For now, emergency stop remains subject to the API store's master-timeout/disabled-state behavior. Revisit whether safety-stop dispatch should bypass that gate before changing the policy.

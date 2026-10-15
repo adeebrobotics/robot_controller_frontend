@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Settings2, Sun, Moon, OctagonAlert, Settings } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
-    import { getServerInstance } from '$lib/services/api-runtime';
+    import { systemService } from '$lib/services/system.service';
     import { ui } from '$lib/stores/system/ui.svelte';
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { Button } from "$lib/components/ui/button/index.js";
@@ -11,8 +11,10 @@
     async function handleEmergencyStop() {
         try {
             console.log('Emergency stop triggered');
-            const server = getServerInstance();
-            await server.motion.emergencyStop();
+            const response = await systemService.emergencyStop();
+            if (!response.success) {
+                throw new Error(response.error || 'Emergency stop command failed');
+            }
             console.log('Emergency stop command sent successfully');
         } catch (error) {
             console.error('Failed to send emergency stop command:', error);
