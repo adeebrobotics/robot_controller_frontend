@@ -1,4 +1,4 @@
-import type { RobotApi } from './robot-api-client';
+import type { RobotApi } from './client';
 import { TelemetryApi } from './telemetry.api';
 import { MotionApi } from './motion.api';
 import { ControlApi } from './control.api';

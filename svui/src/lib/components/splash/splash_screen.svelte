@@ -1,12 +1,13 @@
 <script lang="ts">
+    import { DEBUG } from '$lib/config/debug';
     import { logger } from '$lib/utils/logger';
+    // Stores/ state machine
     import { connection } from '$lib/stores/system/index.svelte';
     import { startPositionTracking } from '$lib/stores/system/runtime.svelte';
-    import { DEBUG } from '$lib/config/debug';
 
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
-    import { roboVizStore as roboViz } from '$lib/stores/roboViz/index.svelte //TODO: remove.
+    import { roboVizStore as roboViz } from '$lib/stores/roboViz/index.svelte'; //TODO: remove.
     import { apiStore } from '$lib/stores/system/api.svelte';
 
     import AdeebLogo from '$lib/assets/Adeeb.png';

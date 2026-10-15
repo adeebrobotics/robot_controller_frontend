@@ -1,17 +1,14 @@
 /**
  * SVUI API Layer
- * Exports transport, domain-specific API clients, types, and controller facade.
+ * Exports unified ApiClient, domain APIs, types, and controller facade.
  */
 
-export { HttpApiClient } from './base/http-client';
-export type { HttpApi, HttpRequestOptions } from './base/types';
-export { CommandClient } from './commands/command-client';
-export type { CommandExecutor, CommandOptions, CommandTransport } from './commands/types';
-export type { CommandEndpoint, CommandEndpoints, CommandRequest, CommandResponse } from './commands/endpoints';
+export { ApiClient, type RobotApi } from './client';
 export { RobotApiClient } from './robot-api-client';
-export type { CommandApi, RobotApi } from './robot-api-client';
+export type { HttpRequestOptions } from './base/types';
+export type { CommandOptions } from './commands/types';
+export { InstantQueryCache } from './base/cache';
 export {
-  DEFAULT_PAYLOADS,
   REQ_OP_REQ_OPTS,
   COE_VALUE_REQ_OPTS,
   COE_META_REQ_OPTS,

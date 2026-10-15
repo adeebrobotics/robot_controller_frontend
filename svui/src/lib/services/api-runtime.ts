@@ -1,10 +1,6 @@
 import type { ApiConfig } from '$lib/api/types';
-import { HttpApiClient } from '$lib/api/base/http-client';
-import { CommandClient } from '$lib/api/commands/command-client';
-import { RobotApiClient } from '$lib/api/robot-api-client';
+import { ApiClient } from '$lib/api/client';
 import { ServerApi } from '$lib/api/server';
-import { TrackedHttpClient } from '$lib/api/tracking/tracked-http-client';
-import { TrackedCommandClient } from '$lib/api/tracking/tracked-command-client';
 import { ApiStoreRequestTracker } from './api-store-tracker';
 import { logger } from '$lib/utils/logger';
 
@@ -16,13 +12,9 @@ const DEFAULT_CONFIG: ApiConfig = {
 let serverInstance: ServerApi | null = null;
 
 function composeServer(config: ApiConfig): ServerApi {
-  const transport = new HttpApiClient(config);
   const tracker = new ApiStoreRequestTracker();
-  const http = new TrackedHttpClient(transport, tracker);
-  const commands = new TrackedCommandClient(new CommandClient(transport), tracker);
-  const controller = new RobotApiClient(http, commands);
-
-  return new ServerApi(controller);
+  const client = new ApiClient(config, tracker);
+  return new ServerApi(client);
 }
 
 /** Application composition entry point for the controller API runtime. */
