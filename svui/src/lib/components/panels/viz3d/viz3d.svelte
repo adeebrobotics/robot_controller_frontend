@@ -7,6 +7,7 @@
     import { connection } from "$lib/stores/system/index.svelte";
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
+    import { onPositionChange } from "$lib/stores/controller/runtime/status.svelte";
     import { logger } from "$lib/utils/logger";
 
     const { showSplashScreen = false } = $props();
@@ -43,6 +44,7 @@
     let renderer = $state<Viz3dRenderer | null>(null);
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
+    let unsubscribePosition: (() => void) | null = null;
 
     /**
      * ✅ Simplified initialization using controller store
@@ -78,7 +80,6 @@
                 cameraPosition: [0, 0, 2],
                 cameraTarget: [0, 0, 0],
                 // Bind the renderer to the store's precomputed orientation snapshot.
-                // The animate loop pulls from this getter; no reactive subscription.
                 getLatestOrientations: () => roboVizStore.getLatestOrientations(),
             });
 
@@ -103,6 +104,18 @@
                 renderer.startRendering();
                 logger.info("Sim3d initialized successfully");
                 isInitialized = true;
+
+                // Subscribe to telemetry position changes to drive smooth interpolation
+                if (!unsubscribePosition) {
+                    unsubscribePosition = onPositionChange(() => {
+                        if (renderer && isInitialized) {
+                            const orientations = roboVizStore.getLatestOrientations();
+                            if (orientations) {
+                                renderer.updateOrientations(orientations);
+                            }
+                        }
+                    });
+                }
             } catch (modelError) {
                 // If model loading fails, set the error state
                 const errorMessage =
@@ -140,6 +153,10 @@
             logger.info("Visualization config or group changed, re-initializing");
 
             // Clean up existing renderer if it exists
+            if (unsubscribePosition) {
+                unsubscribePosition();
+                unsubscribePosition = null;
+            }
             if (renderer) {
                 renderer.dispose();
                 renderer = null;
@@ -188,6 +205,11 @@
     });
 
     onDestroy(() => {
+        if (unsubscribePosition) {
+            unsubscribePosition();
+            unsubscribePosition = null;
+        }
+
         // Clean up resources
         if (renderer) {
             renderer.dispose();
