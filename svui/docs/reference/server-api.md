@@ -34,7 +34,7 @@ continues to return the current in-memory configuration.
 
 Command routes use flat, underscore-separated names (for example,
 `POST /axis_move_pos`), not nested paths such as `/axis/move_pos`.
-`CommandClient` sends a POST with the command arguments plus `cmd_idx`, `rslt`,
+`ApiClient` sends a POST with the command arguments plus `cmd_idx`, `rslt`,
 and `done`, then polls `GET /{endpoint}/{cmd_idx}` until `done` is true or the
 request times out. Each name below is the `{endpoint}` portion of those routes.
 
