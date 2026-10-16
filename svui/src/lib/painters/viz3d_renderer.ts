@@ -80,6 +80,9 @@ export interface Viz3dRendererConfig {
 
     /** Pixel ratio for the renderer */
     pixelRatio?: number;
+
+    /** Whether to smoothly interpolate motion between telemetry snapshots */
+    enableInterpolation?: boolean;
 }
 
 /**
@@ -106,7 +109,8 @@ const DEFAULT_CONFIG: Required<Viz3dRendererConfig> = {
     cameraTarget: [0, 0, 0],
     axesHelperSize: 60,
     axesHelperPosition: { top: 20, left: 20, size: 150 },
-    pixelRatio: 1
+    pixelRatio: 1,
+    enableInterpolation: true
 };
 
 /**
@@ -186,6 +190,7 @@ export class Viz3dRenderer {
     private isRenderingActive = false;
     private isInterpolating = false;
     private singleFrameRequested = false;
+    private singleFrameId: number | null = null;
     private interpolationStartTime = 0;
     private interpolationDuration = 200; // ms
     private lastSnapshotTime = 0;
@@ -359,20 +364,75 @@ export class Viz3dRenderer {
         }
     }
 
+    // Change detection thresholds for idle-sleep gating (in scene units / meters and quaternion alignment)
+    private static readonly EPSILON_POS_SQ = 1e-8; // (0.1 mm)^2
+    private static readonly EPSILON_QUAT = 1e-6;   // ~0.08 degrees
+
+    /**
+     * Check if incoming part orientations differ from the current target pose.
+     * In-place comparison with ZERO allocations in the hot path.
+     */
+    private hasOrientationsChanged(orientations: RobotPartOrientations): boolean {
+        if (this.partBindings.length === 0) return false;
+
+        for (let i = 0; i < this.partBindings.length; i++) {
+            const b = this.partBindings[i];
+            const orientation = (orientations as any)[b.name];
+            if (!orientation?.o || !orientation?.R) continue;
+
+            if (b.targetPos.distanceToSquared(orientation.o) > Viz3dRenderer.EPSILON_POS_SQ) {
+                return true;
+            }
+
+            // Absolute dot product to handle antipodal quaternion equivalence (q == -q)
+            const dot = b.targetQuat.dot(orientation.R);
+            if (1 - Math.abs(dot) > Viz3dRenderer.EPSILON_QUAT) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Update target orientations for smooth interpolation.
      * In-place target updates with ZERO allocations in the hot path.
+     * If the incoming orientations match the existing target pose, interpolation
+     * timestamps are NOT reset, allowing in-flight interpolation to conclude and
+     * the render loop to sleep (0 FPS / 0% CPU).
      */
     public updateOrientations(orientations: RobotPartOrientations, durationMs?: number): void {
+        this.lastPulledOrientations = orientations;
+
+        const changed = this.hasOrientationsChanged(orientations);
+
+        // If interpolation is disabled, apply snapshot immediately and render a single frame on demand
+        if (!this.config.enableInterpolation) {
+            if (changed) {
+                this.applyOrientationsImmediately(orientations);
+                this.requestSingleFrame();
+            }
+            return;
+        }
+
+        // If targets are unchanged:
+        // - If already idle, stay asleep (no-op).
+        // - If actively interpolating, do NOT reset interpolation timestamps;
+        //   allow in-flight interpolation to finish and transition to idle.
+        if (!changed) {
+            return;
+        }
+
         const now = performance.now();
 
-        // Measure or use explicit interval for interpolation duration
+        // Measure or use explicit interval for interpolation duration.
+        // If resuming from idle, default to 200ms rather than measuring from the stale snapshot time.
         if (durationMs && durationMs > 0) {
             this.interpolationDuration = durationMs;
-        } else if (this.lastSnapshotTime > 0) {
+        } else if (this.isInterpolating && this.lastSnapshotTime > 0) {
             const measured = now - this.lastSnapshotTime;
-            // Clamp to sensible range [50ms, 2000ms] to avoid erratic speeds during hiccups
-            this.interpolationDuration = Math.max(50, Math.min(measured, 2000));
+            // Clamp to sensible range [50ms, 1000ms] to avoid erratic speeds during hiccups
+            this.interpolationDuration = Math.max(50, Math.min(measured, 1000));
         } else {
             this.interpolationDuration = 200;
         }
@@ -396,6 +456,32 @@ export class Viz3dRenderer {
     }
 
     /**
+     * Dynamically enable or disable interpolation at runtime
+     */
+    public setInterpolationEnabled(enabled: boolean): void {
+        this.config.enableInterpolation = enabled;
+        if (!enabled && this.isInterpolating) {
+            // Instantly snap to target pose and put loop to sleep
+            for (let i = 0; i < this.partBindings.length; i++) {
+                const b = this.partBindings[i];
+                b.mesh.position.copy(b.targetPos);
+                b.mesh.quaternion.copy(b.targetQuat);
+                b.startPos.copy(b.targetPos);
+                b.startQuat.copy(b.targetQuat);
+            }
+            this.isInterpolating = false;
+            this.requestSingleFrame();
+        }
+    }
+
+    /**
+     * Check whether interpolation is currently enabled
+     */
+    public isInterpolationEnabled(): boolean {
+        return this.config.enableInterpolation;
+    }
+
+    /**
      * Backward-compatible alias for tests / legacy callers
      */
     public updateRobotVisuals(orientations: RobotPartOrientations): void {
@@ -407,8 +493,7 @@ export class Viz3dRenderer {
      */
     public notifyNewOrientations(): void {
         const latest = this.getLatestOrientations?.() ?? null;
-        if (latest && latest !== this.lastPulledOrientations) {
-            this.lastPulledOrientations = latest;
+        if (latest) {
             this.updateOrientations(latest);
         }
     }
@@ -600,6 +685,8 @@ export class Viz3dRenderer {
      * clear depth buffer, and render axes helper into a corner scissor/viewport box.
      */
     private renderScene(): void {
+        if (!this.isRenderingActive) return;
+
         this.renderer.getSize(this.viewSize);
         const width = this.viewSize.x;
         const height = this.viewSize.y;
@@ -641,12 +728,15 @@ export class Viz3dRenderer {
      * Request a single-frame render on demand (e.g. for camera drag or static changes when idle)
      */
     public requestSingleFrame(): void {
+        if (!this.isRenderingActive) return;
         if (this.animationFrameId !== null) return;
-        if (this.singleFrameRequested) return;
+        if (this.singleFrameId !== null) return;
 
         this.singleFrameRequested = true;
-        requestAnimationFrame(() => {
+        this.singleFrameId = requestAnimationFrame(() => {
+            this.singleFrameId = null;
             this.singleFrameRequested = false;
+            if (!this.isRenderingActive) return;
             if (this.animationFrameId === null) {
                 this.renderScene();
             }
@@ -734,6 +824,11 @@ export class Viz3dRenderer {
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
+        }
+        if (this.singleFrameId !== null) {
+            cancelAnimationFrame(this.singleFrameId);
+            this.singleFrameId = null;
+            this.singleFrameRequested = false;
         }
     }
 

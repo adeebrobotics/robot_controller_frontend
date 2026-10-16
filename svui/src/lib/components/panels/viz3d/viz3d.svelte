@@ -8,6 +8,7 @@
     import Viz3dToolbar from "./viz3d-dialog-toolbar.svelte";
     import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
     import { onPositionChange } from "$lib/stores/controller/runtime/status.svelte";
+    import { visualizationConfig } from "$lib/config/visualization";
     import { logger } from "$lib/utils/logger";
 
     const { showSplashScreen = false } = $props();
@@ -79,6 +80,7 @@
                 gridDivisions: 20,
                 cameraPosition: [0, 0, 2],
                 cameraTarget: [0, 0, 0],
+                enableInterpolation: visualizationConfig.enableInterpolation,
                 // Bind the renderer to the store's precomputed orientation snapshot.
                 getLatestOrientations: () => roboVizStore.getLatestOrientations(),
             });

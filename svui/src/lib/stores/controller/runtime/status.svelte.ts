@@ -29,6 +29,27 @@ export function onPositionChange(listener: PositionListener): () => void {
 }
 
 /**
+ * Compare two RobotPosition snapshots for geometric and joint equality.
+ * Ignores client/server timestamp fields to avoid triggering listeners on unchanged telemetry.
+ */
+function isPositionEqual(a: RobotPosition | null, b: RobotPosition | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (!a.worldPos || !b.worldPos || !a.jointAngles || !b.jointAngles) return false;
+  if (a.worldPos.length !== b.worldPos.length || a.jointAngles.length !== b.jointAngles.length) {
+    return false;
+  }
+  const EPSILON = 1e-5;
+  for (let i = 0; i < a.worldPos.length; i++) {
+    if (Math.abs(a.worldPos[i] - b.worldPos[i]) > EPSILON) return false;
+  }
+  for (let i = 0; i < a.jointAngles.length; i++) {
+    if (Math.abs(a.jointAngles[i] - b.jointAngles[i]) > EPSILON) return false;
+  }
+  return true;
+}
+
+/**
  * Extract position data from StatusData for backward compatibility
  */
 function extractPositionFromStatus(status: StatusData, groupIndex: number): RobotPosition | null {
@@ -52,6 +73,7 @@ export function createControllerStatusStore() {
   // Private reactive state
   let _currentStatus = $state<StatusData | null>(null);
   let _selectedGroupIndex = $state<number>(0);
+  let _lastEmittedPosition: RobotPosition | null = null;
   
 
   // Computed position data for backward compatibility
@@ -93,14 +115,17 @@ export function createControllerStatusStore() {
    */
   function updateStatus(status: StatusData): void {
     _currentStatus = status;
-    // Notify imperative position subscribers exactly once per status flip.
+    // Notify imperative position subscribers only when position coordinates or joint angles actually change.
     // The reactive $derived consumers pick this up via the proxy on _currentStatus;
-    // non-reactive consumers (3D renderer) get the snapshot here without
-    // having to subscribe via $effect.
+    // non-reactive consumers (3D renderer, kinematics cache) get the snapshot here without
+    // waking render loops or recomputing kinematics on unchanged telemetry.
     const newPos = status
       ? extractPositionFromStatus(status, _selectedGroupIndex)
       : null;
-    _positionListeners.forEach((cb) => cb(newPos));
+    if (!isPositionEqual(newPos, _lastEmittedPosition)) {
+      _lastEmittedPosition = newPos;
+      _positionListeners.forEach((cb) => cb(newPos));
+    }
     logger.debug('Controller status updated');
   }
   
@@ -108,8 +133,16 @@ export function createControllerStatusStore() {
    * Set the selected group index
    */
   function setSelectedGroupIndex(index: number): void {
-    _selectedGroupIndex = index;
-    logger.debug(`Selected group index set to: ${index}`);
+    if (_selectedGroupIndex !== index) {
+      _selectedGroupIndex = index;
+      _lastEmittedPosition = null;
+      if (_currentStatus) {
+        const newPos = extractPositionFromStatus(_currentStatus, _selectedGroupIndex);
+        _lastEmittedPosition = newPos;
+        _positionListeners.forEach((cb) => cb(newPos));
+      }
+      logger.debug(`Selected group index set to: ${index}`);
+    }
   }
   
 
@@ -158,6 +191,15 @@ export function createControllerStatusStore() {
     return extractPositionFromStatus(_currentStatus, targetGroupIndex);
   }
   
+  /**
+   * Reset the store state (primarily for tests / lifecycle reset)
+   */
+  function reset(): void {
+    _currentStatus = null;
+    _selectedGroupIndex = 0;
+    _lastEmittedPosition = null;
+  }
+
   // Return the public API
   return {
     // Readonly state exports
@@ -176,7 +218,8 @@ export function createControllerStatusStore() {
     getGroupStatus,
     areAllAxesServoEnabled,
     hasAnyAxisAlarms,
-    getPositionData // Backward compatibility method
+    getPositionData, // Backward compatibility method
+    reset
   };
 }
 
