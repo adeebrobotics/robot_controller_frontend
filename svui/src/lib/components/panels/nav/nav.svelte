@@ -5,8 +5,22 @@
 
     import { ui } from "$lib/stores/system/ui.svelte";
 
-    const setActivePanel = (panel: string) => { ui.setPanel(panel); }
+    const handlePanelClick = (panel: string) => {
+        if (ui.isUndocked(panel)) {
+            ui.toggleDialog(panel);
+        } else {
+            ui.togglePanel(panel);
+        }
+    };
 
+    const isNavActive = (panel: string) => {
+        if (ui.isUndocked(panel)) {
+            return ui.isDialogOpen(panel);
+        }
+        return ui.isPanel(panel);
+    };
+
+    const setActivePanel = (panel: string) => handlePanelClick(panel);
 </script>
   
 <Tooltip.Provider>
@@ -19,57 +33,82 @@
     <nav class="grid gap-1 p-2">      
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('settings') ? 'bg-muted' : ''}"
+          class="inline-flex relative items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {isNavActive('settings') ? 'bg-muted' : ''}"
           aria-label="Settings"
-          onclick={() => setActivePanel('settings')}
+          onclick={() => handlePanelClick('settings')}
         >
           <Settings class="size-5" />
+          {#if ui.isUndocked('settings')}
+            <span class="absolute top-1 right-1 size-1.5 rounded-full bg-primary" title="Undocked"></span>
+          {/if}
         </Tooltip.Trigger>
-        <Tooltip.Content side="right" sideOffset={5}>Settings</Tooltip.Content>
+        <Tooltip.Content side="right" sideOffset={5}>
+          Settings{ui.isUndocked('settings') ? ' (Undocked)' : ''}
+        </Tooltip.Content>
       </Tooltip.Root>
       
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('scripting') ? 'bg-muted' : ''}"
+          class="inline-flex relative items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {isNavActive('scripting') ? 'bg-muted' : ''}"
           aria-label="Scripting"
-          onclick={() => setActivePanel('scripting')}
+          onclick={() => handlePanelClick('scripting')}
         >
           <FileCode2 class="size-5" />
+          {#if ui.isUndocked('scripting')}
+            <span class="absolute top-1 right-1 size-1.5 rounded-full bg-primary" title="Undocked"></span>
+          {/if}
         </Tooltip.Trigger>
-        <Tooltip.Content side="right" sideOffset={5}>Scripting</Tooltip.Content>
+        <Tooltip.Content side="right" sideOffset={5}>
+          Scripting{ui.isUndocked('scripting') ? ' (Undocked)' : ''}
+        </Tooltip.Content>
       </Tooltip.Root>
       
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('jog') ? 'bg-muted' : ''}"
+          class="inline-flex relative items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {isNavActive('jog') ? 'bg-muted' : ''}"
           aria-label="Jog Control"
-          onclick={() => setActivePanel('jog')}
+          onclick={() => handlePanelClick('jog')}
         >
           <Joystick class="size-5" />
+          {#if ui.isUndocked('jog')}
+            <span class="absolute top-1 right-1 size-1.5 rounded-full bg-primary" title="Undocked"></span>
+          {/if}
         </Tooltip.Trigger>
-        <Tooltip.Content side="right" sideOffset={5}>Jog Control</Tooltip.Content>
+        <Tooltip.Content side="right" sideOffset={5}>
+          Jog Control{ui.isUndocked('jog') ? ' (Undocked)' : ''}
+        </Tooltip.Content>
       </Tooltip.Root>
     
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('server_state') ? 'bg-muted' : ''}"
+          class="inline-flex relative items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {isNavActive('server_state') ? 'bg-muted' : ''}"
           aria-label="Server State"
-          onclick={() => setActivePanel('server_state')}
+          onclick={() => handlePanelClick('server_state')}
         >
           <SquareTerminal class="size-5" />
+          {#if ui.isUndocked('server_state')}
+            <span class="absolute top-1 right-1 size-1.5 rounded-full bg-primary" title="Undocked"></span>
+          {/if}
         </Tooltip.Trigger>
-        <Tooltip.Content side="right" sideOffset={5}>Server State</Tooltip.Content>
+        <Tooltip.Content side="right" sideOffset={5}>
+          Server State{ui.isUndocked('server_state') ? ' (Undocked)' : ''}
+        </Tooltip.Content>
       </Tooltip.Root>
     
       <Tooltip.Root>
         <Tooltip.Trigger 
-          class="inline-flex items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {ui.isPanel('ethercat') ? 'bg-muted' : ''}"
+          class="inline-flex relative items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {isNavActive('ethercat') ? 'bg-muted' : ''}"
           aria-label="EtherCAT"
-          onclick={() => setActivePanel('ethercat')}
+          onclick={() => handlePanelClick('ethercat')}
         >
           <Table class="size-5" />
+          {#if ui.isUndocked('ethercat')}
+            <span class="absolute top-1 right-1 size-1.5 rounded-full bg-primary" title="Undocked"></span>
+          {/if}
         </Tooltip.Trigger>
-        <Tooltip.Content side="right" sideOffset={5}>EtherCAT</Tooltip.Content>
+        <Tooltip.Content side="right" sideOffset={5}>
+          EtherCAT{ui.isUndocked('ethercat') ? ' (Undocked)' : ''}
+        </Tooltip.Content>
       </Tooltip.Root>
     
     </nav>

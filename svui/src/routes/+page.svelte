@@ -10,6 +10,9 @@
     import Jog from "$lib/components/panels/jog/jog.svelte";
     import SysTray from "$lib/components/panels/systray/systray.svelte";
     import SplashScreen from "$lib/components/splash/splash_screen.svelte";
+    import PanelDialog from "$lib/components/panels/shared/panel-dialog.svelte";
+    import { Button } from "$lib/components/ui/button";
+    import { ExternalLink, X } from "@lucide/svelte";
 
     import { ui } from "$lib/stores/system/ui.svelte";
     import { config } from "$lib/stores/controller/config.svelte";
@@ -20,7 +23,13 @@
     // State for splash screen visibility
     let showSplashScreen = $state(true);
 
-
+    const panelTitles: Record<string, string> = {
+        scripting: 'ARC Script Editor',
+        settings: 'Settings',
+        jog: 'Jog Control',
+        server_state: 'Server State',
+        ethercat: 'EtherCAT'
+    };
 </script>
 
 <div class="flex h-full">
@@ -36,31 +45,69 @@
                 order={0}
                 style="min-width: 520px;"
             >
-                <div class="left-sp p-2 h-full overflow-auto">
-                    <div class="relative flex-col items-start gap-8 md:flex h-full">
-                    <!-- Keep panels mounted and toggle visibility with CSS to prevent re-mounting -->
-                    <div style:display={ui.isPanel('scripting') ? 'block' : 'none'} class="w-full h-full">
-                        <Scripting />
+                <div class="left-sp p-2 h-full flex flex-col overflow-hidden">
+                    <!-- Sidebar panel header with Undock and Close actions -->
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b shrink-0">
+                        <span class="text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
+                        <div class="flex items-center gap-1">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                onclick={() => ui.undock(ui.activePanel()!)}
+                                title="Undock into separate dialog"
+                                aria-label="Undock into separate dialog"
+                            >
+                                <ExternalLink class="size-4" />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                onclick={() => ui.setPanel(null)}
+                                title="Close panel"
+                                aria-label="Close panel"
+                            >
+                                <X class="size-4" />
+                            </Button>
+                        </div>
                     </div>
 
-                    <div style:display={ui.isPanel('settings') ? 'block' : 'none'} class="w-full h-full">
-                        <Settings />
-                    </div>
+                    <div class="flex-1 overflow-auto">
+                        <div class="relative flex-col items-start gap-8 md:flex h-full">
+                            <!-- Keep docked panels mounted and toggle visibility with CSS to prevent re-mounting -->
+                            {#if !ui.isUndocked('scripting')}
+                                <div style:display={ui.isPanel('scripting') ? 'block' : 'none'} class="w-full h-full">
+                                    <Scripting />
+                                </div>
+                            {/if}
 
-                    <div style:display={ui.isPanel('jog') ? 'block' : 'none'} class="w-full h-full">
-                        {#key config.configuration()}
-                            <Jog />
-                        {/key}
-                    </div>
+                            {#if !ui.isUndocked('settings')}
+                                <div style:display={ui.isPanel('settings') ? 'block' : 'none'} class="w-full h-full">
+                                    <Settings />
+                                </div>
+                            {/if}
 
-                    <div style:display={ui.isPanel('server_state') ? 'block' : 'none'} class="w-full h-full">
-                        <ServerState />
-                    </div>
+                            {#if !ui.isUndocked('jog')}
+                                <div style:display={ui.isPanel('jog') ? 'block' : 'none'} class="w-full h-full">
+                                    {#key config.configuration()}
+                                        <Jog />
+                                    {/key}
+                                </div>
+                            {/if}
 
-                    <div style:display={ui.isPanel('ethercat') ? 'block' : 'none'} class="w-full h-full">
-                        <EtherCAT />
-                    </div>
+                            {#if !ui.isUndocked('server_state')}
+                                <div style:display={ui.isPanel('server_state') ? 'block' : 'none'} class="w-full h-full">
+                                    <ServerState />
+                                </div>
+                            {/if}
 
+                            {#if !ui.isUndocked('ethercat')}
+                                <div style:display={ui.isPanel('ethercat') ? 'block' : 'none'} class="w-full h-full">
+                                    <EtherCAT />
+                                </div>
+                            {/if}
+                        </div>
                     </div>
                 </div>
             </Resizable.Pane>
@@ -95,6 +142,82 @@
         </Resizable.Pane>
     </Resizable.PaneGroup>
 </div>
+
+<!-- Undocked Panel Dialogs -->
+{#if ui.isUndocked('scripting')}
+    <PanelDialog
+        panel="scripting"
+        title="ARC Script Editor"
+        modal={false}
+        draggable={true}
+        resizable={true}
+        initialWidth={980}
+        initialHeight={700}
+        minWidth={460}
+        minHeight={340}
+    >
+        <Scripting />
+    </PanelDialog>
+{/if}
+
+{#if ui.isUndocked('settings')}
+    <PanelDialog
+        panel="settings"
+        title="Settings"
+        draggable={true}
+        resizable={true}
+        initialWidth={680}
+        initialHeight={720}
+        minWidth={420}
+        minHeight={320}
+    >
+        <Settings />
+    </PanelDialog>
+{/if}
+
+{#if ui.isUndocked('jog')}
+    <PanelDialog
+        panel="jog"
+        title="Jog Control"
+        modal={false}
+        draggable={true}
+        resizable={true}
+        initialWidth={560}
+        initialHeight={680}
+        minWidth={440}
+        minHeight={360}
+    >
+        {#key config.configuration()}
+            <Jog />
+        {/key}
+    </PanelDialog>
+{/if}
+
+{#if ui.isUndocked('server_state')}
+    <PanelDialog
+        panel="server_state"
+        title="Server State"
+        draggable={true}
+        resizable={true}
+        initialWidth={680}
+        initialHeight={600}
+    >
+        <ServerState />
+    </PanelDialog>
+{/if}
+
+{#if ui.isUndocked('ethercat')}
+    <PanelDialog
+        panel="ethercat"
+        title="EtherCAT"
+        draggable={true}
+        resizable={true}
+        initialWidth={900}
+        initialHeight={650}
+    >
+        <EtherCAT />
+    </PanelDialog>
+{/if}
 
 <!-- Splash Screen -->
 <SplashScreen visible={showSplashScreen} onclose={() => showSplashScreen = false} />
