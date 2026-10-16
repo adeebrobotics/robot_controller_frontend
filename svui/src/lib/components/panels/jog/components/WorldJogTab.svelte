@@ -25,6 +25,10 @@
   let { stepSize, isMoving, lastError, worldType, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
 
   const effectiveWorldType = $derived(worldType ?? getGroupWorldType(config.configuration()?.groups?.[0]));
+  const isZUp = $derived(
+    effectiveWorldType === 'XYZRxyz' ||
+    Boolean(config.configuration()?.groups?.[0]?.group_type && 'SerialDH' in config.configuration()!.groups![0].group_type!)
+  );
 
   // Elegant Svelte 5 reactive pattern - access store's derived values directly
   // 1. Check Group 0 status (Robot) instead of all axes for world jog availability
@@ -163,7 +167,8 @@
         canvasWidth,
         canvasHeight,
         tiltAngle,
-        axisLength
+        axisLength,
+        isZUp
       },
       handleMarkerClick
     );
@@ -172,9 +177,10 @@
     axesManager.initialize();
   }
 
-  // Reactively re-initialize axes when canvas or worldType changes
+  // Reactively re-initialize axes when canvas, worldType, or isZUp changes
   $effect(() => {
     const type = effectiveWorldType;
+    const _zUp = isZUp;
     if (canvas) {
       initializeAxes(type);
     }

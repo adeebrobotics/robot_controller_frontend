@@ -17,31 +17,32 @@
   type LayoutPreset = 'onAxis' | 'interAxis' | 'delta' | 'legacy2D';
 
   // Current active preset & projection mode
-  let activePreset = $state<LayoutPreset>('onAxis');
+  let activePreset = $state<LayoutPreset>('interAxis');
   let selectedWorldType = $state<WorldType>('XYZRxyz');
   let projectionMode = $state<'projected3D' | 'tiltedCircle'>('projected3D');
+  let isZUp = $state<boolean>(true);
 
   // General layout params
   let tiltAngle = $state(15);
   let axisLength = $state(175);
 
   // 3D Parameters: RZ (XY plane, normal Z)
-  let rzOffsetZ = $state(90);
-  let rzRadius = $state(55);
-  let rzStartAngle = $state(-23);
-  let rzEndAngle = $state(113);
+  let rzOffsetZ = $state(-30);
+  let rzRadius = $state(85);
+  let rzStartAngle = $state(0);
+  let rzEndAngle = $state(90);
 
   // 3D Parameters: RX (YZ plane, normal X)
-  let rxOffsetX = $state(-90);
-  let rxRadius = $state(55);
-  let rxStartAngle = $state(-115);
-  let rxEndAngle = $state(35);
+  let rxOffsetX = $state(-30);
+  let rxRadius = $state(85);
+  let rxStartAngle = $state(0);
+  let rxEndAngle = $state(90);
 
   // 3D Parameters: RY (ZX plane, normal Y)
-  let ryOffsetY = $state(-90);
-  let ryRadius = $state(55);
-  let ryStartAngle = $state(225);
-  let ryEndAngle = $state(45);
+  let ryOffsetY = $state(-30);
+  let ryRadius = $state(85);
+  let ryStartAngle = $state(0);
+  let ryEndAngle = $state(90);
 
   // Legacy 2D Ellipse parameters (for comparison)
   let legacyRzOffsetY = $state(110);
@@ -86,6 +87,7 @@
     if (preset === 'onAxis') {
       selectedWorldType = 'XYZRxyz';
       projectionMode = 'projected3D';
+      isZUp = true;
       tiltAngle = 15;
       axisLength = 175;
       rzOffsetZ = 90;
@@ -105,25 +107,27 @@
     } else if (preset === 'interAxis') {
       selectedWorldType = 'XYZRxyz';
       projectionMode = 'projected3D';
+      isZUp = true;
       tiltAngle = 15;
       axisLength = 175;
-      rzOffsetZ = 0;
+      rzOffsetZ = -30;
       rzRadius = 85;
       rzStartAngle = 0;
       rzEndAngle = 90;
 
-      rxOffsetX = 0;
+      rxOffsetX = -30;
       rxRadius = 85;
       rxStartAngle = 0;
       rxEndAngle = 90;
 
-      ryOffsetY = 0;
+      ryOffsetY = -30;
       ryRadius = 85;
       ryStartAngle = 0;
       ryEndAngle = 90;
     } else if (preset === 'delta') {
       selectedWorldType = 'XYZRz';
       projectionMode = 'projected3D';
+      isZUp = false;
       tiltAngle = 15;
       axisLength = 175;
       rzOffsetZ = 100;
@@ -133,6 +137,7 @@
     } else if (preset === 'legacy2D') {
       selectedWorldType = 'XYZRxyz';
       projectionMode = 'tiltedCircle';
+      isZUp = true;
       tiltAngle = 15;
       axisLength = 175;
       legacyRzOffsetY = 110;
@@ -169,6 +174,7 @@
           canvasHeight,
           tiltAngle,
           axisLength,
+          isZUp,
           mode: 'tiltedCircle',
           rz: {
             type: 'tiltedCircle',
@@ -210,6 +216,7 @@
           canvasHeight,
           tiltAngle,
           axisLength,
+          isZUp,
           mode: 'projected3D',
           rz: {
             type: 'projected3DArc',
@@ -219,7 +226,8 @@
             startAngle: rzStartAngle,
             endAngle: rzEndAngle,
             tiltAngle,
-            canvasCenter: [centerX, centerY]
+            canvasCenter: [centerX, centerY],
+            isZUp
           },
           rx: {
             type: 'projected3DArc',
@@ -229,7 +237,8 @@
             startAngle: rxStartAngle,
             endAngle: rxEndAngle,
             tiltAngle,
-            canvasCenter: [centerX, centerY]
+            canvasCenter: [centerX, centerY],
+            isZUp
           },
           ry: {
             type: 'projected3DArc',
@@ -239,7 +248,8 @@
             startAngle: ryStartAngle,
             endAngle: ryEndAngle,
             tiltAngle,
-            canvasCenter: [centerX, centerY]
+            canvasCenter: [centerX, centerY],
+            isZUp
           }
         },
         handleMarkerClick
@@ -254,6 +264,7 @@
     // Re-run whenever reactive tuning state changes
     const _k = selectedWorldType;
     const _p = projectionMode;
+    const _zup = isZUp;
     const _t = tiltAngle;
     const _l = axisLength;
     const _rz = [rzOffsetZ, rzRadius, rzStartAngle, rzEndAngle];
@@ -333,6 +344,20 @@
       >
         Legacy 2D Ellipses (Compare)
       </Button>
+
+      <div class="h-4 w-px bg-border mx-1"></div>
+
+      <Button
+        variant={isZUp ? 'secondary' : 'outline'}
+        size="sm"
+        onclick={() => { isZUp = !isZUp; }}
+        class="gap-1.5"
+      >
+        <span class="text-xs font-semibold">Orientation:</span>
+        <Badge variant={isZUp ? 'default' : 'secondary'} class="text-[10px] px-1.5 py-0">
+          {isZUp ? 'Z-Up (SerialDH)' : 'Z-Down (Delta)'}
+        </Badge>
+      </Button>
     </div>
 
     <!-- Main Grid -->
@@ -357,7 +382,7 @@
           <div>Canvas Tilt α = {tiltAngle}° | cos(α) = {(Math.cos(tiltAngle * Math.PI / 180)).toFixed(3)}, sin(α) = {(Math.sin(tiltAngle * Math.PI / 180)).toFixed(3)}</div>
           <div class="text-red-500">+X Screen Direction: [cos α, sin α] = [{(Math.cos(tiltAngle * Math.PI / 180)).toFixed(3)}, {(Math.sin(tiltAngle * Math.PI / 180)).toFixed(3)}]</div>
           <div class="text-green-600">+Y Screen Direction: [-cos α, sin α] = [{(-Math.cos(tiltAngle * Math.PI / 180)).toFixed(3)}, {(Math.sin(tiltAngle * Math.PI / 180)).toFixed(3)}]</div>
-          <div class="text-blue-500">+Z Screen Direction: [0, 1] (Straight Down)</div>
+          <div class="text-blue-500">+Z Screen Direction: {isZUp ? '[0, -1] (Straight Up)' : '[0, 1] (Straight Down)'}</div>
         </div>
       </div>
 

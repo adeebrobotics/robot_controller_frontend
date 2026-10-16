@@ -3,7 +3,9 @@ import {
   normalizeWorldType,
   getGroupWorldType,
   getWorldDofsForType,
-  createWorldJogAxes
+  createWorldJogAxes,
+  resolveIsZUp,
+  getLinearAxesCoords
 } from './world-jog-layout';
 import { SimpleTiltedCircleAxis } from './simple-tilted-circle-axis';
 import { Simple3DArcAxis } from './simple-3d-arc-axis';
@@ -73,6 +75,54 @@ describe('World Jog Layout & Axis Drawing', () => {
     });
   });
 
+  describe('resolveIsZUp', () => {
+    it('defaults to true for XYZRxyz (SerialDH)', () => {
+      expect(resolveIsZUp('XYZRxyz')).toBe(true);
+    });
+
+    it('defaults to false for XYZRz and XYZ (Delta / 3-DOF)', () => {
+      expect(resolveIsZUp('XYZRz')).toBe(false);
+      expect(resolveIsZUp('XYZ')).toBe(false);
+    });
+
+    it('respects explicit options.isZUp override', () => {
+      expect(resolveIsZUp('XYZRz', { isZUp: true })).toBe(true);
+      expect(resolveIsZUp('XYZRxyz', { isZUp: false })).toBe(false);
+    });
+
+    it('respects options.robotType', () => {
+      expect(resolveIsZUp('XYZ', { robotType: 'SerialDH' })).toBe(true);
+      expect(resolveIsZUp('XYZ', { robotType: 'Delta' })).toBe(false);
+    });
+  });
+
+  describe('getLinearAxesCoords', () => {
+    const center: [number, number] = [200, 200];
+    const length = 100;
+    const tiltRad = (15 * Math.PI) / 180;
+
+    it('orients +Z downward when isZUp is false (Delta)', () => {
+      const coords = getLinearAxesCoords(tiltRad, center, length, false);
+      // z[0] is -Z (top), z[1] is +Z (bottom)
+      expect(coords.z[0]).toEqual([200, 200 - 100]);
+      expect(coords.z[1]).toEqual([200, 200 + 100]);
+    });
+
+    it('orients +Z upward when isZUp is true (Serial DH)', () => {
+      const coords = getLinearAxesCoords(tiltRad, center, length, true);
+      // z[0] is -Z (bottom), z[1] is +Z (top)
+      expect(coords.z[0]).toEqual([200, 200 + 100]);
+      expect(coords.z[1]).toEqual([200, 200 - 100]);
+    });
+
+    it('preserves identical X and Y axis screen geometry regardless of isZUp', () => {
+      const coordsDown = getLinearAxesCoords(tiltRad, center, length, false);
+      const coordsUp = getLinearAxesCoords(tiltRad, center, length, true);
+      expect(coordsDown.x).toEqual(coordsUp.x);
+      expect(coordsDown.y).toEqual(coordsUp.y);
+    });
+  });
+
   describe('createWorldJogAxes', () => {
     it('creates 3 axes for XYZ (only X, Y, Z linear)', () => {
       const axes = createWorldJogAxes('XYZ');
@@ -93,6 +143,32 @@ describe('World Jog Layout & Axis Drawing', () => {
       expect(axes).toHaveLength(6);
       const names = axes.map(a => a.name);
       expect(names).toEqual(['x', 'y', 'z', 'rz', 'rx', 'ry']);
+    });
+
+    it('creates inter-axis 3D projected arcs by default for XYZRxyz with -30 normal offsets', () => {
+      const axes = createWorldJogAxes('XYZRxyz');
+      const rz = axes.find(a => a.name === 'rz') as Simple3DArcAxis;
+      const rx = axes.find(a => a.name === 'rx') as Simple3DArcAxis;
+      const ry = axes.find(a => a.name === 'ry') as Simple3DArcAxis;
+
+      expect(rz).toBeInstanceOf(Simple3DArcAxis);
+      expect(rx).toBeInstanceOf(Simple3DArcAxis);
+      expect(ry).toBeInstanceOf(Simple3DArcAxis);
+
+      expect(rz.params.center3D).toEqual([0, 0, -30]);
+      expect(rz.params.radius).toBe(85);
+      expect(rz.params.startAngle).toBe(0);
+      expect(rz.params.endAngle).toBe(90);
+
+      expect(rx.params.center3D).toEqual([-30, 0, 0]);
+      expect(rx.params.radius).toBe(85);
+      expect(rx.params.startAngle).toBe(0);
+      expect(rx.params.endAngle).toBe(90);
+
+      expect(ry.params.center3D).toEqual([0, -30, 0]);
+      expect(ry.params.radius).toBe(85);
+      expect(ry.params.startAngle).toBe(0);
+      expect(ry.params.endAngle).toBe(90);
     });
 
     it('wires click events correctly to onMarkerClick callback', () => {
@@ -150,9 +226,15 @@ describe('World Jog Layout & Axis Drawing', () => {
       expect(py[0]).toBeCloseTo(center[0] - 100 * cosA, 4);
       expect(py[1]).toBeCloseTo(center[1] + 100 * sinA, 4);
 
-      const pz = DrawingUtils.project3D([0, 0, 100], center, tilt);
-      expect(pz[0]).toBeCloseTo(center[0], 4);
-      expect(pz[1]).toBeCloseTo(center[1] + 100, 4);
+      // Default / Delta (isZUp = false): +Z points straight down on screen
+      const pzDown = DrawingUtils.project3D([0, 0, 100], center, tilt, false);
+      expect(pzDown[0]).toBeCloseTo(center[0], 4);
+      expect(pzDown[1]).toBeCloseTo(center[1] + 100, 4);
+
+      // Serial DH (isZUp = true): +Z points straight up on screen
+      const pzUp = DrawingUtils.project3D([0, 0, 100], center, tilt, true);
+      expect(pzUp[0]).toBeCloseTo(center[0], 4);
+      expect(pzUp[1]).toBeCloseTo(center[1] - 100, 4);
     });
 
     it('computes unit tangent that aligns with numerical derivative', () => {
@@ -193,14 +275,15 @@ describe('World Jog Layout & Axis Drawing', () => {
     });
 
     it('offsets RZ label so it does not draw over the vertical Z axis', () => {
-      const axes = createWorldJogAxes('XYZRxyz', { canvasWidth: 400, canvasHeight: 400 });
-      const rzAxis = axes.find(a => a.name === 'rz') as Simple3DArcAxis;
-      expect(rzAxis).toBeDefined();
+      // 1) Serial DH (XYZRxyz, isZUp = true): inter-axis RZ arc in XY plane corner (textX > 210, textY > 250)
+      const serialAxes = createWorldJogAxes('XYZRxyz', { canvasWidth: 400, canvasHeight: 400 });
+      const serialRz = serialAxes.find(a => a.name === 'rz') as Simple3DArcAxis;
+      expect(serialRz).toBeDefined();
 
       let drawnText = '';
       let textX = 0;
       let textY = 0;
-      const mockCtx = {
+      const mockCtxSerial = {
         fillText: vi.fn((txt: string, x: number, y: number) => {
           drawnText = txt;
           textX = x;
@@ -208,9 +291,26 @@ describe('World Jog Layout & Axis Drawing', () => {
         })
       } as any;
 
-      rzAxis.drawLabel(mockCtx);
+      serialRz.drawLabel(mockCtxSerial);
       expect(drawnText).toBe('RZ');
-      // Vertical Z axis is at x = 200. Label should be shifted to the side (> 210) and slightly lower (> 320)
+      expect(textX).toBeGreaterThan(210);
+      expect(textY).toBeGreaterThan(250);
+
+      // 2) Delta (XYZRz, isZUp = false): label shifted right (> 210) and positioned in lower region (> 320)
+      const deltaAxes = createWorldJogAxes('XYZRz', { canvasWidth: 400, canvasHeight: 400 });
+      const deltaRz = deltaAxes.find(a => a.name === 'rz') as Simple3DArcAxis;
+      expect(deltaRz).toBeDefined();
+
+      const mockCtxDelta = {
+        fillText: vi.fn((txt: string, x: number, y: number) => {
+          drawnText = txt;
+          textX = x;
+          textY = y;
+        })
+      } as any;
+
+      deltaRz.drawLabel(mockCtxDelta);
+      expect(drawnText).toBe('RZ');
       expect(textX).toBeGreaterThan(210);
       expect(textY).toBeGreaterThan(320);
     });

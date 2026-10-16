@@ -269,15 +269,17 @@ export const DrawingUtils = {
     project3D: (
         point3D: [number, number, number],
         center2D: [number, number] = [0, 0],
-        tiltAngleDeg: number = 15
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
     ): [number, number] => {
         const alphaRad = (tiltAngleDeg * Math.PI) / 180;
         const cosAlpha = Math.cos(alphaRad);
         const sinAlpha = Math.sin(alphaRad);
         const [x, y, z] = point3D;
+        const zOffset = isZUp ? -z : z;
         return [
             center2D[0] + (x - y) * cosAlpha,
-            center2D[1] + (x + y) * sinAlpha + z
+            center2D[1] + (x + y) * sinAlpha + zOffset
         ];
     },
 
@@ -290,7 +292,8 @@ export const DrawingUtils = {
         radius: number,
         angleDeg: number,
         center2D: [number, number] = [0, 0],
-        tiltAngleDeg: number = 15
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
     ): [number, number] => {
         const rad = (angleDeg * Math.PI) / 180;
         let x = center3D[0];
@@ -306,7 +309,7 @@ export const DrawingUtils = {
             x += radius * Math.cos(rad);
             y += radius * Math.sin(rad);
         }
-        return DrawingUtils.project3D([x, y, z], center2D, tiltAngleDeg);
+        return DrawingUtils.project3D([x, y, z], center2D, tiltAngleDeg, isZUp);
     },
 
     /**
@@ -316,7 +319,8 @@ export const DrawingUtils = {
         normalAxis: 'x' | 'y' | 'z',
         radius: number,
         angleDeg: number,
-        tiltAngleDeg: number = 15
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
     ): [number, number] => {
         const rad = (angleDeg * Math.PI) / 180;
         const alphaRad = (tiltAngleDeg * Math.PI) / 180;
@@ -334,7 +338,8 @@ export const DrawingUtils = {
             dy = radius * Math.cos(rad);
         }
         const du = (dx - dy) * cosAlpha;
-        const dv = (dx + dy) * sinAlpha + dz;
+        const zTerm = isZUp ? -dz : dz;
+        const dv = (dx + dy) * sinAlpha + zTerm;
         const len = Math.hypot(du, dv) || 1;
         return [du / len, dv / len];
     },
@@ -354,7 +359,8 @@ export const DrawingUtils = {
         isDashed: boolean = false,
         alpha: number = 1.0,
         center2D: [number, number] = [0, 0],
-        tiltAngleDeg: number = 15
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
     ): void => {
         ctx.save();
         ctx.strokeStyle = color;
@@ -374,12 +380,12 @@ export const DrawingUtils = {
         const numSteps = Math.max(1, Math.ceil(Math.abs(span) / stepDeg));
         const step = span / numSteps;
 
-        const startPt = DrawingUtils.getPointOn3DArc(normalAxis, center3D, radius, startAngleDeg, center2D, tiltAngleDeg);
+        const startPt = DrawingUtils.getPointOn3DArc(normalAxis, center3D, radius, startAngleDeg, center2D, tiltAngleDeg, isZUp);
         ctx.moveTo(startPt[0], startPt[1]);
 
         for (let i = 1; i <= numSteps; i++) {
             const a = startAngleDeg + i * step;
-            const pt = DrawingUtils.getPointOn3DArc(normalAxis, center3D, radius, a, center2D, tiltAngleDeg);
+            const pt = DrawingUtils.getPointOn3DArc(normalAxis, center3D, radius, a, center2D, tiltAngleDeg, isZUp);
             ctx.lineTo(pt[0], pt[1]);
         }
 

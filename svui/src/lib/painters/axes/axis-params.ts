@@ -49,6 +49,7 @@ export interface Projected3DArcAxisParams {
     canvasCenter?: [number, number];
     labelPosition?: [number, number];
     labelOffset?: [number, number]; // Optional [dx, dy] offset applied to default label position
+    isZUp?: boolean; // When true, +Z is projected upwards (SerialDH); otherwise downwards (Delta)
 }
 
 /**

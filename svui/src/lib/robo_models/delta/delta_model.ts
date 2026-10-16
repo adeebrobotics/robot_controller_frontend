@@ -66,6 +66,7 @@ export class DeltaRobotModel implements RobotModel {
       const loaded = await loadPartsFromConfig(parts, { useDraco: this.useDraco });
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
+
       this.isAssetsLoaded = true;
       logger.info(`Delta 3D assets loaded successfully for ${this.modelId} (draco: ${this.useDraco})`);
     } catch (error) {

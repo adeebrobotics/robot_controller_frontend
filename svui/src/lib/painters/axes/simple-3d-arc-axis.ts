@@ -41,7 +41,8 @@ export class Simple3DArcAxis extends BaseAxis {
             this.params.radius,
             angle,
             this.params.canvasCenter || [0, 0],
-            this.params.tiltAngle || 15
+            this.params.tiltAngle || 15,
+            this.params.isZUp || false
         );
     }
 
@@ -75,7 +76,8 @@ export class Simple3DArcAxis extends BaseAxis {
             startAngle,
             endAngle,
             tiltAngle = 15,
-            canvasCenter = [0, 0]
+            canvasCenter = [0, 0],
+            isZUp = false
         } = this.params;
 
         // Calculate middle angle
@@ -104,7 +106,8 @@ export class Simple3DArcAxis extends BaseAxis {
             false,
             1.0,
             canvasCenter,
-            tiltAngle
+            tiltAngle,
+            isZUp
         );
 
         // Draw negative side of arc (dashed line)
@@ -120,11 +123,12 @@ export class Simple3DArcAxis extends BaseAxis {
             true,
             1.0,
             canvasCenter,
-            tiltAngle
+            tiltAngle,
+            isZUp
         );
 
         // Draw center marker in 3D projection
-        const center2D = DrawingUtils.project3D(center3D, canvasCenter, tiltAngle);
+        const center2D = DrawingUtils.project3D(center3D, canvasCenter, tiltAngle, isZUp);
         ctx.beginPath();
         ctx.arc(center2D[0], center2D[1], 2, 0, Math.PI * 2);
         ctx.fillStyle = this.color;
@@ -189,7 +193,8 @@ export class Simple3DArcAxis extends BaseAxis {
             startAngle,
             endAngle,
             tiltAngle = 15,
-            canvasCenter = [0, 0]
+            canvasCenter = [0, 0],
+            isZUp = false
         } = this.params;
 
         const midAngle = (startAngle + endAngle) / 2;
@@ -199,7 +204,8 @@ export class Simple3DArcAxis extends BaseAxis {
             radius + 18,
             midAngle,
             canvasCenter,
-            tiltAngle
+            tiltAngle,
+            isZUp
         );
         const defaultOffset: [number, number] = normalAxis === 'z' ? [22, 6] : [0, 0];
         const offset = this.params.labelOffset ?? defaultOffset;

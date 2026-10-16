@@ -163,11 +163,10 @@ export class Viz3dRenderer {
     private partBindingsMap = new Map<string, PartBinding>();
     private conveyorMeshes = new Map<string, Group>();
     private containerMeshes = new Map<string, Group>();
+    private workspaceGroup = new Group();
 
-    // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
-    // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
-    // (where +X is forward, +Y is up, +Z is right) to Three.js scene's Z-up coordinate system
-    // (where +X is right, +Y is forward, +Z is up).
+    // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system.
+    // Rotates PI/2 around X to transform from robotics frame (+Z down default) to Three.js scene's frame.
     private readonly GLOBAL_TRANSFORM = new Quaternion().setFromEuler(
         new Euler(Math.PI/2, 0, 0, 'XYZ')
     );
@@ -210,6 +209,7 @@ export class Viz3dRenderer {
         // Create root group and apply global transform
         this.rootGroup = new Group();
         this.rootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
+        this.rootGroup.add(this.workspaceGroup);
         this.scene.add(this.rootGroup);
 
         // Set up camera
@@ -343,6 +343,16 @@ export class Viz3dRenderer {
 
         // ✅ NOW add the group to the scene
         this.rootGroup.add(object3D);
+
+        // Align axes gizmo with model's root mounting orientation
+        if (this.axesRootGroup) {
+            this.axesRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM).multiply(object3D.quaternion);
+        }
+
+        // Align workspace objects (conveyors, containers) with model's world frame
+        this.workspaceGroup.quaternion.copy(object3D.quaternion);
+        this.workspaceGroup.position.copy(object3D.position);
+
         this.requestSingleFrame();
     }
 
@@ -541,14 +551,14 @@ export class Viz3dRenderer {
         conveyors.forEach((conveyor, idx) => {
             const conveyorGroup = this.createConveyorMesh(conveyor, idx);
             this.conveyorMeshes.set(conveyor.id || `${idx}`, conveyorGroup);
-            this.rootGroup.add(conveyorGroup);
+            this.workspaceGroup.add(conveyorGroup);
         });
 
         // Create container meshes
         containers.forEach((container, idx) => {
             const containerGroup = this.createContainerMesh(container, idx);
             this.containerMeshes.set(container.id || `${idx}`, containerGroup);
-            this.rootGroup.add(containerGroup);
+            this.workspaceGroup.add(containerGroup);
         });
 
         this.requestSingleFrame();
@@ -660,7 +670,7 @@ export class Viz3dRenderer {
     private clearWorkspaceObjects(): void {
         // Clear conveyors
         this.conveyorMeshes.forEach(mesh => {
-            this.rootGroup.remove(mesh);
+            this.workspaceGroup.remove(mesh);
             mesh.traverse((obj: any) => {
                 if (obj.geometry) obj.geometry.dispose();
                 if (obj.material) obj.material.dispose();
@@ -670,7 +680,7 @@ export class Viz3dRenderer {
 
         // Clear containers
         this.containerMeshes.forEach(mesh => {
-            this.rootGroup.remove(mesh);
+            this.workspaceGroup.remove(mesh);
             mesh.traverse((obj: any) => {
                 if (obj.geometry) obj.geometry.dispose();
                 if (obj.material) obj.material.dispose();

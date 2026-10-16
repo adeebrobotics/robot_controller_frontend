@@ -77,15 +77,36 @@ export interface WorldJogLayoutOptions {
   tiltAngle?: number;
   axisLength?: number;
   mode?: 'projected3D' | 'tiltedCircle';
+  isZUp?: boolean;
+  robotType?: 'Delta' | 'SerialDH';
   rz?: Partial<Projected3DArcAxisParams> | Partial<TiltedCircleAxisParams>;
   rx?: Partial<Projected3DArcAxisParams> | Partial<TiltedCircleAxisParams>;
   ry?: Partial<Projected3DArcAxisParams> | Partial<TiltedCircleAxisParams>;
 }
 
 /**
+ * Resolves whether the Z axis points upwards for the given world type and options.
+ * Defaults to true for SerialDH / XYZRxyz, and false for Delta / XYZRz.
+ */
+export function resolveIsZUp(worldType: WorldType, options?: WorldJogLayoutOptions): boolean {
+  if (options?.isZUp !== undefined) {
+    return options.isZUp;
+  }
+  if (options?.robotType) {
+    return options.robotType === 'SerialDH';
+  }
+  return worldType === 'XYZRxyz';
+}
+
+/**
  * Calculate Cartesian linear axis start and end points in canvas screen space
  */
-export function getLinearAxesCoords(hAngleRad: number, center: [number, number], axisLength: number) {
+export function getLinearAxesCoords(
+  hAngleRad: number,
+  center: [number, number],
+  axisLength: number,
+  isZUp: boolean = false
+) {
   const l = axisLength;
   const ct = Math.cos(hAngleRad);
   const st = Math.sin(hAngleRad);
@@ -98,9 +119,12 @@ export function getLinearAxesCoords(hAngleRad: number, center: [number, number],
     [center[0] + l * ct, center[1] - l * st], // -Y (top-right)
     [center[0] - l * ct, center[1] + l * st]  // +Y (bottom-left)
   ];
-  const zAx: [number, number][] = [
-    [center[0], center[1] - l],              // -Z (top)
-    [center[0], center[1] + l]               // +Z (bottom)
+  const zAx: [number, number][] = isZUp ? [
+    [center[0], center[1] + l],               // -Z (bottom)
+    [center[0], center[1] - l]                // +Z (top)
+  ] : [
+    [center[0], center[1] - l],               // -Z (top)
+    [center[0], center[1] + l]                // +Z (bottom)
   ];
   return { x: xAx, y: yAx, z: zAx };
 }
@@ -117,11 +141,12 @@ export function createWorldJogAxes(
   const canvasHeight = options?.canvasHeight ?? 400;
   const tiltAngle = options?.tiltAngle ?? 15;
   const axisLength = options?.axisLength ?? 175;
+  const isZUp = resolveIsZUp(worldType, options);
 
   const centerX = canvasWidth / 2;
   const centerY = canvasHeight / 2;
   const hAngleRad = (tiltAngle * Math.PI) / 180;
-  const axCoords = getLinearAxesCoords(hAngleRad, [centerX, centerY], axisLength);
+  const axCoords = getLinearAxesCoords(hAngleRad, [centerX, centerY], axisLength, isZUp);
 
   const axes: BaseAxis[] = [];
 
@@ -185,6 +210,7 @@ export function createWorldJogAxes(
         tiltAngle,
         canvasCenter: [centerX, centerY],
         labelOffset: [22, 6],
+        isZUp,
         ...(options?.rz as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
@@ -236,17 +262,18 @@ export function createWorldJogAxes(
         SimpleAxisFactory.createAxis('ry', 'RY', '#0d9488', ryParams, undefined, onMarkerClick)
       );
     } else {
-      // Default: True 3D Axonometric Projected Arcs
+      // Default: True 3D Axonometric Projected Arcs (Inter-Axis Corner Layout)
       const rzParams: Projected3DArcAxisParams = {
         type: 'projected3DArc',
-        center3D: [0, 0, 90],
+        center3D: [0, 0, -30],
         normalAxis: 'z',
-        radius: 60,
-        startAngle: -23,
-        endAngle: 113,
+        radius: 85,
+        startAngle: 0,
+        endAngle: 90,
         tiltAngle,
         canvasCenter: [centerX, centerY],
         labelOffset: [22, 6],
+        isZUp,
         ...(options?.rz as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
@@ -255,13 +282,15 @@ export function createWorldJogAxes(
 
       const rxParams: Projected3DArcAxisParams = {
         type: 'projected3DArc',
-        center3D: [-90, 0, 0],
+        center3D: [-30, 0, 0],
         normalAxis: 'x',
-        radius: 55,
-        startAngle: -115,
-        endAngle: 35,
+        radius: 85,
+        startAngle: 0,
+        endAngle: 90,
         tiltAngle,
         canvasCenter: [centerX, centerY],
+        labelOffset: [0, 0],
+        isZUp,
         ...(options?.rx as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
@@ -270,13 +299,15 @@ export function createWorldJogAxes(
 
       const ryParams: Projected3DArcAxisParams = {
         type: 'projected3DArc',
-        center3D: [0, -90, 0],
+        center3D: [0, -30, 0],
         normalAxis: 'y',
-        radius: 55,
-        startAngle: 225,
-        endAngle: 45,
+        radius: 85,
+        startAngle: 0,
+        endAngle: 90,
         tiltAngle,
         canvasCenter: [centerX, centerY],
+        labelOffset: [0, 0],
+        isZUp,
         ...(options?.ry as Partial<Projected3DArcAxisParams>)
       };
       axes.push(

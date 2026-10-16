@@ -54,9 +54,10 @@ export class SerialDHRobotModel implements RobotModel {
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
 
-      // Apply model-specific global rotation (robot is upside down wrt Three.js global frame).
+      // Invert model relative to Three.js scene's default (+Z down) so table-mounted robot points +Z up
       this.rootGroup.rotation.x = Math.PI;
       this.rootGroup.updateMatrixWorld(true);
+
       this.isAssetsLoaded = true;
       logger.info(`Serial DH 3D assets loaded successfully for ${this.modelId} (draco: ${this.useDraco})`);
     } catch (error) {
