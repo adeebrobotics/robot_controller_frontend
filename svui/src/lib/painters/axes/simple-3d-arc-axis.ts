@@ -149,37 +149,28 @@ export class Simple3DArcAxis extends BaseAxis {
     }
 
     /**
-     * Draw an arrow tip at the specified angle aligned with 3D projection tangent
+     * Compute the normalized 2D direction vector pointing outward at the arrow tip
+     */
+    getArrowDirection(angle: number, isStart: boolean): [number, number] {
+        const tipPos = this.getPositionAtAngle(angle);
+        const arcDir = this.params.endAngle >= this.params.startAngle ? 1 : -1;
+        const stepDir = isStart ? 1 : -1;
+        const delta = 0.5;
+        const insidePos = this.getPositionAtAngle(angle + stepDir * arcDir * delta);
+
+        const dx = tipPos[0] - insidePos[0];
+        const dy = tipPos[1] - insidePos[1];
+        const len = Math.hypot(dx, dy) || 1;
+        return [dx / len, dy / len];
+    }
+
+    /**
+     * Draw an arrow tip at the specified angle aligned with 2D curve tangent
      */
     private drawArrowTip(ctx: CanvasRenderingContext2D, angle: number, isStart: boolean): void {
-        const { normalAxis, radius, tiltAngle = 15 } = this.params;
-        const pos = this.getPositionAtAngle(angle);
-        const tangent = DrawingUtils.getTangentOn3DArc(normalAxis, radius, angle, tiltAngle);
-
-        const arcDir = this.params.endAngle >= this.params.startAngle ? 1 : -1;
-        const dir = (isStart ? -1 : 1) * arcDir;
-        const tangentX = tangent[0] * dir;
-        const tangentY = tangent[1] * dir;
-
-        const arrowLength = this.arrowSize;
-        const arrowWidth = this.arrowSize * 0.6;
-
-        const tipX = pos[0];
-        const tipY = pos[1];
-
-        const backX = tipX - tangentX * arrowLength;
-        const backY = tipY - tangentY * arrowLength;
-
-        const perpX = -tangentY * (arrowWidth / 2);
-        const perpY = tangentX * (arrowWidth / 2);
-
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(backX + perpX, backY + perpY);
-        ctx.lineTo(backX - perpX, backY - perpY);
-        ctx.closePath();
-        ctx.fill();
+        const tipPos = this.getPositionAtAngle(angle);
+        const direction = this.getArrowDirection(angle, isStart);
+        DrawingUtils.drawArrowHead(ctx, tipPos, direction, this.color, this.arrowSize);
     }
 
     /**
@@ -210,6 +201,11 @@ export class Simple3DArcAxis extends BaseAxis {
             canvasCenter,
             tiltAngle
         );
+        const defaultOffset: [number, number] = normalAxis === 'z' ? [22, 6] : [0, 0];
+        const offset = this.params.labelOffset ?? defaultOffset;
+        labelPos[0] += offset[0];
+        labelPos[1] += offset[1];
+
         DrawingUtils.drawText(ctx, this.label, labelPos, this.color);
     }
 

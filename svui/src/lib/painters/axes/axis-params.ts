@@ -32,6 +32,7 @@ export interface TiltedCircleAxisParams {
     endAngle: number;
     rotation?: number; // Screen-space in-plane rotation in degrees (default 0)
     labelPosition?: [number, number]; // Optional explicit label coordinates
+    labelOffset?: [number, number]; // Optional [dx, dy] offset applied to default label position
 }
 
 /**
@@ -47,6 +48,7 @@ export interface Projected3DArcAxisParams {
     tiltAngle?: number;
     canvasCenter?: [number, number];
     labelPosition?: [number, number];
+    labelOffset?: [number, number]; // Optional [dx, dy] offset applied to default label position
 }
 
 /**

@@ -180,10 +180,11 @@ export function createWorldJogAxes(
         center3D: [0, 0, 100],
         normalAxis: 'z',
         radius: 75,
-        startAngle: -45,
-        endAngle: 135,
+        startAngle: -23,
+        endAngle: 113,
         tiltAngle,
         canvasCenter: [centerX, centerY],
+        labelOffset: [22, 6],
         ...(options?.rz as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
@@ -241,10 +242,11 @@ export function createWorldJogAxes(
         center3D: [0, 0, 90],
         normalAxis: 'z',
         radius: 60,
-        startAngle: -45,
-        endAngle: 135,
+        startAngle: -23,
+        endAngle: 113,
         tiltAngle,
         canvasCenter: [centerX, centerY],
+        labelOffset: [22, 6],
         ...(options?.rz as Partial<Projected3DArcAxisParams>)
       };
       axes.push(

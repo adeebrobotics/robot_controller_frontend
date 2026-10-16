@@ -28,8 +28,8 @@
   // 3D Parameters: RZ (XY plane, normal Z)
   let rzOffsetZ = $state(90);
   let rzRadius = $state(55);
-  let rzStartAngle = $state(-45);
-  let rzEndAngle = $state(135);
+  let rzStartAngle = $state(-23);
+  let rzEndAngle = $state(113);
 
   // 3D Parameters: RX (YZ plane, normal X)
   let rxOffsetX = $state(-90);
@@ -90,8 +90,8 @@
       axisLength = 175;
       rzOffsetZ = 90;
       rzRadius = 55;
-      rzStartAngle = -45;
-      rzEndAngle = 135;
+      rzStartAngle = -23;
+      rzEndAngle = 113;
 
       rxOffsetX = -90;
       rxRadius = 55;
@@ -128,8 +128,8 @@
       axisLength = 175;
       rzOffsetZ = 100;
       rzRadius = 75;
-      rzStartAngle = -45;
-      rzEndAngle = 135;
+      rzStartAngle = -23;
+      rzEndAngle = 113;
     } else if (preset === 'legacy2D') {
       selectedWorldType = 'XYZRxyz';
       projectionMode = 'tiltedCircle';

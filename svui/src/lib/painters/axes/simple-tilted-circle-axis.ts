@@ -129,54 +129,28 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
     }
     
     /**
-     * Draw an arrow tip at the specified angle
+     * Compute the normalized 2D direction vector pointing outward at the arrow tip
+     */
+    getArrowDirection(angle: number, isStart: boolean): [number, number] {
+        const tipPos = this.getPositionAtAngle(angle);
+        const arcDir = this.params.endAngle >= this.params.startAngle ? 1 : -1;
+        const stepDir = isStart ? 1 : -1;
+        const delta = 0.5;
+        const insidePos = this.getPositionAtAngle(angle + stepDir * arcDir * delta);
+
+        const dx = tipPos[0] - insidePos[0];
+        const dy = tipPos[1] - insidePos[1];
+        const len = Math.hypot(dx, dy) || 1;
+        return [dx / len, dy / len];
+    }
+
+    /**
+     * Draw an arrow tip at the specified angle aligned with 2D curve tangent
      */
     private drawArrowTip(ctx: CanvasRenderingContext2D, angle: number, isStart: boolean): void {
-        const pos = this.getPositionAtAngle(angle);
-        
-        // Analytic derivative along increasing theta:
-        // x0 = R * cos(theta), y0 = -R * sin(theta) * cos(tilt)
-        // dx0/dtheta = -R * sin(theta), dy0/dtheta = -R * cos(tilt) * cos(theta)
-        const thetaRad = (angle * Math.PI) / 180;
-        const tiltRad = (this.params.tiltAngle * Math.PI) / 180;
-        const rotRad = ((this.params.rotation || 0) * Math.PI) / 180;
-        
-        const dx0 = -this.params.radius * Math.sin(thetaRad);
-        const dy0 = -this.params.radius * Math.cos(tiltRad) * Math.cos(thetaRad);
-        
-        const cosRot = Math.cos(rotRad);
-        const sinRot = Math.sin(rotRad);
-        
-        const vx = dx0 * cosRot - dy0 * sinRot;
-        const vy = dx0 * sinRot + dy0 * cosRot;
-        
-        const len = Math.sqrt(vx * vx + vy * vy) || 1;
-        // Direction vector along arrowhead point
-        const dir = isStart ? -1 : 1;
-        const tangentX = (vx / len) * dir;
-        const tangentY = (vy / len) * dir;
-        
-        const arrowLength = this.arrowSize;
-        const arrowWidth = this.arrowSize * 0.6;
-        
-        // Arrow tip points
-        const tipX = pos[0];
-        const tipY = pos[1];
-        
-        const backX = tipX - tangentX * arrowLength;
-        const backY = tipY - tangentY * arrowLength;
-        
-        const perpX = -tangentY * (arrowWidth / 2);
-        const perpY = tangentX * (arrowWidth / 2);
-        
-        // Draw arrow
-        ctx.fillStyle = this.color;
-        ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(backX + perpX, backY + perpY);
-        ctx.lineTo(backX - perpX, backY - perpY);
-        ctx.closePath();
-        ctx.fill();
+        const tipPos = this.getPositionAtAngle(angle);
+        const direction = this.getArrowDirection(angle, isStart);
+        DrawingUtils.drawArrowHead(ctx, tipPos, direction, this.color, this.arrowSize);
     }
     
     /**
@@ -188,7 +162,7 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
             return;
         }
         
-        const { center, radius, tiltAngle, startAngle, endAngle, rotation = 0 } = this.params;
+        const { center, radius, tiltAngle, startAngle, endAngle, rotation = 0, labelOffset } = this.params;
         const midAngle = (startAngle + endAngle) / 2;
         const labelPos = DrawingUtils.getPointOnTiltedCircle(
             center,
@@ -197,6 +171,10 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
             midAngle,
             rotation
         );
+        const defaultOffset: [number, number] = this.name === 'rz' ? [22, 6] : [0, 0];
+        const offset = labelOffset ?? defaultOffset;
+        labelPos[0] += offset[0];
+        labelPos[1] += offset[1];
         DrawingUtils.drawText(ctx, this.label, labelPos, this.color);
     }
     

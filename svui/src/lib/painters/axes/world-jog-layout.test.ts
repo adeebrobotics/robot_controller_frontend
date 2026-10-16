@@ -6,6 +6,7 @@ import {
   createWorldJogAxes
 } from './world-jog-layout';
 import { SimpleTiltedCircleAxis } from './simple-tilted-circle-axis';
+import { Simple3DArcAxis } from './simple-3d-arc-axis';
 import { DrawingUtils } from '../utils/drawing-utils';
 import type { MarkerClickEvent } from './axis-types';
 
@@ -189,6 +190,101 @@ describe('World Jog Layout & Axis Drawing', () => {
       expect(() => {
         axes.forEach(a => a.draw(mockCtx));
       }).not.toThrow();
+    });
+
+    it('offsets RZ label so it does not draw over the vertical Z axis', () => {
+      const axes = createWorldJogAxes('XYZRxyz', { canvasWidth: 400, canvasHeight: 400 });
+      const rzAxis = axes.find(a => a.name === 'rz') as Simple3DArcAxis;
+      expect(rzAxis).toBeDefined();
+
+      let drawnText = '';
+      let textX = 0;
+      let textY = 0;
+      const mockCtx = {
+        fillText: vi.fn((txt: string, x: number, y: number) => {
+          drawnText = txt;
+          textX = x;
+          textY = y;
+        })
+      } as any;
+
+      rzAxis.drawLabel(mockCtx);
+      expect(drawnText).toBe('RZ');
+      // Vertical Z axis is at x = 200. Label should be shifted to the side (> 210) and slightly lower (> 320)
+      expect(textX).toBeGreaterThan(210);
+      expect(textY).toBeGreaterThan(320);
+    });
+
+    it('computes outward 2D arrow direction aligning with curve tangent for 3D arcs', () => {
+      const axes = createWorldJogAxes('XYZRxyz');
+      const rotAxes = axes.filter(a => a instanceof Simple3DArcAxis) as Simple3DArcAxis[];
+      expect(rotAxes).toHaveLength(3);
+
+      for (const axis of rotAxes) {
+        const { startAngle, endAngle } = axis.params;
+        const arcDir = endAngle >= startAngle ? 1 : -1;
+
+        // Check start tip: outward direction is P(start) - P(start + arcDir * delta)
+        const startDir = axis.getArrowDirection(startAngle, true);
+        const startLen = Math.hypot(startDir[0], startDir[1]);
+        expect(startLen).toBeCloseTo(1, 4);
+
+        const pStart = axis.getPositionAtAngle(startAngle);
+        const pStartInside = axis.getPositionAtAngle(startAngle + arcDir * 0.5);
+        const expectedStartDx = pStart[0] - pStartInside[0];
+        const expectedStartDy = pStart[1] - pStartInside[1];
+        const expectedStartLen = Math.hypot(expectedStartDx, expectedStartDy);
+        expect(startDir[0]).toBeCloseTo(expectedStartDx / expectedStartLen, 4);
+        expect(startDir[1]).toBeCloseTo(expectedStartDy / expectedStartLen, 4);
+
+        // Check end tip: outward direction is P(end) - P(end - arcDir * delta)
+        const endDir = axis.getArrowDirection(endAngle, false);
+        const endLen = Math.hypot(endDir[0], endDir[1]);
+        expect(endLen).toBeCloseTo(1, 4);
+
+        const pEnd = axis.getPositionAtAngle(endAngle);
+        const pEndInside = axis.getPositionAtAngle(endAngle - arcDir * 0.5);
+        const expectedEndDx = pEnd[0] - pEndInside[0];
+        const expectedEndDy = pEnd[1] - pEndInside[1];
+        const expectedEndLen = Math.hypot(expectedEndDx, expectedEndDy);
+        expect(endDir[0]).toBeCloseTo(expectedEndDx / expectedEndLen, 4);
+        expect(endDir[1]).toBeCloseTo(expectedEndDy / expectedEndLen, 4);
+      }
+    });
+
+    it('computes outward 2D arrow direction aligning with curve tangent for tilted circle axes', () => {
+      const axes = createWorldJogAxes('XYZRxyz', { mode: 'tiltedCircle' });
+      const rotAxes = axes.filter(a => a instanceof SimpleTiltedCircleAxis) as SimpleTiltedCircleAxis[];
+      expect(rotAxes).toHaveLength(3);
+
+      for (const axis of rotAxes) {
+        const { startAngle, endAngle } = axis.params;
+        const arcDir = endAngle >= startAngle ? 1 : -1;
+
+        const startDir = axis.getArrowDirection(startAngle, true);
+        const startLen = Math.hypot(startDir[0], startDir[1]);
+        expect(startLen).toBeCloseTo(1, 4);
+
+        const pStart = axis.getPositionAtAngle(startAngle);
+        const pStartInside = axis.getPositionAtAngle(startAngle + arcDir * 0.5);
+        const expectedStartDx = pStart[0] - pStartInside[0];
+        const expectedStartDy = pStart[1] - pStartInside[1];
+        const expectedStartLen = Math.hypot(expectedStartDx, expectedStartDy);
+        expect(startDir[0]).toBeCloseTo(expectedStartDx / expectedStartLen, 4);
+        expect(startDir[1]).toBeCloseTo(expectedStartDy / expectedStartLen, 4);
+
+        const endDir = axis.getArrowDirection(endAngle, false);
+        const endLen = Math.hypot(endDir[0], endDir[1]);
+        expect(endLen).toBeCloseTo(1, 4);
+
+        const pEnd = axis.getPositionAtAngle(endAngle);
+        const pEndInside = axis.getPositionAtAngle(endAngle - arcDir * 0.5);
+        const expectedEndDx = pEnd[0] - pEndInside[0];
+        const expectedEndDy = pEnd[1] - pEndInside[1];
+        const expectedEndLen = Math.hypot(expectedEndDx, expectedEndDy);
+        expect(endDir[0]).toBeCloseTo(expectedEndDx / expectedEndLen, 4);
+        expect(endDir[1]).toBeCloseTo(expectedEndDy / expectedEndLen, 4);
+      }
     });
   });
 });
