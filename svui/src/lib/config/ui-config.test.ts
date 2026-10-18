@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { DEFAULT_UI_CONFIG } from './ui-config';
 import {
-  DEFAULT_UI_CONFIG,
   deepMerge,
   loadUiConfig,
   setUiConfig,
   uiConfig
-} from './ui-config';
+} from '$lib/stores/system/ui-config.svelte';
 import { getUpdateIntervals } from './intervals';
 import { getStepSizeForAxis, getStepSizeDisplayText } from './jog-config';
 import { MOTION_REQ_OPTS } from '$lib/api/payloads';

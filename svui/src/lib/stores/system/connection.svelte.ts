@@ -4,7 +4,7 @@ import { logger } from '$lib/utils/logger';
 import { getServerInstance, initServer } from '$lib/services/api-runtime';
 import { get, derived } from 'svelte/store';
 import { startStatusTracking } from './runtime.svelte';
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from './ui-config.svelte';
 
 // Define the connection store using Svelte 5 runes pattern
 export function createConnectionStore() {

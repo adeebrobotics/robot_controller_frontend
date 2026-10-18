@@ -4,8 +4,7 @@ import type { MarkerClickEvent } from './axis-types';
 import { SimpleAxisFactory } from './simple-axis-factory';
 import type { WorldType, Group } from '$lib/types/controller.types';
 import type { WorldAxisName } from '$lib/components/panels/jog/types/jog-panel.types';
-import { logger } from '$lib/utils/logger';
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 export type { WorldType };
 

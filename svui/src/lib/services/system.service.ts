@@ -12,14 +12,9 @@ import type {
     InterfacesData,
     SwVersionResponse,
 } from '../api/types';
-import { dev } from '$app/environment';
+import { getEnvironmentInfo as resolveEnvironmentInfo, type EnvironmentInfo } from '$lib/utils/environment';
 
-export interface EnvironmentInfo {
-    mode: 'dev' | 'test' | 'build' | 'release';
-    isDev: boolean;
-    isProduction: boolean;
-    nodeEnv: string;
-}
+export type { EnvironmentInfo };
 
 export interface VersionInfo {
     version: string;
@@ -50,28 +45,7 @@ export class SystemService extends BaseService {
     // Environment and Version Information
     
     public getEnvironmentInfo(): EnvironmentInfo {
-        const nodeEnv = import.meta.env.NODE_ENV || 'development';
-        const isRelease = typeof process !== 'undefined' ? process.env.RELEASE_MODE === 'true' : false;
-        const isDev = dev;
-        const isTest = nodeEnv === 'test';
-        
-        let mode: 'dev' | 'test' | 'build' | 'release';
-        if (isRelease) {
-            mode = 'release';
-        } else if (isTest) {
-            mode = 'test';
-        } else if (isDev) {
-            mode = 'dev';
-        } else {
-            mode = 'build';
-        }
-
-        return {
-            mode,
-            isDev: isDev || isTest, // Test mode behaves like dev for most purposes
-            isProduction: !isDev && !isTest,
-            nodeEnv
-        };
+        return resolveEnvironmentInfo();
     }
 
     public getVersionInfo(): VersionInfo {

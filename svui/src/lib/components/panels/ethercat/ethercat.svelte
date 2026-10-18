@@ -57,7 +57,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { systemService } from '$lib/services/system.service';
-  import { uiConfig } from '$lib/config/ui-config';
+  import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────
   const META_CONCURRENCY   = 1;

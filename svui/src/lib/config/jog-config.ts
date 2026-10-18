@@ -1,7 +1,7 @@
 import type { JogPanelState, StepSizeConfig, AxisConfig } from '../components/panels/jog/types/jog-panel.types';
 import type { AxisName } from '../services/jog.service';
 import { controllerStore } from '../stores/controller/index.svelte';
-import { uiConfig } from './ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
  * Jog Configuration

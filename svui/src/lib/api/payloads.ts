@@ -1,4 +1,4 @@
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 import type { PollTimeoutConfig } from '$lib/config/ui-config.types';
 
 /**

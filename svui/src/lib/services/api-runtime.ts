@@ -3,7 +3,7 @@ import { ApiClient } from '$lib/api/client';
 import { ServerApi } from '$lib/api/server';
 import { ApiStoreRequestTracker } from './api-store-tracker';
 import { logger } from '$lib/utils/logger';
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 export function getDefaultApiConfig(): ApiConfig {
   return {

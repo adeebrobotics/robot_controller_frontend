@@ -1,4 +1,4 @@
-import { uiConfig } from './ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
  * Units Configuration

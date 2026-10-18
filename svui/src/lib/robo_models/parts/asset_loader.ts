@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { logger } from '$lib/utils/logger';
 import type { RobotParts, PartModel, PartMaterial } from '../interfaces/robot_parts';
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
  * Options for asset loading

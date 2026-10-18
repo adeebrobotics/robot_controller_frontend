@@ -7,7 +7,7 @@ import { DeltaConfig, type DeltaParams, isDeltaParams } from './delta_config';
 import { DeltaKinematics } from './delta_kinematics';
 import { DeltaParts, createDeltaParts } from './delta_parts';
 import { loadPartsFromConfig } from '../parts/asset_loader';
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
  * Delta-specific position with rotation

@@ -4,7 +4,7 @@
     // Stores/ state machine
     import { connection } from '$lib/stores/system/index.svelte';
     import { startPositionTracking } from '$lib/stores/system/runtime.svelte';
-    import { uiConfig } from '$lib/config/ui-config';
+    import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';

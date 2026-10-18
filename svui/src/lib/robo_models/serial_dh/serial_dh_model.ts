@@ -7,7 +7,7 @@ import { createSerialDHParts } from './serial_dh_parts';
 import { forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
 import type { SerialDHParams } from './serial_dh_config';
 import { loadPartsFromConfig } from '../parts/asset_loader';
-import { uiConfig } from '$lib/config/ui-config';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 export interface SerialDHRobotModelOptions {
   useDraco?: boolean;

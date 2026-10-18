@@ -10,7 +10,7 @@
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
   import type { AxisName } from '$lib/services/jog.service';
-  import { uiConfig } from '$lib/config/ui-config';
+  import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
