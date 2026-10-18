@@ -3,6 +3,8 @@ import { logger } from '$lib/utils/logger';
 import { DEFAULT_UI_CONFIG } from '$lib/config/ui-config.defaults';
 import type { UiConfig, DeepPartial } from '$lib/config/ui-config.types';
 
+export const UI_CONFIG_STORAGE_KEY = 'adeeb.ui-config.overrides.v1';
+
 export function deepMerge<T extends Record<string, any>>(target: T, source: Record<string, any>): T {
   const output = { ...target };
   for (const key of Object.keys(source)) {
@@ -71,6 +73,8 @@ export function setUiConfig(newConfig: UiConfig): void {
 export async function loadUiConfig(fetchFn: typeof fetch = fetch): Promise<UiConfig> {
   const basePath = base || '';
   const url = `${basePath}/ui-config.json?v=${Date.now()}`;
+  let nextConfig = structuredClone(DEFAULT_UI_CONFIG);
+  let loadedStaticConfig = false;
 
   try {
     const response = await fetchFn(url, {
@@ -82,15 +86,40 @@ export async function loadUiConfig(fetchFn: typeof fetch = fetch): Promise<UiCon
 
     if (!response.ok) {
       logger.warn(`Failed to fetch ${url} (status ${response.status}). Using default UI config.`);
-      return _config;
+    } else {
+      const json = (await response.json()) as DeepPartial<UiConfig>;
+      if (!json || typeof json !== 'object' || Array.isArray(json)) {
+        throw new Error('UI config must be a JSON object');
+      }
+      nextConfig = deepMerge(DEFAULT_UI_CONFIG, json as Record<string, any>);
+      loadedStaticConfig = true;
     }
-
-    const json = (await response.json()) as DeepPartial<UiConfig>;
-    _config = deepMerge(DEFAULT_UI_CONFIG, json);
-    _isLoaded = true;
-    logger.info('UI configuration loaded successfully from static config file.');
   } catch (error) {
     logger.warn('Error loading static UI config, falling back to defaults:', error);
+  }
+
+  // Browser preferences override the deploy-time static config. Guard this for
+  // build/prerender environments where localStorage is not available.
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const savedConfig = localStorage.getItem(UI_CONFIG_STORAGE_KEY);
+      if (savedConfig) {
+        const parsed = JSON.parse(savedConfig);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          nextConfig = deepMerge(nextConfig, parsed as Record<string, any>);
+        } else {
+          logger.warn('Saved UI config is not an object and was ignored.');
+        }
+      }
+    } catch (error) {
+      logger.warn('Could not load saved UI config preferences:', error);
+    }
+  }
+
+  _config = nextConfig;
+  _isLoaded = loadedStaticConfig;
+  if (loadedStaticConfig) {
+    logger.info('UI configuration loaded successfully from static config file.');
   }
 
   return _config;

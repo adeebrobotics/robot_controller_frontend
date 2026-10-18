@@ -177,6 +177,15 @@
         }
     });
 
+    // Keep the live renderer in sync with UI settings changes without requiring
+    // the scene or robot model to be re-created.
+    $effect(() => {
+        const enableInterpolation = visualizationConfig.enableInterpolation;
+        if (renderer) {
+            renderer.setInterpolationEnabled(enableInterpolation);
+        }
+    });
+
     // Watch for theme/mode changes and update the 3D scene background
     $effect(() => {
         // Read mode.current to subscribe to changes

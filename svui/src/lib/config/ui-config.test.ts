@@ -4,7 +4,8 @@ import {
   deepMerge,
   loadUiConfig,
   setUiConfig,
-  uiConfig
+  uiConfig,
+  UI_CONFIG_STORAGE_KEY
 } from '$lib/stores/system/ui-config.svelte';
 import { getUpdateIntervals } from './intervals';
 import { getStepSizeForAxis, getStepSizeDisplayText } from './jog-config';
@@ -17,6 +18,7 @@ describe('UI Config Architecture', () => {
   beforeEach(() => {
     setUiConfig(DEFAULT_UI_CONFIG);
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('DEFAULT_UI_CONFIG', () => {
@@ -121,6 +123,23 @@ describe('UI Config Architecture', () => {
       // Other values remain default
       expect(uiConfig.jog.drawing.canvasHeight).toBe(400);
       expect(uiConfig.commandTimeouts.defaultTimeoutMs).toBe(5000);
+    });
+
+    it('applies saved browser preferences over the static config', async () => {
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ polling: { positionMs: 180 } })
+      });
+      const localStorageMock = {
+        getItem: vi.fn().mockReturnValue(JSON.stringify({ polling: { positionMs: 125 } }))
+      };
+      vi.stubGlobal('localStorage', localStorageMock);
+
+      await loadUiConfig(mockFetch as unknown as typeof fetch);
+
+      expect(localStorageMock.getItem).toHaveBeenCalledWith(UI_CONFIG_STORAGE_KEY);
+      expect(uiConfig.polling.positionMs).toBe(125);
+      expect(uiConfig.polling.statusTrackingMs).toBe(DEFAULT_UI_CONFIG.polling.statusTrackingMs);
     });
 
     it('handles HTTP error responses gracefully by retaining defaults', async () => {

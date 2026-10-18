@@ -22,8 +22,8 @@
     let { visible = true, onclose } = $props();
 
     // State for the splash screen using Svelte 5 runes
-    let serverAddress = $state('127.0.0.1');
-    let serverPort = $state('55000');
+    let serverAddress = $state(uiConfig.server.defaultAddress);
+    let serverPort = $state(uiConfig.server.defaultPort);
 
     // Operation states
     let isConnecting = $state(false);
@@ -47,6 +47,8 @@
     onMount(async () => {
         // Initialize error state from connection store
         currentError = connection.connectionError();
+        serverAddress = uiConfig.server.defaultAddress;
+        serverPort = uiConfig.server.defaultPort;
 
         // Load saved server configuration from cookie if available
         try {
@@ -55,8 +57,8 @@
                 const result = await response.json();
                 if (result.success && result.data) {
                   //TODO: do not need defaults here?
-                    serverAddress = result.data.address || '127.0.0.1';
-                    serverPort = result.data.port || '55000';
+                    serverAddress = result.data.address || uiConfig.server.defaultAddress;
+                    serverPort = result.data.port || uiConfig.server.defaultPort;
                     logger.info('Loaded saved server configuration:', result.data);
                 }
             }
