@@ -1,31 +1,19 @@
 import { systemService } from '$lib/services/system.service';
+import { uiConfig } from './ui-config';
 
 /**
- * Get update intervals based on current environment mode
+ * Get update intervals based on current environment mode and static UI configuration
  */
 export function getUpdateIntervals() {
     const env = systemService.getEnvironmentInfo();
+    const polling = uiConfig.polling;
 
-    if (env.mode === 'test') {
-        return {
-            position: 1000,        // 1s for position tracking
-            statusTracking: 5000,  // 5s for status tracking
-            statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
-        };
-    }
+    const isSlowMode = env.mode === 'test' || env.mode === 'dev';
+    const positionInterval = isSlowMode ? polling.positionDevMs : polling.positionMs;
 
-    if (env.mode === 'dev') {
-        return {
-            position: 1000,        // 1000ms (1s) for position tracking in dev mode
-            statusTracking: 5000,  // 5s for status tracking
-            statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
-        };
-    }
-
-    // Default intervals for build/release (slower to reduce dropped frames)
     return {
-        position: 200,         // 200ms for position tracking
-        statusTracking: 5000,  // 5s for status tracking
-        statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
+        position: positionInterval,
+        statusTracking: polling.statusTrackingMs,
+        statusStaleTimeout: polling.statusStaleTimeoutMs
     };
 }

@@ -4,6 +4,7 @@
     // Stores/ state machine
     import { connection } from '$lib/stores/system/index.svelte';
     import { startPositionTracking } from '$lib/stores/system/runtime.svelte';
+    import { uiConfig } from '$lib/config/ui-config';
 
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
@@ -301,8 +302,12 @@
         if (controller.configuration()) {
             const modelName = controller.getRobotModelName();
             if (modelName) {
-                startPositionTracking();
-                logger.info('Position tracking started for model:', modelName);
+                if (uiConfig.polling.initialTracking) {
+                    startPositionTracking();
+                    logger.info('Position tracking started for model:', modelName);
+                } else {
+                    logger.info('Initial position tracking disabled by UI settings');
+                }
             }
         }
 

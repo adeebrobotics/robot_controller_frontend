@@ -7,6 +7,7 @@ import { DeltaConfig, type DeltaParams, isDeltaParams } from './delta_config';
 import { DeltaKinematics } from './delta_kinematics';
 import { DeltaParts, createDeltaParts } from './delta_parts';
 import { loadPartsFromConfig } from '../parts/asset_loader';
+import { uiConfig } from '$lib/config/ui-config';
 
 /**
  * Delta-specific position with rotation
@@ -37,7 +38,7 @@ export class DeltaRobotModel implements RobotModel {
   ) {
     this.config = config;
     this.modelId = config.modelId || 'Adeeb-D1000Z';
-    this.useDraco = options.useDraco ?? true;
+    this.useDraco = options.useDraco ?? uiConfig.visualization.useDraco;
 
     const modelParams = this.config.params.modelParams;
     if (!modelParams || !isDeltaParams(modelParams)) {

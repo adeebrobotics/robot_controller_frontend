@@ -28,15 +28,16 @@ export interface DeltaPartsOptions {
  */
 export function createDeltaParts(
     modelName: string = 'Adeeb-D1000Z',
-    options: DeltaPartsOptions = { useDraco: true }
+    options: DeltaPartsOptions = {}
 ): RobotParts & { models: Record<DeltaPartName, PartModel | undefined> } {
+    const useDraco = options.useDraco;
     const modelPaths = {
-        BASE: getModelPartUrl(modelName, 'upper_plate'),
-        PLATFORM: getModelPartUrl(modelName, 'lower_plate'),
-        UPPER_ARM: getModelPartUrl(modelName, 'upper_arm'),
-        LOWER_ARM: getModelPartUrl(modelName, 'lower_rod'),
-        UPPER_RZ: getModelPartUrl(modelName, 'upper_rz'),
-        LOWER_RZ: getModelPartUrl(modelName, 'lower_rz')
+        BASE: getModelPartUrl(modelName, 'upper_plate', useDraco),
+        PLATFORM: getModelPartUrl(modelName, 'lower_plate', useDraco),
+        UPPER_ARM: getModelPartUrl(modelName, 'upper_arm', useDraco),
+        LOWER_ARM: getModelPartUrl(modelName, 'lower_rod', useDraco),
+        UPPER_RZ: getModelPartUrl(modelName, 'upper_rz', useDraco),
+        LOWER_RZ: getModelPartUrl(modelName, 'lower_rz', useDraco)
     };
 
     return {

@@ -18,19 +18,19 @@ export interface SerialDHPartsOptions {
 export function createSerialDHParts(
     modelName: string = 'KUKA-LBR-iiwa-14-R820',
     jointCount: number = 7,
-    options: SerialDHPartsOptions = { useDraco: true }
+    options: SerialDHPartsOptions = {}
 ): RobotParts & { models: { base: PartModel; [key: string]: PartModel | undefined } } {
-    const useDraco = options.useDraco ?? true;
+    const useDraco = options.useDraco;
     const models: { base: PartModel; [key: string]: PartModel | undefined } = {
         base: {
-            path: getModelPartUrl(modelName, 'link_0'),
+            path: getModelPartUrl(modelName, 'link_0', useDraco),
             scale: [1, 1, 1]
         }
     };
 
     for (let i = 1; i <= jointCount; i++) {
         models[`link${i}`] = {
-            path: getModelPartUrl(modelName, `link_${i}`),
+            path: getModelPartUrl(modelName, `link_${i}`, useDraco),
             scale: [1, 1, 1]
         };
     }

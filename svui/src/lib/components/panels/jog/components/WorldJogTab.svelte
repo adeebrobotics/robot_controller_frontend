@@ -10,6 +10,7 @@
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
   import type { AxisName } from '$lib/services/jog.service';
+  import { uiConfig } from '$lib/config/ui-config';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
@@ -44,11 +45,11 @@
   // Canvas setup
   let canvas: HTMLCanvasElement;
   let axesManager: AxesManager;
-  // TODO: move these to a UI config file.
-  const canvasWidth = 400;
-  const canvasHeight = 400;
-  const tiltAngle = 15;
-  const axisLength = 175;
+  // Sourced from static UI config
+  const canvasWidth = $derived(uiConfig.jog.drawing.canvasWidth);
+  const canvasHeight = $derived(uiConfig.jog.drawing.canvasHeight);
+  const tiltAngle = $derived(uiConfig.jog.drawing.tiltAngle);
+  const axisLength = $derived(uiConfig.jog.drawing.axisLength);
 
   // Step size options for this tab
   const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];
@@ -177,10 +178,14 @@
     axesManager.initialize();
   }
 
-  // Reactively re-initialize axes when canvas, worldType, or isZUp changes
+  // Reactively re-initialize axes when canvas, worldType, isZUp, or config dimensions change
   $effect(() => {
     const type = effectiveWorldType;
     const _zUp = isZUp;
+    const _w = canvasWidth;
+    const _h = canvasHeight;
+    const _tilt = tiltAngle;
+    const _len = axisLength;
     if (canvas) {
       initializeAxes(type);
     }

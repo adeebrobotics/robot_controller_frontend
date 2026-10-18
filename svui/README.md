@@ -310,6 +310,32 @@ Environment information is displayed in the status bar during development.
 - **Default Robot Model**: Adeeb-D1000Z (Delta robot)
 - **Simulation Mode**: Enabled by default for development
 
+### Static UI Configuration (`ui-config.json`)
+
+Frontend parameters are decoupled into [`static/ui-config.json`](./static/ui-config.json), which is copied directly to `build/ui-config.json` in production builds. Operators can edit this file in any text editor without recompiling:
+
+- **Polling & Telemetry**:
+  - `polling.initialTracking`: Start position tracking automatically on startup (`true` / `false`).
+  - `polling.positionMs` / `positionDevMs`: Position tracking intervals.
+  - `polling.statusTrackingMs` / `statusStaleTimeoutMs`: Controller status tracking cadence and stale timeout.
+- **Command Timeouts**:
+  - `commandTimeouts.defaultTimeoutMs`: Default API request timeout.
+  - `commandTimeouts.motion`: Retry/wait time for robot physical motion.
+  - `commandTimeouts.requestOperational`, `calibration`, `coeValue`, `coeMeta`, `ethercatReadTimeoutMs`.
+- **Jog Panel Drawing & Interaction**:
+  - `jog.drawing.canvasWidth`, `canvasHeight`, `tiltAngle`, `axisLength`, `mode`.
+  - `jog.drawing.colors`: Linear (X, Y, Z) and rotary (RZ, RX, RY) axis colors.
+  - `jog.drawing.axisPalette`: Cycle palette for joint axes.
+  - `jog.stepSizes`: Step sizes for linear (mm) and angular (°) jog tabs.
+  - `jog.defaults`: Initial active tab and step size.
+- **3D Visualization**:
+  - `visualization.enableInterpolation`: Motion interpolation toggle.
+  - `visualization.useDraco`: Toggle Draco-compressed 3D models (`_draco.glb`) and `DRACOLoader` (`true` / `false`).
+- **Display Units**:
+  - `units.linear` and `units.angular`: Decimal precision, input step, and unit labels.
+
+Editor validation and autocomplete are provided by [`static/ui-config.schema.json`](./static/ui-config.schema.json).
+
 ### Runtime Configuration
 
 Settings can be modified through the UI Settings panel:

@@ -1,10 +1,26 @@
+import { uiConfig } from '$lib/config/ui-config';
+import type { PollTimeoutConfig } from '$lib/config/ui-config.types';
+
 /**
  * Command timeout & polling configurations.
  * waitTime: [ms] between GET polls
  * maxAttempts: max number of GET polls after initial POST
+ *
+ * Proxied dynamically to static UI configuration (uiConfig.commandTimeouts).
  */
-export const REQ_OP_REQ_OPTS = { waitTime: 5000, maxAttempts: 20 };
-export const COE_VALUE_REQ_OPTS = { waitTime: 50, maxAttempts: 12 };
-export const COE_META_REQ_OPTS = { waitTime: 20, maxAttempts: 10 };
-export const CALIB_REQ_OPTS = { waitTime: 2000, maxAttempts: 10 };
-export const MOTION_REQ_OPTS = { waitTime: 100, maxAttempts: 300 }; // 30s timeout for physical robot motion
+function createTimeoutProxy(getOpts: () => PollTimeoutConfig): { waitTime: number; maxAttempts: number } {
+  return new Proxy({} as { waitTime: number; maxAttempts: number }, {
+    get(_, prop: 'waitTime' | 'maxAttempts') {
+      const opts = getOpts();
+      if (prop === 'waitTime') return opts.waitTimeMs;
+      if (prop === 'maxAttempts') return opts.maxAttempts;
+      return (opts as any)[prop];
+    }
+  });
+}
+
+export const REQ_OP_REQ_OPTS = createTimeoutProxy(() => uiConfig.commandTimeouts.requestOperational);
+export const COE_VALUE_REQ_OPTS = createTimeoutProxy(() => uiConfig.commandTimeouts.coeValue);
+export const COE_META_REQ_OPTS = createTimeoutProxy(() => uiConfig.commandTimeouts.coeMeta);
+export const CALIB_REQ_OPTS = createTimeoutProxy(() => uiConfig.commandTimeouts.calibration);
+export const MOTION_REQ_OPTS = createTimeoutProxy(() => uiConfig.commandTimeouts.motion);

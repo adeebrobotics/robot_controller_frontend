@@ -9,11 +9,6 @@ import { getServerInstance } from '$lib/services/api-runtime';
 import { getUpdateIntervals } from '$lib/config/intervals';
 import type { StatusData } from '$lib/api/types/common';
 
-const intervals = getUpdateIntervals();
-const POSITION_UPDATE_INTERVAL = intervals.position;
-const STATUS_TRACKING_INTERVAL = intervals.statusTracking;
-const STATUS_STALE_TIMEOUT = intervals.statusStaleTimeout;
-
 // Position tracking is user-controlled, but shares the status poller's request.
 let _isPositionTracking = $state(false);
 let _positionUpdatedAt = $state<number | null>(null);
@@ -32,7 +27,8 @@ export const isStatusTrackingRunning = { get current() { return _isStatusTrackin
 export const statusHealth = { get current() { return _statusHealth; } };
 
 function pollInterval(): number {
-  return _isPositionTracking ? POSITION_UPDATE_INTERVAL : STATUS_TRACKING_INTERVAL;
+  const intervals = getUpdateIntervals();
+  return _isPositionTracking ? intervals.position : intervals.statusTracking;
 }
 
 function scheduleStatusPoll(delay = pollInterval()): void {
@@ -45,16 +41,18 @@ function scheduleStatusPoll(delay = pollInterval()): void {
 }
 
 function updateHealthAfterFailure(now: number): void {
-  _statusHealth = lastStatusUpdateTime > 0 && now - lastStatusUpdateTime > STATUS_STALE_TIMEOUT
+  const staleTimeout = getUpdateIntervals().statusStaleTimeout;
+  _statusHealth = lastStatusUpdateTime > 0 && now - lastStatusUpdateTime > staleTimeout
     ? 'stale'
     : 'disconnected';
 }
 
 function updateHealthFromCachedData(now: number): void {
+  const staleTimeout = getUpdateIntervals().statusStaleTimeout;
   if (lastStatusUpdateTime === 0) {
     _statusHealth = 'disconnected';
   } else {
-    _statusHealth = now - lastStatusUpdateTime > STATUS_STALE_TIMEOUT ? 'stale' : 'connected';
+    _statusHealth = now - lastStatusUpdateTime > staleTimeout ? 'stale' : 'connected';
   }
 }
 

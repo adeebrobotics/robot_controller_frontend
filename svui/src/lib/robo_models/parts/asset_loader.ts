@@ -13,12 +13,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { logger } from '$lib/utils/logger';
 import type { RobotParts, PartModel, PartMaterial } from '../interfaces/robot_parts';
+import { uiConfig } from '$lib/config/ui-config';
 
 /**
  * Options for asset loading
  */
 export interface AssetLoaderOptions {
-  /** Enable DRACO compression support (default: false) */
+  /** Enable DRACO compression support (default: from uiConfig.visualization.useDraco) */
   useDraco?: boolean;
   
   /** DRACO decoder path (default: '/draco/') */
@@ -27,14 +28,28 @@ export interface AssetLoaderOptions {
 
 /**
  * Resolves the public URL for a robot model part from the static /models directory.
+ * Supports choosing between Draco compressed (_draco.glb) and standard (.glb) assets.
  *
  * @param modelName - Model/folder name (e.g. 'Adeeb-D1000Z', 'ARC1000', 'CustomRobot')
  * @param partFileName - Part file name with or without .glb extension (e.g. 'upper_plate', 'link_0')
- * @returns The public URL relative to the web root (e.g. '/models/Adeeb-D1000Z/upper_plate.glb')
+ * @param useDraco - Explicit flag to choose Draco variant (defaults to uiConfig.visualization.useDraco)
+ * @returns The public URL relative to the web root
  */
-export function getModelPartUrl(modelName: string, partFileName: string): string {
-  const fileName = partFileName.endsWith('.glb') ? partFileName : `${partFileName}.glb`;
-  return `/models/${modelName}/${fileName}`;
+export function getModelPartUrl(modelName: string, partFileName: string, useDraco?: boolean): string {
+  const draco = useDraco !== undefined ? useDraco : uiConfig.visualization.useDraco;
+  let cleanName = partFileName.replace(/\.glb$/, '');
+
+  if (draco) {
+    if (!cleanName.endsWith('_draco') && (modelName === 'Adeeb-D1000Z' || modelName === 'Adeeb-D1000Za')) {
+      cleanName = `${cleanName}_draco`;
+    }
+  } else {
+    if (cleanName.endsWith('_draco') && modelName !== 'Adeeb-D1000Za') {
+      cleanName = cleanName.replace(/_draco$/, '');
+    }
+  }
+
+  return `/models/${modelName}/${cleanName}.glb`;
 }
 
 /**
@@ -67,7 +82,7 @@ export async function loadPartsFromConfig(
   parts: RobotParts,
   options: AssetLoaderOptions = {}
 ): Promise<LoadedParts> {
-  const { useDraco = false, dracoDecoderPath = '/draco/' } = options;
+  const { useDraco = uiConfig.visualization.useDraco, dracoDecoderPath = '/draco/' } = options;
   
   logger.info(`Loading robot parts: ${parts.partsId}`);
   

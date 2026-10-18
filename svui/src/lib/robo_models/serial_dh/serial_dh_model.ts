@@ -7,6 +7,7 @@ import { createSerialDHParts } from './serial_dh_parts';
 import { forwardKinematicsRad, transMatToPos } from './serial_dh_kinematics';
 import type { SerialDHParams } from './serial_dh_config';
 import { loadPartsFromConfig } from '../parts/asset_loader';
+import { uiConfig } from '$lib/config/ui-config';
 
 export interface SerialDHRobotModelOptions {
   useDraco?: boolean;
@@ -27,7 +28,7 @@ export class SerialDHRobotModel implements RobotModel {
   ) {
     this.config = config;
     this.modelId = config.modelId;
-    this.useDraco = options.useDraco ?? true;
+    this.useDraco = options.useDraco ?? uiConfig.visualization.useDraco;
 
     const links = config.params.modelParams?.links;
     if (!links?.length) {

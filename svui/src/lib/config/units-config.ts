@@ -1,17 +1,19 @@
+import { uiConfig } from './ui-config';
+
 /**
  * Units Configuration
  * 
  * This file contains all unit-related configuration parameters for position display
- * and input formatting throughout the application.
+ * and input formatting throughout the application, sourced from static UI config.
  */
 
-// Precision constants for position values
-export const LINEAR_PRECISION = 1; // mm - use Math.round for 1mm precision
-export const ANGULAR_PRECISION = 0.1; // degrees - use toFixed(1) for 0.1° precision
+// Precision constants for position values (proxied for dynamic config updates)
+export const LINEAR_PRECISION = 1;
+export const ANGULAR_PRECISION = 0.1;
 
 // Display decimal places
-export const LINEAR_DISPLAY_DECIMALS = 0; // No decimal places for linear (mm)
-export const ANGULAR_DISPLAY_DECIMALS = 1; // One decimal place for angular (degrees)
+export const LINEAR_DISPLAY_DECIMALS = 0;
+export const ANGULAR_DISPLAY_DECIMALS = 1;
 
 // Unit labels
 export const LINEAR_UNIT = 'mm';
@@ -23,7 +25,9 @@ export const ANGULAR_UNIT = '°';
  * @returns Step value as string for input step attribute
  */
 export function getInputStep(isLinear: boolean): string {
-  return isLinear ? LINEAR_PRECISION.toString() : ANGULAR_PRECISION.toString();
+  return isLinear
+    ? uiConfig.units.linear.precision.toString()
+    : uiConfig.units.angular.precision.toString();
 }
 
 /**
@@ -32,7 +36,7 @@ export function getInputStep(isLinear: boolean): string {
  * @returns Unit label string
  */
 export function getUnitLabel(isLinear: boolean): string {
-  return isLinear ? LINEAR_UNIT : ANGULAR_UNIT;
+  return isLinear ? uiConfig.units.linear.unit : uiConfig.units.angular.unit;
 }
 
 /**
@@ -41,9 +45,5 @@ export function getUnitLabel(isLinear: boolean): string {
  * @returns Number of decimal places
  */
 export function getDisplayDecimals(isLinear: boolean): number {
-  return isLinear ? LINEAR_DISPLAY_DECIMALS : ANGULAR_DISPLAY_DECIMALS;
+  return isLinear ? uiConfig.units.linear.decimals : uiConfig.units.angular.decimals;
 }
-
-
-
-

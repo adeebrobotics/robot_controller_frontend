@@ -5,6 +5,7 @@ import { SimpleAxisFactory } from './simple-axis-factory';
 import type { WorldType, Group } from '$lib/types/controller.types';
 import type { WorldAxisName } from '$lib/components/panels/jog/types/jog-panel.types';
 import { logger } from '$lib/utils/logger';
+import { uiConfig } from '$lib/config/ui-config';
 
 export type { WorldType };
 
@@ -137,10 +138,11 @@ export function createWorldJogAxes(
   options?: WorldJogLayoutOptions,
   onMarkerClick?: (event: MarkerClickEvent) => void
 ): BaseAxis[] {
-  const canvasWidth = options?.canvasWidth ?? 400;
-  const canvasHeight = options?.canvasHeight ?? 400;
-  const tiltAngle = options?.tiltAngle ?? 15;
-  const axisLength = options?.axisLength ?? 175;
+  const drawConfig = uiConfig.jog.drawing;
+  const canvasWidth = options?.canvasWidth ?? drawConfig.canvasWidth;
+  const canvasHeight = options?.canvasHeight ?? drawConfig.canvasHeight;
+  const tiltAngle = options?.tiltAngle ?? drawConfig.tiltAngle;
+  const axisLength = options?.axisLength ?? drawConfig.axisLength;
   const isZUp = resolveIsZUp(worldType, options);
 
   const centerX = canvasWidth / 2;
@@ -157,7 +159,7 @@ export function createWorldJogAxes(
     end: axCoords.x[1]
   };
   axes.push(
-    SimpleAxisFactory.createAxis('x', 'X', '#dc2626', xAxisParams, undefined, onMarkerClick)
+    SimpleAxisFactory.createAxis('x', 'X', drawConfig.colors.x, xAxisParams, undefined, onMarkerClick)
   );
 
   const yAxisParams: LinearAxisParams = {
@@ -166,7 +168,7 @@ export function createWorldJogAxes(
     end: axCoords.y[1]
   };
   axes.push(
-    SimpleAxisFactory.createAxis('y', 'Y', '#16a34a', yAxisParams, undefined, onMarkerClick)
+    SimpleAxisFactory.createAxis('y', 'Y', drawConfig.colors.y, yAxisParams, undefined, onMarkerClick)
   );
 
   const zAxisParams: LinearAxisParams = {
@@ -175,7 +177,7 @@ export function createWorldJogAxes(
     end: axCoords.z[1]
   };
   axes.push(
-    SimpleAxisFactory.createAxis('z', 'Z', '#2563eb', zAxisParams, undefined, onMarkerClick)
+    SimpleAxisFactory.createAxis('z', 'Z', drawConfig.colors.z, zAxisParams, undefined, onMarkerClick)
   );
 
   if (worldType === 'XYZ') {
@@ -197,7 +199,7 @@ export function createWorldJogAxes(
         ...(options.rz as Partial<TiltedCircleAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('rz', 'RZ', '#9333ea', rzParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('rz', 'RZ', drawConfig.colors.rz, rzParams, undefined, onMarkerClick)
       );
     } else {
       const rzParams: Projected3DArcAxisParams = {
@@ -214,12 +216,13 @@ export function createWorldJogAxes(
         ...(options?.rz as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('rz', 'RZ', '#9333ea', rzParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('rz', 'RZ', drawConfig.colors.rz, rzParams, undefined, onMarkerClick)
       );
     }
   } else if (worldType === 'XYZRxyz') {
     // XYZRxyz: Linear axes + RX, RY, RZ
-    if (options?.mode === 'tiltedCircle' || options?.rz?.type === 'tiltedCircle') {
+    const isTiltedCircle = (options?.mode ?? drawConfig.mode) === 'tiltedCircle' || options?.rz?.type === 'tiltedCircle';
+    if (isTiltedCircle) {
       const rzParams: TiltedCircleAxisParams = {
         type: 'tiltedCircle',
         center: [centerX, centerY + 110],
@@ -231,7 +234,7 @@ export function createWorldJogAxes(
         ...(options?.rz as Partial<TiltedCircleAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('rz', 'RZ', '#9333ea', rzParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('rz', 'RZ', drawConfig.colors.rz, rzParams, undefined, onMarkerClick)
       );
 
       const rxParams: TiltedCircleAxisParams = {
@@ -245,7 +248,7 @@ export function createWorldJogAxes(
         ...(options?.rx as Partial<TiltedCircleAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('rx', 'RX', '#f43f5e', rxParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('rx', 'RX', drawConfig.colors.rx, rxParams, undefined, onMarkerClick)
       );
 
       const ryParams: TiltedCircleAxisParams = {
@@ -259,7 +262,7 @@ export function createWorldJogAxes(
         ...(options?.ry as Partial<TiltedCircleAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('ry', 'RY', '#0d9488', ryParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('ry', 'RY', drawConfig.colors.ry, ryParams, undefined, onMarkerClick)
       );
     } else {
       // Default: True 3D Axonometric Projected Arcs (Inter-Axis Corner Layout)
@@ -277,7 +280,7 @@ export function createWorldJogAxes(
         ...(options?.rz as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('rz', 'RZ', '#9333ea', rzParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('rz', 'RZ', drawConfig.colors.rz, rzParams, undefined, onMarkerClick)
       );
 
       const rxParams: Projected3DArcAxisParams = {
@@ -294,7 +297,7 @@ export function createWorldJogAxes(
         ...(options?.rx as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('rx', 'RX', '#f43f5e', rxParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('rx', 'RX', drawConfig.colors.rx, rxParams, undefined, onMarkerClick)
       );
 
       const ryParams: Projected3DArcAxisParams = {
@@ -311,7 +314,7 @@ export function createWorldJogAxes(
         ...(options?.ry as Partial<Projected3DArcAxisParams>)
       };
       axes.push(
-        SimpleAxisFactory.createAxis('ry', 'RY', '#0d9488', ryParams, undefined, onMarkerClick)
+        SimpleAxisFactory.createAxis('ry', 'RY', drawConfig.colors.ry, ryParams, undefined, onMarkerClick)
       );
     }
   }

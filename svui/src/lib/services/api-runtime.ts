@@ -3,11 +3,14 @@ import { ApiClient } from '$lib/api/client';
 import { ServerApi } from '$lib/api/server';
 import { ApiStoreRequestTracker } from './api-store-tracker';
 import { logger } from '$lib/utils/logger';
+import { uiConfig } from '$lib/config/ui-config';
 
-const DEFAULT_CONFIG: ApiConfig = {
-  baseUrl: '/api',
-  timeout: 5000,
-};
+export function getDefaultApiConfig(): ApiConfig {
+  return {
+    baseUrl: '/api',
+    timeout: uiConfig.commandTimeouts.defaultTimeoutMs,
+  };
+}
 
 let serverInstance: ServerApi | null = null;
 
@@ -18,7 +21,7 @@ function composeServer(config: ApiConfig): ServerApi {
 }
 
 /** Application composition entry point for the controller API runtime. */
-export function initServer(config: ApiConfig = DEFAULT_CONFIG): ServerApi {
+export function initServer(config: ApiConfig = getDefaultApiConfig()): ServerApi {
   logger.info('Initializing server with config:', config);
   serverInstance = composeServer(config);
   return serverInstance;

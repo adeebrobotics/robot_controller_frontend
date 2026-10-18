@@ -57,11 +57,12 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { systemService } from '$lib/services/system.service';
+  import { uiConfig } from '$lib/config/ui-config';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────
   const META_CONCURRENCY   = 1;
   const UI_FLUSH_EVERY     = 2;
-  const READ_TIMEOUT_MS    = 10000;
+  const READ_TIMEOUT_MS    = uiConfig.commandTimeouts.ethercatReadTimeoutMs;
   const COOLDOWN_MAJOR_MS  = 1500;
   const COOLDOWN_MINOR_MS  = 1000;
   const MAX_READS_PER_TICK = 1;
