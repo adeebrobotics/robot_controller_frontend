@@ -63,7 +63,7 @@ function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) =>
 // Create a custom logger implementation
 const env = systemService.getEnvironmentInfo();
 const config: LoggerConfig = {
-    level: (env.mode === 'test' || env.mode === 'dev') ? 'debug' : 'info',
+    level: 'info',
     prefix: '',
     enableSyslog: false,
     syslogSource: 'system'

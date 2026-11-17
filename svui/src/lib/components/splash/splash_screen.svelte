@@ -1,7 +1,6 @@
 <script lang="ts">
     import { logger } from '$lib/utils/logger';
     import { connection } from '$lib/stores/system/index.svelte';
-    import { startPositionTracking } from '$lib/stores/system/runtime.svelte';
     import { DEBUG } from '$lib/config/debug';
     
     import { systemService as system } from '$lib/services/system.service';
@@ -294,16 +293,6 @@
 
     // Function to close the splash screen
     function closeSplashScreen() {
-        // Start the runtime tracking loop so the 3D view and any open
-        // panels can read live status from the controller.
-        if (controller.configuration()) {
-            const modelName = controller.getRobotModelName();
-            if (modelName) {
-                startPositionTracking();
-                logger.info('Position tracking started for model:', modelName);
-            }
-        }
-
         // Call the close callback
         onclose?.();
         logger.info('Splash screen closed');

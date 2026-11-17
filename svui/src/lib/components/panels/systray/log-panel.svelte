@@ -8,7 +8,7 @@
   import { Info, AlertTriangle, AlertCircle, CheckCircle } from "@lucide/svelte";
   import { Settings, Terminal, Cpu, Monitor, FileCode2, Box } from "@lucide/svelte";
   import LogFilterPopover from "./dialogs/log-filter-popover.svelte";
-  import { getTypeBadgeVariant, getTypeColorClasses, getSourceBadgeVariant, getMessageClasses } from "./parts/badge-utils.svelte";
+  import { getTypeColorClasses, getSourceColorClasses, getMessageClasses } from "./parts/badge-utils.svelte";
 
   // Get reactive messages from syslog service using Svelte 5 runes
   let messages = $state<SyslogMessage[]>([]);
@@ -113,7 +113,7 @@
       {#if hasActiveFilters()}
         <div class="flex flex-wrap gap-1 max-w-[300px] overflow-hidden">
             {#each selectedTypes.slice(0, 25) as type}
-            <Badge variant={getTypeBadgeVariant(type)} class="text-[10px] py-0 h-5">
+            <Badge variant="outline" class="{getTypeColorClasses(type)} text-[10px] py-0 h-5">
               {type}
               <button class="ml-1" onclick={() => toggleType(type)}>
                 <X class="size-3" />
@@ -122,7 +122,7 @@
           {/each}
 
           {#each selectedSources as source}
-            <Badge variant={getSourceBadgeVariant(source)} class="text-[10px] py-0 h-5">
+            <Badge variant="outline" class="{getSourceColorClasses(source)} text-[10px] py-0 h-5">
               {source}
               <button class="ml-1" onclick={() => toggleSource(source)}>
                 <X class="size-3" />
@@ -168,7 +168,7 @@
         {#each filteredMessages() as msg, index (`${msg.id || 'msg'}-${index}`)}
           <div class="px-2 py-1 rounded border {getMessageClasses(msg.type)} text-xs flex items-center gap-2 truncate">
             <span class="text-gray-500 shrink-0">[{formatTime(msg.time)}]</span>
-            <div class="shrink-0 p-1 rounded bg-gray-100" title="{msg.source}">
+            <div class="shrink-0 p-1 rounded border {getSourceColorClasses(msg.source)}" title="{msg.source}">
               {#if msg.source === 'system'}
                 <Settings class="w-3 h-3" />
               {:else if msg.source === 'api'}

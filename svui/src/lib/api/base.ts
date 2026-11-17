@@ -201,7 +201,7 @@ export class BaseApi {
     
     // Send initial POST request with cmd_idx
     const postResponse = await this.request<T>('POST', endpoint, dataWithCmdIdx, options);
-    logger.info('POST Response for endpoint:', endpoint, postResponse);
+    logger.debug('POST Response for endpoint:', endpoint, postResponse);
     if (!postResponse.success) {
       return postResponse;
     }
@@ -211,7 +211,7 @@ export class BaseApi {
     while (attempts < maxAttempts) {
       // Check if waiting was cleared
       if (apiStore.waitClearVersion !== startVersion) {
-        logger.info('Waiting cleared for endpoint:', endpoint);
+        logger.debug('Waiting cleared for endpoint:', endpoint);
         return {
           success: false,
           data: undefined,
@@ -223,11 +223,11 @@ export class BaseApi {
       }
 
       await new Promise(resolve => setTimeout(resolve, waitTime));
-      logger.info('Waiting for response: ', waitTime);
+      logger.debug('Waiting for response: ', waitTime);
       
       // Check again after timeout in case waiting was cleared during sleep
       if (apiStore.waitClearVersion !== startVersion) {
-        logger.info('Waiting cleared during sleep for endpoint:', endpoint);
+        logger.debug('Waiting cleared during sleep for endpoint:', endpoint);
         return {
           success: false,
           data: undefined,
@@ -241,7 +241,7 @@ export class BaseApi {
       // Poll GET with cmd_idx in the path
       const pollEndpoint = `${endpoint}/${cmd_idx}`;
       const getResponse = await this.request<T>('GET', pollEndpoint, undefined, options);
-      logger.info('GET Response for endpoint:', pollEndpoint, getResponse);
+      logger.debug('GET Response for endpoint:', pollEndpoint, getResponse);
       if (!getResponse.success) {
         return getResponse;
       }

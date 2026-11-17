@@ -29,6 +29,7 @@
     metaTotal:        number;
     metaDone:         boolean;
     valuePendingKeys: Set<string>;
+    valueLastReadAt:  Map<string, number>;
     metaRunning:      boolean;
     childPromises:    Map<string, Promise<void>>;
   };
@@ -46,6 +47,7 @@
         metaTotal:        0,
         metaDone:         false,
         valuePendingKeys: new Set(),
+        valueLastReadAt:  new Map(),
         metaRunning:      false,
         childPromises:    new Map(),
       });
@@ -58,6 +60,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { getServerInstance } from '$lib/api/server';
   import type { ApiResponse } from '$lib/api/types';
+  import { Pencil } from '@lucide/svelte';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────
   const META_CONCURRENCY   = 1;
@@ -156,6 +159,7 @@
 
           // These now correctly reference the `key` and `val` from this closure
           c.values.set(key, val);
+          c.valueLastReadAt.set(key, Date.now());
           c.valuePendingKeys.delete(key);
           c.valueVersion++;
         })
@@ -350,17 +354,23 @@
       (entries) => {
         const c = getOrCreateCache(slaveIdx);
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
           const key = (entry.target as HTMLElement).dataset.rowKey;
           if (!key) continue;
-          if (!c.valuePendingKeys.has(key) && !c.values.has(key)) {
+
+          if (!entry.isIntersecting) {
+            c.valuePendingKeys.delete(key);
+            continue;
+          }
+
+          const lastReadAt = c.valueLastReadAt.get(key) ?? 0;
+          if (Date.now() - lastReadAt >= VALUE_TTL) {
             c.valuePendingKeys.add(key);
           }
         }
       },
       {
         root: tableScrollEl,
-        rootMargin: '200px 0px',
+        rootMargin: '50px 0px',
         threshold: 0,
       }
     );
@@ -649,14 +659,20 @@
     writeError = '';
     try {
       await writeRowValue(editingRow, slaveIdx, num);
-      const updated = await readRowValue(editingRow, slaveIdx);
       const c = getOrCreateCache(slaveIdx);
-      c.values.set(editingRow.key, updated);
+      c.values.set(
+        editingRow.key,
+        formatRawValue(editingRow.baseDataType, num, editingRow.subIndex, editingRow.elements),
+      );
+      c.valueLastReadAt.set(editingRow.key, Date.now());
       c.valueVersion++;
       // FIX 6: sync both local reactive vars so the UI re-renders
       values       = new Map(c.values);
       valueVersion = c.valueVersion;
-      closeDialog();
+      dialogOpen   = false;
+      editingRow   = null;
+      editValue    = '';
+      writeError   = '';
     } catch (e: any) {
       markBusy(e.message || String(e));
       writeError = e.message || String(e);
@@ -823,12 +839,15 @@
               <td class="px-2">
                 {#if isWritable(parent.access) && !parent.hasChildren}
                   <button
-                    class="font-mono text-blue-600 dark:text-blue-400
+                    class="flex items-center gap-1 font-mono text-blue-600 dark:text-blue-400
                            hover:bg-blue-50 dark:hover:bg-blue-900/30
                            rounded px-1 py-0.5 w-full text-left truncate transition-colors"
-                    title="Double-click to edit"
-                    on:dblclick={() => openEdit(parent)}
-                  >{getDisplayValue(parent)}</button>
+                    title="Edit value"
+                    on:click={() => openEdit(parent)}
+                  >
+                    <Pencil class="size-3 shrink-0" />
+                    <span class="truncate">{getDisplayValue(parent) || 'Edit'}</span>
+                  </button>
                 {:else}
                   <span class="font-mono text-zinc-700 dark:text-zinc-300 truncate block px-1">
                     {getDisplayValue(parent)}
@@ -871,12 +890,15 @@
                     <td class="px-2 text-[10px]">
                       {#if isWritable(child.access)}
                         <button
-                          class="font-mono text-blue-600 dark:text-blue-400
+                          class="flex items-center gap-1 font-mono text-blue-600 dark:text-blue-400
                                  hover:bg-blue-50 dark:hover:bg-blue-900/30
                                  rounded px-1 py-0.5 w-full text-left truncate transition-colors"
-                          title="Double-click to edit"
-                          on:dblclick={() => openEdit(child)}
-                        >{getDisplayValue(child)}</button>
+                          title="Edit value"
+                          on:click={() => openEdit(child)}
+                        >
+                          <Pencil class="size-3 shrink-0" />
+                          <span class="truncate">{getDisplayValue(child) || 'Edit'}</span>
+                        </button>
                       {:else}
                         <span class="font-mono text-zinc-600 dark:text-zinc-400 truncate block px-1">
                           {getDisplayValue(child)}
