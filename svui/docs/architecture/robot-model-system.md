@@ -152,13 +152,13 @@ See [Robot Model Types](../reference/robot-model-types.md) for the complete inte
 Robot models are loaded through the `RobotLoader` service, which manages model instantiation and asset loading. The loading flow:
 
 **Step 1: Configuration Extraction**
-- Extract model name from controller configuration
-- Validate model name against supported models
-- Fall back to default model if invalid
+- Read the selected `Group` from controller configuration
+- Use the group's `group_type` and group-level `model_name` as the model input
+- Validate the configured model name and its parameter block before construction
 
 **Step 2: Model Instantiation**
 - Create model instance via factory pattern
-- Pass configuration to model constructor
+- Convert the selected group's parameters into the model's internal units and pass them to the constructor
 - Initialize kinematics engine
 
 **Step 3: Asset Loading**

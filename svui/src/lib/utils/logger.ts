@@ -1,6 +1,6 @@
 import type { MessageSource, MessageType } from '../types/syslog.types';
 import { syslog } from '../services/syslog.service';
-import { systemService } from '../services/system.service';
+import { getEnvironmentInfo } from './environment';
 
 export enum LogEnvironment {
     DEV,
@@ -61,7 +61,7 @@ function createLogMethod(logFn: (prefix: string, msg: string, ...args: any[]) =>
 }
 
 // Create a custom logger implementation
-const env = systemService.getEnvironmentInfo();
+const env = getEnvironmentInfo();
 const config: LoggerConfig = {
     level: 'info',
     prefix: '',

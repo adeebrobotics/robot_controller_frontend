@@ -151,7 +151,8 @@ export const DrawingUtils = {
         color: string,
         strokeWidth: number,
         isDashed: boolean = false,
-        alpha: number = 1.0
+        alpha: number = 1.0,
+        rotation: number = 0
     ): void => {
         // Save the current context state
         ctx.save();
@@ -160,6 +161,9 @@ export const DrawingUtils = {
         const tiltAngleRad = (tiltAngle) * Math.PI / 180;
         const startAngleRad = (startAngle) * Math.PI / 180;
         const endAngleRad = (endAngle) * Math.PI / 180;
+        const rotationRad = (rotation * Math.PI) / 180;
+        const cosRot = Math.cos(rotationRad);
+        const sinRot = Math.sin(rotationRad);
         
         // Set drawing style
         ctx.strokeStyle = color;
@@ -181,18 +185,11 @@ export const DrawingUtils = {
         
         // Loop from start angle to end angle
         for (let angle = startAngleRad; angle <= endAngleRad; angle += angleStep) {
-            // Calculate 3D coordinates of a point on a flat circle in the XY plane
-            const x3d_flat = radius * Math.cos(angle);
-            const y3d_flat = radius * Math.sin(angle);
-            const z3d_flat = 0;
+            const x0 = radius * Math.cos(angle);
+            const y0 = -radius * Math.sin(angle) * Math.cos(tiltAngleRad);
             
-            // Apply rotation around the X-axis to tilt the circle upwards
-            const x3d_tilted = x3d_flat;
-            const y3d_tilted = y3d_flat * Math.cos(tiltAngleRad) - z3d_flat * Math.sin(tiltAngleRad);
-            
-            // Project onto the 2D canvas (Orthographic projection)
-            const canvasX = center[0] + x3d_tilted;
-            const canvasY = center[1] - y3d_tilted; // Subtract because canvas Y increases downwards
+            const canvasX = center[0] + (x0 * cosRot - y0 * sinRot);
+            const canvasY = center[1] + (x0 * sinRot + y0 * cosRot);
             
             // Draw line segment
             if (firstPoint) {
@@ -205,12 +202,10 @@ export const DrawingUtils = {
         
         // Ensure the final exact end point is drawn
         const finalAngle = endAngleRad;
-        const x3d_flat_final = radius * Math.cos(finalAngle);
-        const y3d_flat_final = radius * Math.sin(finalAngle);
-        const x3d_tilted_final = x3d_flat_final;
-        const y3d_tilted_final = y3d_flat_final * Math.cos(tiltAngleRad);
-        const canvasX_final = center[0] + x3d_tilted_final;
-        const canvasY_final = center[1] - y3d_tilted_final;
+        const x0Final = radius * Math.cos(finalAngle);
+        const y0Final = -radius * Math.sin(finalAngle) * Math.cos(tiltAngleRad);
+        const canvasX_final = center[0] + (x0Final * cosRot - y0Final * sinRot);
+        const canvasY_final = center[1] + (x0Final * sinRot + y0Final * cosRot);
         
         // Only draw if the loop didn't already place a point very close to the end
         if (!firstPoint) {
@@ -241,32 +236,163 @@ export const DrawingUtils = {
      * @param radius - Radius of the circle
      * @param tiltAngle - Angle to tilt the circle in degrees
      * @param angle - Angle in degrees
+     * @param rotation - Screen-space in-plane rotation in degrees (optional)
      * @returns Point coordinates [x, y]
      */
     getPointOnTiltedCircle: (
         center: [number, number],
         radius: number,
         tiltAngle: number,
-        angle: number
+        angle: number,
+        rotation: number = 0
     ): [number, number] => {
         // Convert angles to radians
         const tiltAngleRad = tiltAngle * Math.PI / 180;
         const angleRad = angle * Math.PI / 180;
+        const rotationRad = (rotation * Math.PI) / 180;
         
-        // Calculate 3D coordinates of a point on a flat circle
-        const x3d_flat = radius * Math.cos(angleRad);
-        const y3d_flat = radius * Math.sin(angleRad);
-        const z3d_flat = 0;
+        const x0 = radius * Math.cos(angleRad);
+        const y0 = -radius * Math.sin(angleRad) * Math.cos(tiltAngleRad);
         
-        // Apply rotation to tilt the circle
-        const x3d_tilted = x3d_flat;
-        const y3d_tilted = y3d_flat * Math.cos(tiltAngleRad) - z3d_flat * Math.sin(tiltAngleRad);
+        const cosRot = Math.cos(rotationRad);
+        const sinRot = Math.sin(rotationRad);
         
-        // Project onto the 2D canvas
-        const canvasX = center[0] + x3d_tilted;
-        const canvasY = center[1] - y3d_tilted;
+        const canvasX = center[0] + (x0 * cosRot - y0 * sinRot);
+        const canvasY = center[1] + (x0 * sinRot + y0 * cosRot);
         
         return [canvasX, canvasY];
+    },
+
+    /**
+     * Project a 3D coordinate [X, Y, Z] to 2D canvas screen space using axonometric projection
+     */
+    project3D: (
+        point3D: [number, number, number],
+        center2D: [number, number] = [0, 0],
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
+    ): [number, number] => {
+        const alphaRad = (tiltAngleDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const sinAlpha = Math.sin(alphaRad);
+        const [x, y, z] = point3D;
+        const zOffset = isZUp ? -z : z;
+        return [
+            center2D[0] + (x - y) * cosAlpha,
+            center2D[1] + (x + y) * sinAlpha + zOffset
+        ];
+    },
+
+    /**
+     * Compute a 2D canvas coordinate for a point on a 3D circle around X, Y, or Z axis
+     */
+    getPointOn3DArc: (
+        normalAxis: 'x' | 'y' | 'z',
+        center3D: [number, number, number],
+        radius: number,
+        angleDeg: number,
+        center2D: [number, number] = [0, 0],
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
+    ): [number, number] => {
+        const rad = (angleDeg * Math.PI) / 180;
+        let x = center3D[0];
+        let y = center3D[1];
+        let z = center3D[2];
+        if (normalAxis === 'x') {
+            y += radius * Math.cos(rad);
+            z += radius * Math.sin(rad);
+        } else if (normalAxis === 'y') {
+            x += radius * Math.sin(rad);
+            z += radius * Math.cos(rad);
+        } else {
+            x += radius * Math.cos(rad);
+            y += radius * Math.sin(rad);
+        }
+        return DrawingUtils.project3D([x, y, z], center2D, tiltAngleDeg, isZUp);
+    },
+
+    /**
+     * Compute the normalized 2D canvas tangent vector along increasing angle on a 3D circle
+     */
+    getTangentOn3DArc: (
+        normalAxis: 'x' | 'y' | 'z',
+        radius: number,
+        angleDeg: number,
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
+    ): [number, number] => {
+        const rad = (angleDeg * Math.PI) / 180;
+        const alphaRad = (tiltAngleDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const sinAlpha = Math.sin(alphaRad);
+        let dx = 0, dy = 0, dz = 0;
+        if (normalAxis === 'x') {
+            dy = -radius * Math.sin(rad);
+            dz = radius * Math.cos(rad);
+        } else if (normalAxis === 'y') {
+            dx = radius * Math.cos(rad);
+            dz = -radius * Math.sin(rad);
+        } else {
+            dx = -radius * Math.sin(rad);
+            dy = radius * Math.cos(rad);
+        }
+        const du = (dx - dy) * cosAlpha;
+        const zTerm = isZUp ? -dz : dz;
+        const dv = (dx + dy) * sinAlpha + zTerm;
+        const len = Math.hypot(du, dv) || 1;
+        return [du / len, dv / len];
+    },
+
+    /**
+     * Draw an arc segment of a 3D circle projected onto the 2D canvas
+     */
+    draw3DArcSegment: (
+        ctx: CanvasRenderingContext2D,
+        normalAxis: 'x' | 'y' | 'z',
+        center3D: [number, number, number],
+        radius: number,
+        startAngleDeg: number,
+        endAngleDeg: number,
+        color: string,
+        strokeWidth: number,
+        isDashed: boolean = false,
+        alpha: number = 1.0,
+        center2D: [number, number] = [0, 0],
+        tiltAngleDeg: number = 15,
+        isZUp: boolean = false
+    ): void => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = strokeWidth;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = alpha;
+
+        if (isDashed) {
+            ctx.setLineDash([5, 3]);
+        } else {
+            ctx.setLineDash([]);
+        }
+
+        ctx.beginPath();
+        const stepDeg = 1;
+        const span = endAngleDeg - startAngleDeg;
+        const numSteps = Math.max(1, Math.ceil(Math.abs(span) / stepDeg));
+        const step = span / numSteps;
+
+        const startPt = DrawingUtils.getPointOn3DArc(normalAxis, center3D, radius, startAngleDeg, center2D, tiltAngleDeg, isZUp);
+        ctx.moveTo(startPt[0], startPt[1]);
+
+        for (let i = 1; i <= numSteps; i++) {
+            const a = startAngleDeg + i * step;
+            const pt = DrawingUtils.getPointOn3DArc(normalAxis, center3D, radius, a, center2D, tiltAngleDeg, isZUp);
+            ctx.lineTo(pt[0], pt[1]);
+        }
+
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1.0;
+        ctx.restore();
     },
 
     /**

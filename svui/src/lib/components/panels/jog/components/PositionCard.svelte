@@ -6,93 +6,87 @@ import { formatPositionValue, roundPositionValue } from '$lib/utils/position-for
 import { getInputStep } from '$lib/config/units-config';
 import { Input } from '$lib/components/ui/input';
 
+  import { getWorldDofsForType, type WorldType } from '$lib/painters/axes';
+  import type { WorldAxisName } from '../types/jog-panel.types';
+
   interface Props {
-    position: { x: number; y: number; z: number; rz: number };
+    position: Partial<Record<WorldAxisName, number>>;
+    worldType?: WorldType;
     isMoving: boolean;
-    onMoveTo: (position: { x: number; y: number; z: number; rz: number }) => void;
+    onMoveTo: (position: Record<string, number>) => void;
   }
 
-  let { position, isMoving, onMoveTo }: Props = $props();
+  let { position, worldType = 'XYZ', isMoving, onMoveTo }: Props = $props();
+
+  const activeDofs = $derived(getWorldDofsForType(worldType));
+
+  const gridColsClass = $derived(
+    worldType === 'XYZ' ? 'grid-cols-3' : worldType === 'XYZRz' ? 'grid-cols-4' : 'grid-cols-3 sm:grid-cols-6'
+  );
+
+  const AXIS_STYLES: Record<string, { bg: string; text: string }> = {
+    x: {
+      bg: 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800',
+      text: 'text-blue-700 dark:text-blue-400'
+    },
+    y: {
+      bg: 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800',
+      text: 'text-green-700 dark:text-green-400'
+    },
+    z: {
+      bg: 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800',
+      text: 'text-red-700 dark:text-red-400'
+    },
+    rx: {
+      bg: 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800',
+      text: 'text-rose-700 dark:text-rose-400'
+    },
+    ry: {
+      bg: 'bg-teal-50 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800',
+      text: 'text-teal-700 dark:text-teal-400'
+    },
+    rz: {
+      bg: 'bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800',
+      text: 'text-purple-700 dark:text-purple-400'
+    }
+  };
 
   let moveToOpen = $state(false);
-let moveToPosition = $state<{ x: number; y: number; z: number; rz: number }>({
-  x: 0,
-  y: 0,
-  z: 0,
-  rz: 0
-});
-
-// String-backed inputs formatted for display precision
-let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
-  x: '0',
-  y: '0',
-  z: '0',
-  rz: '0'
-});
+  let moveToPosition = $state<Record<string, number>>({});
+  let moveToInput = $state<Record<string, string>>({});
 
   function toggleMoveToPanel() {
     moveToOpen = !moveToOpen;
-    // Set default values to current position when opening Move To mode
     if (moveToOpen) {
-      moveToPosition = { ...position };
-      // initialize formatted string inputs using the configured display decimals
-      moveToInput = {
-        x: formatPositionValue(moveToPosition.x, true),
-        y: formatPositionValue(moveToPosition.y, true),
-        z: formatPositionValue(moveToPosition.z, true),
-        rz: formatPositionValue(moveToPosition.rz, false)
-      };
+      resetMoveToForm();
     }
   }
 
   function handleMoveToSubmit() {
-    // parse strings into numbers and round values to appropriate precision
-    const parsedX = parseFloat(moveToInput.x);
-    const parsedY = parseFloat(moveToInput.y);
-    const parsedZ = parseFloat(moveToInput.z);
-    const parsedRz = parseFloat(moveToInput.rz);
-
-    const parsed = {
-      x: Number.isFinite(parsedX) ? parsedX : moveToPosition.x,
-      y: Number.isFinite(parsedY) ? parsedY : moveToPosition.y,
-      z: Number.isFinite(parsedZ) ? parsedZ : moveToPosition.z,
-      rz: Number.isFinite(parsedRz) ? parsedRz : moveToPosition.rz
-    };
-
-    const roundedPosition = {
-      x: roundPositionValue(parsed.x, true),   // Linear
-      y: roundPositionValue(parsed.y, true),   // Linear
-      z: roundPositionValue(parsed.z, true),   // Linear
-      rz: roundPositionValue(parsed.rz, false) // Angular
-    };
+    const roundedPosition: Record<string, number> = {};
+    for (const dof of activeDofs) {
+      const parsed = parseFloat(moveToInput[dof.key] ?? '0');
+      const val = Number.isFinite(parsed) ? parsed : (moveToPosition[dof.key] ?? position[dof.key] ?? 0);
+      roundedPosition[dof.key] = roundPositionValue(val, dof.kind === 'linear');
+    }
     onMoveTo(roundedPosition);
-    moveToOpen = false; // Close panel after submission
+    moveToOpen = false;
   }
 
-  // Sync moveToInput with moveToPosition when moved externally while open
-  $effect(() => {
-    if (moveToOpen) {
-      moveToInput = {
-        x: formatPositionValue(moveToPosition.x, true),
-        y: formatPositionValue(moveToPosition.y, true),
-        z: formatPositionValue(moveToPosition.z, true),
-        rz: formatPositionValue(moveToPosition.rz, false)
-      };
-    }
-  });
-
   function resetMoveToForm() {
-    moveToPosition = { ...position };
-    moveToInput = {
-      x: formatPositionValue(moveToPosition.x, true),
-      y: formatPositionValue(moveToPosition.y, true),
-      z: formatPositionValue(moveToPosition.z, true),
-      rz: formatPositionValue(moveToPosition.rz, false)
-    };
+    const newPos: Record<string, number> = {};
+    const newInput: Record<string, string> = {};
+    for (const dof of activeDofs) {
+      const val = position[dof.key] ?? 0;
+      newPos[dof.key] = val;
+      newInput[dof.key] = formatPositionValue(val, dof.kind === 'linear');
+    }
+    moveToPosition = newPos;
+    moveToInput = newInput;
   }
 </script>
 
-<Card.Root class="w-full gap-2 py-4 ">
+<Card.Root class="w-full gap-2 py-4">
     <Card.Header class="pb-2">
         <Card.Title class="flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -130,78 +124,32 @@ let moveToInput = $state<{ x: string; y: string; z: string; rz: string }>({
 
         <!-- Position Display (editable when moveToOpen) -->
         <div class="w-full">
-            <div class="grid grid-cols-4 gap-2 w-full">
-                <!-- X Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded">
-                    <span class="text-xs font-medium text-blue-700 dark:text-blue-400">X</span>
-                    {#if moveToOpen}
-                        <Input
-                          type="number"
-                          step={getInputStep(true)}
-                          bind:value={moveToInput.x}
-                          onchange={() => { const parsed = parseFloat(moveToInput.x); if (Number.isFinite(parsed)) moveToPosition.x = parsed; moveToInput.x = formatPositionValue(moveToPosition.x, true); }}
-                          class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
-                          disabled={isMoving}
-                        />
-                    {:else}
-                        <span class="text-sm font-mono font-semibold text-blue-700 dark:text-blue-400">{formatPositionValue(position.x, true)}</span>
-                    {/if}
-                    <span class="text-xs opacity-60">mm</span>
-                </div>
-                
-                <!-- Y Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded">
-                    <span class="text-xs font-medium text-green-700 dark:text-green-400">Y</span>
-                    {#if moveToOpen}
-                        <Input
-                          type="number"
-                          step={getInputStep(true)}
-                          bind:value={moveToInput.y}
-                          onchange={() => { const parsed = parseFloat(moveToInput.y); if (Number.isFinite(parsed)) moveToPosition.y = parsed; moveToInput.y = formatPositionValue(moveToPosition.y, true); }}
-                          class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
-                          disabled={isMoving}
-                        />
-                    {:else}
-                        <span class="text-sm font-mono font-semibold text-green-700 dark:text-green-400">{formatPositionValue(position.y, true)}</span>
-                    {/if}
-                    <span class="text-xs opacity-60">mm</span>
-                </div>
-                
-                <!-- Z Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded">
-                    <span class="text-xs font-medium text-red-700 dark:text-red-400">Z</span>
-                    {#if moveToOpen}
-                        <Input
-                          type="number"
-                          step={getInputStep(true)}
-                          bind:value={moveToInput.z}
-                          onchange={() => { const parsed = parseFloat(moveToInput.z); if (Number.isFinite(parsed)) moveToPosition.z = parsed; moveToInput.z = formatPositionValue(moveToPosition.z, true); }}
-                          class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
-                          disabled={isMoving}
-                        />
-                    {:else}
-                        <span class="text-sm font-mono font-semibold text-red-700 dark:text-red-400">{formatPositionValue(position.z, true)}</span>
-                    {/if}
-                    <span class="text-xs opacity-60">mm</span>
-                </div>
-                
-                <!-- RZ Axis -->
-                <div class="flex flex-col items-center gap-1 p-2 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded">
-                    <span class="text-xs font-medium text-purple-700 dark:text-purple-400">RZ</span>
-                    {#if moveToOpen}
-                        <Input
-                          type="number"
-                          step={getInputStep(false)}
-                          bind:value={moveToInput.rz}
-                          onchange={() => { const parsed = parseFloat(moveToInput.rz); if (Number.isFinite(parsed)) moveToPosition.rz = parsed; moveToInput.rz = formatPositionValue(moveToPosition.rz, false); }}
-                          class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
-                          disabled={isMoving}
-                        />
-                    {:else}
-                        <span class="text-sm font-mono font-semibold text-purple-700 dark:text-purple-400">{formatPositionValue(position.rz, false)}</span>
-                    {/if}
-                    <span class="text-xs opacity-60">°</span>
-                </div>
+            <div class="grid {gridColsClass} gap-2 w-full">
+                {#each activeDofs as dof}
+                    {@const style = AXIS_STYLES[dof.key] ?? AXIS_STYLES.x}
+                    <div class="flex flex-col items-center gap-1 p-2 {style.bg} border rounded">
+                        <span class="text-xs font-medium {style.text}">{dof.label}</span>
+                        {#if moveToOpen}
+                            <Input
+                              type="number"
+                              step={getInputStep(dof.kind === 'linear')}
+                              bind:value={moveToInput[dof.key]}
+                              onchange={() => {
+                                const parsed = parseFloat(moveToInput[dof.key]);
+                                if (Number.isFinite(parsed)) moveToPosition[dof.key] = parsed;
+                                moveToInput[dof.key] = formatPositionValue(moveToPosition[dof.key] ?? 0, dof.kind === 'linear');
+                              }}
+                              class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
+                              disabled={isMoving}
+                            />
+                        {:else}
+                            <span class="text-sm font-mono font-semibold {style.text}">
+                              {formatPositionValue(position[dof.key] ?? 0, dof.kind === 'linear')}
+                            </span>
+                        {/if}
+                        <span class="text-xs opacity-60">{dof.unit}</span>
+                    </div>
+                {/each}
             </div>
         </div>
 

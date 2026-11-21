@@ -21,7 +21,6 @@ export interface ApiLogEntry {
 interface ApiStoreState {
   pendingCount: number;
   log: ApiLogEntry[];
-  waitClearVersion: number;
   // Master timeout mechanism
   masterTimeoutStartTime: number | null;
   masterTimeoutId: number | null;
@@ -30,14 +29,16 @@ interface ApiStoreState {
 }
 
 const MAX_LOG_ENTRIES = 1000;
-const MASTER_TIMEOUT_MS = 35000; // 35 seconds
+// Circuit breaker for all continuously pending API work. Set to 120s to safely
+// accommodate long-running operations (such as req_op at 100s) with buffer.
+export const MASTER_TIMEOUT_MS = 120000;
 
 export function createApiStore() {
   // Private reactive state
+  const activeRequestControllers = new Set<AbortController>();
   let state = $state<ApiStoreState>({
     pendingCount: 0,
     log: [],
-    waitClearVersion: 0,
     // Master timeout state
     masterTimeoutStartTime: null,
     masterTimeoutId: null,
@@ -48,6 +49,27 @@ export function createApiStore() {
   // Derived state
   const isWaiting = $derived(state.pendingCount > 0);
   const isServerAvailable = $derived(!state.isServerDisabled);
+
+  function abortActiveRequests(reason: string): void {
+    for (const controller of activeRequestControllers) {
+      controller.abort(new DOMException(reason, 'AbortError'));
+    }
+    activeRequestControllers.clear();
+  }
+
+  function finalizeOpenRequests(error: ApiError): void {
+    const endTime = Date.now();
+    state.log.forEach(entry => {
+      if (!entry.endTime) {
+        entry.endTime = endTime;
+        entry.duration = endTime - entry.startTime;
+        entry.success = false;
+        entry.error = error;
+      }
+    });
+    state.pendingCount = 0;
+    state.log = [...state.log];
+  }
 
   // Private helper to generate unique request IDs
   function generateRequestId(): string {
@@ -65,6 +87,7 @@ export function createApiStore() {
       logger.error('Master timeout reached - disabling server actions');
       state.isServerDisabled = true;
       state.serverErrorMessage = 'No response from the server, please reset, and refresh this page';
+      abortActiveRequests('Master request timeout');
       
       // Clear all pending requests
       state.pendingCount = 0;
@@ -100,10 +123,11 @@ export function createApiStore() {
   }
 
   function resetServerState(): void {
+    abortActiveRequests('Server state reset');
+    finalizeOpenRequests({ code: 'CANCELLED', message: 'Server state reset' });
     clearMasterTimeout();
     state.isServerDisabled = false;
     state.serverErrorMessage = null;
-    state.pendingCount = 0;
     logger.debug('Server state reset');
   }
 
@@ -169,6 +193,10 @@ export function createApiStore() {
       logger.warn('API finish request: entry not found', { requestId });
       return;
     }
+    if (entry.endTime) {
+      logger.debug('API finish request ignored: request already completed', { requestId });
+      return;
+    }
 
     // Regular request completion
     const endTime = Date.now();
@@ -201,6 +229,10 @@ export function createApiStore() {
     const entry = state.log.find(e => e.id === requestId);
     if (!entry) {
       logger.warn('API fail request: entry not found', { requestId });
+      return;
+    }
+    if (entry.endTime) {
+      logger.debug('API fail request ignored: request already completed', { requestId });
       return;
     }
 
@@ -237,15 +269,12 @@ export function createApiStore() {
     logger.debug('API log cleared');
   }
 
-  // Clear waiting (increment version to signal polling loops to cancel)
+  // Cancel all active operations and finalize their log entries.
   function clearWaiting() {
-    state.waitClearVersion++;
-    state.pendingCount = 0; // Force clear pending count
-    
-    // Clear master timeout
+    abortActiveRequests('Waiting cleared');
+    finalizeOpenRequests({ code: 'CANCELLED', message: 'Waiting cleared' });
     clearMasterTimeout();
-    
-    logger.debug('API waiting cleared', { waitClearVersion: state.waitClearVersion });
+    logger.debug('API waiting cleared');
   }
 
 
@@ -259,12 +288,15 @@ export function createApiStore() {
     get serverErrorMessage() { return state.serverErrorMessage; },
     get log() { return state.log; },
     get pendingCount() { return state.pendingCount; },
-    get waitClearVersion() { return state.waitClearVersion; },
 
     // Methods
     beginRequest,
     finishRequest,
     failRequest,
+    registerRequestCancellation(controller: AbortController) {
+      activeRequestControllers.add(controller);
+      return () => activeRequestControllers.delete(controller);
+    },
     clearLog,
     clearWaiting,
     resetServerState

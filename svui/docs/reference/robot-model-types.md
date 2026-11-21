@@ -12,7 +12,7 @@ The interface all robot model implementations must satisfy. Models are stateless
 // src/lib/robo_models/interfaces/robot_model.ts
 interface RobotModel {
   readonly modelId: string;
-  readonly config: RobotConfig;
+  readonly config: RobotConfig<any>;
 
   loadAssets(): Promise<void>;
   getObject3D(): Group;
@@ -126,7 +126,7 @@ interface DeltaParams {
 ```ts
 type RobotModelType = 'Adeeb-D1000Z' | 'KUKA-LBR-iiwa-14-R820';
 
-type RobotModelInput = RobotModelType | RobotConfig<any>;
+type RobotModelInput = RobotModelType | RobotConfig<any> | Group;
 ```
 
-Passing a string to `RobotLoader.loadModel()` loads the model with default configuration. Passing a `RobotConfig` applies custom parameters.
+Viz3D passes the selected controller `Group` to `RobotLoader.loadModel()`. The group-level `model_name` selects a supported model, and `group_type` supplies that model's parameters. Serial DH inputs are converted from configured degrees/millimeters to radians/meters before kinematics. A `RobotConfig` can also be passed directly; a model-name string is an explicit model-only input for models with built-in parameters. Serial DH requires its configured group or a complete `RobotConfig`.

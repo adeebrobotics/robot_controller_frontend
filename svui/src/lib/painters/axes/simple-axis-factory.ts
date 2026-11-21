@@ -1,8 +1,9 @@
-import type { AxisParams, LinearAxisParams, TiltedCircleAxisParams } from './axis-params';
+import type { AxisParams, LinearAxisParams, TiltedCircleAxisParams, Projected3DArcAxisParams } from './axis-params';
 import type { AxisChangeEvent, MarkerClickEvent } from './axis-types';
 import { BaseAxis } from './base-axis';
 import { SimpleLinearAxis } from './simple-linear-axis';
 import { SimpleTiltedCircleAxis } from './simple-tilted-circle-axis';
+import { Simple3DArcAxis } from './simple-3d-arc-axis';
 
 /**
  * Factory class for creating simple axis instances (just arrows and clicks)
@@ -35,6 +36,15 @@ export class SimpleAxisFactory {
                     label, 
                     color, 
                     params as TiltedCircleAxisParams, 
+                    onChange,
+                    onMarkerClick
+                );
+            case 'projected3DArc':
+                return new Simple3DArcAxis(
+                    name,
+                    label,
+                    color,
+                    params as Projected3DArcAxisParams,
                     onChange,
                     onMarkerClick
                 );

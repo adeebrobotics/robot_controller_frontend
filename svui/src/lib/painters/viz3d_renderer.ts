@@ -5,6 +5,7 @@ import {
     AmbientLight,
     DirectionalLight,
     Vector3,
+    Vector2,
     Group,
     GridHelper,
     Color,
@@ -18,6 +19,18 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
 import { logger } from '../utils/logger';
+
+/**
+ * Cached part binding for zero-allocation hot-path interpolation
+ */
+interface PartBinding {
+  name: string;
+  mesh: Group;
+  startPos: Vector3;
+  startQuat: Quaternion;
+  targetPos: Vector3;
+  targetQuat: Quaternion;
+}
 
 /**
  * Transform data for 3D visualization
@@ -67,6 +80,9 @@ export interface Viz3dRendererConfig {
 
     /** Pixel ratio for the renderer */
     pixelRatio?: number;
+
+    /** Whether to smoothly interpolate motion between telemetry snapshots */
+    enableInterpolation?: boolean;
 }
 
 /**
@@ -93,7 +109,8 @@ const DEFAULT_CONFIG: Required<Viz3dRendererConfig> = {
     cameraTarget: [0, 0, 0],
     axesHelperSize: 60,
     axesHelperPosition: { top: 20, left: 20, size: 150 },
-    pixelRatio: 1
+    pixelRatio: 1,
+    enableInterpolation: true
 };
 
 /**
@@ -142,13 +159,14 @@ export class Viz3dRenderer {
 
     // ✅ Pure visualization mapping (no model dependency)
     private partMeshes = new Map<string, Group>();
+    private partBindings: PartBinding[] = [];
+    private partBindingsMap = new Map<string, PartBinding>();
     private conveyorMeshes = new Map<string, Group>();
     private containerMeshes = new Map<string, Group>();
+    private workspaceGroup = new Group();
 
-    // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system
-    // This quaternion rotates PI/2 around the X-axis to transform from the Robot Model's Y-up coordinate system
-    // (where +X is forward, +Y is up, +Z is right) to Three.js scene's Z-up coordinate system
-    // (where +X is right, +Y is forward, +Z is up).
+    // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system.
+    // Rotates PI/2 around X to transform from robotics frame (+Z down default) to Three.js scene's frame.
     private readonly GLOBAL_TRANSFORM = new Quaternion().setFromEuler(
         new Euler(Math.PI/2, 0, 0, 'XYZ')
     );
@@ -158,14 +176,24 @@ export class Viz3dRenderer {
         fov: 60,
         near: 0.1,
         far: 1000,
+    };
 
-    }
-
-    // Axes helper properties
+    // Axes helper properties (Single-renderer viewport pass)
     private axesScene: Scene | null = null;
     private axesCamera: PerspectiveCamera | null = null;
-    private axesRenderer: WebGLRenderer | null = null;
     private axesRootGroup: Group | null = null;
+    private readonly axesCameraDir = new Vector3();
+    private readonly viewSize = new Vector2();
+
+    // Interpolation and adaptive render loop state
+    private isRenderingActive = false;
+    private isInterpolating = false;
+    private singleFrameRequested = false;
+    private singleFrameId: number | null = null;
+    private interpolationStartTime = 0;
+    private interpolationDuration = 200; // ms
+    private lastSnapshotTime = 0;
+    private lastPulledOrientations: RobotPartOrientations | null = null;
 
     constructor(container: HTMLElement, options: Viz3dRendererOptions = {}) {
         // Pull out the runtime callback before merging config with defaults.
@@ -181,6 +209,7 @@ export class Viz3dRenderer {
         // Create root group and apply global transform
         this.rootGroup = new Group();
         this.rootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
+        this.rootGroup.add(this.workspaceGroup);
         this.scene.add(this.rootGroup);
 
         // Set up camera
@@ -198,12 +227,13 @@ export class Viz3dRenderer {
         this.renderer.setSize(container.clientWidth, container.clientHeight);
         this.renderer.setPixelRatio(this.config.pixelRatio);
         this.renderer.shadowMap.enabled = false; // Disable shadows for better performance
+        this.renderer.autoClear = false; // Manual clear for multi-pass viewport overlay
         container.appendChild(this.renderer.domElement);
 
-        // Set up controls
+        // Set up controls without damping (renders on-demand via 'change' event when idle)
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-        // this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.05;
+        this.controls.enableDamping = false;
+        this.controls.addEventListener('change', () => this.requestSingleFrame());
 
         // Add lights
         this.setupLights();
@@ -240,7 +270,7 @@ export class Viz3dRenderer {
     }
 
     /**
-     * Set up axes helper overlay
+     * Set up axes helper overlay scene and camera for single-renderer viewport pass
      */
     private setupAxesHelper(): void {
         // Create axes scene and camera
@@ -252,30 +282,13 @@ export class Viz3dRenderer {
         this.axesRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM);
         this.axesScene.add(this.axesRootGroup);
 
-        // Create renderer with transparent background
-        this.axesRenderer = new WebGLRenderer({ alpha: true });
-        this.axesRenderer.setClearColor(0x000000, 0);
-        this.axesRenderer.setSize(this.config.axesHelperPosition.size, this.config.axesHelperPosition.size);
-
-        // Style and position the axes canvas
-        const axesCanvas = this.axesRenderer.domElement;
-        axesCanvas.style.position = 'absolute';
-        axesCanvas.style.top = `${this.config.axesHelperPosition.top}px`;
-        axesCanvas.style.left = `${this.config.axesHelperPosition.left}px`;
-        axesCanvas.style.width = `${this.config.axesHelperPosition.size}px`;
-        axesCanvas.style.height = `${this.config.axesHelperPosition.size}px`;
-        axesCanvas.style.pointerEvents = 'none';
-
         // Add axes helper to scene
         const axesHelper = new AxesHelper(this.config.axesHelperSize);
-        this.axesRootGroup?.add(axesHelper);
+        this.axesRootGroup.add(axesHelper);
 
         // Set initial camera position
         this.axesCamera.position.set(200, 200, 200);
         this.axesCamera.lookAt(new Vector3(0, 0, 0));
-
-        // Add to container
-        this.renderer.domElement.parentElement?.appendChild(axesCanvas);
     }
 
     /**
@@ -305,64 +318,224 @@ export class Viz3dRenderer {
         this.camera.aspect = width / height;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
-        // The animate loop will redraw on the next throttled frame automatically.
+        this.requestSingleFrame();
     }
 
     /**
      * ✅ Set up robot visuals (one-time setup during model loading)
-     *
-     * This method is purely about wiring meshes into the scene. The kinematics
-     * are owned by the store: `loadModel` on the roboViz store computes the
-     * default snapshot synchronously, so by the time this method runs the
-     * latest orientations are already available via the getter.
-     *
-     * As a defensive measure we still apply whatever the getter returns right
-     * after `mapPartMeshes`, so the first paint shows the seeded pose even
-     * if a position-update callback somehow hasn't fired yet.
      */
     public setupRobotVisuals(model: RobotModel): void {
         const object3D = model.getObject3D();
 
-        // ✅ Map part names to their meshes for direct access BEFORE adding the group
+        // ✅ Map part names and build pre-allocated PartBinding cache
         this.mapPartMeshes(object3D);
 
-        // Apply the seeded snapshot (if any) to guarantee a consistent first frame
+        // Apply the seeded snapshot (if any) immediately to guarantee a consistent first frame
         const seeded = this.getLatestOrientations?.() ?? null;
         if (seeded) {
-            try { this.applyOrientations(seeded); } catch (e) {
+            try {
+                this.lastPulledOrientations = seeded;
+                this.applyOrientationsImmediately(seeded);
+            } catch (e) {
                 logger.warn('Failed to apply seeded orientations on init:', e);
             }
         }
 
         // ✅ NOW add the group to the scene
         this.rootGroup.add(object3D);
+
+        // Align axes gizmo with model's root mounting orientation
+        if (this.axesRootGroup) {
+            this.axesRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM).multiply(object3D.quaternion);
+        }
+
+        // Align workspace objects (conveyors, containers) with model's world frame
+        this.workspaceGroup.quaternion.copy(object3D.quaternion);
+        this.workspaceGroup.position.copy(object3D.position);
+
+        this.requestSingleFrame();
     }
 
     /**
-     * Internal: copy orientation values into the corresponding three.js
-     * meshes. Pure property writes — no math, no allocations beyond the
-     * Vector3/Quaternion references the caller already produced.
+     * Immediate pose assignment without interpolation (used on initial seed / model load)
+     */
+    private applyOrientationsImmediately(orientations: RobotPartOrientations): void {
+        for (let i = 0; i < this.partBindings.length; i++) {
+            const b = this.partBindings[i];
+            const orientation = (orientations as any)[b.name];
+            if (orientation?.o && orientation?.R) {
+                b.mesh.position.copy(orientation.o);
+                b.mesh.quaternion.copy(orientation.R);
+                b.startPos.copy(orientation.o);
+                b.startQuat.copy(orientation.R);
+                b.targetPos.copy(orientation.o);
+                b.targetQuat.copy(orientation.R);
+            }
+        }
+    }
+
+    // Change detection thresholds for idle-sleep gating (in scene units / meters and quaternion alignment)
+    private static readonly EPSILON_POS_SQ = 1e-8; // (0.1 mm)^2
+    private static readonly EPSILON_QUAT = 1e-6;   // ~0.08 degrees
+
+    /**
+     * Check if incoming part orientations differ from the current target pose.
+     * In-place comparison with ZERO allocations in the hot path.
+     */
+    private hasOrientationsChanged(orientations: RobotPartOrientations): boolean {
+        if (this.partBindings.length === 0) return false;
+
+        for (let i = 0; i < this.partBindings.length; i++) {
+            const b = this.partBindings[i];
+            const orientation = (orientations as any)[b.name];
+            if (!orientation?.o || !orientation?.R) continue;
+
+            if (b.targetPos.distanceToSquared(orientation.o) > Viz3dRenderer.EPSILON_POS_SQ) {
+                return true;
+            }
+
+            // Absolute dot product to handle antipodal quaternion equivalence (q == -q)
+            const dot = b.targetQuat.dot(orientation.R);
+            if (1 - Math.abs(dot) > Viz3dRenderer.EPSILON_QUAT) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Update target orientations for smooth interpolation.
+     * In-place target updates with ZERO allocations in the hot path.
+     * If the incoming orientations match the existing target pose, interpolation
+     * timestamps are NOT reset, allowing in-flight interpolation to conclude and
+     * the render loop to sleep (0 FPS / 0% CPU).
+     */
+    public updateOrientations(orientations: RobotPartOrientations, durationMs?: number): void {
+        this.lastPulledOrientations = orientations;
+
+        const changed = this.hasOrientationsChanged(orientations);
+
+        // If interpolation is disabled, apply snapshot immediately and render a single frame on demand
+        if (!this.config.enableInterpolation) {
+            if (changed) {
+                this.applyOrientationsImmediately(orientations);
+                this.requestSingleFrame();
+            }
+            return;
+        }
+
+        // If targets are unchanged:
+        // - If already idle, stay asleep (no-op).
+        // - If actively interpolating, do NOT reset interpolation timestamps;
+        //   allow in-flight interpolation to finish and transition to idle.
+        if (!changed) {
+            return;
+        }
+
+        const now = performance.now();
+
+        // Measure or use explicit interval for interpolation duration.
+        // If resuming from idle, default to 200ms rather than measuring from the stale snapshot time.
+        if (durationMs && durationMs > 0) {
+            this.interpolationDuration = durationMs;
+        } else if (this.isInterpolating && this.lastSnapshotTime > 0) {
+            const measured = now - this.lastSnapshotTime;
+            // Clamp to sensible range [50ms, 1000ms] to avoid erratic speeds during hiccups
+            this.interpolationDuration = Math.max(50, Math.min(measured, 1000));
+        } else {
+            this.interpolationDuration = 200;
+        }
+        this.lastSnapshotTime = now;
+        this.interpolationStartTime = now;
+
+        // Shift current mesh pose to start, set new target pose
+        for (let i = 0; i < this.partBindings.length; i++) {
+            const b = this.partBindings[i];
+            const orientation = (orientations as any)[b.name];
+            if (orientation?.o && orientation?.R) {
+                b.startPos.copy(b.mesh.position);
+                b.startQuat.copy(b.mesh.quaternion);
+                b.targetPos.copy(orientation.o);
+                b.targetQuat.copy(orientation.R);
+            }
+        }
+
+        this.isInterpolating = true;
+        this.wakeRenderLoop();
+    }
+
+    /**
+     * Dynamically enable or disable interpolation at runtime
+     */
+    public setInterpolationEnabled(enabled: boolean): void {
+        this.config.enableInterpolation = enabled;
+        if (!enabled && this.isInterpolating) {
+            // Instantly snap to target pose and put loop to sleep
+            for (let i = 0; i < this.partBindings.length; i++) {
+                const b = this.partBindings[i];
+                b.mesh.position.copy(b.targetPos);
+                b.mesh.quaternion.copy(b.targetQuat);
+                b.startPos.copy(b.targetPos);
+                b.startQuat.copy(b.targetQuat);
+            }
+            this.isInterpolating = false;
+            this.requestSingleFrame();
+        }
+    }
+
+    /**
+     * Check whether interpolation is currently enabled
+     */
+    public isInterpolationEnabled(): boolean {
+        return this.config.enableInterpolation;
+    }
+
+    /**
+     * Backward-compatible alias for tests / legacy callers
+     */
+    public updateRobotVisuals(orientations: RobotPartOrientations): void {
+        this.updateOrientations(orientations);
+    }
+
+    /**
+     * Pull latest orientations from getter and start interpolating if changed
+     */
+    public notifyNewOrientations(): void {
+        const latest = this.getLatestOrientations?.() ?? null;
+        if (latest) {
+            this.updateOrientations(latest);
+        }
+    }
+
+    /**
+     * Legacy internal helper maintained for compatibility
      */
     private applyOrientations(partOrientations: RobotPartOrientations): void {
-        Object.entries(partOrientations).forEach(([partName, orientation]: [string, any]) => {
-            if (orientation?.o && orientation?.R) {
-                const partMesh = this.partMeshes.get(partName);
-                if (partMesh) {
-                    partMesh.position.copy(orientation.o);
-                    partMesh.quaternion.copy(orientation.R);
-                }
-            }
-        });
+        this.applyOrientationsImmediately(partOrientations);
     }
 
     /**
-     * ✅ Helper method to map part names to their mesh groups
+     * ✅ Helper method to map part names to their mesh groups and initialize PartBindings
      */
     private mapPartMeshes(object3D: Group): void {
-        // Map each child group by name for direct access
+        this.partMeshes.clear();
+        this.partBindings = [];
+        this.partBindingsMap.clear();
+
         object3D.traverse((child) => {
             if (child instanceof Group && child.name) {
                 this.partMeshes.set(child.name, child);
+                const binding: PartBinding = {
+                    name: child.name,
+                    mesh: child,
+                    startPos: child.position.clone(),
+                    startQuat: child.quaternion.clone(),
+                    targetPos: child.position.clone(),
+                    targetQuat: child.quaternion.clone()
+                };
+                this.partBindings.push(binding);
+                this.partBindingsMap.set(child.name, binding);
             }
         });
     }
@@ -378,17 +551,17 @@ export class Viz3dRenderer {
         conveyors.forEach((conveyor, idx) => {
             const conveyorGroup = this.createConveyorMesh(conveyor, idx);
             this.conveyorMeshes.set(conveyor.id || `${idx}`, conveyorGroup);
-            this.rootGroup.add(conveyorGroup);
+            this.workspaceGroup.add(conveyorGroup);
         });
 
         // Create container meshes
         containers.forEach((container, idx) => {
             const containerGroup = this.createContainerMesh(container, idx);
             this.containerMeshes.set(container.id || `${idx}`, containerGroup);
-            this.rootGroup.add(containerGroup);
+            this.workspaceGroup.add(containerGroup);
         });
 
-        // The animate loop will pick up the new geometry on its next frame.
+        this.requestSingleFrame();
     }
 
     /**
@@ -497,7 +670,7 @@ export class Viz3dRenderer {
     private clearWorkspaceObjects(): void {
         // Clear conveyors
         this.conveyorMeshes.forEach(mesh => {
-            this.rootGroup.remove(mesh);
+            this.workspaceGroup.remove(mesh);
             mesh.traverse((obj: any) => {
                 if (obj.geometry) obj.geometry.dispose();
                 if (obj.material) obj.material.dispose();
@@ -507,7 +680,7 @@ export class Viz3dRenderer {
 
         // Clear containers
         this.containerMeshes.forEach(mesh => {
-            this.rootGroup.remove(mesh);
+            this.workspaceGroup.remove(mesh);
             mesh.traverse((obj: any) => {
                 if (obj.geometry) obj.geometry.dispose();
                 if (obj.material) obj.material.dispose();
@@ -517,59 +690,155 @@ export class Viz3dRenderer {
     }
 
     /**
-     * Start the render loop.
-     *
-     * The loop pulls the latest precomputed orientations from the bound source
-     * and applies them to the meshes on each throttled frame. There is no
-     * "needsUpdate" gate — the renderer runs at a steady cadence, matching
-     * the model's natural motion. No reactive subscriptions are involved.
+     * Render both the main scene and the axes helper overlay using a single WebGLRenderer.
+     * WebGL autoClear is disabled on this renderer; we clear manually, render main scene,
+     * clear depth buffer, and render axes helper into a corner scissor/viewport box.
      */
-    public startRendering(): void {
-        // If the render loop is already running, do not start it again
-        if (this.animationFrameId !== null) {
-            logger.info('Rendering already active, restarting...');
-            this.stopRendering();
-        }
+    private renderScene(): void {
+        if (!this.isRenderingActive) return;
 
-        let lastFrameTime = 0;
-        const targetFPS = 30; // Adjust as needed
-        const frameInterval = 1000 / targetFPS;
+        this.renderer.getSize(this.viewSize);
+        const width = this.viewSize.x;
+        const height = this.viewSize.y;
+        if (width <= 0 || height <= 0) return;
+
+        // 1. Clear color and depth buffers
+        this.renderer.clear();
+
+        // 2. Main scene pass across full viewport
+        this.renderer.setViewport(0, 0, width, height);
+        this.renderer.setScissorTest(false);
+        this.renderer.render(this.scene, this.camera);
+
+        // 3. Axes helper overlay pass
+        if (this.axesCamera && this.axesScene) {
+            this.renderer.clearDepth();
+
+            // Orient axes camera relative to OrbitControls target
+            this.axesCameraDir.subVectors(this.camera.position, this.controls.target).normalize().multiplyScalar(200);
+            this.axesCamera.position.copy(this.axesCameraDir);
+            this.axesCamera.lookAt(0, 0, 0);
+            this.axesCamera.up.copy(this.camera.up);
+
+            const { left, top, size: helperSize } = this.config.axesHelperPosition;
+            // WebGL viewport origin (0, 0) is bottom-left
+            const bottom = height - top - helperSize;
+            this.renderer.setViewport(left, bottom, helperSize, helperSize);
+            this.renderer.setScissor(left, bottom, helperSize, helperSize);
+            this.renderer.setScissorTest(true);
+            this.renderer.render(this.axesScene, this.axesCamera);
+
+            // Reset viewport and scissor for next frame
+            this.renderer.setScissorTest(false);
+            this.renderer.setViewport(0, 0, width, height);
+        }
+    }
+
+    /**
+     * Request a single-frame render on demand (e.g. for camera drag or static changes when idle)
+     */
+    public requestSingleFrame(): void {
+        if (!this.isRenderingActive) return;
+        if (this.animationFrameId !== null) return;
+        if (this.singleFrameId !== null) return;
+
+        this.singleFrameRequested = true;
+        this.singleFrameId = requestAnimationFrame(() => {
+            this.singleFrameId = null;
+            this.singleFrameRequested = false;
+            if (!this.isRenderingActive) return;
+            if (this.animationFrameId === null) {
+                this.renderScene();
+            }
+        });
+    }
+
+    /**
+     * Wake the adaptive render loop when interpolation is active.
+     * When interpolation finishes and grace window expires, the loop puts itself
+     * to sleep (cancelling further rAF requests), achieving 0 FPS and 0% CPU at idle.
+     */
+    private wakeRenderLoop(): void {
+        if (this.animationFrameId !== null) return;
+        if (!this.isRenderingActive) return;
 
         const animate = (timestamp: number) => {
-            this.animationFrameId = requestAnimationFrame(animate);
+            if (!this.isRenderingActive) {
+                this.animationFrameId = null;
+                return;
+            }
 
-            // Throttle work to ~targetFPS regardless of monitor refresh rate
-            const delta = timestamp - lastFrameTime;
-            if (delta < frameInterval) return;
-            lastFrameTime = timestamp - (delta % frameInterval);
+            if (this.isInterpolating) {
+                const elapsed = timestamp - this.interpolationStartTime;
+                const alpha = Math.min(1.0, elapsed / Math.max(1, this.interpolationDuration));
 
-            // Always update controls for smooth interaction (needed for damping)
-            this.controls.update();
+                // Hot-path interpolation: ZERO allocations, pure in-place lerp & slerp
+                for (let i = 0; i < this.partBindings.length; i++) {
+                    const b = this.partBindings[i];
+                    b.mesh.position.lerpVectors(b.startPos, b.targetPos, alpha);
+                    b.mesh.quaternion.slerpQuaternions(b.startQuat, b.targetQuat, alpha);
+                }
 
-            // Pull the latest snapshot and apply to the meshes — no math here
-            const orientations = this.getLatestOrientations?.() ?? null;
-            if (orientations) {
-                try {
-                    this.applyOrientations(orientations);
-                } catch (e) {
-                    logger.warn('Failed to apply orientations in animate loop:', e);
+                // Check if target reached
+                if (alpha >= 1.0) {
+                    // Snap exactly to target pose on completion
+                    for (let i = 0; i < this.partBindings.length; i++) {
+                        const b = this.partBindings[i];
+                        b.mesh.position.copy(b.targetPos);
+                        b.mesh.quaternion.copy(b.targetQuat);
+                    }
+
+                    // Grace period: allow 100ms beyond interval before sleeping
+                    if (elapsed >= this.interpolationDuration + 100) {
+                        this.isInterpolating = false;
+                    }
                 }
             }
 
-            // Pure draw. No second WebGL pass for the disabled axes helper.
-            this.renderer.render(this.scene, this.camera);
+            this.renderScene();
+
+            // Continue loop while interpolating; sleep when stationary
+            if (this.isInterpolating) {
+                this.animationFrameId = requestAnimationFrame(animate);
+            } else {
+                this.animationFrameId = null;
+            }
         };
 
-        animate(performance.now());
+        this.animationFrameId = requestAnimationFrame(animate);
+    }
+
+    /**
+     * Start the visualization renderer.
+     * Renders initial frame and stands ready to interpolate or render on-demand.
+     */
+    public startRendering(): void {
+        this.isRenderingActive = true;
+
+        // Apply seeded pose if available
+        const initial = this.getLatestOrientations?.() ?? null;
+        if (initial) {
+            this.lastPulledOrientations = initial;
+            this.applyOrientationsImmediately(initial);
+        }
+
+        this.requestSingleFrame();
     }
 
     /**
      * Stop the render loop
      */
     public stopRendering(): void {
+        this.isRenderingActive = false;
+        this.isInterpolating = false;
         if (this.animationFrameId !== null) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
+        }
+        if (this.singleFrameId !== null) {
+            cancelAnimationFrame(this.singleFrameId);
+            this.singleFrameId = null;
+            this.singleFrameRequested = false;
         }
     }
 
@@ -579,7 +848,7 @@ export class Viz3dRenderer {
      */
     public updateBackgroundColor(color: string): void {
         this.scene.background = new Color(color);
-        // Animate loop will redraw on the next throttled frame.
+        this.requestSingleFrame();
     }
 
     /**
@@ -597,13 +866,24 @@ export class Viz3dRenderer {
             this.resizeObserver = null;
         }
 
-        // Dispose of Three.js resources
+        // Dispose of Three.js renderer
         this.renderer.dispose();
 
         // Clean up axes helper resources
-        if (this.axesRenderer) {
-            this.axesRenderer.dispose();
-            this.axesRenderer.domElement.remove();
+        if (this.axesScene) {
+            this.axesScene.traverse((object: any) => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) {
+                    if (Array.isArray(object.material)) {
+                        object.material.forEach((mat: any) => mat.dispose());
+                    } else {
+                        object.material.dispose();
+                    }
+                }
+            });
+            this.axesScene = null;
+            this.axesCamera = null;
+            this.axesRootGroup = null;
         }
 
         // Clean up main scene resources
@@ -626,7 +906,9 @@ export class Viz3dRenderer {
         // Clean up controls
         this.controls.dispose();
 
-        // Clear part meshes mapping
+        // Clear part meshes and binding caches
         this.partMeshes.clear();
+        this.partBindings = [];
+        this.partBindingsMap.clear();
     }
 }

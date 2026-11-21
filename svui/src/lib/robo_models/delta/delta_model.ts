@@ -5,8 +5,9 @@ import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
 import type { DeltaPartOrientations } from './delta_types';
 import { DeltaConfig, type DeltaParams, isDeltaParams } from './delta_config';
 import { DeltaKinematics } from './delta_kinematics';
-import { DeltaParts } from './delta_parts';
+import { DeltaParts, createDeltaParts } from './delta_parts';
 import { loadPartsFromConfig } from '../parts/asset_loader';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
  * Delta-specific position with rotation
@@ -15,19 +16,29 @@ export interface DeltaPosition extends RobotPosition {
   rz: number;  // Z-axis rotation in degrees (required for Delta)
 } 
 
+export interface DeltaRobotModelOptions {
+  useDraco?: boolean;
+}
+
 /**
  * Delta Robot Model Implementation - Stateless 3D Visualization and Kinematics
  * This class manages 3D visualization and kinematics calculations for the Delta robot
  * Position state is managed externally by the store
  */
 export class DeltaRobotModel implements RobotModel {
-  readonly modelId = 'Adeeb-D1000Z';
+  readonly modelId: string;
   readonly config: RobotConfig<DeltaParams>;
+  private useDraco: boolean;
   
   private kinematics: DeltaKinematics;
   
-  constructor(config: RobotConfig<DeltaParams> = DeltaConfig) {
+  constructor(
+    config: RobotConfig<DeltaParams> = DeltaConfig,
+    options: DeltaRobotModelOptions = {}
+  ) {
     this.config = config;
+    this.modelId = config.modelId || 'Adeeb-D1000Z';
+    this.useDraco = options.useDraco ?? uiConfig.visualization.useDraco;
 
     const modelParams = this.config.params.modelParams;
     if (!modelParams || !isDeltaParams(modelParams)) {
@@ -51,12 +62,14 @@ export class DeltaRobotModel implements RobotModel {
     }
 
     try {
-      // Use shared asset loader with DRACO support
-      const loaded = await loadPartsFromConfig(DeltaParts, { useDraco: true });
+      // Use dynamic parts factory based on modelId and draco option
+      const parts = createDeltaParts(this.modelId, { useDraco: this.useDraco });
+      const loaded = await loadPartsFromConfig(parts, { useDraco: this.useDraco });
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
+
       this.isAssetsLoaded = true;
-      logger.info('Delta 3D assets loaded successfully');
+      logger.info(`Delta 3D assets loaded successfully for ${this.modelId} (draco: ${this.useDraco})`);
     } catch (error) {
       logger.error('Failed to load Delta 3D assets:', error);
       throw error;

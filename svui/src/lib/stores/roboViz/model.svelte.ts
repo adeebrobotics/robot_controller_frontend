@@ -17,10 +17,14 @@ export function createModelStore() {
   let _modelName = $state<string | null>(null);
   
   /**
-   * Load a robot model by id or full runtime config
+   * Load a robot model by id, config, or selected controller group.
    */
   async function loadModel(modelInput: RobotModelInput): Promise<RobotModel> {
-    const modelId = typeof modelInput === 'string' ? modelInput : modelInput.modelId;
+    const modelId = typeof modelInput === 'string'
+      ? modelInput
+      : 'group_type' in modelInput
+        ? modelInput.model_name ?? 'unnamed group model'
+        : modelInput.modelId;
     logger.info(`Loading robot model: ${modelId}`);
     
     try {

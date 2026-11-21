@@ -1,0 +1,135 @@
+ethernet:
+  interface_name: enp86s0                    # linux nuc
+  #interface_name: en7                       # work macbook air
+  #interface_name: "ASIX USB to Gigabit Ethernet Family Adapter" # Gigabit Lan on windows
+  #interface_name: "Realtek Gaming USB 2.5GbE Family Controller" # Belkin on windows
+  prioritize_usr_space_eth_drv: false
+
+ethercat:
+  esi_file_path: ESI/
+  prioritize_esi_config: true
+  dc_sync_mode: !MasterShift
+  cycle_time: 4000                            # [us], only multiples of 250 us supported, i.e 250, 500, 750, 1000...
+  shift_time: 30                              # [% cycle time], DC master frm send to sync0 off, 5% worst value! set to max latency!: _frm_|_sync0_____frm_|_sync0_____frm_|_sync0_
+  rx_frame_timeout: 4000                       # [us], unix systems only (i.e Linux and MacOS), must be between 1/4 and 3 times the cycle_time
+
+axes:
+  - enco_offst: 0                        # axis pos [tics] = motor pos [tics] - enco_offst [tics]
+    #enco_resol: 20                           # [bits], optional, encoder resolution, tics = 2^bits, default 20 bits, i.e 2^20 tics
+    #rated_trq: 1270                          # [mN.m], optional, motor rated torque, default 1270, i.e 400W servo motor
+    gear_ratio: 100                           # rot axis: axis pos [degs] = motor pos [degs] / gear_ratio [motor rev/gear rev]
+                                              # lin axis: axis pos [mm]   = motor pos [revs] / gear_ratio [motor rev/screw drive mm]
+    #slv_idx: 0                               # zero indexed position of axis within the network, if not set then axis is virtual
+    #linear: true                             # linear axis uses motor pos in [revs] instead of [degs] when converting to axis pos in user unit
+    min_pos: -170.0                           # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
+    max_pos:  170.0                           # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
+
+  - enco_offst: 0
+    gear_ratio: 100
+    #slv_idx: 1
+    min_pos: -120.0
+    max_pos:  120.0
+
+  - enco_offst: 0
+    gear_ratio: 100
+    #slv_idx: 2
+    min_pos: -170.0
+    max_pos:  170.0
+
+  - enco_offst: 24466773
+    gear_ratio: 100
+    #slv_idx: 3
+    min_pos: -120.0
+    max_pos:  120.0
+
+  - enco_offst: 0
+    gear_ratio: 100
+    #slv_idx: 4
+    min_pos: -170.0
+    max_pos:  170.0
+
+  - enco_offst: 0
+    gear_ratio: 100
+    #slv_idx: 5
+    min_pos: -120.0
+    max_pos:  120.0
+
+#  - enco_offst: 0
+#    gear_ratio: 100
+    #slv_idx: 6
+#    min_pos: -175.0
+#    max_pos:  175.0
+
+groups:
+  - axs_idx_vec: [0, 1, 2, 3, 4, 5]      # [axes ind]
+    pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]     # robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    group_type: !SerialDH
+      # # Kuka LBR iiwa 7 R800 robot arm DH kinematic parameters
+      # theta:      [    0   ,     0   ,     0   ,     0   ,     0   ,     0   ,     0   ]
+      # a:          [    0   ,     0   ,     0   ,     0   ,     0   ,     0   ,     0   ]
+      # d:          [  340   ,     0   ,   400   ,     0   ,   400   ,     0   ,   130   ]
+      # alpha:      [  -90   ,    90   ,    90   ,   -90   ,   -90   ,    90   ,     0   ]
+      # joint_type: [Revolute, Revolute, Revolute, Revolute, Revolute, Revolute, Revolute]
+
+      # Kuka LBR iiwa 14 R820 robot arm DH kinematic parameters
+      theta:      [    0   ,     0   ,     0   ,     0   ,     0   ,     0      ]
+      a:          [    0   ,     0   ,     0   ,     0   ,     0   ,     0      ]
+      d:          [  360   ,     0   ,   420   ,     0   ,   400   ,     0      ]
+      alpha:      [  -90   ,    90   ,    90   ,   -90   ,   -90   ,    90     ]
+      joint_type: [Revolute, Revolute, Revolute, Revolute, Revolute, Revolute, Revolute]
+
+    model_name: KUKA-LBR-iiwa-14-R820         # optional vendor and model name of the robot and name of folder in the web-based UI code for glb files used in 3D simulation
+    world_type: !XYZRxyz                      # coord system used for world pos cmd and fbk, i.e XYZ, XYZRz, XYZRxyz for [x, y, z], [x, y, z, Rz], [x, y, z, Rx, Ry, Rz] resp
+
+cameras:
+  - id: Basler-23219720
+    exposure_time: 50000                      # [us],  camera exposure time
+    pixel_size: 3.45                          # [um],  camera pixel size
+    focal_length: 3.5                         # [mm],  lens focal length
+    pos: [116.50, 178.77, 100.0, -1.6, 0.8, 180.0] # camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    fixed_image_path: sample_images/delta_config_test_img.png # fixed image for simulation, without a camera
+
+conveyors:
+  - width: 250.0                                # [mm]
+    length: 600.0                               # [mm]
+    cam_idx_vec: [0]                            # [camera ind], cameras used for tracking objects on this conveyor
+    pos: [182.0, -54.0, 812.0, 0.0, 0.0, 90.0]  #  conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    descend_dist: 30.0                          # [mm] descend/ascend distance in z direction in the conv frame during pickup
+
+containers:
+  - width: 80.0                                  # [mm]
+    length: 325.0                                # [mm]
+    height: 3.0                                  # [mm]
+    width_space: 0.0                             # [mm]
+    length_space: 15.0                           # [mm]
+    cam_idx_vec: [0]                             # [camera ind], cameras used for calibrating the position of this container
+    pos: [-160.0, -142.5, 812.0, 0.0, 0.0, 90.0] #  container frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    descend_dist: 30.0                           # [mm] descend/ascend distance in z direction in the conv frame during pickup
+
+parts:
+  - width: 80.0                               # [mm] for parts with labels, length is along the direction of text and along the x axis
+    length: 50.0                              # [mm]
+    height: 3.0                               # [mm]
+    mass: 0.100                               # [Kg] relevant for large payloads, used for motor feedforward from dynamics model, model tunrs load on/off depending if end effector is engaged or not
+    inertia_zz: 1.0                           # [Kg.mm^2] inertia about the center of mass in the z direction
+    label: "alphabetic"                       # string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not
+    max_linear_error: 15.0                    # [%] acceptable error in width or length when identifying parts
+
+cycles:
+  - grp_idx: 0
+    cnv_idx: 0
+    cnt_idx: 0
+    prt_idx: 0
+    prcn: 120
+    cnv_pickup_timeout: 2.0                    # [s], how long a conveyor intercept or pickup call keeps attempting to find a part using the camera
+    cnv_spd: 30.0                              # optional conveyor speed, but required when cycle_type is container to conveyor, used during conveyor pickup and drop off, eliminates the need for a camera for conveyor dropoff applications
+    cycle_type: !CnvToCnt                      # CntToCnv
+    start_signal: # digital input
+      axs_idx: 1
+      bit_off: 18
+      delay: 0.1
+
+    done_signal:  # digital output
+      axs_idx: 1
+      bit_off: 19
+      delay: 0.1

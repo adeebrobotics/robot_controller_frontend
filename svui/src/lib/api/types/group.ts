@@ -31,13 +31,17 @@ export interface GroupMoveRelData extends GroupData {
 }
 
 /**
- * Group digital output data
+ * Group digital I/O data
+ * Backend: GroupDigData
  */
 export interface GroupDigOutData extends GroupData {
   axs_idx: number;
   bit_off: number;      // uint8
   val: boolean;
 }
+
+export type GroupDigData = GroupDigOutData;
+
 
 /**
  * Group beginning position data

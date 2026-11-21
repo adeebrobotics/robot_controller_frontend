@@ -5,13 +5,7 @@
 import { logger } from '$lib/utils/logger';
 import type { StatusData, AxisStatus, GroupStatus } from '$lib/api/types/common';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
-import { getServerInstance } from '$lib/api/server';
-import { getUpdateIntervals } from '$lib/config/intervals';
 
-// Get intervals from centralized config
-const intervals = getUpdateIntervals();
-const UPDATE_INTERVAL = intervals.position; // Reuse position interval for status updates
-const STATUS_UPDATE_THRESHOLD = intervals.positionThreshold; // Reuse threshold
 
 /**
  * Imperative listener registry for position-change events.
@@ -32,6 +26,27 @@ export function onPositionChange(listener: PositionListener): () => void {
   return () => {
     _positionListeners.delete(listener);
   };
+}
+
+/**
+ * Compare two RobotPosition snapshots for geometric and joint equality.
+ * Ignores client/server timestamp fields to avoid triggering listeners on unchanged telemetry.
+ */
+function isPositionEqual(a: RobotPosition | null, b: RobotPosition | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (!a.worldPos || !b.worldPos || !a.jointAngles || !b.jointAngles) return false;
+  if (a.worldPos.length !== b.worldPos.length || a.jointAngles.length !== b.jointAngles.length) {
+    return false;
+  }
+  const EPSILON = 1e-5;
+  for (let i = 0; i < a.worldPos.length; i++) {
+    if (Math.abs(a.worldPos[i] - b.worldPos[i]) > EPSILON) return false;
+  }
+  for (let i = 0; i < a.jointAngles.length; i++) {
+    if (Math.abs(a.jointAngles[i] - b.jointAngles[i]) > EPSILON) return false;
+  }
+  return true;
 }
 
 /**
@@ -58,12 +73,9 @@ export function createControllerStatusStore() {
   // Private reactive state
   let _currentStatus = $state<StatusData | null>(null);
   let _selectedGroupIndex = $state<number>(0);
+  let _lastEmittedPosition: RobotPosition | null = null;
   
-  // Private variables (not reactive)
-  let statusTrackingInterval: number | null = null;
-  let lastStatusUpdateTime = 0; // Track last successful status update
-  let pendingStatusRequest = false; // Prevent duplicate API calls
-  
+
   // Computed position data for backward compatibility
   const _currentPosition = $derived.by(() => {
     if (!_currentStatus) return null;
@@ -103,14 +115,17 @@ export function createControllerStatusStore() {
    */
   function updateStatus(status: StatusData): void {
     _currentStatus = status;
-    // Notify imperative position subscribers exactly once per status flip.
+    // Notify imperative position subscribers only when position coordinates or joint angles actually change.
     // The reactive $derived consumers pick this up via the proxy on _currentStatus;
-    // non-reactive consumers (3D renderer) get the snapshot here without
-    // having to subscribe via $effect.
+    // non-reactive consumers (3D renderer, kinematics cache) get the snapshot here without
+    // waking render loops or recomputing kinematics on unchanged telemetry.
     const newPos = status
       ? extractPositionFromStatus(status, _selectedGroupIndex)
       : null;
-    _positionListeners.forEach((cb) => cb(newPos));
+    if (!isPositionEqual(newPos, _lastEmittedPosition)) {
+      _lastEmittedPosition = newPos;
+      _positionListeners.forEach((cb) => cb(newPos));
+    }
     logger.debug('Controller status updated');
   }
   
@@ -118,77 +133,19 @@ export function createControllerStatusStore() {
    * Set the selected group index
    */
   function setSelectedGroupIndex(index: number): void {
-    _selectedGroupIndex = index;
-    logger.debug(`Selected group index set to: ${index}`);
-  }
-  
-  /**
-   * Start status tracking
-   * This will periodically update the status from the server via getStatusInst
-   */
-  function startStatusTracking(): void {
-    logger.info("startStatusTracking: Starting controller status tracking");
-    if (statusTrackingInterval) return;
-    
-    // Reset tracking state to ensure first update happens immediately
-    lastStatusUpdateTime = 0;
-    pendingStatusRequest = false;
-    
-    // Start the interval to update status periodically
-    statusTrackingInterval = setInterval(async () => {
-      try {
-        // Smart status updates with timing logic
-        const now = Date.now();
-        
-        // Only request if within threshold AND no pending request
-        if ((now - lastStatusUpdateTime) > STATUS_UPDATE_THRESHOLD && !pendingStatusRequest) {
-          pendingStatusRequest = true;
-          logger.debug('Requesting status from server');
-          try {
-            const server = getServerInstance();
-            const response = await server.getStatusInst();
-            
-            if (response.success && response.data) {
-              // Only update if timestamp is newer than current status
-              if (!_currentStatus || response.data.timestamp! > (_currentStatus.timestamp || 0)) {
-                updateStatus(response.data);
-                lastStatusUpdateTime = response.data.timestamp || Date.now();
-                logger.debug(`Status updated with timestamp: ${response.data.timestamp}`);
-              } else {
-                logger.debug(`Skipped status update - timestamp not newer: ${response.data.timestamp} <= ${_currentStatus.timestamp}`);
-              }
-            } else {
-              logger.warn('Failed to get status from server:', response.error);
-            }
-          } finally {
-            pendingStatusRequest = false;
-          }
-        }
-      } catch (error) {
-        pendingStatusRequest = false;
-        logger.error('Failed to update controller status:', error);
+    if (_selectedGroupIndex !== index) {
+      _selectedGroupIndex = index;
+      _lastEmittedPosition = null;
+      if (_currentStatus) {
+        const newPos = extractPositionFromStatus(_currentStatus, _selectedGroupIndex);
+        _lastEmittedPosition = newPos;
+        _positionListeners.forEach((cb) => cb(newPos));
       }
-    }, UPDATE_INTERVAL) as unknown as number;
-    
-    logger.info('Controller status tracking started');
-  }
-  
-  /**
-   * Stop status tracking
-   */
-  function stopStatusTracking(): void {
-    if (statusTrackingInterval) {
-      clearInterval(statusTrackingInterval);
-      statusTrackingInterval = null;
-      
-      // Reset tracking state
-      lastStatusUpdateTime = 0;
-      pendingStatusRequest = false;
-      
-      logger.info('Controller status tracking stopped');
+      logger.debug(`Selected group index set to: ${index}`);
     }
   }
   
+
   /**
    * Get axis status by index
    */
@@ -234,6 +191,15 @@ export function createControllerStatusStore() {
     return extractPositionFromStatus(_currentStatus, targetGroupIndex);
   }
   
+  /**
+   * Reset the store state (primarily for tests / lifecycle reset)
+   */
+  function reset(): void {
+    _currentStatus = null;
+    _selectedGroupIndex = 0;
+    _lastEmittedPosition = null;
+  }
+
   // Return the public API
   return {
     // Readonly state exports
@@ -248,13 +214,12 @@ export function createControllerStatusStore() {
     // Methods
     updateStatus,
     setSelectedGroupIndex,
-    startStatusTracking,
-    stopStatusTracking,
     getAxisStatus,
     getGroupStatus,
     areAllAxesServoEnabled,
     hasAnyAxisAlarms,
-    getPositionData // Backward compatibility method
+    getPositionData, // Backward compatibility method
+    reset
   };
 }
 

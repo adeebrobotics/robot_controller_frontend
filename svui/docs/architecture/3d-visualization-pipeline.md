@@ -18,12 +18,12 @@ The renderer is instantiated by the `Viz3D` component and manages its own lifecy
 
 Robot models are loaded through the [RobotLoader](../reference/store-apis.md#robotloader) service, which implements a factory pattern for creating model instances. The loading process follows these stages:
 
-1. **Model instantiation** — Create model instance based on model ID (e.g., `Adeeb-D1000Z`)
+1. **Model instantiation** — Pass the selected controller `Group` to `RobotLoader`; its `group_type` and group-level `model_name` select and configure the model
 2. **Asset loading** — Fetch GLTF files from static assets
 3. **Scene graph construction** — Parse GLTF scene and extract part meshes
 4. **Material application** — Apply material properties from model configuration
 
-**Design Decision:** Models are loaded asynchronously to prevent blocking the UI. The loader caches model instances to avoid redundant loads when switching between visualization modes.
+**Design Decision:** Models are loaded asynchronously to prevent blocking the UI. A model is recreated when loaded so updated parameters from the selected group are applied.
 
 ## Stateless Model Design
 

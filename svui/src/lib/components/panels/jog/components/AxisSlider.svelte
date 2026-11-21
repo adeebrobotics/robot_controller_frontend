@@ -1,7 +1,6 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
-  import { Toggle } from "$lib/components/ui/toggle/index.js";
   import { Power } from '@lucide/svelte';
   import type { AxisSliderProps } from '../types/jog-panel.types';
   import { COLOR_CLASSES } from '$lib/config/jog-config';
@@ -13,9 +12,21 @@
   let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
   // Get unit display text
-  const unit = getUnitLabel(isLinear);
+  const unit = $derived(getUnitLabel(isLinear));
 
-  let inputValue = $state(formatPositionValue(currentValue, isLinear));
+  let inputValue = $state('');
+  let servoTogglePending = $state(false);
+
+  async function toggleServo() {
+    if (disabled || servoTogglePending) return;
+
+    servoTogglePending = true;
+    try {
+      await onServoToggle(!servoEnabled);
+    } finally {
+      servoTogglePending = false;
+    }
+  }
 
   function moveNegative() {
     if (disabled || !settings || !servoEnabled) return;
@@ -110,18 +121,17 @@
     <!-- Right: Servo and Zero Buttons Stacked -->
     <div class="flex flex-col gap-1">
       <!-- Servo Control -->
-      <Toggle 
-        pressed={servoEnabled}
-        onPressedChange={onServoToggle}
-        size="sm"
-        variant="servo"
-        class="min-w-[70px] h-7"
-        {disabled}
+      <button
+        type="button"
+        aria-pressed={servoEnabled}
+        disabled={disabled || servoTogglePending}
+        onclick={toggleServo}
+        class="inline-flex min-w-[70px] h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {servoEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
         aria-label={`Toggle servo for ${label}`}
       >
         <Power class="size-3 mr-1" />
         {servoEnabled ? 'ON' : 'OFF'}
-      </Toggle>
+      </button>
 
       <!-- Zero Button -->
       <Button

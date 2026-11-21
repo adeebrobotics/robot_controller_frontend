@@ -72,3 +72,10 @@ backend_resources/docker/arc_controller/
 # SVUI build directory
 backend_resources/adeeb_robotics_controller_dummy/static/
 .aider*
+
+gh/
+*.zip
+*.tar.gz
+*.out
+zv
+glb_files/

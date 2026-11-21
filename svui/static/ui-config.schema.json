@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UiConfig",
+  "description": "Static configuration for Adeeb Robot Controller UI",
+  "type": "object",
+  "properties": {
+    "server": {
+      "type": "object",
+      "properties": {
+        "defaultAddress": { "type": "string" },
+        "defaultPort": { "type": "string" },
+        "connectionCheckIntervalMs": { "type": "number", "minimum": 500 }
+      }
+    },
+    "polling": {
+      "type": "object",
+      "properties": {
+        "initialTracking": { "type": "boolean", "description": "Whether to start position tracking automatically on startup" },
+        "positionMs": { "type": "number", "minimum": 50 },
+        "positionDevMs": { "type": "number", "minimum": 50 },
+        "statusTrackingMs": { "type": "number", "minimum": 500 },
+        "statusStaleTimeoutMs": { "type": "number", "minimum": 500 }
+      }
+    },
+    "commandTimeouts": {
+      "type": "object",
+      "properties": {
+        "defaultTimeoutMs": { "type": "number", "minimum": 500 },
+        "motion": {
+          "type": "object",
+          "properties": {
+            "waitTimeMs": { "type": "number", "minimum": 10 },
+            "maxAttempts": { "type": "number", "minimum": 1 }
+          }
+        },
+        "requestOperational": {
+          "type": "object",
+          "properties": {
+            "waitTimeMs": { "type": "number", "minimum": 10 },
+            "maxAttempts": { "type": "number", "minimum": 1 }
+          }
+        },
+        "calibration": {
+          "type": "object",
+          "properties": {
+            "waitTimeMs": { "type": "number", "minimum": 10 },
+            "maxAttempts": { "type": "number", "minimum": 1 }
+          }
+        },
+        "coeValue": {
+          "type": "object",
+          "properties": {
+            "waitTimeMs": { "type": "number", "minimum": 10 },
+            "maxAttempts": { "type": "number", "minimum": 1 }
+          }
+        },
+        "coeMeta": {
+          "type": "object",
+          "properties": {
+            "waitTimeMs": { "type": "number", "minimum": 10 },
+            "maxAttempts": { "type": "number", "minimum": 1 }
+          }
+        },
+        "ethercatReadTimeoutMs": { "type": "number", "minimum": 500 }
+      }
+    },
+    "jog": {
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "activeTab": { "type": "string", "enum": ["axis", "world"] },
+            "stepSize": { "type": "string", "enum": ["small", "medium", "large"] }
+          }
+        },
+        "stepSizes": {
+          "type": "object",
+          "properties": {
+            "linear": {
+              "type": "object",
+              "properties": {
+                "small": { "type": "number" },
+                "medium": { "type": "number" },
+                "large": { "type": "number" }
+              }
+            },
+            "angular": {
+              "type": "object",
+              "properties": {
+                "small": { "type": "number" },
+                "medium": { "type": "number" },
+                "large": { "type": "number" }
+              }
+            }
+          }
+        },
+        "drawing": {
+          "type": "object",
+          "properties": {
+            "canvasWidth": { "type": "number", "minimum": 100 },
+            "canvasHeight": { "type": "number", "minimum": 100 },
+            "tiltAngle": { "type": "number" },
+            "axisLength": { "type": "number", "minimum": 10 },
+            "mode": { "type": "string", "enum": ["projected3D", "tiltedCircle"] },
+            "colors": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "string" },
+                "y": { "type": "string" },
+                "z": { "type": "string" },
+                "rz": { "type": "string" },
+                "rx": { "type": "string" },
+                "ry": { "type": "string" }
+              }
+            },
+            "axisPalette": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "units": {
+      "type": "object",
+      "properties": {
+        "linear": {
+          "type": "object",
+          "properties": {
+            "precision": { "type": "number" },
+            "decimals": { "type": "number" },
+            "unit": { "type": "string" }
+          }
+        },
+        "angular": {
+          "type": "object",
+          "properties": {
+            "precision": { "type": "number" },
+            "decimals": { "type": "number" },
+            "unit": { "type": "string" }
+          }
+        }
+      }
+    },
+    "visualization": {
+      "type": "object",
+      "properties": {
+        "enableInterpolation": { "type": "boolean" },
+        "useDraco": { "type": "boolean", "description": "Whether to use Draco compressed 3D models (_draco.glb) and Draco decoder" }
+      }
+    }
+  }
+}

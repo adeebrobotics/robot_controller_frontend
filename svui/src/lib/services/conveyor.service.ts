@@ -1,5 +1,5 @@
 import { BaseService, type ServiceResponse } from './base.service';
-import { getServerInstance } from '../api/server';
+import { getServerInstance } from './api-runtime';
 import { logger } from '../utils/logger';
 import { syslog } from "./syslog.service";
 
@@ -21,7 +21,7 @@ export class ConveyorService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.convSetSpd(conveyorIndex, speed);
+                const response = await server.workcell.convSetSpd(conveyorIndex, speed);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to set speed for conveyor ${conveyorIndex}`);
@@ -34,7 +34,7 @@ export class ConveyorService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.convCalibratePos(conveyorIndex, cameraIndex);
+                const response = await server.workcell.convCalibratePos(conveyorIndex, cameraIndex);
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     syslog.log("error", "conveyor calibrate pos failed with error code: 0x" + response.data?.rslt.toString(16).toUpperCase());
                     throw new Error(`Failed to calibrate position for conveyor ${conveyorIndex} using camera ${cameraIndex}`);
@@ -48,7 +48,7 @@ export class ConveyorService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.convCamCalibratePos(groupIndex, conveyorIndex, cameraIndex);
+                const response = await server.workcell.convCamCalibratePos(groupIndex, conveyorIndex, cameraIndex);
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     syslog.log("error", "conveyor camera calibrate pos failed with error code: 0x" + response.data?.rslt.toString(16).toUpperCase());
                     throw new Error(`Failed to calibrate conveyor camera position for conveyor ${conveyorIndex} using camera ${cameraIndex}`);
@@ -63,7 +63,7 @@ export class ConveyorService extends BaseService {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvIntercept(groupIndex, conveyorIndex, partIndex, label, dropRz);
+                const response = await server.workcell.groupConvInterceptPickup(groupIndex, conveyorIndex, partIndex, label, dropRz);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to intercept target for group ${groupIndex}`);
@@ -72,11 +72,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async descendToTarget(groupIndex: number, conveyorIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+    public async descendToTarget(groupIndex: number, conveyorIndex: number, _coordType?: string): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvDescend(groupIndex, conveyorIndex, coordType);
+                const response = await server.workcell.groupConvDescend(groupIndex, conveyorIndex);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to descend to target for group ${groupIndex}`);
@@ -85,11 +85,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async trackTarget(groupIndex: number, conveyorIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+    public async trackTarget(groupIndex: number, conveyorIndex: number, _coordType?: string): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvTrackPickup(groupIndex, conveyorIndex, coordType);
+                const response = await server.workcell.groupConvTrackPickup(groupIndex, conveyorIndex);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to track target for group ${groupIndex}`);
@@ -98,11 +98,11 @@ export class ConveyorService extends BaseService {
         );
     }
 
-    public async ascendFromTarget(groupIndex: number, conveyorIndex: number, coordType: string): Promise<ServiceResponse<void>> {
+    public async ascendFromTarget(groupIndex: number, conveyorIndex: number, _coordType?: string): Promise<ServiceResponse<void>> {
         return this.handleResponse(
             this.retry(async () => {
                 const server = getServerInstance();
-                const response = await server.groupConvAscend(groupIndex, conveyorIndex, coordType);
+                const response = await server.workcell.groupConvAscend(groupIndex, conveyorIndex);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
                     throw new Error(`Failed to ascend from target for group ${groupIndex}`);

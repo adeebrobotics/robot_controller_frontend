@@ -3,7 +3,7 @@
   import { Button } from '$lib/components/ui/button';
   import * as Popover from '$lib/components/ui/popover';
   import { AlertTriangle, CheckCircle, ChevronDown, BellOff } from '@lucide/svelte';
-  import { controllerStatus } from '$lib/stores/controller/status.svelte';
+  import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { formatAlarmCode, getAlarmSeverity } from '$lib/utils/alarm-formatter';
   

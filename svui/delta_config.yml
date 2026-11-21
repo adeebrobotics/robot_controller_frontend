@@ -1,0 +1,164 @@
+ethernet:
+  interface_name: enp86s0                    # linux nuc
+  #interface_name: en7                       # work macbook air
+  #interface_name: "ASIX USB to Gigabit Ethernet Family Adapter" # Gigabit Lan on windows
+  #interface_name: "Realtek Gaming USB 2.5GbE Family Controller" # Belkin on windows
+  prioritize_usr_space_eth_drv: false
+
+ethercat:
+  esi_file_path: ESI/
+  prioritize_esi_config: true
+  dc_sync_mode: !MasterShift
+  cycle_time: 4000                            # [us], only multiples of 250 us supported, i.e 250, 500, 750, 1000...
+  shift_time: 30                              # [% cycle time], DC master frm send to sync0 off, 5% worst value! set to max latency!: _frm_|_sync0_____frm_|_sync0_____frm_|_sync0_
+  rx_frame_timeout: 4000                     # [us], unix systems only (i.e Linux and MacOS), must be between 1/4 and 3 times the cycle_time
+
+move_params:
+    rotational:
+      max_vel: 1000                            # [deg/s]
+      max_acc: 15000                           # [deg/s^2], typically 5-10 x max_vel
+      max_dec: 15000                           # [deg/s^2], typically equal to max_dec
+      max_jrk: 300000                         # [deg/s^3], typically 10-20 x max_acc
+    linear:
+      max_vel: 3000                           # [mm/s]
+      max_acc: 110000                         # [mm/s^2]
+      max_dec: 110000                         # [mm/s^2]
+      max_jrk: 2200000                        # [mm/s^3]
+
+axes:
+  - enco_offst: 1956175                       # axis pos [tics] = motor pos [tics] - enco_offst [tics]
+    enco_resol: 23                            # [bits], optional, encoder resolution, tics = 2^bits, default 20 bits, i.e 2^20 tics
+    rated_trq: 2390                           # [mN.m], optional, motor rated torque, default 1270, i.e 400W servo motor
+    gear_ratio: 35                            # rot axis: axis pos [degs] = motor pos [degs] / gear_ratio [motor rev/gear rev]
+                                              # lin axis: axis pos [mm]   = motor pos [revs] / gear_ratio [motor rev/screw drive mm]
+    slv_idx: 0                                # zero indexed position of axis within the network, if not set then axis is virtual
+    #linear: true                             # linear axis uses motor pos in [revs] instead of [degs] when converting to axis pos in user unit
+    min_pos: -45.0                            # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
+    max_pos:  90.0                            # [axis units]: [degs] for rot axis, [mm] for lin axis, optional param, no limit if not set
+
+  - enco_offst: -1707412
+    enco_resol: 23
+    rated_trq: 2390
+    gear_ratio: 35
+    slv_idx: 1
+    min_pos: -45.0
+    max_pos:  90.0
+
+  - enco_offst: -364282
+    enco_resol: 23
+    rated_trq: 2390
+    gear_ratio: 35
+    slv_idx: 2
+    min_pos: -45.0
+    max_pos:  90.0
+
+  - enco_offst: 16796353
+    enco_resol: 23
+    rated_trq: 1270
+    gear_ratio: 10
+    slv_idx: 3
+    min_pos: -90.0
+    max_pos:  90.0
+
+  - enco_offst: 0
+    enco_resol: 23
+    gear_ratio: -0.026527  # [motor revs / mm] = [motor revs / gearbox revs] * [gearbox revs / mm] = gear ratio (10) * [1 / (2*pi*r)] note r is conv roller radius = 60.0 mm
+    linear: true
+    slv_idx: 4
+
+groups:
+  - axs_idx_vec: [0, 1, 2, 3]               # [axes ind]
+    pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]     # robot frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    #blending: "quintic"                     # "quintic" is 5th order polynomial blending, continous in pos, vel, and acc, optional, if not set, no blending is used
+    world_limits_type: !CylindricalZ
+      z_min: 695.0                            # [mm]
+      z_max: 829.0                            # [mm]
+      r_xy_max: 440.0                         # [mm]
+    
+    group_type: !Delta
+      # D1000Z delta robot model
+      # kinematics params
+      base_radius: 255.0                      # [mm]
+      base_offset: 90.0                       # [mm]
+      upper_arm_length: 415.0                 # [mm]
+      lower_arm_length: 808.0                 # [mm]
+      platform_offset: 95.0                   # [mm]
+      platform_radius: 76.0                   # [mm]
+      motor_angles: [0.0, 120, 240]           # [deg]
+
+      # dynamics params
+      upper_arm_mass: 1.538                   # [Kg]
+      lower_arm_mass: 0.7668                  # [Kg], includes a pair of 2 lower rods
+      lower_plate_mass: 1.275                 # [Kg], includes lower rz rod
+      upper_arm_cm_radius: 177.0              # [mm]
+      upper_arm_cm_inertia: 35645.37          # [Kg.mm^2]
+
+    end_eff:
+      engage: # vaccume generation, Omron OUT2+ pin 10, OUT2- pin 30, Remote Out 1 (due to default servo drive param 465C)
+        axs_idx: 0
+        bit_off: 16                           # [bit off]
+        delay: 0.1                            # [s]
+
+      eject: # vaccume release,     Omron OUT3+ pin 11, OUT3- pin 31, Remote Out 2 (due to default servo drive param 465D)
+        axs_idx: 0
+        bit_off: 17                           # [bit off]
+        delay: 0.05                           # [s]
+    
+    model_name: Adeeb-D1000Z                  # optional vendor and model name of the robot and name of folder in the web-based UI code for glb files used in 3D simulation
+    world_type: !XYZRz                        # coord system used for world pos cmd and fbk, i.e XYZ, XYZRz, XYZRxyz for [x, y, z], [x, y, z, Rz], [x, y, z, Rx, Ry, Rz] resp
+
+cameras:
+  - id: Basler-23219720
+    exposure_time: 50000                      # [us],  camera exposure time
+    pixel_size: 3.45                          # [um],  camera pixel size
+    focal_length: 3.5                         # [mm],  lens focal length
+    pos: [ 116.50,  178.77, 100.0, 0.0, 0.0, 180.0] # camera mounted between motors 0 & 1, camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+   #pos: [-213.07,   11.51, 100.0, 0.0, 0.0, -60.0] # camera mounted between motors 1 & 2, camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+   #pos: [  96.57, -190.28, 100.0, 0.0, 0.0,  60.0] # camera mounted between motors 2 & 3, camera frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    fixed_image_path: sample_images/delta_config_test_img.png # fixed image for simulation, without a camera
+   #fixed_image_path: sample_images/conv_calib_img.png
+
+conveyors:
+  - width: 250.0                                # [mm]
+    length: 600.0                               # [mm]
+    cam_idx_vec: [0]                            # [camera ind], cameras used for tracking objects on this conveyor
+    pos: [182.0, -54.0, 812.0, 0.0, 0.0, 90.0]  #  conveyor frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    descend_dist: 30.0                          # [mm] descend/ascend distance in z direction in the conv frame during pickup
+
+containers:
+  - width: 80.0                                  # [mm]
+    length: 325.0                                # [mm]
+    height: 3.0                                  # [mm]
+    width_space: 0.0                             # [mm]
+    length_space: 15.0                           # [mm]
+    cam_idx_vec: [0]                             # [camera ind], cameras used for calibrating the position of this container
+    pos: [-160.0, -142.5, 812.0, 0.0, 0.0, 90.0] #  container frame position relative to world frame, rot convension: alpha beta gamma: x-y′-z″ (intrinsic rotations) or z-y-x (extrinsic rotations)
+    descend_dist: 30.0                           # [mm] descend/ascend distance in z direction in the conv frame during pickup
+
+parts:
+  - width: 80.0                               # [mm] for parts with labels, length is along the direction of text and along the x axis
+    length: 50.0                              # [mm]
+    height: 3.0                               # [mm]
+    mass: 0.100                               # [Kg] relevant for large payloads, used for motor feedforward from dynamics model, model tunrs load on/off depending if end effector is engaged or not
+    inertia_zz: 1.0                           # [Kg.mm^2] inertia about the center of mass in the z direction
+    label: "alphabetic"                       # string, either "", "alphabetic", "alphanumeric", or "text", used to detect if 180 degree rotation is needed or not
+    max_linear_error: 15.0                    # [%] acceptable error in width or length when identifying parts
+
+cycles:
+  - grp_idx: 0
+    cnv_idx: 0
+    cnt_idx: 0
+    prt_idx: 0
+    prcn: 120
+    cnv_pickup_timeout: 2.0                    # [s], how long a conveyor intercept or pickup call keeps attempting to find a part using the camera
+    cnv_spd: 30.0                              # optional conveyor speed, but required when cycle_type is container to conveyor, used during conveyor pickup and drop off, eliminates the need for a camera for conveyor dropoff applications
+    cycle_type: !CnvToCnt                      # CntToCnv
+    start_signal: # digital input
+      axs_idx: 1
+      bit_off: 18
+      delay: 0.1
+
+    done_signal:  # digital output
+      axs_idx: 1
+      bit_off: 19
+      delay: 0.1

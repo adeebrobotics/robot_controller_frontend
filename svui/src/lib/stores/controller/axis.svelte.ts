@@ -3,78 +3,104 @@ import { config } from './config.svelte';
 import type { Axis } from '$lib/types/controller.types';
 import { logger } from '$lib/utils/logger';
 
-// Define axis interface with id and name fields
+import { nanoid } from 'nanoid';
+
+// Define axis interface with _uid
 export interface AxisConfig extends Axis {
-  id: number;
-  name: string;
+  _uid?: string;
+  name?: string;
 }
 
-// Get all axes from configuration (IDs already injected by config store)
+// Get all axes from configuration
 export function getAxes(): AxisConfig[] {
   const axes = config.configuration()?.axes || [];
   return axes as AxisConfig[];
 }
 
-// Get a specific axis by index
-export function getAxis(index: number): AxisConfig | null {
+// Get a specific axis by index or _uid
+export function getAxis(identifier: number | string): AxisConfig | null {
   const axes = getAxes();
-  return (index >= 0 && index < axes.length) ? axes[index] : null;
+  if (typeof identifier === 'number') {
+    return (identifier >= 0 && identifier < axes.length) ? axes[identifier] : null;
+  }
+  return axes.find(a => a._uid === identifier) || null;
 }
 
-// Create a new axis with ID (used when adding new axes)
-export function createNewAxis(axisData: Omit<AxisConfig, 'id' | 'name'>): AxisConfig {
+// Helper to format axis name from index
+export function getAxisName(index: number): string {
+  return `Axis ${index}`;
+}
+
+// Create a new axis with default values and unique _uid
+export function createNewAxis(axisData?: Partial<AxisConfig>): AxisConfig {
   const axes = getAxes();
-  const newId = axes.length; // New ID is the next array index
-  
   return {
-    id: newId,
-    name: `Axis ${newId}`,
+    _uid: nanoid(8),
+    enco_offst: 0,
+    gear_ratio: 1,
+    slv_idx: axes.length,
+    linear: false,
     ...axisData
   };
 }
 
-// Add a new axis to the configuration
-export function addAxis(axis: Omit<AxisConfig, 'id' | 'name'>) {
-  const newAxis = createNewAxis(axis);
+// Add a new axis to the configuration (appends to end of array)
+export function addAxis(axisData?: Partial<AxisConfig>) {
+  const newAxis = createNewAxis(axisData);
   const result = config.addComponent('axes', newAxis);
-  if (!result) {
-    logger.error('Failed to add new axis');
+  if (!result.success) {
+    logger.error('Failed to add new axis:', result.error);
   }
   return result;
 }
 
-// Update an existing axis by ID
-export function updateAxis(axis: AxisConfig) {
-  const index = axis.idx;
+// Update an existing axis by index or _uid
+export function updateAxis(axisData: AxisConfig, targetIndex?: number) {
   const axes = getAxes();
-  
-if (index === undefined || index < 0 || index >= axes.length) {
-    logger.error(`Invalid axis index: ${index}`);
-    return false;
+  let index = targetIndex;
+  if (index === undefined && axisData._uid) {
+    index = axes.findIndex(a => a._uid === axisData._uid);
   }
   
-  const result = config.updateComponent('axes', index, axis);
-  if (!result) {
-    logger.error(`Failed to update axis at index ${index}`);
+  if (index === undefined || index < 0 || index >= axes.length) {
+    logger.error(`Invalid axis index: ${index}`);
+    return { success: false, error: `Invalid axis index: ${index}` };
+  }
+  
+  const result = config.updateComponent('axes', index, axisData);
+  if (!result.success) {
+    logger.error(`Failed to update axis at index ${index}:`, result.error);
   }
   return result;
 }
 
-// Remove an axis from the configuration
-export function removeLastAxis() {
-  // Note: This only removes the last axis, as per the config store implementation
-  const result = config.removeLastComponent('axes');
-  if (!result) {
-    logger.error('Failed to remove axis');
+// Check if an axis can be safely removed
+export function canRemoveAxis(index?: number) {
+  return config.canRemoveComponent('axes', index);
+}
+
+// Remove an axis (defaults to last element matching backend policy)
+export function removeAxis(index?: number) {
+  const result = config.removeComponent('axes', index);
+  if (!result.success) {
+    logger.error('Failed to remove axis:', result.error);
   }
   return result;
+}
+
+// Remove the last axis from the configuration
+export function removeLastAxis() {
+  return removeAxis();
 }
 
 // Export the axis store functions as a single object for compatibility
 export const axis = {
   getAxes,
   getAxis,
+  createNewAxis,
   addAxis,
   updateAxis,
+  canRemoveAxis,
+  removeAxis,
   removeLastAxis
 };

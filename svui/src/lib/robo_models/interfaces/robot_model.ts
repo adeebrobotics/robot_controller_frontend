@@ -34,7 +34,7 @@ export interface RobotPartOrientations {
 export interface RobotModel {
     // ========== Model Information ==========
     readonly modelId: string;
-    readonly config: RobotConfig;
+    readonly config: RobotConfig<any>;
     
     // ========== 3D Visualization ==========
     loadAssets(): Promise<void>;

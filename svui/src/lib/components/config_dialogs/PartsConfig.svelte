@@ -46,8 +46,8 @@
     }
   });
   
-  // Computed values using $derived
-  const hasChanges = $derived(() => {
+  // Computed values using $derived.by
+  const hasChanges = $derived.by(() => {
     if (!editingPart || !originalPart) return false;
     
     try {

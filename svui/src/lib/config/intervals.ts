@@ -1,34 +1,19 @@
-import { systemService } from '$lib/services/system.service';
+import { getEnvironmentInfo } from '$lib/utils/environment';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
- * Get update intervals based on current environment mode
+ * Get update intervals based on current environment mode and static UI configuration
  */
 export function getUpdateIntervals() {
-    const env = systemService.getEnvironmentInfo();
+    const env = getEnvironmentInfo();
+    const polling = uiConfig.polling;
 
-    if (env.mode === 'test') {
-        return {
-            position: 1000,        // 1s for position tracking
-            positionThreshold: 800, // 800ms threshold for position updates
-            statusTracking: 5000,  // 5s for status tracking
-            statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
-        };
-    }
+    const isSlowMode = env.mode === 'test' || env.mode === 'dev';
+    const positionInterval = isSlowMode ? polling.positionDevMs : polling.positionMs;
 
-    if (env.mode === 'dev') {
-        return {
-            position: 1000,        // 1000ms (1s) for position tracking in dev mode
-            positionThreshold: 800, // 800ms threshold for position updates
-            statusTracking: 5000,  // 5s for status tracking
-            statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
-        };
-    }
-
-    // Default intervals for build/release (slower to reduce dropped frames)
     return {
-        position: 50,         // 200ms for position tracking
-        positionThreshold: 350, // 350ms threshold for position updates
-        statusTracking: 5000,  // 5s for status tracking
-        statusStaleTimeout: 5500 // 5.5s stale timeout (5s + 0.5s)
+        position: positionInterval,
+        statusTracking: polling.statusTrackingMs,
+        statusStaleTimeout: polling.statusStaleTimeoutMs
     };
 }

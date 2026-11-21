@@ -1,41 +1,51 @@
 import type { JogPanelState, StepSizeConfig, AxisConfig } from '../components/panels/jog/types/jog-panel.types';
+import type { AxisName } from '../services/jog.service';
 import { controllerStore } from '../stores/controller/index.svelte';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
 /**
  * Jog Configuration
  * 
  * This file contains all configuration parameters for the jog panel functionality,
- * including step sizes, axis colors, and UI settings.
+ * including step sizes, axis colors, and UI settings sourced from static UI config.
  */
 
-// Step sizes for different axis types
-export const LINEAR_STEP_SIZES: StepSizeConfig = {
-  small: 1,    // 1mm
-  medium: 10,  // 10mm
-  large: 100,  // 100mm
-};
+// Step sizes for different axis types (proxied to uiConfig for dynamic updates)
+export const LINEAR_STEP_SIZES: StepSizeConfig = new Proxy({} as StepSizeConfig, {
+  get(_, prop: keyof StepSizeConfig) {
+    return uiConfig.jog.stepSizes.linear[prop];
+  }
+});
 
-export const ANGULAR_STEP_SIZES: StepSizeConfig = {
-  small: 0.1,  // 0.1°
-  medium: 1,   // 1°
-  large: 10,   // 10°
-};
+export const ANGULAR_STEP_SIZES: StepSizeConfig = new Proxy({} as StepSizeConfig, {
+  get(_, prop: keyof StepSizeConfig) {
+    return uiConfig.jog.stepSizes.angular[prop];
+  }
+});
 
 // Available step size options
 export const STEP_SIZE_OPTIONS: Array<JogPanelState['stepSize']> = ['small', 'medium', 'large'];
 
 // Default jog panel state
 export const JOG_PANEL_DEFAULTS = {
-  activeTab: 'axis' as const,  // Start with axis tab
-  stepSize: 'medium' as const,
+  get activeTab() { return uiConfig.jog.defaults.activeTab; },
+  get stepSize() { return uiConfig.jog.defaults.stepSize; },
   isMoving: false,
   lastError: null,
 };
 
 // Color palette for axis visualization (cycles through these colors by index)
-export const AXIS_COLORS = [
-  'cyan', 'magenta', 'yellow', 'purple', 'orange', 'emerald', 'rose', 'indigo', 'amber', 'teal'
-];
+export const AXIS_COLORS: string[] = new Proxy([] as string[], {
+  get(target, prop) {
+    const palette = uiConfig.jog.drawing.axisPalette;
+    if (prop === 'length') return palette.length;
+    if (typeof prop === 'string' && !isNaN(Number(prop))) {
+      return palette[Number(prop)];
+    }
+    const val = (palette as any)[prop];
+    return typeof val === 'function' ? val.bind(palette) : val;
+  }
+});
 
 // Tailwind CSS color classes for consistent styling with dark mode support
 export const COLOR_CLASSES: Record<string, { text: string; bg: string; border: string; button: string }> = {
@@ -122,7 +132,7 @@ export function getStepSizeDisplayText(stepSize: 'small' | 'medium' | 'large'): 
 export function getAxisConfig(): AxisConfig[] {
   const axes = controllerStore.getAxes();
   return axes.map((axis, index) => ({
-    key: `axis${index}`,
+    key: `axis${index}` as AxisName,
     label: axis.name || `Axis ${index}`,
     color: AXIS_COLORS[index % AXIS_COLORS.length],
     isLinear: axis.linear || false,

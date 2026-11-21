@@ -24,9 +24,9 @@ Components read from stores and dispatch actions through services. Services call
 
 ## Command Execution
 
-Non-trivial commands use a polling pattern. The client sends `POST /endpoint` with a `cmd_idx` in the payload. The server acknowledges immediately with `done: false`. The client polls `GET /endpoint/{cmd_idx}` every 50ms until the response includes `done: true`. This is implemented in `BaseApi.reqAndWait()`.
+Non-trivial commands use a polling pattern. The client sends `POST /endpoint` with a `cmd_idx` in the payload. The server acknowledges with `done: false`. By default, the client polls `GET /endpoint/{cmd_idx}` every 50ms for up to 40 attempts (~2 seconds of polling, excluding HTTP time). `requestOp` is an exception: it polls every 5 seconds for up to 20 attempts (100 seconds of polling) to allow EtherCAT slaves to enter OP.
 
-A master timeout of 35 seconds disables all server communication if no command completes. This is a circuit breaker — once triggered, the user must reset server state before any new commands are accepted.
+The API store has a 60-second master timeout from the first pending request. This circuit breaker is the authoritative limit on continuous pending API work, including the longer `requestOp` polling deadline: it can abort that command after 60 seconds and disables server communication until the user resets server state. Ordinary HTTP requests are expected to take under 100ms; polling intervals for long operations are currently conservative and can be tuned as backend cycle latency is measured.
 
 ## State Management
 
@@ -51,6 +51,10 @@ Python code runs in a Pyodide WASM runtime inside a Web Worker (`/pyodide-worker
 
 This documentation follows the Diátaxis framework. Reference documentation is in `docs/reference/`. Explanation of architectural decisions and design rationale is in `docs/explanation/`.
 
+### v1.0 industrial integration
+
+- [Industrial HMI comparison — v1.0](./v1.0/industrial-hmi-comparison.md) — compare `svui` with ctrlX, TwinCAT HMI, CODESYS WebVisu, WebIQ, voraus, and Wandelbots NOVA; choose between local robot HMI, plant HMI, or a combined architecture.
+
 ```
 docs/
 ├── index.md                   # This file
@@ -68,7 +72,10 @@ docs/
 │   ├── pyodide-protocol.md    # Python worker message protocol
 │   └── interval-config.md     # Update interval configuration
 │
-└── explanation/               # Architecture, design rationale (TODO)
+├── v1.0/                      # Versioned proposals and product positioning
+│   └── industrial-hmi-comparison.md      # HMI and industrial-platform comparison
+│
+└── explanation/               # Architecture, design rationale
 ```
 
 Existing design notes in `docs/architecture/` and `docs/impl_details/` are preserved as historical reference.

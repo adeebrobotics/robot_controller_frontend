@@ -42,6 +42,8 @@ Svelte 5 Components
 
 **`src/lib/stores/`** — Svelte 5 runes-based reactive state. Files use the `.svelte.ts` extension. The `controller/` subdirectory holds robot configuration state (axis, config, status, ethercat, etc.). The `roboViz/` subdirectory holds 3D visualization state.
 
+**`src/lib/config/`** — Static and runtime UI configuration. Sourced from `static/ui-config.json` (deployed to `build/ui-config.json`) for zero-compile tweaking of intervals, timeouts, jog drawing params, colors, and 3D Draco/interpolation settings.
+
 **`src/lib/components/panels/`** — Top-level UI panels, each roughly mapping to a feature: `jog/`, `viz3d/`, `settings/`, `scripting/`, `console/`, `log-console/`, etc. The main page (`src/routes/+page.svelte`) composes these panels in a resizable pane layout.
 
 **`src/lib/robo_models/`** — Kinematics implementations for each robot type (Delta, SCARA, Serial DH). Interfaces are in `interfaces/`.

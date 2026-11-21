@@ -12,10 +12,10 @@
     let apiResponse = $state<any>(null);
     let isLoading = $state(false);
     let activeEndpoint = $state<string | null>(null);
-    
+
     // Track the currently open accordion item
     let openAccordionItem = $state<string | null>(null);
-    
+
     // Get grouped endpoints from config
     const groupedEndpoints = getGroupedEndpoints();
 
@@ -29,7 +29,7 @@
         isLoading = true;
         activeEndpoint = endpoint.name;
         apiResponse = null;
-        
+
         // Store the current group for this endpoint
         let currentGroup = null;
         for (const [group, endpoints] of Object.entries(groupedEndpoints)) {
@@ -38,7 +38,7 @@
                 break;
             }
         }
-        
+
         try {
             const response = await endpoint.handler();
             apiResponse = response;
@@ -46,7 +46,7 @@
             apiResponse = { error: error instanceof Error ? error.message : String(error) };
         } finally {
             isLoading = false;
-            
+
             // Collapse the accordion item after the API call completes
             if (currentGroup) {
                 // Wait a short delay to ensure the response is displayed
@@ -74,10 +74,10 @@
         }
         return "";
     }
-    
+
     // Track accordion values
     let accordionValues = $state<string[]>([]);
-    
+
     // Update openAccordionItem when accordionValues changes
     $effect(() => {
         openAccordionItem = accordionValues.length > 0 ? accordionValues[0] : null;
@@ -116,8 +116,8 @@
     </div>
 
     <div class={isDisconnected() ? "opacity-50" : ""}>
-        <Accordion.Root 
-            class="space-y-4" 
+        <Accordion.Root
+            class="space-y-4"
             type="multiple"
             bind:value={accordionValues}
         >
@@ -128,7 +128,7 @@
                         <div class="space-y-4 mt-4">
                             {#each endpoints as endpoint}
                                 {@const isActive = accordionValues.includes(endpoint.name)}
-                                <ApiTestCard 
+                                <ApiTestCard
                                     {endpoint}
                                     {isActive}
                                     isLoading={isLoading}

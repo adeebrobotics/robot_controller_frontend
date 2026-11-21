@@ -45,7 +45,7 @@ if (downloadPkgs.status !== 0) {
     process.exit(1);
 }
 
-console.log("Step 3: 3D models already in place at src/lib/assets/glb_files/Adeeb-D1000Z/");
+console.log("Step 3: 3D models configured in static/models/ (Adeeb-D1000Z, ARC1000, KUKA-LBR-iiwa-14-R820)");
 
 console.log("\n✅ All assets copied successfully!\n");
 console.log("Pyodide packages installed:");

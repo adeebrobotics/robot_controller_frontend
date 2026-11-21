@@ -1,6 +1,5 @@
 import type { Controller } from '../types/controller.types';
-import type { ApiResponse } from './types';
-import { getServer } from './server';
+import { getServerInstance } from './api-runtime';
 
 export class ConfigError extends Error {
     constructor(
@@ -17,12 +16,12 @@ export class ConfigError extends Error {
  */
 export async function loadConfiguration(): Promise<Controller> {
     try {
-        const server = getServer();
-        const response = await server.getConfig();
+        const server = getServerInstance();
+        const response = await server.config.getConfig();
         if (!response.success) {
             throw new ConfigError('Failed to load robot config');
         }
-        return response.data as unknown as Controller;
+        return response.data;
     } catch (error) {
         if (error instanceof ConfigError) {
             throw error;
@@ -41,8 +40,8 @@ export async function loadConfiguration(): Promise<Controller> {
 export async function writeConfiguration(config: Controller, fileName: string = ''): Promise<void> {
     console.log('Writing configuration to server', config, fileName);
     try {
-        const server = getServer();
-        const response = await server.saveConfig(config, fileName);
+        const server = getServerInstance();
+        const response = await server.config.saveConfig(config, fileName);
         if (!response.success) {
             throw new ConfigError('Failed to write robot config');
         }
@@ -61,8 +60,8 @@ export async function writeConfiguration(config: Controller, fileName: string = 
  */
 export async function listConfigurationFiles(): Promise<string[]> {
     try {
-        const server = getServer();
-        const response = await server.getConfigFiles();
+        const server = getServerInstance();
+        const response = await server.config.getConfigFiles();
         if (!response.success) {
             throw new ConfigError('Failed to list config files');
         }
@@ -82,8 +81,8 @@ export async function listConfigurationFiles(): Promise<string[]> {
  */
 export async function getConnectionStatus(): Promise<{ connected: boolean; error?: string }> {
     try {
-        const server = getServer();
-        const response = await server.getSoftwareVersion();
+        const server = getServerInstance();
+        const response = await server.system.getSoftwareVersion();
         return {
             connected: response.success,
             error: !response.success ? 'Failed to connect to robot controller' : undefined

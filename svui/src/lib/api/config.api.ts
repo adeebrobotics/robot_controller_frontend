@@ -1,0 +1,34 @@
+import type { ApiResponse, ConfigSaveData } from './types';
+import type { RobotApi } from './client';
+import type { Controller } from '$lib/types/controller.types';
+
+/**
+ * Config API
+ * Direct endpoints for loading, saving, and querying controller configuration files.
+ */
+export class ConfigApi {
+  constructor(protected http: RobotApi) {}
+
+  /** Fetch the active configuration from the controller */
+  async getConfig(): Promise<ApiResponse<Controller>> {
+    return this.http.get<Controller>('get_config');
+  }
+
+  /**
+   * Save configuration to the controller backend
+   * @param config - Complete configuration object
+   * @param fileName - Optional filename (empty string = default active startup config)
+   */
+  async saveConfig(config: Controller, fileName: string = ''): Promise<ApiResponse<unknown>> {
+    const payload: ConfigSaveData = {
+      config,
+      file_name: fileName,
+    };
+    return this.http.post<unknown>('save_config', payload);
+  }
+
+  /** List all available configuration files on the controller */
+  async getConfigFiles(): Promise<ApiResponse<string[]>> {
+    return this.http.get<string[]>('get_config_files');
+  }
+}

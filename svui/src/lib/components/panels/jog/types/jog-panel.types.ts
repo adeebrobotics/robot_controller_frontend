@@ -1,3 +1,5 @@
+import type { AxisName } from '$lib/services/jog.service';
+
 export interface JogPanelState {
   currentPosition: number[]; // Array of joint angles
   activeTab: 'world' | 'axis';
@@ -13,14 +15,19 @@ export interface StepSizeConfig {
   large: number;
 }
 
+import type { WorldType } from '$lib/types/controller.types';
+export type { WorldType };
+
+export type WorldAxisName = 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz';
+
 export interface MovementCommand {
-  axis: 'x' | 'y' | 'z' | 'rz';
+  axis: WorldAxisName;
   value: number;
   isRelative: boolean;
 }
 
 export interface AxisConfig {
-  key: string;
+  key: AxisName;
   label: string;
   color: string; // Use string instead of union to support any color
   isLinear: boolean;
@@ -43,6 +50,7 @@ export interface JogTabsProps {
   currentPosition: JogPanelState['currentPosition'];
   isMoving: boolean;
   lastError: string | null;
+  worldType?: WorldType;
   servoControls: {
     individualAxes: boolean[];
     worldGroupEnabled: boolean;
@@ -50,14 +58,14 @@ export interface JogTabsProps {
   };
   onTabChange: (tab: 'world' | 'axis') => void;
   onStepSizeChange: (stepSize: JogPanelState['stepSize']) => void;
-  onAxisMove: (axis: string, value: number) => void;
-  onWorldMove?: (axis: string, value: number) => void;
+  onAxisMove: (axis: AxisName, value: number) => void;
+  onWorldMove?: (axis: WorldAxisName, value: number) => void;
   onErrorDismiss?: () => void;
   onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
 }
 
 export interface AxisSliderProps {
-  axisKey: string;
+  axisKey: AxisName;
   label: string;
   color: string; // Use string instead of union to support any color
   isLinear: boolean;
@@ -66,6 +74,6 @@ export interface AxisSliderProps {
   settings: { enabled: boolean; min: number; max: number };
   disabled: boolean;
   servoEnabled: boolean;
-  onMove: (axis: string, value: number) => void;
+  onMove: (axis: AxisName, value: number) => void;
   onServoToggle: (enabled: boolean) => void;
 } 

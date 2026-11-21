@@ -1,17 +1,18 @@
 // stores/connection.svelte.ts
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
-import { getServerInstance, initServer } from '$lib/api/server';
+import { getServerInstance, initServer } from '$lib/services/api-runtime';
 import { get, derived } from 'svelte/store';
 import { startStatusTracking } from './runtime.svelte';
+import { uiConfig } from './ui-config.svelte';
 
 // Define the connection store using Svelte 5 runes pattern
 export function createConnectionStore() {
   // Private reactive state
   let _isInitDone = $state(false);
   let _isConnected = $state(false);
-  let _serverAddress = $state('127.0.0.1');
-  let _serverPort = $state('55000');
+  let _serverAddress = $state(uiConfig.server.defaultAddress);
+  let _serverPort = $state(uiConfig.server.defaultPort);
   let _softwareVersion = $state("");
   let _connectionError = $state<string | null>(null);
   let _lastHeartbeatTstamp = $state<number | null>(null);
@@ -49,7 +50,7 @@ export function createConnectionStore() {
     // Always use the proxy for API calls
     initServer({
       baseUrl: '/api',
-      timeout: 5000
+      timeout: uiConfig.commandTimeouts.defaultTimeoutMs
     });
   }
 
@@ -68,12 +69,14 @@ export function createConnectionStore() {
     
     try {
       const server = getServer();
-      const response = await server.getSoftwareVersion();
+      const response = await server.system.getSoftwareVersion();
       
       if (response.success) {
         logger.info('Server connected', { version: response.data });
         _isConnected = true;
-        _softwareVersion = String(response.data);
+        _softwareVersion = typeof response.data === 'object' && response.data !== null && 'version' in response.data
+          ? String((response.data as any).version)
+          : String(response.data || '');
         _connectionError = null;
         _lastHeartbeatTstamp = Date.now();
         // Start status tracking automatically when connected
@@ -100,7 +103,10 @@ export function createConnectionStore() {
     if (connectionCheckInterval) return;
     
     await checkConnection();
-    connectionCheckInterval = setInterval(() => checkConnection(), 10000) as unknown as number;
+    connectionCheckInterval = setInterval(
+      () => checkConnection(),
+      uiConfig.server.connectionCheckIntervalMs
+    ) as unknown as number;
   }
   
   // Stop periodic connection check

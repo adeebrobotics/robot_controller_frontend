@@ -3,43 +3,53 @@
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
   import { Loader2, CheckCircle } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
-  import { SimpleAxisFactory } from '$lib/painters/axes/simple-axis-factory';
-  import { AxesManager, type AxisChangeEvent, type MarkerClickEvent, type LinearAxisParams, type TiltedCircleAxisParams } from '$lib/painters/axes';
-  import type { JogTabsProps } from '../types/jog-panel.types';
+  import { AxesManager, createWorldJogAxes, getGroupWorldType, type MarkerClickEvent, type WorldType } from '$lib/painters/axes';
+  import type { JogTabsProps, WorldAxisName } from '../types/jog-panel.types';
   import { getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
-  import { controllerStatus } from '$lib/stores/controller/status.svelte';
+  import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
   import { config } from '$lib/stores/controller/config.svelte';
+  import type { AxisName } from '$lib/services/jog.service';
+  import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
     isMoving: boolean;
     lastError: string | null;
+    worldType?: WorldType;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
-    onAxisMove: (axis: string, value: number) => void;
-    onWorldMove?: (axis: string, value: number) => void; // For world coordinate movements
+    onAxisMove?: (axis: AxisName, value: number) => void;
+    onWorldMove?: (axis: WorldAxisName, value: number) => void; // For world coordinate movements
     onErrorDismiss?: () => void;
   }
 
-  let { stepSize, isMoving, lastError, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, worldType, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+
+  const effectiveWorldType = $derived(worldType ?? getGroupWorldType(config.configuration()?.groups?.[0]));
+  const isZUp = $derived(
+    effectiveWorldType === 'XYZRxyz' ||
+    Boolean(config.configuration()?.groups?.[0]?.group_type && 'SerialDH' in config.configuration()!.groups![0].group_type!)
+  );
 
   // Elegant Svelte 5 reactive pattern - access store's derived values directly
   // 1. Check Group 0 status (Robot) instead of all axes for world jog availability
   const isRobotGroupEnabled = $derived(controllerStatus.groupServoStatus());
+  const group0Axes = $derived(config.configuration()?.groups?.[0]?.axs_idx_vec ?? [0, 1, 2, 3]);
   const disabledRobotAxes = $derived(
     controllerStatus.axesServoStatus()
       .map((enabled, index) => ({ enabled, index }))
-      .filter(item => item.index < 4 && !item.enabled) 
+      .filter(item => group0Axes.includes(item.index) && !item.enabled)
       .map(item => item.index)
   );
 
   // Canvas setup
   let canvas: HTMLCanvasElement;
   let axesManager: AxesManager;
-  const canvasWidth = 400;
-  const canvasHeight = 400;
-  const tiltAngle = 15;
-  const axisLength = 175;
+  // Sourced from static UI config
+  const canvasWidth = $derived(uiConfig.jog.drawing.canvasWidth);
+  const canvasHeight = $derived(uiConfig.jog.drawing.canvasHeight);
+  const tiltAngle = $derived(uiConfig.jog.drawing.tiltAngle);
+  const axisLength = $derived(uiConfig.jog.drawing.axisLength);
 
   // Step size options for this tab
   const stepSizeOptions: JogTabsProps['stepSize'][] = ['small', 'medium', 'large'];
@@ -47,34 +57,34 @@
   // Servo dialog state
   let showServoDialog = $state(false);
   let isEnablingServos = $state(false);
-  let pendingMovement: { axis: string; value: number } | null = null;
+  let pendingMovement: { axis: WorldAxisName; value: number } | null = null;
 
   function handleMarkerClick(event: MarkerClickEvent) {
     console.log('World jog marker click:', event);
-    
-    // Check if the ROBOT group is enbalbed
+
+    // Check if the ROBOT group is enabled
     if (!isRobotGroupEnabled) {
       // Store the pending movement
       const isLinear = ['x', 'y', 'z'].includes(event.axisName);
       const stepValue = getStepSizeForAxis(stepSize, isLinear);
       const movement = event.direction === 'positive' ? stepValue : -stepValue;
-      
+
       pendingMovement = {
-        axis: event.axisName,
+        axis: event.axisName as WorldAxisName,
         value: movement
       };
-      
+
       // Show dialog
       showServoDialog = true;
       return;
     }
-    
+
     // All servos enabled, proceed with movement
     executeMovement(event);
   }
 
 
-    async function handleGroupMoveHome() { 
+  async function handleGroupMoveHome() {
       isMoving = true;
         console.log('Starting move home operation...');
 
@@ -94,15 +104,12 @@
     // Get step value based on current step size and axis type
     const isLinear = ['x', 'y', 'z'].includes(event.axisName);
     const stepValue = getStepSizeForAxis(stepSize, isLinear);
-    
+
     // Apply direction (positive or negative)
     const movement = event.direction === 'positive' ? stepValue : -stepValue;
-    
-    // Call the world movement API if available, otherwise fall back to axis movement
+
     if (onWorldMove) {
-      onWorldMove(event.axisName, movement);
-    } else {
-      onAxisMove(event.axisName, movement);
+      onWorldMove(event.axisName as WorldAxisName, movement);
     }
   }
 
@@ -112,7 +119,7 @@
     // FIX: Target only Group 0 (the Delta Robot)
     // This command ignores Axis 4 automatically.
     const response = await motionService.groupServo(0, true);
-    
+
     if (!response.success) {
       console.error('Failed to enable robot group:', response.error);
     }
@@ -134,8 +141,6 @@
       if (pendingMovement) {
         if (onWorldMove) {
           onWorldMove(pendingMovement.axis, pendingMovement.value);
-        } else {
-          onAxisMove(pendingMovement.axis, pendingMovement.value);
         }
         pendingMovement = null;
       }
@@ -148,106 +153,42 @@
     showServoDialog = false;
   }
 
-  function getAxesCoords(hAngle: number, center: [number, number], axisLength: number) {
-    const l = axisLength;
-    const ct = Math.cos(hAngle);
-    const st = Math.sin(hAngle);
-    const xAx: [number, number][] = [ [ center[0] - l * ct, center[1] - l * st ],
-                  [ center[0] + l * ct, center[1] + l * st ] ];
-    const yAx: [number, number][] = [ [ center[0] + l * ct, center[1] - l * st ],
-                  [ center[0] - l * ct, center[1] + l * st ] ];
-    const zAx: [number, number][] = [ [ center[0], center[1] - l ],
-                  [ center[0], center[1] + l ] ];
-    return {x: xAx, y: yAx, z: zAx};
-  }
-
-  function initializeAxes() {
+  function initializeAxes(type: WorldType) {
     if (!canvas) return;
-    
+
+    if (axesManager) {
+      axesManager.dispose();
+    }
+
     axesManager = new AxesManager(canvas);
-    
-    const centerX = canvasWidth / 2;
-    const centerY = canvasHeight / 2;
-    
-    const hAngle = tiltAngle * Math.PI / 180;
-    const axCoords = getAxesCoords(hAngle, [centerX, centerY], axisLength);
-    
-    // Create X axis (horizontal)
-    const xAxisParams: LinearAxisParams = {
-      type: 'linear',
-      start: axCoords.x[0],
-      end: axCoords.x[1]
-    };
-    const xAxis = SimpleAxisFactory.createAxis(
-      'x',
-      'X',
-      '#dc2626', // Red
-      xAxisParams,
-      undefined, // No axis change handler (only marker clicks)
+
+    const axes = createWorldJogAxes(
+      type,
+      {
+        canvasWidth,
+        canvasHeight,
+        tiltAngle,
+        axisLength,
+        isZUp
+      },
       handleMarkerClick
     );
 
-    // Create Y axis
-    const yAxisParams: LinearAxisParams = {
-      type: 'linear',
-      start: axCoords.y[0],
-      end: axCoords.y[1]
-    };
-    const yAxis = SimpleAxisFactory.createAxis(
-      'y',
-      'Y',
-      '#16a34a', // Green
-      yAxisParams,
-      undefined,
-      handleMarkerClick
-    );
-    
-    // Create Z axis
-    const zAxisParams: LinearAxisParams = {
-      type: 'linear',
-      start: axCoords.z[0],
-      end: axCoords.z[1]
-    };
-    const zAxis = SimpleAxisFactory.createAxis(
-      'z',
-      'Z',
-      '#2563eb', // Blue
-      zAxisParams,
-      undefined,
-      handleMarkerClick
-    );
-    
-    // Create tilted circle axis for RZ
-    const tiltedAxisRzParams: TiltedCircleAxisParams = {
-      type: 'tiltedCircle',
-      center: [centerX, centerY + 100],
-      radius: 80,
-      tiltAngle: tiltAngle + 15 + 90, // The canvas tiltAngle, then 
-      startAngle: 0,
-      endAngle: 180
-    };
-    const tiltedAxisRz = SimpleAxisFactory.createAxis(
-      'rz',
-      'RZ',
-      '#9333ea', // Purple
-      tiltedAxisRzParams,
-      undefined,
-      handleMarkerClick
-    );
-    
-    // Add axes to manager
-    axesManager.addAxis(xAxis);
-    axesManager.addAxis(yAxis);
-    axesManager.addAxis(zAxis);
-    axesManager.addAxis(tiltedAxisRz);
-    
-    // Initialize manager
+    axes.forEach(axis => axesManager.addAxis(axis));
     axesManager.initialize();
   }
 
-  // Canvas initialization
-  onMount(() => {
-    initializeAxes();
+  // Reactively re-initialize axes when canvas, worldType, isZUp, or config dimensions change
+  $effect(() => {
+    const type = effectiveWorldType;
+    const _zUp = isZUp;
+    const _w = canvasWidth;
+    const _h = canvasHeight;
+    const _tilt = tiltAngle;
+    const _len = axisLength;
+    if (canvas) {
+      initializeAxes(type);
+    }
   });
 
   onDestroy(() => {
@@ -271,14 +212,14 @@
           Move home
         </Button>
       </div>
-      
+
       <!-- Step size controls -->
       <div class="flex flex-col items-end">
         <div class="text-xs text-muted-foreground mb-1 font-medium">World Step Size</div>
         <div class="flex gap-2">
           {#each stepSizeOptions as size}
-            <Button 
-              variant={stepSize === size ? 'default' : 'outline'} 
+            <Button
+              variant={stepSize === size ? 'default' : 'outline'}
               disabled={isMoving}
               onclick={() => onStepSizeChange(size)}
             >
@@ -307,7 +248,7 @@
     <div class="p-3 bg-destructive/10 border border-destructive rounded-md text-destructive text-sm flex items-start gap-2">
       <div class="flex-1">{lastError}</div>
       {#if onErrorDismiss}
-        <button 
+        <button
           onclick={onErrorDismiss}
           class="text-destructive hover:text-destructive/80 text-xs font-medium"
         >

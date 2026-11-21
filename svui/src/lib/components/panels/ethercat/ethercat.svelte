@@ -58,14 +58,15 @@
 
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import { getServerInstance } from '$lib/api/server';
   import type { ApiResponse } from '$lib/api/types';
   import { Pencil } from '@lucide/svelte';
+  import { systemService } from '$lib/services/system.service';
+  import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
   // ─── Tuning ───────────────────────────────────────────────────────────────────
   const META_CONCURRENCY   = 1;
   const UI_FLUSH_EVERY     = 2;
-  const READ_TIMEOUT_MS    = 10000;
+  const READ_TIMEOUT_MS    = uiConfig.commandTimeouts.ethercatReadTimeoutMs;
   const COOLDOWN_MAJOR_MS  = 1500;
   const COOLDOWN_MINOR_MS  = 1000;
   const MAX_READS_PER_TICK = 1;
@@ -210,19 +211,6 @@
     }
   }
 
-  // ─── FIXED: Unwrap ApiResponse<T> to get the actual data payload ──────────────
-  // server.ts wraps everything in { success, data?, error? }
-  // We need to extract .data from that wrapper, then handle the inner payload.
-  function unwrapApiResponse<T>(resp: ApiResponse<T>): T | null {
-    if (!resp || !resp.success || !resp.data) return null;
-    return resp.data;
-  }
-
-  // Extract rslt from an already-unwrapped payload
-  function getRslt(payload: any): number {
-    return payload?.rslt ?? 0;
-  }
-
   // Extract a numeric value from CoE read payload
   function extractNumVal(payload: any): number | null {
     const v = payload?.val ?? payload?.value ?? null;
@@ -253,8 +241,6 @@
     const b = `0x${index.toString(16).toUpperCase().padStart(4, '0')}`;
     return sub === 0 ? b : `${b}:${sub.toString(16).toUpperCase().padStart(2, '0')}`;
   }
-
-  const server = () => getServerInstance();
 
   // ─── Concurrency pool helper ──────────────────────────────────────────────────
   async function pooledMap<T>(
@@ -296,24 +282,16 @@
     // No cooldown check — reads are always allowed
 
     try {
-      const s    = server();
       const bits = bitsFromType(row.baseDataType);
 
-      const apiResp = await withSoftTimeout(
-        bits <= 8  ? s.coeReadU8 (slv, row.index, row.subIndex)
-        : bits <= 16 ? s.coeReadU16(slv, row.index, row.subIndex)
-        :              s.coeReadU32(slv, row.index, row.subIndex),
+      const result = await withSoftTimeout(
+        systemService.readCoeValue(slv, row.index, row.subIndex, bits),
         READ_TIMEOUT_MS
       );
 
-      if (!apiResp) return '--';
+      if (!result?.success || !result.data) return '--';
 
-      const payload = unwrapApiResponse(apiResp);
-      if (!payload) return '--';
-
-      if (getRslt(payload) !== 0) return '--';
-
-      const num = extractNumVal(payload);
+      const num = extractNumVal(result.data);
       if (num === null) return '--';
 
       return formatRawValue(row.baseDataType, num, row.subIndex, row.elements);
@@ -328,21 +306,15 @@
   async function writeRowValue(row: CoeRow, slv: number, val: number): Promise<void> {
     if (inCooldown()) throw new Error('System cooling down — try again shortly');
 
-    const s    = server();
     const bits = bitsFromType(row.baseDataType);
 
-    const apiResp = await withSoftTimeout(
-      bits <= 8  ? s.coeWriteU8 (slv, row.index, row.subIndex, val)
-      : bits <= 16 ? s.coeWriteU16(slv, row.index, row.subIndex, val)
-      :              s.coeWriteU32(slv, row.index, row.subIndex, val),
+    const result = await withSoftTimeout(
+      systemService.writeCoeValue(slv, row.index, row.subIndex, val, bits),
       READ_TIMEOUT_MS
     );
 
-    if (!apiResp) throw new Error('Write timeout');
-
-    const payload = unwrapApiResponse(apiResp);
-    if (!payload) throw new Error('Write failed — no response from server');
-    if (getRslt(payload) !== 0) throw new Error(`Write failed (rslt=${getRslt(payload)})`);
+    if (!result) throw new Error('Write timeout');
+    if (!result.success) throw new Error(result.error || 'Write failed');
   }
 
   // ─── INTERSECTION OBSERVER ────────────────────────────────────────────────────
@@ -422,20 +394,14 @@
     const tok = sessionToken;
 
     try {
-      const s = server();
-
       if (c.metaTotal === 0) {
-        const apiResp = await withSoftTimeout(s.getNumberOfCoeObjects(slv), READ_TIMEOUT_MS);
-        if (!apiResp) return;
-
-        const payload = unwrapApiResponse(apiResp);
-        if (!payload) {
-          console.error('[CoE] getNumberOfCoeObjects returned no data');
+        const result = await withSoftTimeout(systemService.getCoeObjectCount(slv), READ_TIMEOUT_MS);
+        if (!result?.success || !result.data) {
+          console.error('[CoE] getCoeObjectCount failed:', result?.error);
           return;
         }
 
-        // FIXED: field is num_objects per CoeNumObjectsData type
-        c.metaTotal = toNumber(payload.num_objects ?? (payload as any).count, 0);
+        c.metaTotal = toNumber(result.data.num_objects, 0);
         buildTotal  = c.metaTotal;
         console.info(`[CoE] Slave ${slv}: ${c.metaTotal} objects`);
       }
@@ -454,15 +420,13 @@
         async (objIdx): Promise<CoeParentRow | null> => {
           if (destroyed || tok !== sessionToken) return null;
           try {
-            const apiResp = await withSoftTimeout(
-              s.getCoeObjectInfoInst(slv, objIdx, 0),
+            const result = await withSoftTimeout(
+              systemService.getCoeObjectInfo(slv, objIdx, 0),
               READ_TIMEOUT_MS
             );
-            if (!apiResp) return null;
+            if (!result?.success || !result.data) return null;
 
-            const rsp = unwrapApiResponse(apiResp) as any;
-            if (!rsp) return null;
-            if (getRslt(rsp) !== 0) return null;
+            const rsp = result.data as any;
             if (!rsp.name || rsp.index == null) return null;
 
             const elements = toNumber(rsp.elements, 0);
@@ -524,7 +488,6 @@
       parents = [...parents];
 
       try {
-        const s       = server();
         const subIdxs = Array.from({ length: parent.elements - 1 }, (_, i) => i + 1);
         const collected: CoeRow[] = [];
 
@@ -534,16 +497,14 @@
           async (sub): Promise<CoeRow | null> => {
             if (destroyed) return null;
             try {
-              // FIXED: Same ApiResponse unwrapping for children
-              const apiResp = await withSoftTimeout(
-                s.getCoeObjectInfoInst(slaveIdx, parent.objIdx, sub),
+              const result = await withSoftTimeout(
+                systemService.getCoeObjectInfo(slaveIdx, parent.objIdx, sub),
                 READ_TIMEOUT_MS,
-              
               );
-              if (!apiResp) return null;
+              if (!result?.success || !result.data) return null;
 
-              const rsp = unwrapApiResponse(apiResp) as any;
-              if (!rsp || getRslt(rsp) !== 0 || !rsp.name) return null;
+              const rsp = result.data as any;
+              if (!rsp.name) return null;
 
               const idx = rsp.index     ?? parent.index;
               const si  = rsp.sub_index ?? sub;
@@ -689,17 +650,14 @@
   // ─── SLAVE DISCOVERY ──────────────────────────────────────────────────────────
   async function fetchSlaves() {
     try {
-      const apiResp = await withSoftTimeout(server().getNumberOfSlaves(), READ_TIMEOUT_MS);
-      if (!apiResp) { slaveList = [0]; return; }
-
-      const payload = unwrapApiResponse(apiResp) as any;
-      if (!payload) {
+      const result = await withSoftTimeout(systemService.getSlaveCount(), READ_TIMEOUT_MS);
+      if (!result?.success || result.data === undefined) {
         console.warn('[CoE] Could not get slave count — defaulting to slave 0');
         slaveList = [0];
         return;
       }
 
-      const count = toNumber(payload.num_slvs ?? payload.num_slaves ?? payload.count, 1);
+      const count = toNumber(result.data, 1);
       slaveList = Array.from({ length: Math.max(1, count) }, (_, i) => i);
       console.info(`[CoE] Found ${count} slave(s)`);
     } catch (e: any) {

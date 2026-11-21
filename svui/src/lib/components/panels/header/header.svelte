@@ -1,18 +1,23 @@
 <script lang="ts">
-    import { Settings2, Sun, Moon, OctagonAlert, Settings } from '@lucide/svelte';
+    import { Settings2, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal } from '@lucide/svelte';
     import { toggleMode } from "mode-watcher";
-    import { getServerInstance } from '$lib/api/server';
+    import { systemService } from '$lib/services/system.service';
     import { ui } from '$lib/stores/system/ui.svelte';
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { Button } from "$lib/components/ui/button/index.js";
     import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
+    import UiSettingsDialog from "$lib/components/panels/header/ui-settings-dialog.svelte";
+
+    let uiSettingsOpen = $state(false);
 
     // Handle emergency stop
     async function handleEmergencyStop() {
         try {
             console.log('Emergency stop triggered');
-            const server = getServerInstance();
-            await server.emergencyStop();
+            const response = await systemService.emergencyStop();
+            if (!response.success) {
+                throw new Error(response.error || 'Emergency stop command failed');
+            }
             console.log('Emergency stop command sent successfully');
         } catch (error) {
             console.error('Failed to send emergency stop command:', error);
@@ -51,8 +56,12 @@
   
   <div class="ml-auto flex items-center gap-2">
     <AlarmStatusIndicator />
+    <Button onclick={() => uiSettingsOpen = true} variant="outline" size="icon" title="UI Settings" aria-label="UI Settings">
+      <SlidersHorizontal class="h-[1.2rem] w-[1.2rem]" />
+      <span class="sr-only">UI Settings</span>
+    </Button>
     <Button onclick={handleToolbarToggle} variant="outline" size="icon" title={ui.vizToolbarVisible() ? 'Hide Controls' : 'Show Controls'}>
-      <Settings class="h-[1.2rem] w-[1.2rem]" />
+      <PanelTop class="h-[1.2rem] w-[1.2rem]" />
       <span class="sr-only">{ui.vizToolbarVisible() ? 'Hide Controls' : 'Show Controls'}</span>
     </Button>
     <Button onclick={toggleMode} variant="outline" size="icon">
@@ -66,3 +75,5 @@
     </Button>
   </div>
 </header>
+
+<UiSettingsDialog bind:open={uiSettingsOpen} />

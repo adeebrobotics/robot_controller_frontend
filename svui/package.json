@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
         "dev": "cross-env NODE_ENV=development vite dev",
-        "test": "cross-env NODE_ENV=test vite dev",
+        "test": "vitest run",
         "build": "cross-env NODE_ENV=production vite build",
         "build:release": "cross-env NODE_ENV=production RELEASE_MODE=true vite build",
         "release": "node scripts/run-release.js",
