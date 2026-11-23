@@ -56,7 +56,7 @@
             
             {#if index === items.length - 1}
               <button 
-                class="px-3 py-1 text-sm border rounded-md bg-red-50 hover:bg-red-100 text-red-700"
+                class="px-3 py-1 text-sm border border-destructive/30 rounded-md bg-destructive/10 hover:bg-destructive/20 text-destructive"
                 onclick={(e) => { 
                   e.stopPropagation(); 
                   onRemoveLast?.(item._uid, item, index); 

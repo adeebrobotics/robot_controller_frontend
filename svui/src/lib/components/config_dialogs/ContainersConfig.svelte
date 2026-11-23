@@ -11,13 +11,15 @@
     editMode = false, 
     onSave, 
     onCancel, 
-    onEdit
+    onEdit,
+    onBack
   } = $props<{
     item: Container;
     editMode?: boolean;
     onSave: (data: Container) => void;
     onCancel: () => void;
     onEdit: () => void;
+    onBack: () => void;
   }>();
   
   // Local state for editing - using $state for reactivity
@@ -218,6 +220,7 @@
           Edit
         </Button>
       {/if}
+      <Button size="sm" variant="outline" onclick={onBack}>Back to list</Button>
     </div>
   </div>
 </div>

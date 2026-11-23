@@ -356,16 +356,6 @@
         }}
       />
  {:else if selectedItem}
-      {#if itemType !== CfgType.ETHERCAT && itemType !== CfgType.ETHERNET}
-        <div class="mb-4">
-          <button 
-            class="flex items-center text-sm text-blue-600 hover:text-blue-800"
-            onclick={showList}
-          >
-            ← Back to {toPluralName(itemType).toLowerCase()}
-          </button>
-        </div>
-      {/if}
 
       <!-- Render the appropriate specialized config dialog based on itemType -->
 
@@ -392,6 +382,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
         {:else if itemType === CfgType.AXIS && selectedItem}
         <AxesConfig
@@ -400,6 +391,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
       {:else if itemType === CfgType.GROUP && selectedItem}
         <GroupsConfig
@@ -408,6 +400,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
       {:else if itemType === CfgType.CONVEYOR && selectedItem}
         <ConveyorsConfig
@@ -416,6 +409,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
       {:else if itemType === CfgType.CONTAINER && selectedItem}
         <ContainersConfig
@@ -424,6 +418,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
       {:else if itemType === CfgType.PART && selectedItem}
         <PartsConfig
@@ -432,6 +427,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
       {:else if itemType === CfgType.CYCLE && selectedItem}
         <CyclesConfig
@@ -440,6 +436,7 @@
           onSave={handleSave}
           onCancel={handleCancel}
           onEdit={() => showEdit()}
+          onBack={showList}
         />
 
       <!-- Add other specialized config dialogs as needed -->

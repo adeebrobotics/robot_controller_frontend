@@ -15,13 +15,15 @@
     editMode = false,
     onSave,
     onCancel,
-    onEdit
+    onEdit,
+    onBack
   } = $props<{
     item: CycleConfig;
     editMode?: boolean;
     onSave: (data: CycleConfig) => void;
     onCancel: () => void;
     onEdit: () => void;
+    onBack: () => void;
   }>();
   
   // Local state for editing - using $state for reactivity
@@ -213,7 +215,7 @@
         class={`px-3 py-2 border rounded-lg ${
           isCnvToCntActive  
             ? 'bg-black text-white' 
-            : 'bg-white text-black hover:bg-gray-200'
+            : 'bg-background text-foreground hover:bg-accent hover:text-accent-foreground'
         }`}
         onclick={() => switchCycleType(CycleType.CNV_TO_CNT)}
       >
@@ -225,7 +227,7 @@
         class={`px-3 py-2 border rounded-lg ${
           isCntToCnvActive  
             ? 'bg-black text-white' 
-            : 'bg-white text-black hover:bg-gray-200'
+            : 'bg-background text-foreground hover:bg-accent hover:text-accent-foreground'
             }`}
         onclick={() => switchCycleType(CycleType.CNT_TO_CNV)}
       >
@@ -236,8 +238,8 @@
     <div class="text-sm text-muted-foreground">
       {isCnvToCntActive ? CycleType.CNV_TO_CNT : isCntToCnvActive ? CycleType.CNT_TO_CNV : 'None'}
     </div>
-  {/if}
-</div>
+       {/if}
+    </div>
 
   <!-- Start Signal -->
 <div class="grid gap-4 border-t pt-4">
@@ -342,6 +344,7 @@
           Edit
          </Button>
         {/if}
+        <Button size="sm" variant="outline" onclick={onBack}>Back to list</Button>
       </div>
     </div>
 </div>

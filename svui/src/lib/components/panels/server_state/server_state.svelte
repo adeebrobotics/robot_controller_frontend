@@ -84,7 +84,16 @@
     });
 </script>
 
-<div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
+<div class="relative isolate flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-background p-4 shadow-sm">
+    <div
+        aria-hidden="true"
+        class={`pointer-events-none absolute inset-0 bg-gradient-to-br ${isDisconnected() ? 'from-destructive/10 via-transparent to-primary/5' : 'from-primary/10 via-transparent to-emerald-500/10'}`}
+    ></div>
+    <div
+        aria-hidden="true"
+        class={`pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full blur-3xl opacity-20 animate-[pulse_8s_ease-in-out_infinite] ${isDisconnected() ? 'bg-destructive/40' : 'bg-primary/40'}`}
+    ></div>
+    <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
     <div class="mb-4">
         <h3 class="text-lg font-medium">Server State</h3>
         <p class="text-sm text-muted-foreground">
@@ -142,5 +151,6 @@
                 </Accordion.Item>
             {/each}
         </Accordion.Root>
+    </div>
     </div>
 </div>

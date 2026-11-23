@@ -13,13 +13,15 @@
     editMode = false, 
     onSave, 
     onCancel, 
-    onEdit 
+    onEdit,
+    onBack
   } = $props<{
     item: AxisConfig;
     editMode?: boolean;
     onSave: (data: AxisConfig) => void;
     onCancel: () => void;
     onEdit: () => void;
+    onBack: () => void;
   }>();
   
   // Local state for editing - using $state for reactivity
@@ -188,6 +190,7 @@
         {:else}
           <Button onclick={onEdit}>Edit</Button>
         {/if}
+        <Button variant="outline" onclick={onBack}>Back to list</Button>
       </div>
     </div>
   {/if}

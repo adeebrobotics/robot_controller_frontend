@@ -20,13 +20,15 @@
     editMode = false,
     onSave,
     onCancel,
-    onEdit
+    onEdit,
+    onBack
   } = $props<{
     item: Part;
     editMode?: boolean;
     onSave: (item: Part) => void;
     onCancel: () => void;
     onEdit: () => void;
+    onBack: () => void;
   }>();
   
   let editingPart = $state<Part | null>(null);
@@ -242,7 +244,8 @@
         >
           Edit
         </Button>
-      {/if}
+        {/if}
+        <Button size="sm" variant="outline" onclick={onBack}>Back to list</Button>
     </div>
   </div>
  <Separator />

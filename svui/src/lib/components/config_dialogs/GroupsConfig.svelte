@@ -17,13 +17,15 @@ type EditableGroup = GroupConfig & {
     editMode = false, 
     onSave, 
     onCancel, 
-    onEdit
+    onEdit,
+    onBack
   } = $props<{
     item: GroupConfig;
     editMode?: boolean;
     onSave: (data: GroupConfig) => void;
     onCancel: () => void;
-    onEdit: () => void;
+    onEdit: () => void;
+    onBack: () => void;
   }>();
 
   // --- 2. Local State for Editing ---
@@ -875,5 +877,6 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
           Edit
         </Button>
       {/if}
+      <Button size="sm" variant="outline" onclick={onBack}>Back to list</Button>
     </div>
   </div>

@@ -40,15 +40,15 @@
 <!-- Simple dialog implementation -->
 {#if open}
   <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-    <div class="bg-white rounded-lg p-6 max-w-md w-full shadow-xl">
+    <div class="bg-background text-foreground rounded-lg p-6 max-w-md w-full shadow-xl border border-border">
       <div class="mb-4">
         <h3 class="text-lg font-semibold">{title}</h3>
-        <p class="text-gray-500 mt-2">{message}</p>
+        <p class="text-muted-foreground mt-2">{message}</p>
       </div>
       
       <div class="flex justify-end gap-3">
         <button 
-          class="px-3 py-1 text-sm border rounded-md hover:bg-muted/50"
+          class="px-3 py-1 text-sm border border-border rounded-md hover:bg-muted/50"
           onclick={handleClose}
         >
           {cancelLabel}
@@ -56,8 +56,8 @@
         
         <button 
           class={destructive ? 
-            "px-3 py-1 text-sm border rounded-md bg-red-50 hover:bg-red-100 text-red-700" : 
-            "px-3 py-1 text-sm border rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700"
+            "px-3 py-1 text-sm border border-destructive/30 rounded-md bg-destructive/10 hover:bg-destructive/20 text-destructive" : 
+            "px-3 py-1 text-sm border border-primary/30 rounded-md bg-primary/10 hover:bg-primary/20 text-primary"
           }
           onclick={handleConfirm}
         >
