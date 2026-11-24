@@ -10,6 +10,7 @@
   import * as Dialog from "$lib/components/ui/dialog";
   import ConfigManager from "$lib/components/config_dialogs/shared/ConfigManager.svelte";
   import { connection } from '$lib/stores/system/index.svelte';
+  import { ui } from '$lib/stores/system/ui.svelte';
   import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
   import { CfgType } from '$lib/types/controller.types';
   import { getEntityMetadata } from '$lib/adapters/entity-naming.adapter';
@@ -34,9 +35,16 @@
   let defaultConfigConfirmOpen = $state(false);
   let saveAsDialogOpen = $state(false);
   let saveAsFilename = $state("");
+  let loadingConfigFiles = false;
 
   $effect(() => {
     hasChanges = controller.hasChanges();
+  });
+
+  $effect(() => {
+    if (ui.activePanel() === 'settings' && connection.isConnected()) {
+      void loadConfigFiles();
+    }
   });
 
   // Clean up subscription when component is destroyed
@@ -75,6 +83,7 @@
         if (addr != null && addr !== '') serverAddress = addr;
         if (port != null && port !== '') serverPort = port;
         await updateStatus();
+        await loadConfigFiles();
         if (DEBUG) logger.debug('Settings initialized with server config', { serverAddress, serverPort });
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
@@ -143,6 +152,8 @@
 
   // Load config files list from server
   async function loadConfigFiles() {
+    if (loadingConfigFiles || !connection.isConnected()) return;
+    loadingConfigFiles = true;
     if (DEBUG) logger.debug('Settings: loading config files');
     try {
       await controller.listConfigFiles();
@@ -151,6 +162,8 @@
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       logger.error('Settings: failed to load config files', { error: msg, detail: e });
+    } finally {
+      loadingConfigFiles = false;
     }
   }
 
@@ -190,15 +203,28 @@
 
     // Ensure filename ends with .yml
     let filename = saveAsFilename.trim();
-    if (!filename.endsWith('.yml') && !filename.endsWith('.yaml')) {
+    if (/[\\/]/.test(filename)) {
+      toast.error('Enter a filename only, without folders');
+      return;
+    }
+    const lowercaseFilename = filename.toLowerCase();
+    if (!lowercaseFilename.endsWith('.yml') && !lowercaseFilename.endsWith('.yaml')) {
       filename = filename + '.yml';
     }
 
     saving = true;
     if (DEBUG) logger.debug('Settings: saving config as new file', { filename });
     try {
+      await controller.listConfigFiles();
+      configFiles = controller.availableConfigFiles();
+      if (configFiles.some((existing) => existing.toLowerCase() === filename.toLowerCase())) {
+        toast.error(`A configuration named ${filename} already exists`);
+        return;
+      }
+
       await controller.writeToServer(filename);
       hasChanges = false;
+      selectedConfigFile = filename;
       toast.success(`Configuration saved as ${filename}`);
       saveAsDialogOpen = false;
       saveAsFilename = '';
@@ -379,7 +405,7 @@
       <Dialog.Header>
         <Dialog.Title>Save Configuration As</Dialog.Title>
         <Dialog.Description>
-          Enter a filename to save the configuration. The file will be saved in the config_files/ directory.
+          Enter a new filename to save the configuration in config_files/. Existing filenames cannot be reused.
         </Dialog.Description>
       </Dialog.Header>
       <div class="grid gap-4 py-4">
