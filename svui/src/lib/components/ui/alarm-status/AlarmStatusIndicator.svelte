@@ -5,7 +5,7 @@
   import { AlertTriangle, CheckCircle, ChevronDown, BellOff } from '@lucide/svelte';
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
-  import { formatAlarmCode, getAlarmSeverity } from '$lib/utils/alarm-formatter';
+  import { getAlarmDescription, getAlarmSeverity } from '$lib/utils/alarm-formatter';
   
   // Reactive alarm data from the controller status store
   const currentStatus = $derived(controllerStatus.currentStatus());
@@ -143,7 +143,9 @@
             {#each alarm.codes as code, codeIndex}
               <div class="text-sm font-mono py-1">
                 <span class="inline-block w-24">{alarm.source}</span>
-                <span>{alarm.descriptions?.[codeIndex] ?? 'Unknown alarm code'}</span>
+                <span>{alarm.descriptions?.[codeIndex] && alarm.descriptions[codeIndex] !== 'Unknown alarm code'
+                  ? alarm.descriptions[codeIndex]
+                  : getAlarmDescription(code)}</span>
                 <span class="text-muted-foreground ml-2">code: 0x{code.toString(16).toUpperCase()}</span>
               </div>
             {/each}
