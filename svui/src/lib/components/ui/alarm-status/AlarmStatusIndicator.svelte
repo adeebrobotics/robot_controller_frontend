@@ -12,7 +12,7 @@
   
   // Aggregate all alarms into a single array with source information
   const allAlarms = $derived.by(() => {
-    const alarms: Array<{ source: string; codes: number[] }> = [];
+    const alarms: Array<{ source: string; codes: number[]; descriptions?: string[] }> = [];
     
     if (!currentStatus) return alarms;
     
@@ -22,7 +22,8 @@
         if (axis.alarms.length > 0) {
           alarms.push({
             source: `Axis ${index}`,
-            codes: axis.alarms
+            codes: axis.alarms,
+            descriptions: axis.alarm_descriptions
           });
         }
       });
@@ -34,7 +35,8 @@
         if (group.alarms.length > 0) {
           alarms.push({
             source: `Group ${index}`,
-            codes: group.alarms
+            codes: group.alarms,
+            descriptions: group.alarm_descriptions
           });
         }
       });
@@ -138,10 +140,11 @@
       {:else}
         <div class="space-y-1 max-h-64 overflow-y-auto">
           {#each allAlarms as alarm}
-            {#each alarm.codes as code}
+            {#each alarm.codes as code, codeIndex}
               <div class="text-sm font-mono py-1">
                 <span class="inline-block w-24">{alarm.source}</span>
-                <span class="text-muted-foreground">code: 0x{code.toString(16).toUpperCase()}</span>
+                <span>{alarm.descriptions?.[codeIndex] ?? 'Unknown alarm code'}</span>
+                <span class="text-muted-foreground ml-2">code: 0x{code.toString(16).toUpperCase()}</span>
               </div>
             {/each}
           {/each}

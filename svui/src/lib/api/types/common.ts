@@ -87,6 +87,7 @@ export interface InterfacesData extends BaseResponse {
 export interface AxisStatus {
   curr_pos: number;    // Current position in degrees/mm
   alarms: number[];    // Array of alarm codes
+  alarm_descriptions?: string[]; // Human-readable descriptions matching alarm codes by index
   servo_on: boolean;   // Servo enabled status
 }
 
@@ -97,6 +98,7 @@ export interface GroupStatus {
   curr_joint_pos: number[];  // Current joint positions
   curr_world_pos: number[];  // Current world positions
   alarms: number[];          // Array of alarm codes
+  alarm_descriptions?: string[]; // Human-readable descriptions matching alarm codes by index
   servo_on: boolean;         // Servo enabled status
 }
 

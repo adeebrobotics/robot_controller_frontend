@@ -3,7 +3,6 @@
     // Stores/ state machine
     import { connection } from '$lib/stores/system/index.svelte';
     import { DEBUG } from '$lib/config/debug';
-    import { startPositionTracking } from '$lib/stores/system/runtime.svelte';
     import { uiConfig } from '$lib/stores/system/ui-config.svelte';
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
@@ -298,19 +297,9 @@
 
     // Function to close the splash screen
     function closeSplashScreen() {
-        // Start the runtime tracking loop so the 3D view and any open
-        // panels can read live status from the controller.
-        if (controller.configuration()) {
-            const modelName = controller.getRobotModelName();
-            if (modelName) {
-                if (uiConfig.polling.initialTracking) {
-                    startPositionTracking();
-                    logger.info('Position tracking started for model:', modelName);
-                } else {
-                    logger.info('Initial position tracking disabled by UI settings');
-                }
-            }
-        }
+        // Position tracking stays off during startup for a faster initial load.
+        // It can be enabled manually from the 3D view toolbar when needed.
+        logger.info('Initial position tracking disabled during startup');
         // Call the close callback
         onclose?.();
         logger.info('Splash screen closed');

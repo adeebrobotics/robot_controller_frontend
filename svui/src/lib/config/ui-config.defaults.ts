@@ -7,7 +7,7 @@ export const DEFAULT_UI_CONFIG: UiConfig = {
     connectionCheckIntervalMs: 10000
   },
   polling: {
-    initialTracking: true,
+    initialTracking: false,
     positionMs: 200,
     positionDevMs: 1000,
     statusTrackingMs: 5000,

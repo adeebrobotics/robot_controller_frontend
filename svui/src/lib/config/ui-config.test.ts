@@ -23,7 +23,7 @@ describe('UI Config Architecture', () => {
 
   describe('DEFAULT_UI_CONFIG', () => {
     it('has standard default polling intervals', () => {
-      expect(DEFAULT_UI_CONFIG.polling.initialTracking).toBe(true);
+      expect(DEFAULT_UI_CONFIG.polling.initialTracking).toBe(false);
       expect(DEFAULT_UI_CONFIG.polling.positionMs).toBe(200);
       expect(DEFAULT_UI_CONFIG.polling.positionDevMs).toBe(1000);
       expect(DEFAULT_UI_CONFIG.polling.statusTrackingMs).toBe(5000);
