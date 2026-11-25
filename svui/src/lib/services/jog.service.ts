@@ -164,9 +164,9 @@ export class JogService {
   }
 
   /**
-   * Queue a movement for processing
-   * Movements are processed sequentially to ensure the robot has completed
-   * one movement before starting the next
+   * Queue movements in click order. Each command is sent after the controller
+   * accepts the previous command, without waiting for the physical motion to
+   * finish, so the controller can use its own motion queue.
    */
   public queueAxisMovement(axisName: AxisName | number, value: number): void {
     const key = String(axisName);
@@ -180,9 +180,7 @@ export class JogService {
     }
   }
 
-  /**
-   * Process movements in the queue one at a time
-   */
+  /** Send queued commands in order while allowing the controller to queue motion. */
   private async processMovementQueue(): Promise<void> {
     if (this.isProcessingQueue || this.movementQueue.length === 0) {
       return;
@@ -235,11 +233,9 @@ export class JogService {
         throw new Error(response.error || 'Unknown error during movement');
       }
 
-      // Wait for motion to complete
-      await motionService.axisMotionDoneWait(axisIndex);
-
-      // Refresh position after move
-      await this.refreshPosition();
+      // Do not wait for physical completion here. The controller queues axis
+      // moves, and waiting for motion-done after every command would serialize
+      // rapid jog clicks behind the full duration of each movement.
     } catch (error) {
       this.state.update(state => ({
         ...state,
