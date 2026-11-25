@@ -10,6 +10,27 @@ import { nanoid } from 'nanoid';
 import { axis } from './axis.svelte';
 import { toSchemaKey, type ControllerCollectionKey } from '$lib/adapters/entity-naming.adapter';
 
+const CONTROLLER_COLLECTION_KEYS: readonly ControllerCollectionKey[] = [
+  'axes',
+  'groups',
+  'cameras',
+  'conveyors',
+  'containers',
+  'parts',
+  'cycles'
+];
+
+/** Treat omitted optional collection sections as empty in configs from the API. */
+function normalizeLoadedConfig(config: Controller): Controller {
+  const normalized = { ...config };
+  for (const key of CONTROLLER_COLLECTION_KEYS) {
+    if (normalized[key] == null) {
+      (normalized as Record<ControllerCollectionKey, unknown>)[key] = [];
+    }
+  }
+  return normalized;
+}
+
 /**
  * Injects UI-only hash IDs into config arrays that need them.
 /**
@@ -111,7 +132,7 @@ export function createConfigStore() {
   // Load configuration from server
   async function loadFromServer() {
     try {
-      const config = await loadConfiguration();
+      const config = normalizeLoadedConfig(await loadConfiguration());
       const isValid = validation.validateConfiguration(config);
       
       if (!isValid) {
