@@ -9,7 +9,7 @@
   import { formatPositionValue } from '$lib/utils/position-formatter';
   import { getUnitLabel } from '$lib/config/units-config';
   
-  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
+  let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, movementDisabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
   // Get unit display text
   const unit = $derived(getUnitLabel(isLinear));
@@ -29,7 +29,7 @@
   }
 
   function moveNegative() {
-    if (disabled || !settings || !servoEnabled) return;
+    if (movementDisabled || !settings || !servoEnabled) return;
     const newValue = currentValue - stepSize;
     if (newValue >= settings.min) {
       onMove(axisKey, -1); // Pass normalized direction value
@@ -37,7 +37,7 @@
   }
 
   function movePositive() {
-    if (disabled || !settings || !servoEnabled) return;
+    if (movementDisabled || !settings || !servoEnabled) return;
     const newValue = currentValue + stepSize;
     if (newValue <= settings.max) {
       onMove(axisKey, 1); // Pass normalized direction value
@@ -45,7 +45,7 @@
   }
 
   function handleInputChange() {
-    if (!settings || !servoEnabled) return;
+    if (movementDisabled || !settings || !servoEnabled) return;
     const value = parseFloat(inputValue);
     if (!isNaN(value) && value >= settings.min && value <= settings.max) {
       const movement = value - currentValue;
@@ -82,7 +82,7 @@
         <Button
           variant="outline"
           size="sm"
-          disabled={disabled || !servoEnabled}
+          disabled={movementDisabled || !servoEnabled}
           onclick={moveNegative}
           class="w-10 h-8 p-0 {COLOR_CLASSES[color].button}"
         >
@@ -95,7 +95,7 @@
           <Input
             bind:value={inputValue}
             onchange={handleInputChange}
-            disabled={disabled || !servoEnabled}
+            disabled={movementDisabled || !servoEnabled}
             class="text-center font-mono text-sm h-8 flex-1"
             placeholder="0"
           />
@@ -105,7 +105,7 @@
         <Button
           variant="outline"
           size="sm"
-          disabled={disabled || !servoEnabled}
+          disabled={movementDisabled || !servoEnabled}
           onclick={movePositive}
           class="w-10 h-8 p-0 {COLOR_CLASSES[color].button}"
         >

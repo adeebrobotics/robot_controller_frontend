@@ -73,6 +73,7 @@ export interface AxisSliderProps {
   currentValue: number;
   settings: { enabled: boolean; min: number; max: number };
   disabled: boolean;
+  movementDisabled: boolean;
   servoEnabled: boolean;
   onMove: (axis: AxisName, value: number) => void;
   onServoToggle: (enabled: boolean) => void;

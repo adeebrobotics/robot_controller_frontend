@@ -185,26 +185,15 @@
   }
 
   async function handleAxisMove(axis: AxisName, value: number) {
-    if (jogState.isMoving) return;
-    
     logger.debug(`Axis move requested: ${axis} = ${value}`);
-    jogState.isMoving = true;
     jogState.lastError = null;
-    
     try {
-
-        // Live mode - use real jog service
-        jogService.queueAxisMovement(axis, value);
-        
-        // Position will be updated automatically via the position store reactive effect
-        
-        logger.debug(`Successfully queued jog ${axis}: ${value}`);
-      
+      // Queue every click; the jog service sends these moves sequentially.
+      jogService.queueAxisMovement(axis, value);
+      logger.debug(`Successfully queued jog ${axis}: ${value}`);
     } catch (error) {
       jogState.lastError = `An error occurred while jogging ${axis}`;
       logger.error('Jog move error:', error);
-    } finally {
-      jogState.isMoving = false;
     }
   }
 

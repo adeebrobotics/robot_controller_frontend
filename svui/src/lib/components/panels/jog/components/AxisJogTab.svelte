@@ -68,6 +68,7 @@
         currentValue={currentPosition[index] ?? 0}
         settings={axisSettingsForAxis}
         disabled={isMoving || !axisSettingsForAxis?.enabled}
+        movementDisabled={!axisSettingsForAxis?.enabled}
         servoEnabled={servoControls.individualAxes[index] ?? false}
         onMove={handleSliderMove}
         onServoToggle={(enabled) => onAxisServoToggle(index, enabled)}

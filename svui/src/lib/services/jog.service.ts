@@ -170,13 +170,9 @@ export class JogService {
    */
   public queueAxisMovement(axisName: AxisName | number, value: number): void {
     const key = String(axisName);
-    // Replace any existing movement for the same axis in the queue
-    const existingIndex = this.movementQueue.findIndex(move => move.axisName === key);
-    if (existingIndex >= 0) {
-      this.movementQueue[existingIndex] = { axisName: key, value };
-    } else {
-      this.movementQueue.push({ axisName: key, value });
-    }
+    // Preserve every click as its own movement. Coalescing by axis can replace
+    // the in-flight queue head and cause subsequent clicks to be discarded.
+    this.movementQueue.push({ axisName: key, value });
 
     // Start processing the queue if it's not already being processed
     if (!this.isProcessingQueue) {
