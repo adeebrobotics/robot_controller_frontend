@@ -21,6 +21,7 @@ export interface ApiLogEntry {
 interface ApiStoreState {
   pendingCount: number;
   log: ApiLogEntry[];
+  responseTimes: number[];
   isTracking: boolean;
   // Master timeout mechanism
   masterTimeoutStartTime: number | null;
@@ -30,6 +31,7 @@ interface ApiStoreState {
 }
 
 const MAX_LOG_ENTRIES = 1000;
+const MAX_RESPONSE_TIME_SAMPLES = 10;
 const API_TRACKING_STORAGE_KEY = 'adeeb-api-activity-tracking';
 let initialTrackingEnabled = false;
 if (typeof window !== 'undefined') {
@@ -47,9 +49,11 @@ export function createApiStore() {
   // Private reactive state
   const activeRequestControllers = new Set<AbortController>();
   const activeRequestIds = new Set<string>();
+  const activeRequestStartedAt = new Map<string, number>();
   let state = $state<ApiStoreState>({
     pendingCount: 0,
     log: [],
+    responseTimes: [],
     isTracking: initialTrackingEnabled,
     // Master timeout state
     masterTimeoutStartTime: null,
@@ -62,6 +66,11 @@ export function createApiStore() {
   const isWaiting = $derived(state.pendingCount > 0);
   const isServerAvailable = $derived(!state.isServerDisabled);
 
+  function recordResponseTime(duration: number): void {
+    if (!Number.isFinite(duration) || duration < 0) return;
+    state.responseTimes = [...state.responseTimes.slice(-(MAX_RESPONSE_TIME_SAMPLES - 1)), duration];
+  }
+
   function abortActiveRequests(reason: string): void {
     for (const controller of activeRequestControllers) {
       controller.abort(new DOMException(reason, 'AbortError'));
@@ -71,6 +80,9 @@ export function createApiStore() {
 
   function finalizeOpenRequests(error: ApiError): void {
     const endTime = Date.now();
+    for (const startTime of activeRequestStartedAt.values()) {
+      recordResponseTime(endTime - startTime);
+    }
     state.log.forEach(entry => {
       if (!entry.endTime) {
         entry.endTime = endTime;
@@ -81,6 +93,7 @@ export function createApiStore() {
     });
     state.pendingCount = 0;
     activeRequestIds.clear();
+    activeRequestStartedAt.clear();
     state.log = [...state.log];
   }
 
@@ -104,6 +117,11 @@ export function createApiStore() {
       
       // Clear all pending requests
       state.pendingCount = 0;
+      for (const startTime of activeRequestStartedAt.values()) {
+        recordResponseTime(Date.now() - startTime);
+      }
+      activeRequestIds.clear();
+      activeRequestStartedAt.clear();
       
       // Mark all active entries as failed
       state.log.forEach(entry => {
@@ -186,6 +204,7 @@ export function createApiStore() {
     // Increment pending count
     state.pendingCount++;
     activeRequestIds.add(requestId);
+    activeRequestStartedAt.set(requestId, entry.startTime);
     
     // Keep API activity history optional while retaining request lifecycle and
     // cancellation tracking for controller operations.
@@ -205,6 +224,8 @@ export function createApiStore() {
   function finishRequest(requestId: string, options: { status?: number; responseData?: unknown; method?: HttpMethod; endpoint?: string } = {}) {
     const entry = state.log.find(e => e.id === requestId);
     const wasActive = activeRequestIds.delete(requestId);
+    const startTime = activeRequestStartedAt.get(requestId);
+    activeRequestStartedAt.delete(requestId);
     if (!entry && !wasActive) {
       logger.warn('API finish request: entry not found', { requestId });
       return;
@@ -215,8 +236,9 @@ export function createApiStore() {
     }
 
     // Regular request completion
+    const endTime = Date.now();
+    if (wasActive && startTime !== undefined) recordResponseTime(endTime - startTime);
     if (entry) {
-      const endTime = Date.now();
       entry.endTime = endTime;
       entry.duration = endTime - entry.startTime;
       entry.success = true;
@@ -246,6 +268,8 @@ export function createApiStore() {
   function failRequest(requestId: string, options: { error: ApiError; status?: number; method?: HttpMethod } = { error: { code: 'UNKNOWN', message: 'Unknown error' } }) {
     const entry = state.log.find(e => e.id === requestId);
     const wasActive = activeRequestIds.delete(requestId);
+    const startTime = activeRequestStartedAt.get(requestId);
+    activeRequestStartedAt.delete(requestId);
     if (!entry && !wasActive) {
       logger.warn('API fail request: entry not found', { requestId });
       return;
@@ -256,8 +280,9 @@ export function createApiStore() {
     }
 
     // Regular request failure
+    const endTime = Date.now();
+    if (wasActive && startTime !== undefined) recordResponseTime(endTime - startTime);
     if (entry) {
-      const endTime = Date.now();
       entry.endTime = endTime;
       entry.duration = endTime - entry.startTime;
       entry.success = false;
@@ -308,6 +333,7 @@ export function createApiStore() {
     get isServerDisabled() { return state.isServerDisabled; },
     get serverErrorMessage() { return state.serverErrorMessage; },
     get log() { return state.log; },
+    get responseTimes() { return state.responseTimes; },
     get pendingCount() { return state.pendingCount; },
     get isTracking() { return state.isTracking; },
 

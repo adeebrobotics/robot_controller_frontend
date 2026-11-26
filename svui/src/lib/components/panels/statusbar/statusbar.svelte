@@ -25,12 +25,12 @@
         }
     });
     
-    // Calculate average response time from recent API calls
+    // Keep response-time measurements independent from optional API activity logging.
     let responseTime = $derived.by(() => {
-        const recentEntries = apiStore.log.slice(-10).filter(e => e.duration !== undefined);
-        if (recentEntries.length === 0) return '-';
+        const recentTimes = apiStore.responseTimes;
+        if (recentTimes.length === 0) return '-';
         
-        const avgDuration = recentEntries.reduce((sum, e) => sum + (e.duration || 0), 0) / recentEntries.length;
+        const avgDuration = recentTimes.reduce((sum, duration) => sum + duration, 0) / recentTimes.length;
         return `${Math.round(avgDuration)}ms`;
     });
 </script>
