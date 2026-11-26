@@ -1,7 +1,8 @@
 <script lang="ts">
   import apiReference from '$lib/content/api-reference.json';
   import AdeebLogo from '$lib/assets/Adeeb.png';
-  import { Button } from '$lib/components/ui/button';
+  import { Label } from '$lib/components/ui/label';
+  import { Switch } from '$lib/components/ui/switch';
   import { Input } from '$lib/components/ui/input';
   import { systemService } from '$lib/services/system.service';
   import { onMount } from 'svelte';
@@ -115,9 +116,10 @@
     <a class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent" href="#error-codes">Error Codes</a>
     <a class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent" href="#about">About</a>
     <span class="flex-1"></span>
-    <Button variant="outline" size="sm" aria-pressed={navLocked} onclick={() => navLocked = !navLocked}>
-      {navLocked ? 'Unlock bar' : 'Lock bar'}
-    </Button>
+    <div class="flex items-center gap-2">
+      <Label for="info-nav-lock" class="text-sm">Locking Option</Label>
+      <Switch id="info-nav-lock" bind:checked={navLocked} aria-label="Keep section bar fixed while scrolling" />
+    </div>
   </nav>
 
   <section id="api-reference" class="scroll-mt-20 space-y-5">

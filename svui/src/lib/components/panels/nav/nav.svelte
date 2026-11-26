@@ -1,10 +1,13 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
+    import { page } from '$app/state';
     import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 , Table  } from '@lucide/svelte';
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
     import { ui } from "$lib/stores/system/ui.svelte";
+
+    const isControllerPage = $derived(page.url.pathname === '/');
 
     const handlePanelClick = (panel: string) => {
         if (ui.isUndocked(panel)) {
@@ -32,6 +35,7 @@
         <Triangle class="size-5" />
       </Button>
     </div>
+    {#if isControllerPage}
     <nav class="grid gap-1 p-2">      
       <Tooltip.Root>
         <Tooltip.Trigger 
@@ -146,5 +150,6 @@
         <Tooltip.Content side="right" sideOffset={5}>Account</Tooltip.Content>
       </Tooltip.Root>
     </nav>
+    {/if}
   </aside>
 </Tooltip.Provider>

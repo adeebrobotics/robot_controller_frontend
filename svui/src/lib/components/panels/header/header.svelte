@@ -41,7 +41,9 @@
 <header
   class="bg-background sticky top-0 z-10 flex h-[57px] items-center gap-1 border-b px-4"
 >
-   <img src={AdeebLogo} alt="Adeeb Logo" class="h-10 w-auto" />
+   <a href="https://adeebrobotics.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Adeeb Robotics website">
+     <img src={AdeebLogo} alt="Adeeb Robotics" class="h-10 w-auto" />
+   </a>
   <!-- <Drawer.Root>
     <Drawer.Trigger asChild let:builder>
       <Button builders={[builder]} variant="ghost" size="icon" class="md:hidden">

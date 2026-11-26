@@ -4,7 +4,7 @@ import { writable, derived, get } from 'svelte/store';
 /**
  * Maximum number of messages to keep in the system log
  */
-const MAX_MESSAGES = 1000;
+const MAX_MESSAGES = 300;
 
 /**
  * Create and return a syslog message store
