@@ -61,8 +61,8 @@ export class SystemApi {
     return this.http.get<boolean>('verify_license');
   }
 
-  async resetController(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.http.post<CmdRspRslt>('reset');
+  async resetController(): Promise<ApiResponse<void>> {
+    return this.http.post<void>('reset');
   }
 
   async emergencyStop(): Promise<ApiResponse<CmdRspRslt>> {

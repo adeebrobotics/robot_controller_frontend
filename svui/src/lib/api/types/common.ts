@@ -116,6 +116,12 @@ export interface ConfigSaveData {
   file_name: string;
 }
 
+/** Active or file-based configuration returned by the controller. */
+export interface ConfigFileData {
+  config: Controller;
+  file_name: string;
+}
+
 export interface SwVersionResponse extends BaseResponse {
   version: string;
 }

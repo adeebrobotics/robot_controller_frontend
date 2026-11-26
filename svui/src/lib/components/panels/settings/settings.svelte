@@ -17,6 +17,8 @@
   import { Badge } from '$lib/components/ui/badge';
   import { Separator } from '$lib/components/ui/separator';
   import { toast } from 'svelte-sonner';
+  import { activateConfigurationFile, readConfigurationFile } from '$lib/services/configuration.service';
+  import { systemService } from '$lib/services/system.service';
   
   // Local reactive state variables
   let connectionError = $state("");
@@ -33,6 +35,7 @@
   let configFiles = $state<string[]>([]);
   let selectedConfigFile = $state<string>("");
   let defaultConfigConfirmOpen = $state(false);
+  let configNeedsRestart = $state(false);
   let saveAsDialogOpen = $state(false);
   let saveAsFilename = $state("");
   let loadingConfigFiles = false;
@@ -84,6 +87,7 @@
         if (port != null && port !== '') serverPort = port;
         await updateStatus();
         await loadConfigFiles();
+        selectedConfigFile = controller.currentConfigFile() || '';
         if (DEBUG) logger.debug('Settings initialized with server config', { serverAddress, serverPort });
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
@@ -158,6 +162,9 @@
     try {
       await controller.listConfigFiles();
       configFiles = controller.availableConfigFiles();
+      if (!configNeedsRestart) {
+        selectedConfigFile = controller.currentConfigFile() || selectedConfigFile;
+      }
       if (DEBUG) logger.debug('Settings: config files loaded', { count: configFiles.length });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -168,12 +175,63 @@
   }
 
   // Handle config file selection from dropdown
-  function handleConfigFileSelect(value: string | undefined) {
+  async function handleConfigFileSelect(value: string | undefined) {
     if (value && value !== "") {
       selectedConfigFile = value;
       if (DEBUG) logger.debug('Settings: config file selected', { file: value });
-      // Show confirmation dialog only - no save
-      defaultConfigConfirmOpen = true;
+      if (value === controller.currentConfigFile()) {
+        configNeedsRestart = false;
+        return;
+      }
+      try {
+        await readConfigurationFile(value);
+        defaultConfigConfirmOpen = true;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        toast.error(`Unable to read ${value}: ${message}`);
+        selectedConfigFile = controller.currentConfigFile() || '';
+      }
+    }
+  }
+
+  function deferConfigRestart() {
+    configNeedsRestart = true;
+    defaultConfigConfirmOpen = false;
+  }
+
+  async function loadAndRestart() {
+    if (!selectedConfigFile) return;
+    loading = true;
+    try {
+      await activateConfigurationFile(selectedConfigFile);
+      const reset = await systemService.resetController();
+      if (!reset.success) throw new Error(reset.error || 'Controller reset failed');
+
+      await connection.checkConnection();
+      if (!connection.isConnected()) {
+        throw new Error(connection.connectionError() || 'Could not reconnect after controller reset');
+      }
+
+      await controller.loadFromServer();
+      const network = await systemService.initNetwork();
+      if (!network.success) throw new Error(network.error || 'Network initialization failed');
+      const operational = await systemService.requestOperational();
+      if (!operational.success) throw new Error(operational.error || 'Could not enter operational mode');
+      const axes = await systemService.initAxes();
+      if (!axes.success) throw new Error(axes.error || 'Axis initialization failed');
+
+      selectedConfigFile = controller.currentConfigFile() || selectedConfigFile;
+      configNeedsRestart = false;
+      defaultConfigConfirmOpen = false;
+      await loadConfigFiles();
+      toast.success(`Loaded ${selectedConfigFile}`);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      logger.error('Settings: failed to load and restart with configuration', { error: message, detail: e });
+      configNeedsRestart = true;
+      toast.error(`Configuration is selected but the controller did not finish restarting: ${message}`);
+    } finally {
+      loading = false;
     }
   }
 
@@ -225,6 +283,7 @@
       await controller.writeToServer(filename);
       hasChanges = false;
       selectedConfigFile = filename;
+      configNeedsRestart = false;
       toast.success(`Configuration saved as ${filename}`);
       saveAsDialogOpen = false;
       saveAsFilename = '';
@@ -309,7 +368,14 @@
             disabled={!connection.isConnected() || configFiles.length === 0}
           >
             <Select.Trigger class="w-full">
-              {selectedConfigFile || "Select config file to set as default..."}
+              {#if selectedConfigFile}
+                <span>{selectedConfigFile}</span>
+                {#if configNeedsRestart}
+                  <span class="ml-2 cursor-help text-amber-500" title="This config has not been implemented yet. Restart the controller to apply it." aria-label="Configuration needs restart">⚠</span>
+                {/if}
+              {:else}
+                Select config file...
+              {/if}
             </Select.Trigger>
             <Select.Content>
               {#if configFiles.length === 0}
@@ -386,14 +452,17 @@
   <Dialog.Root bind:open={defaultConfigConfirmOpen}>
     <Dialog.Content>
       <Dialog.Header>
-        <Dialog.Title>Config File Selected</Dialog.Title>
+        <Dialog.Title>Restart Controller to Load Configuration?</Dialog.Title>
         <Dialog.Description>
-          This config ({selectedConfigFile}) will be loaded next time automatically as default.
+          Load {selectedConfigFile} and restart the controller now? The current controller configuration will remain active until it restarts.
         </Dialog.Description>
       </Dialog.Header>
       <Dialog.Footer>
-        <Button onclick={() => defaultConfigConfirmOpen = false}>
-          OK
+        <Button variant="outline" onclick={deferConfigRestart} disabled={loading}>
+          No, later
+        </Button>
+        <Button onclick={loadAndRestart} disabled={loading}>
+          {loading ? 'Restarting...' : 'Yes, restart now'}
         </Button>
       </Dialog.Footer>
     </Dialog.Content>

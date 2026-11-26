@@ -129,31 +129,32 @@ export function createConfigStore() {
     }
   }
 
-  // Load configuration from server
+  function setLoadedConfiguration(serverConfig: Controller, fileName: string) {
+    const config = normalizeLoadedConfig(serverConfig);
+    const isValid = validation.validateConfiguration(config);
+
+    if (!isValid) {
+      const error = validation.validationError() || 'Invalid configuration from server';
+      _configurationError = error;
+      _configurationErrorDetails = validation.validationErrorDetails();
+      throw new Error(error);
+    }
+
+    const version = 'version' in config ? String(config.version) : new Date().toISOString();
+    injectUIUids(config);
+    _configuration = config;
+    _originalConfiguration = deepClone(config);
+    _configVersion = version;
+    _currentConfigFile = fileName;
+    _configurationError = null;
+    _configurationErrorDetails = null;
+  }
+
+  // Load the currently active configuration from the server
   async function loadFromServer() {
     try {
-      const config = normalizeLoadedConfig(await loadConfiguration());
-      const isValid = validation.validateConfiguration(config);
-      
-      if (!isValid) {
-        const error = validation.validationError() || 'Invalid configuration from server';
-        logger.error(error);
-        _configurationError = error;
-        _configurationErrorDetails = validation.validationErrorDetails();
-        throw new Error(error);
-      }
-      
-      // Extract version if it exists or use timestamp
-      const version = 'version' in config ? String(config.version) : new Date().toISOString();
-      
-      // Inject UI-only _uid
-      injectUIUids(config);
-      
-      _configuration = config as Controller;
-      _originalConfiguration = deepClone(config) as Controller;
-      _configVersion = version;
-      _configurationError = null;
-      _configurationErrorDetails = null;
+      const { config, fileName } = await loadConfiguration();
+      setLoadedConfiguration(config, fileName);
       
       if (DEBUG) console.log('Configuration loaded from server');
     } catch (error) {

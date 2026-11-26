@@ -1,4 +1,4 @@
-import type { ApiResponse, ConfigSaveData } from './types';
+import type { ApiResponse, ConfigFileData, ConfigSaveData } from './types';
 import type { RobotApi } from './client';
 import type { Controller } from '$lib/types/controller.types';
 
@@ -10,8 +10,18 @@ export class ConfigApi {
   constructor(protected http: RobotApi) {}
 
   /** Fetch the active configuration from the controller */
-  async getConfig(): Promise<ApiResponse<Controller>> {
-    return this.http.get<Controller>('get_config');
+  async getConfig(): Promise<ApiResponse<ConfigFileData | Controller>> {
+    return this.http.get<ConfigFileData | Controller>('get_config');
+  }
+
+  /** Read a named configuration file without making it active. */
+  async readConfig(fileName: string): Promise<ApiResponse<ConfigFileData>> {
+    return this.http.get<ConfigFileData>(`read_config/${encodeURIComponent(fileName)}`);
+  }
+
+  /** Make a named configuration the backend's active configuration. */
+  async loadConfig(fileName: string): Promise<ApiResponse<ConfigFileData>> {
+    return this.http.post<ConfigFileData>(`load_config/${encodeURIComponent(fileName)}`);
   }
 
   /**

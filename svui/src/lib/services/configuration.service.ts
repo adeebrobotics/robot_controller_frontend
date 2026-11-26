@@ -1,4 +1,5 @@
 import type { Controller } from '../types/controller.types';
+import type { ConfigFileData } from '../api/types';
 import { getServerInstance } from './api-runtime';
 
 export class ConfigError extends Error {
@@ -11,17 +12,29 @@ export class ConfigError extends Error {
     }
 }
 
+function unpackConfigResponse(data: ConfigFileData | Controller): { config: Controller; fileName: string } {
+    if (typeof data === 'object' && data !== null && 'config' in data && data.config && typeof data.config === 'object') {
+        return {
+            config: data.config,
+            fileName: typeof data.file_name === 'string' ? data.file_name : '',
+        };
+    }
+
+    // Older controller builds return the active Controller directly from get_config.
+    return { config: data as Controller, fileName: '' };
+}
+
 /**
  * Load configuration from the appropriate server
  */
-export async function loadConfiguration(): Promise<Controller> {
+export async function loadConfiguration(): Promise<{ config: Controller; fileName: string }> {
     try {
         const server = getServerInstance();
         const response = await server.config.getConfig();
         if (!response.success) {
             throw new ConfigError('Failed to load robot config');
         }
-        return response.data;
+        return unpackConfigResponse(response.data);
     } catch (error) {
         if (error instanceof ConfigError) {
             throw error;
@@ -29,6 +42,30 @@ export async function loadConfiguration(): Promise<Controller> {
         throw new ConfigError(
             `Failed to load configuration: ${error instanceof Error ? error.message : String(error)}`
         );
+    }
+}
+
+/** Read a named configuration file without activating it. */
+export async function readConfigurationFile(fileName: string): Promise<{ config: Controller; fileName: string }> {
+    try {
+        const response = await getServerInstance().config.readConfig(fileName);
+        if (!response.success) throw new ConfigError(response.error?.message || 'Failed to read configuration file');
+        return { config: response.data.config, fileName: response.data.file_name };
+    } catch (error) {
+        if (error instanceof ConfigError) throw error;
+        throw new ConfigError(`Failed to read configuration: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
+/** Activate a named configuration in the backend. */
+export async function activateConfigurationFile(fileName: string): Promise<{ config: Controller; fileName: string }> {
+    try {
+        const response = await getServerInstance().config.loadConfig(fileName);
+        if (!response.success) throw new ConfigError(response.error?.message || 'Failed to activate configuration file');
+        return { config: response.data.config, fileName: response.data.file_name };
+    } catch (error) {
+        if (error instanceof ConfigError) throw error;
+        throw new ConfigError(`Failed to activate configuration: ${error instanceof Error ? error.message : String(error)}`);
     }
 }
 

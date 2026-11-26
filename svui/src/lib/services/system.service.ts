@@ -96,9 +96,7 @@ export class SystemService extends BaseService {
             this.retry(async () => {
                 const server = getServerInstance();
                 const response = await server.system.resetController();
-                if (!response.success || !response.data?.done || response.data?.rslt != 0) {
-                    throw new Error('Reset controller failed');
-                }
+                if (!response.success) throw new Error(response.error?.message || 'Reset controller failed');
             })
         );
     }
