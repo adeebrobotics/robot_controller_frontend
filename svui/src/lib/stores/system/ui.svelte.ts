@@ -33,6 +33,9 @@ let _dialogOpen = $state<Record<string, boolean>>({
 // --- Viz3d dialog toolbar ---
 let _vizToolbarVisible = $state<boolean>(true);
 
+// --- Controller connection setup ---
+let _setupRequested = $state<boolean>(false);
+
 export const ui = {
   // --- Sidebar ---
   activePanel(): string | null { return _activePanel; },
@@ -72,5 +75,10 @@ export const ui = {
   vizToolbarVisible(): boolean { return _vizToolbarVisible; },
   setVizToolbarVisible(v: boolean): void { _vizToolbarVisible = v; },
   toggleVizToolbar(): void { _vizToolbarVisible = !_vizToolbarVisible; },
+
+  // --- Controller setup dialog ---
+  setupRequested(): boolean { return _setupRequested; },
+  openSetup(): void { _setupRequested = true; },
+  closeSetup(): void { _setupRequested = false; },
 };
 

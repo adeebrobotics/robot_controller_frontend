@@ -21,6 +21,7 @@ export interface ApiLogEntry {
 interface ApiStoreState {
   pendingCount: number;
   log: ApiLogEntry[];
+  isTracking: boolean;
   // Master timeout mechanism
   masterTimeoutStartTime: number | null;
   masterTimeoutId: number | null;
@@ -29,6 +30,15 @@ interface ApiStoreState {
 }
 
 const MAX_LOG_ENTRIES = 1000;
+const API_TRACKING_STORAGE_KEY = 'adeeb-api-activity-tracking';
+let initialTrackingEnabled = false;
+if (typeof window !== 'undefined') {
+  try {
+    initialTrackingEnabled = window.localStorage.getItem(API_TRACKING_STORAGE_KEY) === 'true';
+  } catch {
+    // Keep API activity tracking off when browser storage is unavailable.
+  }
+}
 // Circuit breaker for all continuously pending API work. Set to 120s to safely
 // accommodate long-running operations (such as req_op at 100s) with buffer.
 export const MASTER_TIMEOUT_MS = 120000;
@@ -36,9 +46,11 @@ export const MASTER_TIMEOUT_MS = 120000;
 export function createApiStore() {
   // Private reactive state
   const activeRequestControllers = new Set<AbortController>();
+  const activeRequestIds = new Set<string>();
   let state = $state<ApiStoreState>({
     pendingCount: 0,
     log: [],
+    isTracking: initialTrackingEnabled,
     // Master timeout state
     masterTimeoutStartTime: null,
     masterTimeoutId: null,
@@ -68,6 +80,7 @@ export function createApiStore() {
       }
     });
     state.pendingCount = 0;
+    activeRequestIds.clear();
     state.log = [...state.log];
   }
 
@@ -172,9 +185,11 @@ export function createApiStore() {
 
     // Increment pending count
     state.pendingCount++;
+    activeRequestIds.add(requestId);
     
-    // Add to log
-    addToLog(entry);
+    // Keep API activity history optional while retaining request lifecycle and
+    // cancellation tracking for controller operations.
+    if (state.isTracking) addToLog(entry);
     
     logger.debug('API Request started', { 
       requestId, 
@@ -189,25 +204,28 @@ export function createApiStore() {
   // Finish a successful API request
   function finishRequest(requestId: string, options: { status?: number; responseData?: unknown; method?: HttpMethod; endpoint?: string } = {}) {
     const entry = state.log.find(e => e.id === requestId);
-    if (!entry) {
+    const wasActive = activeRequestIds.delete(requestId);
+    if (!entry && !wasActive) {
       logger.warn('API finish request: entry not found', { requestId });
       return;
     }
-    if (entry.endTime) {
+    if (entry?.endTime) {
       logger.debug('API finish request ignored: request already completed', { requestId });
       return;
     }
 
     // Regular request completion
-    const endTime = Date.now();
-    entry.endTime = endTime;
-    entry.duration = endTime - entry.startTime;
-    entry.success = true;
-    entry.status = options.status;
-    entry.responseData = options.responseData;
+    if (entry) {
+      const endTime = Date.now();
+      entry.endTime = endTime;
+      entry.duration = endTime - entry.startTime;
+      entry.success = true;
+      entry.status = options.status;
+      entry.responseData = options.responseData;
+    }
 
     // Decrement pending count
-    state.pendingCount = Math.max(0, state.pendingCount - 1);
+    if (wasActive) state.pendingCount = Math.max(0, state.pendingCount - 1);
     
     // Clear master timeout if no more pending requests
     if (state.pendingCount === 0) {
@@ -215,11 +233,11 @@ export function createApiStore() {
     }
 
     // Trigger reactivity by creating new log array
-    state.log = [...state.log];
+    if (entry) state.log = [...state.log];
 
     logger.debug('API Request finished', { 
       requestId, 
-      duration: entry.duration, 
+      duration: entry?.duration,
       pendingCount: state.pendingCount 
     });
   }
@@ -227,25 +245,28 @@ export function createApiStore() {
   // Fail an API request
   function failRequest(requestId: string, options: { error: ApiError; status?: number; method?: HttpMethod } = { error: { code: 'UNKNOWN', message: 'Unknown error' } }) {
     const entry = state.log.find(e => e.id === requestId);
-    if (!entry) {
+    const wasActive = activeRequestIds.delete(requestId);
+    if (!entry && !wasActive) {
       logger.warn('API fail request: entry not found', { requestId });
       return;
     }
-    if (entry.endTime) {
+    if (entry?.endTime) {
       logger.debug('API fail request ignored: request already completed', { requestId });
       return;
     }
 
     // Regular request failure
-    const endTime = Date.now();
-    entry.endTime = endTime;
-    entry.duration = endTime - entry.startTime;
-    entry.success = false;
-    entry.status = options.status;
-    entry.error = options.error;
+    if (entry) {
+      const endTime = Date.now();
+      entry.endTime = endTime;
+      entry.duration = endTime - entry.startTime;
+      entry.success = false;
+      entry.status = options.status;
+      entry.error = options.error;
+    }
 
     // Decrement pending count
-    state.pendingCount = Math.max(0, state.pendingCount - 1);
+    if (wasActive) state.pendingCount = Math.max(0, state.pendingCount - 1);
     
     // Clear master timeout if no more pending requests
     if (state.pendingCount === 0) {
@@ -253,12 +274,12 @@ export function createApiStore() {
     }
 
     // Trigger reactivity by creating new log array
-    state.log = [...state.log];
+    if (entry) state.log = [...state.log];
 
     logger.debug('API Request failed', { 
       requestId, 
-      error: options.error, 
-      duration: entry.duration, 
+      error: options.error,
+      duration: entry?.duration,
       pendingCount: state.pendingCount 
     });
   }
@@ -288,6 +309,7 @@ export function createApiStore() {
     get serverErrorMessage() { return state.serverErrorMessage; },
     get log() { return state.log; },
     get pendingCount() { return state.pendingCount; },
+    get isTracking() { return state.isTracking; },
 
     // Methods
     beginRequest,
@@ -298,6 +320,15 @@ export function createApiStore() {
       return () => activeRequestControllers.delete(controller);
     },
     clearLog,
+    setTracking(enabled: boolean) {
+      state.isTracking = enabled;
+      try {
+        window.localStorage.setItem(API_TRACKING_STORAGE_KEY, String(enabled));
+      } catch {
+        logger.warn('Unable to save API activity tracking preference');
+      }
+      logger.info(`API activity tracking ${enabled ? 'started' : 'stopped'}`);
+    },
     clearWaiting,
     resetServerState
   };

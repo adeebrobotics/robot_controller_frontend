@@ -49,7 +49,9 @@ export class SystemService extends BaseService {
     }
 
     public getVersionInfo(): VersionInfo {
-        const version = import.meta.env.VITE_VERSION || '0.0.1';
+        const packageVersion = import.meta.env.VITE_VERSION || '0.0.1';
+        const isDevelopmentBuild = import.meta.env.NODE_ENV === 'development';
+        const version = isDevelopmentBuild ? `${packageVersion}-dev` : packageVersion;
         const buildTime = new Date().toISOString();
 
         return {
@@ -68,6 +70,18 @@ export class SystemService extends BaseService {
                 logger.debug('Get software version response:', response);
                 if (!response.success || !response.data) {
                     throw new Error('Failed to get software version');
+                }
+                return response.data;
+            })
+        );
+    }
+
+    public async verifyLicense(): Promise<ServiceResponse<boolean>> {
+        return this.handleResponse(
+            this.retry(async () => {
+                const response = await getServerInstance().system.verifyLicense();
+                if (!response.success || response.data === undefined) {
+                    throw new Error(response.error?.message || 'Failed to verify license');
                 }
                 return response.data;
             })

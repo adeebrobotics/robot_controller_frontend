@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import * as Resizable from "$lib/components/ui/resizable";
     import EtherCAT from "$lib/components/panels/ethercat/ethercat.svelte";
 
@@ -20,8 +21,18 @@
     let leftPaneSize = 39; // Default size percentage for the left pane
     let maxLeftPaneSize = 90; // Maximum size percentage for the left pane
 
-    // State for splash screen visibility
-    let showSplashScreen = $state(true);
+    const splashDismissedKey = 'adeeb-controller-setup-dismissed';
+    let showSplashScreen = $state(false);
+
+    onMount(() => {
+        showSplashScreen = sessionStorage.getItem(splashDismissedKey) !== 'true';
+    });
+
+    function dismissSplashScreen() {
+        sessionStorage.setItem(splashDismissedKey, 'true');
+        ui.closeSetup();
+        showSplashScreen = false;
+    }
 
     const panelTitles: Record<string, string> = {
         scripting: 'ARC Script Editor',
@@ -220,7 +231,7 @@
 {/if}
 
 <!-- Splash Screen -->
-<SplashScreen visible={showSplashScreen} onclose={() => showSplashScreen = false} />
+<SplashScreen visible={showSplashScreen || ui.setupRequested()} onclose={dismissSplashScreen} />
 
 <style lang="postcss">
     @reference "tailwindcss";

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { goto } from '$app/navigation';
     import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 , Table  } from '@lucide/svelte';
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
@@ -21,12 +22,13 @@
     };
 
     const setActivePanel = (panel: string) => handlePanelClick(panel);
+
 </script>
   
 <Tooltip.Provider>
 <aside class="inset-y fixed left-0 z-20 flex h-full flex-col border-r">
     <div class="border-b p-2">
-      <Button variant="outline" size="icon" aria-label="Home">
+      <Button variant="outline" size="icon" aria-label="Info" title="Info" onclick={() => goto('/info_page')}>
         <Triangle class="size-5" />
       </Button>
     </div>
@@ -46,7 +48,7 @@
           Settings{ui.isUndocked('settings') ? ' (Undocked)' : ''}
         </Tooltip.Content>
       </Tooltip.Root>
-      
+
       <Tooltip.Root>
         <Tooltip.Trigger 
           class="inline-flex relative items-center justify-center rounded-lg text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 w-10 {isNavActive('scripting') ? 'bg-muted' : ''}"

@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Settings2, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal } from '@lucide/svelte';
+    import { Cable, Settings2, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal } from '@lucide/svelte';
+    import { goto } from '$app/navigation';
     import { toggleMode } from "mode-watcher";
     import { systemService } from '$lib/services/system.service';
     import { ui } from '$lib/stores/system/ui.svelte';
@@ -27,6 +28,13 @@
     // Handle toolbar toggle
     function handleToolbarToggle() {
         ui.toggleVizToolbar();
+    }
+
+    function openConnectionSetup() {
+        ui.openSetup();
+        if (window.location.pathname !== '/') {
+            goto('/');
+        }
     }
 </script>
 
@@ -56,6 +64,9 @@
   
   <div class="ml-auto flex items-center gap-2">
     <AlarmStatusIndicator />
+    <Button onclick={openConnectionSetup} variant="outline" size="icon" title="Connection setup" aria-label="Connection setup">
+      <Cable class="h-[1.2rem] w-[1.2rem]" />
+    </Button>
     <Button onclick={() => uiSettingsOpen = true} variant="outline" size="icon" title="UI Settings" aria-label="UI Settings">
       <SlidersHorizontal class="h-[1.2rem] w-[1.2rem]" />
       <span class="sr-only">UI Settings</span>

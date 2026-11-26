@@ -57,6 +57,10 @@ export class SystemApi {
     return response as ApiResponse<SwVersionResponse>;
   }
 
+  async verifyLicense(): Promise<ApiResponse<boolean>> {
+    return this.http.get<boolean>('verify_license');
+  }
+
   async resetController(): Promise<ApiResponse<CmdRspRslt>> {
     return this.http.post<CmdRspRslt>('reset');
   }

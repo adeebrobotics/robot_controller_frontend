@@ -3,7 +3,7 @@
     import { Button } from '$lib/components/ui/button/index.js';
     import { Badge } from '$lib/components/ui/badge/index.js';
     import { Separator } from '$lib/components/ui/separator/index.js';
-    import { ChevronDown, ChevronUp, RotateCcw, Square } from '@lucide/svelte';
+    import { ChevronDown, ChevronUp, Play, RotateCcw, Square, X } from '@lucide/svelte';
     import { apiStore, type ApiLogEntry } from '$lib/stores/system/api.svelte';
     import { ui } from '$lib/stores/system/ui.svelte';
 
@@ -200,6 +200,10 @@
     function clearWaiting() {
         apiStore.clearWaiting();
     }
+
+    function toggleTracking() {
+        apiStore.setTracking(!apiStore.isTracking);
+    }
 </script>
 
 <Card.Root>
@@ -236,14 +240,28 @@
                     >
                         <RotateCcw class="h-3 w-3" />
                     </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onclick={(e) => { e.stopPropagation(); toggleTracking(); }}
+                        title={apiStore.isTracking ? 'Stop API tracking' : 'Resume API tracking'}
+                        aria-label={apiStore.isTracking ? 'Stop API tracking' : 'Resume API tracking'}
+                    >
+                        {#if apiStore.isTracking}
+                            <Square class="h-3 w-3" />
+                        {:else}
+                            <Play class="h-3 w-3" />
+                        {/if}
+                    </Button>
                     <Button 
                         variant="ghost" 
                         size="sm"
                         disabled={!apiStore.isWaiting}
                         onclick={(e) => { e.stopPropagation(); clearWaiting(); }}
                         title="Clear Waiting"
+                        aria-label="Clear Waiting"
                     >
-                        <Square class="h-3 w-3" />
+                        <X class="h-3 w-3" />
                     </Button>
                 {/if}
                 <Button 
@@ -266,9 +284,8 @@
         <Card.Content class="px-4 pb-4 pt-0">
             {#if totalCalls === 0}
                 <div class="text-center py-8 text-muted-foreground">
-                    <p class="text-sm">No API activity yet</p>
-                    <p class="text-xs mt-1">Use the test cards below to generate API calls</p>
-                    <p class="text-xs mt-1 opacity-60">Stores last 1000 API requests</p>
+                    <p class="text-sm">{apiStore.isTracking ? 'No API activity yet' : 'API activity tracking is off'}</p>
+                    <p class="text-xs mt-1">{apiStore.isTracking ? 'Use the controller to generate API calls' : 'Enable tracking to record API calls; warning messages remain active'}</p>
                 </div>
             {:else}
                 <div class="flex items-center justify-between mb-2 text-xs text-muted-foreground">
