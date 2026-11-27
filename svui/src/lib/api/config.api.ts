@@ -1,6 +1,7 @@
 import type { ApiResponse, ConfigSaveData } from './types';
 import type { RobotApi } from './client';
 import type { Controller } from '$lib/types/controller.types';
+import type { ConfigFileData } from '$lib/types/controller.types';
 
 /**
  * Config API
@@ -11,7 +12,16 @@ export class ConfigApi {
 
   /** Fetch the active configuration from the controller */
   async getConfig(): Promise<ApiResponse<Controller>> {
-    return this.http.get<Controller>('get_config');
+    const response = await this.http.get<ConfigFileData>('get_config');
+
+    if (!response.success) {
+      return response;
+    }
+
+    return {
+      ...response,
+      data: response.data.config!
+    };
   }
 
   /**
