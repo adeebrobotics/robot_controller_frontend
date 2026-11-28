@@ -19,6 +19,7 @@
   import { toast } from 'svelte-sonner';
   import { activateConfigurationFile, readConfigurationFile } from '$lib/services/configuration.service';
   import { systemService } from '$lib/services/system.service';
+  import * as Tooltip from '$lib/components/ui/tooltip/index.js';
   
   // Local reactive state variables
   let connectionError = $state("");
@@ -361,7 +362,25 @@
       <div class="grid gap-4 mb-4">
         <!-- Load Config: Dropdown -->
         <div class="flex flex-col gap-2">
-          <Label for="config-file-select">Load Config File</Label>
+          <div class="flex items-center gap-2">
+            <Label for="config-file-select">Load Config File</Label>
+            {#if configNeedsRestart}
+              <Tooltip.Provider>
+                <Tooltip.Root>
+                  <Tooltip.Trigger
+                    type="button"
+                    class="inline-flex size-5 items-center justify-center rounded-full text-amber-500 hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label="Configuration needs restart"
+                  >
+                    <span aria-hidden="true">⚠</span>
+                  </Tooltip.Trigger>
+                  <Tooltip.Content side="top" sideOffset={5}>
+                    This config has not been implemented yet. Restart the controller to apply it.
+                  </Tooltip.Content>
+                </Tooltip.Root>
+              </Tooltip.Provider>
+            {/if}
+          </div>
           <Select.Root
             type="single"
             onValueChange={(v) => handleConfigFileSelect(v)}
@@ -370,9 +389,6 @@
             <Select.Trigger class="w-full">
               {#if selectedConfigFile}
                 <span>{selectedConfigFile}</span>
-                {#if configNeedsRestart}
-                  <span class="ml-2 cursor-help text-amber-500" title="This config has not been implemented yet. Restart the controller to apply it." aria-label="Configuration needs restart">⚠</span>
-                {/if}
               {:else}
                 Select config file...
               {/if}

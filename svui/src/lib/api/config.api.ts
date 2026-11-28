@@ -2,6 +2,8 @@ import type { ApiResponse, ConfigFileData, ConfigSaveData } from './types';
 import type { RobotApi } from './client';
 import type { Controller } from '$lib/types/controller.types';
 
+const CONFIG_LOAD_TIMEOUT_MS = 15_000;
+
 /**
  * Config API
  * Direct endpoints for loading, saving, and querying controller configuration files.
@@ -16,12 +18,16 @@ export class ConfigApi {
 
   /** Read a named configuration file without making it active. */
   async readConfig(fileName: string): Promise<ApiResponse<ConfigFileData>> {
-    return this.http.get<ConfigFileData>(`read_config/${encodeURIComponent(fileName)}`);
+    return this.http.get<ConfigFileData>(`read_config/${encodeURIComponent(fileName)}`, {
+      timeout: CONFIG_LOAD_TIMEOUT_MS,
+    });
   }
 
   /** Make a named configuration the backend's active configuration. */
   async loadConfig(fileName: string): Promise<ApiResponse<ConfigFileData>> {
-    return this.http.post<ConfigFileData>(`load_config/${encodeURIComponent(fileName)}`);
+    return this.http.post<ConfigFileData>(`load_config/${encodeURIComponent(fileName)}`, undefined, {
+      timeout: CONFIG_LOAD_TIMEOUT_MS,
+    });
   }
 
   /**

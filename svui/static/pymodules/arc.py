@@ -6,7 +6,7 @@ from math import pi
 from enum import Enum
 import sys
 
-#server = "http://127.0.0.1:55000/api"                 # for running python scripts on local machine
+# server = "http://127.0.0.1:55000/api"                 # for running python scripts on local machine
 server = sys.modules['__main__'].SERVER_URL + '/api'  # for running python scripts in web based UI
 
 class CoordType(Enum):
@@ -39,7 +39,11 @@ def req_and_poll_rsp(path, payload = {}, output_error = True):
 
 def get_config():
     response = requests.get(server + "/get_config")
-    return json.loads(response.content)
+    return json.loads(response.content)["config"]
+
+def read_config(file_name):
+    response = requests.get(server + "/read_config/" + file_name)
+    return json.loads(response.content)["config"]
 
 def save_config(config, file_name = ""):
     cmd = {}
@@ -649,7 +653,7 @@ def group_motion_done_wait(grp_idx = 0):
 
 #########################################################
 
-def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 3):
+def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 5):
 
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -659,7 +663,7 @@ def group_conv_intercept_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cn
     print("conv pickup failed, prt_idx: " + str(prt_idx) + ", with label: " + label + " not found")
     return False
 
-def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 3):
+def group_conv_pickup_timeout(label = "", drop_rz = 0, grp_idx = 0, cnv_idx = 0, prt_idx = 0, timeout = 5):
     rslt = group_conv_intercept_pickup_timeout(label, drop_rz, grp_idx, cnv_idx, prt_idx, timeout)
     if rslt:
         group_conv_descend(grp_idx, cnv_idx)
