@@ -1,6 +1,8 @@
-import type { ApiResponse, ConfigFileData, ConfigSaveData } from './types';
+import type { ApiResponse, ConfigSaveData } from './types';
 import type { RobotApi } from './client';
 import type { Controller } from '$lib/types/controller.types';
+import type { ConfigFileData } from '$lib/types/controller.types';
+
 
 const CONFIG_LOAD_TIMEOUT_MS = 15_000;
 
@@ -11,9 +13,18 @@ const CONFIG_LOAD_TIMEOUT_MS = 15_000;
 export class ConfigApi {
   constructor(protected http: RobotApi) {}
 
-  /** Fetch the active configuration from the controller */
-  async getConfig(): Promise<ApiResponse<ConfigFileData | Controller>> {
-    return this.http.get<ConfigFileData | Controller>('get_config');
+ /** Fetch the active configuration from the controller */
+  async getConfig(): Promise<ApiResponse<Controller>> {
+    const response = await this.http.get<ConfigFileData>('get_config');
+
+    if (!response.success) {
+      return response;
+    }
+
+    return {
+      ...response,
+      data: response.data.config!
+    };
   }
 
   /** Read a named configuration file without making it active. */

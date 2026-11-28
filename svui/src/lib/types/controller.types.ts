@@ -358,8 +358,13 @@ export interface Controller {
     model?: string;
 }
 
-
-
+// Main Controller Type
+export interface ConfigFileData {
+    /** Configuration */
+    config?: Controller;
+    /** Name of config file in config_files forder in backend */
+    file_name?: string;
+}
 
 export type ConfigType =
     | Axis
