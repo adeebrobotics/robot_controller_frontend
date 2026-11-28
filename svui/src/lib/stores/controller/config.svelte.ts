@@ -151,10 +151,10 @@ export function createConfigStore() {
   }
 
   // Load the currently active configuration from the server
-  async function loadFromServer() {
+  async function loadFromServer(fileNameFallback = '') {
     try {
       const { config, fileName } = await loadConfiguration();
-      setLoadedConfiguration(config, fileName);
+      setLoadedConfiguration(config, fileName || fileNameFallback || _currentConfigFile || '');
       
       if (DEBUG) console.log('Configuration loaded from server');
     } catch (error) {

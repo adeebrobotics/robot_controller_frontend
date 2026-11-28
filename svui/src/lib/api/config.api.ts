@@ -13,18 +13,9 @@ const CONFIG_LOAD_TIMEOUT_MS = 15_000;
 export class ConfigApi {
   constructor(protected http: RobotApi) {}
 
- /** Fetch the active configuration from the controller */
-  async getConfig(): Promise<ApiResponse<Controller>> {
-    const response = await this.http.get<ConfigFileData>('get_config');
-
-    if (!response.success) {
-      return response;
-    }
-
-    return {
-      ...response,
-      data: response.data.config!
-    };
+  /** Fetch the active configuration, including its filename when the backend provides it. */
+  async getConfig(): Promise<ApiResponse<ConfigFileData | Controller>> {
+    return this.http.get<ConfigFileData | Controller>('get_config');
   }
 
   /** Read a named configuration file without making it active. */

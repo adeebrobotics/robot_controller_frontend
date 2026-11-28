@@ -204,7 +204,8 @@
     if (!selectedConfigFile) return;
     loading = true;
     try {
-      await activateConfigurationFile(selectedConfigFile);
+      const activatedConfig = await activateConfigurationFile(selectedConfigFile);
+      const loadedFileName = activatedConfig.fileName || selectedConfigFile;
       const reset = await systemService.resetController();
       if (!reset.success) throw new Error(reset.error || 'Controller reset failed');
 
@@ -213,7 +214,7 @@
         throw new Error(connection.connectionError() || 'Could not reconnect after controller reset');
       }
 
-      await controller.loadFromServer();
+      await controller.loadFromServer(loadedFileName);
       const network = await systemService.initNetwork();
       if (!network.success) throw new Error(network.error || 'Network initialization failed');
       const operational = await systemService.requestOperational();
