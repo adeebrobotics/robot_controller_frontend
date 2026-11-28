@@ -15,11 +15,13 @@ export function createModelStore() {
   // Private reactive state
   let _currentModel = $state<RobotModel | null>(null);
   let _modelName = $state<string | null>(null);
+  let loadGeneration = 0;
   
   /**
    * Load a robot model by id, config, or selected controller group.
    */
   async function loadModel(modelInput: RobotModelInput): Promise<RobotModel> {
+    const generation = ++loadGeneration;
     const modelId = typeof modelInput === 'string'
       ? modelInput
       : 'group_type' in modelInput
@@ -28,8 +30,10 @@ export function createModelStore() {
     logger.info(`Loading robot model: ${modelId}`);
     
     try {
-      // Dispose any existing model first
-      disposeModel();
+      // Dispose any existing model first without invalidating this request.
+      safelyDisposeModel(_currentModel);
+      _currentModel = null;
+      _modelName = null;
       
       logger.debug(`Creating model instance for: ${modelId}`);
       // Load the new model
@@ -43,6 +47,13 @@ export function createModelStore() {
       } else {
         logger.warn(`Model ${modelId} does not have loadAssets method`);
       }
+
+      // A config/group change may have started a newer load while the assets
+      // were downloading. Never let an older request replace the active model.
+      if (generation !== loadGeneration) {
+        safelyDisposeModel(model);
+        throw new Error('Model load superseded by a newer request');
+      }
       
       // Update the state with the new model
       _currentModel = model;
@@ -51,6 +62,10 @@ export function createModelStore() {
       logger.info(`Model loaded successfully: ${modelId}`);
       return model;
     } catch (error) {
+      if (generation !== loadGeneration) {
+        throw error;
+      }
+
       const errorMsg = error instanceof Error ? error.message : String(error);
       logger.error(`Failed to load model ${modelId}: ${errorMsg}`);
       logger.error('Full error details:', error);
@@ -68,6 +83,8 @@ export function createModelStore() {
    * Dispose the current model and clean up resources
    */
   function disposeModel(): void {
+    // Invalidate any in-flight asset load before clearing the current model.
+    loadGeneration += 1;
     safelyDisposeModel(_currentModel);
     
     // Reset state

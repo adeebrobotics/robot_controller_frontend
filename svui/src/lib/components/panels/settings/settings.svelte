@@ -19,6 +19,7 @@
   import { toast } from 'svelte-sonner';
   import { activateConfigurationFile, readConfigurationFile } from '$lib/services/configuration.service';
   import { systemService } from '$lib/services/system.service';
+  import { pauseStatusTrackingForRestart } from '$lib/stores/system/runtime.svelte';
   import * as Tooltip from '$lib/components/ui/tooltip/index.js';
   
   // Local reactive state variables
@@ -206,7 +207,16 @@
     try {
       const activatedConfig = await activateConfigurationFile(selectedConfigFile);
       const loadedFileName = activatedConfig.fileName || selectedConfigFile;
-      const reset = await systemService.resetController();
+      // Pause telemetry while the backend restarts because its timestamps may
+      // restart from zero. Clear the old snapshot and accept fresh status after.
+      const reset = await (async () => {
+        const resumeStatusTracking = pauseStatusTrackingForRestart();
+        try {
+          return await systemService.resetController();
+        } finally {
+          resumeStatusTracking();
+        }
+      })();
       if (!reset.success) throw new Error(reset.error || 'Controller reset failed');
 
       await connection.checkConnection();

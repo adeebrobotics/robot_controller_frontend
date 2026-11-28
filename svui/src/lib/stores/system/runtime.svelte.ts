@@ -19,6 +19,7 @@ let _statusHealth = $state<'connected' | 'disconnected' | 'stale'>('disconnected
 let statusPollTimeout: number | null = null;
 let lastStatusUpdateTime = 0;
 let statusRequestPending = false;
+let statusGeneration = 0;
 
 export const isPositionTracking = { get current() { return _isPositionTracking; } };
 export const positionUpdatedAt = { get current() { return _positionUpdatedAt; } };
@@ -59,9 +60,12 @@ function updateHealthFromCachedData(now: number): void {
 async function pollStatus(): Promise<void> {
   if (!_isStatusTrackingRunning || statusRequestPending) return;
   statusRequestPending = true;
+  const generation = statusGeneration;
 
   try {
     const response = await getServerInstance().telemetry.getStatusInst();
+    // Ignore a response started before a controller restart/config change.
+    if (generation !== statusGeneration) return;
     const now = Date.now();
 
     if (!response.success) {
@@ -71,11 +75,11 @@ async function pollStatus(): Promise<void> {
     }
 
     const data = response.data as StatusData;
-    const prev = controllerStatus.currentStatus();
     const timestamp = data.timestamp ?? now;
-    if (!prev || timestamp > (prev.timestamp ?? 0)) {
-      controllerStatus.updateStatus(data);
-    }
+    // Controller timestamps are not monotonic across backend restarts. Polls
+    // are serialized by statusRequestPending, so each successful response is
+    // newer in request order and should replace the current snapshot.
+    controllerStatus.updateStatus(data);
 
     if (data.isStale) {
       updateHealthFromCachedData(now);
@@ -112,6 +116,31 @@ export function stopStatusTracking(): void {
     clearTimeout(statusPollTimeout);
     statusPollTimeout = null;
   }
+}
+
+/** Pause telemetry across a controller restart, clear its old snapshot, then resume. */
+export function pauseStatusTrackingForRestart(): () => void {
+  const wasRunning = _isStatusTrackingRunning;
+  statusGeneration += 1;
+  _isStatusTrackingRunning = false;
+  if (statusPollTimeout !== null) {
+    clearTimeout(statusPollTimeout);
+    statusPollTimeout = null;
+  }
+  controllerStatus.reset();
+  _positionUpdatedAt = null;
+  lastStatusUpdateTime = 0;
+  _statusHealth = 'disconnected';
+
+  let resumed = false;
+  return () => {
+    if (resumed) return;
+    resumed = true;
+    if (wasRunning) {
+      _isStatusTrackingRunning = true;
+      scheduleStatusPoll(0);
+    }
+  };
 }
 
 export function startPositionTracking(): void {

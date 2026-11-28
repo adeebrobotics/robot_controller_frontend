@@ -4,7 +4,7 @@ import type { Controller } from '$lib/types/controller.types';
 import type { ConfigFileData } from '$lib/types/controller.types';
 
 
-const CONFIG_LOAD_TIMEOUT_MS = 15_000;
+const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
 /**
  * Config API

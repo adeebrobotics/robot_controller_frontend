@@ -46,11 +46,12 @@
     let loadError = $state<string | null>(null);
     let isInitialized = $state(false);
     let unsubscribePosition: (() => void) | null = null;
+    let initializationGeneration = 0;
 
     /**
      * ✅ Simplified initialization using controller store
      */
-    async function initializeSimulation() {
+    async function initializeSimulation(generation = initializationGeneration) {
         if (!container) return;
         if (isInitialized) return;
 
@@ -73,7 +74,7 @@
 
             // Resolve background color from CSS theme variables
             const backgroundColor = getThemeBackgroundColor();
-            renderer = new Viz3dRenderer(container, {
+            const activeRenderer = new Viz3dRenderer(container, {
                 backgroundColor,
                 showGrid: false,
                 gridSize: 2,
@@ -84,6 +85,7 @@
                 // Bind the renderer to the store's precomputed orientation snapshot.
                 getLatestOrientations: () => roboVizStore.getLatestOrientations(),
             });
+            renderer = activeRenderer;
 
             logger.info(`Initializing 3D simulation with model: ${group.model_name}`);
 
@@ -91,29 +93,35 @@
                 // The selected controller group is the model-loading contract.
                 await roboVizStore.loadModel(group);
 
+                // A config/group change may have started another initialization
+                // while this model's assets were loading. Ignore this result.
+                if (generation !== initializationGeneration || renderer !== activeRenderer) {
+                    return;
+                }
+
                 if (!roboVizStore.currentModel()) {
                     throw new Error(`Failed to initialize model: ${group.model_name}`);
                 }
 
                 // ✅ One-time setup only (no model dependency in renderer)
-                renderer.setupRobotVisuals(roboVizStore.currentModel()!);
+                activeRenderer.setupRobotVisuals(roboVizStore.currentModel()!);
 
                 // Setup conveyors and containers
                 const conveyors = controller.getConveyors();
                 const containers = controller.getContainers();
-                renderer.setupWorkspaceObjects(conveyors, containers);
+                activeRenderer.setupWorkspaceObjects(conveyors, containers);
 
-                renderer.startRendering();
+                activeRenderer.startRendering();
                 logger.info("Sim3d initialized successfully");
                 isInitialized = true;
 
                 // Subscribe to telemetry position changes to drive smooth interpolation
                 if (!unsubscribePosition) {
                     unsubscribePosition = onPositionChange(() => {
-                        if (renderer && isInitialized) {
+                        if (renderer === activeRenderer && isInitialized) {
                             const orientations = roboVizStore.getLatestOrientations();
                             if (orientations) {
-                                renderer.updateOrientations(orientations);
+                                activeRenderer.updateOrientations(orientations);
                             }
                         }
                     });
@@ -131,6 +139,7 @@
                 throw new Error(`Failed to load model: ${errorMessage}`);
             }
         } catch (error) {
+            if (generation !== initializationGeneration) return;
             logger.error("Error initializing 3D simulation:", error);
             loadError =
                 error instanceof Error
@@ -153,6 +162,7 @@
             (currentConfig !== lastConfig || selectedGroupIndex !== lastSelectedGroupIndex)
         ) {
             logger.info("Visualization config or group changed, re-initializing");
+            const generation = ++initializationGeneration;
 
             // Clean up existing renderer if it exists
             if (unsubscribePosition) {
@@ -172,7 +182,7 @@
 
             // Re-initialize if we have container
             if (container) {
-                initializeSimulation();
+                initializeSimulation(generation);
             }
         }
     });
@@ -216,6 +226,7 @@
     });
 
     onDestroy(() => {
+        initializationGeneration += 1;
         if (unsubscribePosition) {
             unsubscribePosition();
             unsubscribePosition = null;
@@ -306,7 +317,8 @@
                     onclick={() => {
                         loadError = null;
                         isInitialized = false;
-                        initializeSimulation();
+                        const generation = ++initializationGeneration;
+                        initializeSimulation(generation);
                     }}
                 >
                     Retry

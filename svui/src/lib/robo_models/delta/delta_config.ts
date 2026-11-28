@@ -108,7 +108,10 @@ export function deltaModelParamsFromDeltaType(delta: DeltaType): DeltaParams {
         motorAngles: delta.motor_angles.map(toRad),
         upperArmLength: delta.upper_arm_length * 0.001,
         lowerArmLength: delta.lower_arm_length * 0.001,
-        lowerArmOffset: delta.platform_offset * 0.001,
+        // The controller Delta config has no lower-arm pair spacing field;
+        // keep the model's calibrated spacing instead of reusing the vertical
+        // platform offset, which separates the paired rods incorrectly.
+        lowerArmOffset: defaults.lowerArmOffset,
         upperArmAnglesX: delta.motor_angles.map(toRad)
     };
 }
