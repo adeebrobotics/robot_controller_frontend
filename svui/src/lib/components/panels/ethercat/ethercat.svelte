@@ -35,11 +35,12 @@
     metadataError: string;
   };
 
-  type ReadRequest = { slave: number; key: string };
+  type ReadRequest = { slave: number; key: string; live: boolean };
 
   export let active = true;
 
   const READ_GAP_MS = 150;
+  const LIVE_REFRESH_PAUSE_MS = 1000;
 
   let slaveStates = new Map<number, SlaveState>();
   let slaveList: number[] = [];
@@ -64,6 +65,8 @@
   let queuedReads = new Set<string>();
   let activeRead: ReadRequest | null = null;
   let reading = false;
+  let liveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let liveReadingEnabled = false;
 
   let dialogOpen = false;
   let editingRow: CoeRow | null = null;
@@ -283,6 +286,7 @@
   async function selectSlave(slave: number) {
     activeSelection++;
     activeSlave = slave;
+    cancelLiveRefresh();
     readQueue = [];
     queuedReads.clear();
     previousVisibleKeys.clear();
@@ -302,10 +306,10 @@
     return getState(slave).descriptions.get(key);
   }
 
-  function enqueueRead(slave: number, row: CoeRow, force: boolean) {
+  function enqueueRead(slave: number, row: CoeRow, force: boolean, live = false) {
     if (!isReadable(row)) return;
     const state = getState(slave);
-    const request = { slave, key: row.key };
+    const request = { slave, key: row.key, live };
     const id = requestId(request);
     if (queuedReads.has(id) || (activeRead && requestId(activeRead) === id)) return;
     if (!force && state.values.has(row.key)) return;
@@ -327,11 +331,12 @@
     });
   }
 
-  function scanVisibleRows(force = false) {
+  function scanVisibleRows(force = false, live = false) {
     if (!active) {
       readQueue = [];
       queuedReads.clear();
       previousVisibleKeys.clear();
+      cancelLiveRefresh();
       refreshView();
       return;
     }
@@ -349,13 +354,18 @@
       if (!key) continue;
       const row = state.descriptions.get(key);
       if (row && (force || !previousVisibleKeys.has(key) || !state.values.has(key))) {
-        enqueueRead(activeSlave, row, force || previousVisibleKeys.has(key));
+        enqueueRead(activeSlave, row, force || previousVisibleKeys.has(key), live);
       }
     }
 
     previousVisibleKeys = currentKeys;
     refreshView();
-    if (readQueue.length > 0) void pumpReads();
+    if (readQueue.length > 0) {
+      cancelLiveRefresh();
+      void pumpReads();
+    } else if (currentKeys.size === 0) {
+      cancelLiveRefresh();
+    }
   }
 
   function scheduleVisibleScan() {
@@ -374,6 +384,35 @@
     readQueue = [];
     queuedReads.clear();
     previousVisibleKeys.clear();
+    cancelLiveRefresh();
+    refreshView();
+  }
+
+  function cancelLiveRefresh() {
+    if (liveRefreshTimer !== null) {
+      clearTimeout(liveRefreshTimer);
+      liveRefreshTimer = null;
+    }
+  }
+
+  function scheduleLiveRefresh() {
+    if (!liveReadingEnabled || destroyed || !active || liveRefreshTimer !== null || previousVisibleKeys.size === 0) return;
+    liveRefreshTimer = setTimeout(() => {
+      liveRefreshTimer = null;
+      scanVisibleRows(true, true);
+    }, LIVE_REFRESH_PAUSE_MS);
+  }
+
+  function toggleLiveReading() {
+    liveReadingEnabled = !liveReadingEnabled;
+    if (liveReadingEnabled) {
+      scanVisibleRows(true, true);
+      return;
+    }
+
+    cancelLiveRefresh();
+    readQueue = readQueue.filter((request) => !request.live);
+    queuedReads = new Set(readQueue.map(requestId));
     refreshView();
   }
 
@@ -412,6 +451,7 @@
       activeRead = null;
       reading = false;
       if (readQueue.length > 0 && !destroyed) void pumpReads();
+      else scheduleLiveRefresh();
     }
   }
 
@@ -581,6 +621,7 @@
   }
 
   function refreshVisibleValues() {
+    cancelLiveRefresh();
     scanVisibleRows(true);
   }
 
@@ -603,6 +644,7 @@
     destroyed = true;
     resizeObserver?.disconnect();
     visibilityObserver?.disconnect();
+    cancelLiveRefresh();
     if (scanFrame) cancelAnimationFrame(scanFrame);
     readQueue = [];
     queuedReads.clear();
@@ -663,6 +705,15 @@
       : metadataLoading || reading || readQueue.length > 0
         ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
         : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}">{statusText}</span>
+
+    <button
+      type="button"
+      aria-pressed={liveReadingEnabled}
+      class="inline-flex shrink-0 items-center gap-1.5 rounded border px-2 py-1 text-[10px] font-medium transition-colors {liveReadingEnabled
+        ? 'border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40'
+        : 'border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-700'}"
+      on:click={toggleLiveReading}
+    >{liveReadingEnabled ? 'Stop live' : 'Start live'}</button>
   </header>
 
   <div
