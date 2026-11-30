@@ -1,867 +1,771 @@
-<script lang="ts" context="module">
-  import { writable } from 'svelte/store';
-
-  export type CoeRow = {
-    key:          string;
-    objIdx:       number;
-    index:        number;
-    subIndex:     number;
-    indexText:    string;
-    name:         string;
-    access:       string;
-    baseDataType: string;
-    elements:     number;
-  };
-
-  export type CoeParentRow = CoeRow & {
-    hasChildren:     boolean;
-    children:        CoeRow[];
-    childrenLoaded:  boolean;
-    childrenLoading: boolean;
-    childrenError:   string | null;
-  };
-
-  export type SlaveCache = {
-    parents:          CoeParentRow[];
-    expanded:         Set<string>;
-    values:           Map<string, string>;
-    valueVersion:     number;
-    metaTotal:        number;
-    metaDone:         boolean;
-    valuePendingKeys: Set<string>;
-    valueLastReadAt:  Map<string, number>;
-    metaRunning:      boolean;
-    childPromises:    Map<string, Promise<void>>;
-  };
-
-  const COE_CACHE = new Map<number, SlaveCache>();
-  export const coeCacheStore = writable(COE_CACHE);
-
-  export function getOrCreateCache(slvIdx: number): SlaveCache {
-    if (!COE_CACHE.has(slvIdx)) {
-      COE_CACHE.set(slvIdx, {
-        parents:          [],
-        expanded:         new Set(),
-        values:           new Map(),
-        valueVersion:     0,
-        metaTotal:        0,
-        metaDone:         false,
-        valuePendingKeys: new Set(),
-        valueLastReadAt:  new Map(),
-        metaRunning:      false,
-        childPromises:    new Map(),
-      });
-    }
-    return COE_CACHE.get(slvIdx)!;
-  }
-</script>
-
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
-  import type { ApiResponse } from '$lib/api/types';
-  import { Pencil } from '@lucide/svelte';
+  import { Pencil, RefreshCw } from '@lucide/svelte';
   import { systemService } from '$lib/services/system.service';
-  import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 
-  // ─── Tuning ───────────────────────────────────────────────────────────────────
-  const META_CONCURRENCY   = 1;
-  const UI_FLUSH_EVERY     = 2;
-  const READ_TIMEOUT_MS    = uiConfig.commandTimeouts.ethercatReadTimeoutMs;
-  const COOLDOWN_MAJOR_MS  = 1500;
-  const COOLDOWN_MINOR_MS  = 1000;
-  const MAX_READS_PER_TICK = 1;
-  const SCHEDULER_INTERVAL = 150;
-  const MAX_ACTIVE_KEYS = 50;
-  const VALUE_TTL = 2000;
-  // ─── State ────────────────────────────────────────────────────────────────────
-  let slaveIdx  = 0;
+  type CoeRow = {
+    key: string;
+    parameterIndex: number;
+    index: number;
+    subIndex: number;
+    indexText: string;
+    name: string;
+    access: string;
+    dataType: string;
+    elements: number;
+  };
+
+  type CoeParent = CoeRow & {
+    hasChildren: boolean;
+    children: CoeRow[];
+    childrenLoaded: boolean;
+    childrenLoading: boolean;
+    childrenError: string;
+  };
+
+  type SlaveState = {
+    descriptions: Map<string, CoeRow>;
+    parents: CoeParent[];
+    expanded: Set<string>;
+    values: Map<string, number | null>;
+    metadataLoaded: boolean;
+    metadataLoading: boolean;
+    metadataProgress: number;
+    metadataTotal: number;
+    metadataError: string;
+  };
+
+  type ReadRequest = { slave: number; key: string };
+
+  export let active = true;
+
+  const READ_GAP_MS = 150;
+
+  let slaveStates = new Map<number, SlaveState>();
   let slaveList: number[] = [];
+  let activeSlave = 0;
+  let parents: CoeParent[] = [];
+  let expandedKeys = new Set<string>();
+  let displayedValues = new Map<string, number | null>();
+  let pendingValueKeys = new Set<string>();
+  let metadataLoading = false;
+  let metadataProgress = 0;
+  let metadataTotal = 0;
+  let metadataError = '';
+  let destroyed = false;
 
-  let parents:     CoeParentRow[] = [];
-  let expanded     = new Set<string>();
-  let values       = new Map<string, string>();
-  let valueVersion = 0;
+  let tableScrollEl: HTMLDivElement;
+  let resizeObserver: ResizeObserver | null = null;
+  let visibilityObserver: IntersectionObserver | null = null;
+  let scanFrame = 0;
+  let previousVisibleKeys = new Set<string>();
 
-  let isLoadingMeta = false;
-  let buildProgress = 0;
-  let buildTotal    = 0;
+  let readQueue: ReadRequest[] = [];
+  let queuedReads = new Set<string>();
+  let activeRead: ReadRequest | null = null;
+  let reading = false;
 
-  let destroyed    = false;
-  let sessionToken = 0;
-
-  let busyUntilMs  = 0;
-  const inCooldown = () => Date.now() < busyUntilMs;
-  function markBusy(msg: string) {
-    const major = /timeout|disabled|reject|cancelled/i.test(msg);
-    busyUntilMs = Date.now() + (major ? COOLDOWN_MAJOR_MS : COOLDOWN_MINOR_MS);
-    console.warn('[CoE] cooldown', major ? COOLDOWN_MAJOR_MS : COOLDOWN_MINOR_MS, 'ms —', msg);
-  }
-
-  let dialogOpen  = false;
+  let dialogOpen = false;
   let editingRow: CoeRow | null = null;
-  let editValue   = '';
-  let writeError  = '';
-  let isWriting   = false;
+  let editDecimal = '';
+  let editHex = '';
+  let editRaw: number | null = null;
+  let editError = '';
+  let isWriting = false;
 
-  let tableScrollEl: HTMLElement;
-
-  // ─── FIX 1: uiDirty and markUIUpdate are module-level, not inside the loop ───
-  let uiDirty = false;
-
-  function markUIUpdate() {
-    if (uiDirty) return;
-    uiDirty = true;
-    setTimeout(() => {
-      const c = getOrCreateCache(slaveIdx);
-      values       = new Map(c.values);
-      valueVersion = c.valueVersion;
-      uiDirty      = false;
-    }, 50);
+  // All CoE operations share one lane so metadata reads, value reads, and
+  // writes never overlap on the controller connection.
+  let apiLane: Promise<void> = Promise.resolve();
+  function runSerial<T>(operation: () => Promise<T>): Promise<T> {
+    const result = apiLane.then(operation, operation);
+    apiLane = result.then(() => undefined, () => undefined);
+    return result;
   }
 
-  // ─── FIX 2: safeCall removed — it was never wired up and caused dead globalBusy state ───
-  // readRowValue calls the server directly (already has its own timeout + cooldown guard).
-
-  function sleep(ms: number) {
-    return new Promise(r => setTimeout(r, ms));
-  }
-
-  // ─── Scheduler ────────────────────────────────────────────────────────────────
-  let schedulerRunning = false;
-
-  async function schedulerLoop() {
-    if (schedulerRunning) return;
-    schedulerRunning = true;
-
-    while (!destroyed) {
-      if (isLoadingMeta || inCooldown()) {
-        await sleep(100);
-        continue;
-      }
-
-      const c = getOrCreateCache(slaveIdx);
-      const keys = Array.from(c.valuePendingKeys).slice(0, MAX_READS_PER_TICK);
-
-      if (keys.length === 0) {
-        await sleep(SCHEDULER_INTERVAL);
-        continue;
-      }
-
-      // ─── FIX 3: val and key are properly scoped inside the map callback ──────
-      await Promise.all(
-        keys.map(async (key) => {
-          const row = findRowByKey(key);
-          if (!row) {
-            c.valuePendingKeys.delete(key);
-            return;
-          }
-
-          const val = await readRowValue(row, slaveIdx);
-
-          // These now correctly reference the `key` and `val` from this closure
-          c.values.set(key, val);
-          c.valueLastReadAt.set(key, Date.now());
-          c.valuePendingKeys.delete(key);
-          c.valueVersion++;
-        })
-      );
-
-      // ─── FIX 4: markUIUpdate called once after the batch, not per-key ────────
-      markUIUpdate();
-
-      await sleep(SCHEDULER_INTERVAL);
+  function getState(slave: number): SlaveState {
+    let state = slaveStates.get(slave);
+    if (!state) {
+      state = {
+        descriptions: new Map(),
+        parents: [],
+        expanded: new Set(),
+        values: new Map(),
+        metadataLoaded: false,
+        metadataLoading: false,
+        metadataProgress: 0,
+        metadataTotal: 0,
+        metadataError: '',
+      };
+      slaveStates.set(slave, state);
     }
-
-    schedulerRunning = false;
+    return state;
   }
 
-  // ─── IntersectionObserver state ───────────────────────────────────────────────
-  let observer: IntersectionObserver | null = null;
-  const observedElements = new Map<string, Element>();
-
-  // ─── Signed helpers ───────────────────────────────────────────────────────────
-  const u8ToS8   = (v: number) => v > 0x7F       ? v - 0x100       : v;
-  const u16ToS16 = (v: number) => v > 0x7FFF     ? v - 0x10000     : v;
-  const u32ToS32 = (v: number) => v > 0x7FFFFFFF ? v - 0x100000000 : v;
-
-  const normType   = (t: string) => (t || '').trim().toUpperCase();
-  const isWritable = (a: string) => (a || '').toUpperCase().includes('W');
-
-  function bitsFromType(t: string): 8 | 16 | 32 {
-    const x = normType(t);
-    if (x === 'USINT' || x === 'SINT' || x === 'BOOL') return 8;
-    if (x === 'UINT'  || x === 'INT')                   return 16;
-    return 32;
-  }
-
-  function formatRawValue(type: string, raw: number, subIndex: number, elements: number): string {
-    switch (normType(type)) {
-      case 'USINT':
-        if (subIndex === 0 && elements > 1) return `> ${raw} <`;
-        return `0x${(raw >>> 0).toString(16).toUpperCase().padStart(2, '0')}`;
-      case 'UINT':
-        return `0x${(raw >>> 0).toString(16).toUpperCase().padStart(4, '0')}`;
-      case 'UDINT':
-      case 'DWORD':
-        return `0x${(raw >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
-      case 'SINT':  return String(u8ToS8(raw));
-      case 'INT':   return String(u16ToS16(raw));
-      case 'DINT':  return String(u32ToS32(raw));
-      default:      return String(raw);
-    }
-  }
-
-  // Extract a numeric value from CoE read payload
-  function extractNumVal(payload: any): number | null {
-    const v = payload?.val ?? payload?.value ?? null;
-    if (v == null) return null;
-    const n = /^0x/i.test(String(v)) ? parseInt(String(v), 16) : Number(v);
-    return isFinite(n) ? n : null;
-  }
-
-  function toNumber(v: any, fallback = 0): number {
-    if (v == null) return fallback;
-    const n = /^0x/i.test(String(v)) ? parseInt(String(v), 16) : Number(v);
-    return isFinite(n) ? n : fallback;
-  }
-
-  async function withSoftTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
-    let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; }, ms);
-    try {
-      const result = await p;
-      if (timedOut) return null;
-      return result;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  function formatIndex(index: number, sub: number): string {
-    const b = `0x${index.toString(16).toUpperCase().padStart(4, '0')}`;
-    return sub === 0 ? b : `${b}:${sub.toString(16).toUpperCase().padStart(2, '0')}`;
-  }
-
-  // ─── Concurrency pool helper ──────────────────────────────────────────────────
-  async function pooledMap<T>(
-    items:       number[],
-    limit:       number,
-    task:        (item: number) => Promise<T | null>,
-    onResult:    (item: number, result: T) => void,
-    isCancelled: () => boolean,
-  ): Promise<void> {
-    const queue = [...items];
-    let active  = 0;
-
-    return new Promise<void>((resolve) => {
-      function next() {
-        while (active < limit && queue.length > 0) {
-          if (isCancelled()) { resolve(); return; }
-          const item = queue.shift()!;
-          active++;
-
-          task(item).then(result => {
-            active--;
-            if (result !== null) onResult(item, result);
-            if (queue.length === 0 && active === 0) { resolve(); return; }
-            next();
-          }).catch(() => {
-            active--;
-            if (queue.length === 0 && active === 0) { resolve(); return; }
-            next();
-          });
-        }
-        if (queue.length === 0 && active === 0) resolve();
-      }
-      next();
-    });
-  }
-
-  // ─── Read one CoE value ───────────────────────────────────────────────────────
-  async function readRowValue(row: CoeRow, slv: number): Promise<string> {
-    // No cooldown check — reads are always allowed
-
-    try {
-      const bits = bitsFromType(row.baseDataType);
-
-      const result = await withSoftTimeout(
-        systemService.readCoeValue(slv, row.index, row.subIndex, bits),
-        READ_TIMEOUT_MS
-      );
-
-      if (!result?.success || !result.data) return '--';
-
-      const num = extractNumVal(result.data);
-      if (num === null) return '--';
-
-      return formatRawValue(row.baseDataType, num, row.subIndex, row.elements);
-
-    } catch (e: any) {
-      // No markBusy here: read errors are silent, cooldown is write-only
-      return '--';
-    }
-  }
-
-  // ─── Write one CoE value ──────────────────────────────────────────────────────
-  async function writeRowValue(row: CoeRow, slv: number, val: number): Promise<void> {
-    if (inCooldown()) throw new Error('System cooling down — try again shortly');
-
-    const bits = bitsFromType(row.baseDataType);
-
-    const result = await withSoftTimeout(
-      systemService.writeCoeValue(slv, row.index, row.subIndex, val, bits),
-      READ_TIMEOUT_MS
+  function refreshView() {
+    const state = getState(activeSlave);
+    displayedValues = new Map(state.values);
+    pendingValueKeys = new Set(
+      readQueue
+        .filter((request) => request.slave === activeSlave)
+        .map((request) => request.key),
     );
-
-    if (!result) throw new Error('Write timeout');
-    if (!result.success) throw new Error(result.error || 'Write failed');
+    if (activeRead?.slave === activeSlave) pendingValueKeys.add(activeRead.key);
   }
 
-  // ─── INTERSECTION OBSERVER ────────────────────────────────────────────────────
-  function setupObserver() {
-    if (observer) observer.disconnect();
-    if (!tableScrollEl) return;
+  function syncActiveState() {
+    const state = getState(activeSlave);
+    parents = state.parents;
+    expandedKeys = new Set(state.expanded);
+    displayedValues = new Map(state.values);
+    metadataLoading = state.metadataLoading;
+    metadataProgress = state.metadataProgress;
+    metadataTotal = state.metadataTotal;
+    metadataError = state.metadataError;
+    refreshView();
+  }
 
-    observer = new IntersectionObserver(
-      (entries) => {
-        const c = getOrCreateCache(slaveIdx);
-        for (const entry of entries) {
-          const key = (entry.target as HTMLElement).dataset.rowKey;
-          if (!key) continue;
-
-          if (!entry.isIntersecting) {
-            c.valuePendingKeys.delete(key);
-            continue;
-          }
-
-          const lastReadAt = c.valueLastReadAt.get(key) ?? 0;
-          if (Date.now() - lastReadAt >= VALUE_TTL) {
-            c.valuePendingKeys.add(key);
-          }
-        }
-      },
-      {
-        root: tableScrollEl,
-        rootMargin: '50px 0px',
-        threshold: 0,
-      }
-    );
-
-    for (const [, el] of observedElements) {
-      observer.observe(el);
+  function numericWidth(type: string): 8 | 16 | 32 | null {
+    switch (type.trim().toUpperCase()) {
+      case 'USINT': case 'SINT': case 'BOOL': case 'U8': case 'S8': case 'BYTE': return 8;
+      case 'UINT': case 'INT': case 'U16': case 'S16': case 'WORD': return 16;
+      case 'UDINT': case 'DINT': case 'U32': case 'S32': case 'DWORD': return 32;
+      default: return null;
     }
   }
 
-  function rowObserver(el: HTMLElement, key: string) {
-    el.dataset.rowKey = key;
-    observedElements.set(key, el);
-    if (observer) observer.observe(el);
+  function isSigned(type: string): boolean {
+    return ['SINT', 'INT', 'DINT', 'S8', 'S16', 'S32'].includes(type.trim().toUpperCase());
+  }
 
+  function isReadable(row: CoeRow): boolean {
+    return row.access.toUpperCase().includes('R') && numericWidth(row.dataType) !== null;
+  }
+
+  function isWritable(row: CoeRow): boolean {
+    return row.access.toUpperCase().includes('W') && numericWidth(row.dataType) !== null;
+  }
+
+  function formatIndex(index: number, subIndex: number): string {
+    const base = `0x${index.toString(16).toUpperCase().padStart(4, '0')}`;
+    return subIndex === 0 ? base : `${base}:${subIndex.toString(16).toUpperCase().padStart(2, '0')}`;
+  }
+
+  function unsignedValue(raw: number, width: 8 | 16 | 32): number {
+    const modulus = 2 ** width;
+    return ((raw % modulus) + modulus) % modulus;
+  }
+
+  function signedValue(raw: number, width: 8 | 16 | 32): number {
+    const value = unsignedValue(raw, width);
+    const sign = 2 ** (width - 1);
+    return value >= sign ? value - 2 ** width : value;
+  }
+
+  function formatValue(row: CoeRow, raw: number | null | undefined): string {
+    if (raw == null) return '—';
+    const width = numericWidth(row.dataType);
+    if (!width) return String(raw);
+
+    if (row.subIndex === 0 && row.elements > 1 && width === 8) return `> ${raw} <`;
+    if (isSigned(row.dataType)) return String(signedValue(raw, width));
+
+    const value = unsignedValue(raw, width);
+    return `0x${value.toString(16).toUpperCase().padStart(width / 4, '0')} (${value})`;
+  }
+
+  function makeRow(parameterIndex: number, subIndex: number, data: any): CoeRow {
+    const index = Number(data.index);
     return {
-      update(newKey: string) {
-        if (observer) observer.unobserve(el);
-        observedElements.delete(key);
-        key = newKey;
-        el.dataset.rowKey = newKey;
-        observedElements.set(newKey, el);
-        if (observer) observer.observe(el);
-      },
-      destroy() {
-        if (observer) observer.unobserve(el);
-        observedElements.delete(key);
-      },
+      key: `${parameterIndex}:${subIndex}`,
+      parameterIndex,
+      index,
+      subIndex,
+      indexText: formatIndex(index, subIndex),
+      name: String(data.name ?? `Sub-index ${subIndex}`),
+      access: String(data.access ?? ''),
+      dataType: String(data.base_data_type ?? ''),
+      elements: Number(data.elements ?? 0),
     };
   }
 
-  function findRowByKey(key: string): CoeRow | null {
-    for (const p of parents) {
-      if (p.key === key) return p;
-      if (p.childrenLoaded) {
-        for (const ch of p.children) {
-          if (ch.key === key) return ch;
-        }
-      }
-    }
-    return null;
+  function sortParents(rows: CoeParent[]): CoeParent[] {
+    return rows.sort((a, b) => a.index - b.index || a.parameterIndex - b.parameterIndex);
   }
 
-  // ─── METADATA LOADING ─────────────────────────────────────────────────────────
-  async function loadAllMeta(slv: number) {
-    const c = getOrCreateCache(slv);
-    if (c.metaRunning || c.metaDone) return;
-    c.metaRunning = true;
-    isLoadingMeta = true;
-    const tok = sessionToken;
+  function responseError(result: any, fallback: string): Error {
+    return new Error(result?.error || fallback);
+  }
+
+  async function loadSlaveMetadata(slave: number, selection: number) {
+    const state = getState(slave);
+    if (state.metadataLoaded || state.metadataLoading) return;
+
+    state.metadataLoading = true;
+    state.metadataError = '';
+    if (slave === activeSlave) syncActiveState();
 
     try {
-      if (c.metaTotal === 0) {
-        const result = await withSoftTimeout(systemService.getCoeObjectCount(slv), READ_TIMEOUT_MS);
-        if (!result?.success || !result.data) {
-          console.error('[CoE] getCoeObjectCount failed:', result?.error);
-          return;
+      await runSerial(async () => {
+        if (destroyed || selection !== activeSelection) return;
+
+        if (state.metadataTotal === 0) {
+          const count = await systemService.getCoeObjectCount(slave);
+          if (!count.success || !count.data) throw responseError(count, 'Could not get CoE object count');
+          state.metadataTotal = Math.max(0, Number(count.data.num_objects) || 0);
+          if (slave === activeSlave) {
+            metadataTotal = state.metadataTotal;
+            refreshView();
+          }
         }
 
-        c.metaTotal = toNumber(result.data.num_objects, 0);
-        buildTotal  = c.metaTotal;
-        console.info(`[CoE] Slave ${slv}: ${c.metaTotal} objects`);
-      }
+        for (let parameterIndex = 0; parameterIndex < state.metadataTotal; parameterIndex++) {
+          if (destroyed || selection !== activeSelection) return;
+          const key = `${parameterIndex}:0`;
+          if (state.descriptions.has(key)) continue;
 
-      if (c.metaTotal === 0) {
-        console.warn('[CoE] No CoE objects reported — is EtherCAT in OP state?');
-        return;
-      }
-
-      const allIndices = Array.from({ length: c.metaTotal }, (_, i) => i);
-      let pendingFlush: CoeParentRow[] = [];
-
-      await pooledMap(
-        allIndices,
-        META_CONCURRENCY,
-        async (objIdx): Promise<CoeParentRow | null> => {
-          if (destroyed || tok !== sessionToken) return null;
-          try {
-            const result = await withSoftTimeout(
-              systemService.getCoeObjectInfo(slv, objIdx, 0),
-              READ_TIMEOUT_MS
-            );
-            if (!result?.success || !result.data) return null;
-
-            const rsp = result.data as any;
-            if (!rsp.name || rsp.index == null) return null;
-
-            const elements = toNumber(rsp.elements, 0);
-            return {
-              key:             `${objIdx}:${rsp.index}:0`,
-              objIdx,
-              index:           rsp.index,
-              subIndex:        0,
-              indexText:       formatIndex(rsp.index, 0),
-              name:            rsp.name,
-              access:          rsp.access        || '',
-              baseDataType:    rsp.base_data_type || '',
-              elements,
-              hasChildren:     elements > 1,
-              children:        [],
-              childrenLoaded:  false,
-              childrenLoading: false,
-              childrenError:   null,
-            } satisfies CoeParentRow;
-          } catch (e: any) {
-            markBusy(e.message || String(e));
-            await new Promise(r => setTimeout(r, COOLDOWN_MINOR_MS));
-            return null;
-          }
-        },
-        (_objIdx, parent) => {
-          c.parents.push(parent as CoeParentRow);
-          pendingFlush.push(parent as CoeParentRow);
-          buildProgress++;
-
-          if (pendingFlush.length >= UI_FLUSH_EVERY) {
-            parents      = [...c.parents].sort((a, b) => a.index - b.index);
-            pendingFlush = [];
-          }
-        },
-        () => destroyed || tok !== sessionToken,
-      );
-
-      c.metaDone    = true;
-      parents       = [...c.parents].sort((a, b) => a.index - b.index);
-      buildProgress = c.metaTotal;
-
-    } finally {
-      c.metaRunning = false;
-      isLoadingMeta = false;
-    }
-  }
-
-  // ─── LOAD CHILDREN ───────────────────────────────────────────────────────────
-  async function loadChildren(parent: CoeParentRow) {
-    if (parent.childrenLoaded || parent.childrenLoading || !parent.hasChildren) return;
-    const c   = getOrCreateCache(slaveIdx);
-    const key = parent.key;
-    if (c.childPromises.has(key)) { await c.childPromises.get(key); return; }
-
-    const promise = (async () => {
-      parent.childrenLoading = true;
-      parent.childrenError   = null;
-      parents = [...parents];
-
-      try {
-        const subIdxs = Array.from({ length: parent.elements - 1 }, (_, i) => i + 1);
-        const collected: CoeRow[] = [];
-
-        await pooledMap(
-          subIdxs,
-          META_CONCURRENCY,
-          async (sub): Promise<CoeRow | null> => {
-            if (destroyed) return null;
-            try {
-              const result = await withSoftTimeout(
-                systemService.getCoeObjectInfo(slaveIdx, parent.objIdx, sub),
-                READ_TIMEOUT_MS,
-              );
-              if (!result?.success || !result.data) return null;
-
-              const rsp = result.data as any;
-              if (!rsp.name) return null;
-
-              const idx = rsp.index     ?? parent.index;
-              const si  = rsp.sub_index ?? sub;
-              return {
-                key:          `${parent.objIdx}:${idx}:${si}`,
-                objIdx:       parent.objIdx,
-                index:        idx,
-                subIndex:     si,
-                indexText:    formatIndex(idx, si),
-                name:         rsp.name,
-                access:       rsp.access        || '',
-                baseDataType: rsp.base_data_type || '',
-                elements:     parent.elements,
-              };
-            } catch (e: any) {
-              markBusy(e.message || String(e));
-              return null; // MUST be null, not string
+          const result = await systemService.getCoeObjectInfo(slave, parameterIndex, 0);
+          if (!result.success || !result.data?.name || result.data.index == null) {
+            state.metadataProgress = parameterIndex + 1;
+            if (slave === activeSlave && state.metadataProgress % 10 === 0) {
+              metadataProgress = state.metadataProgress;
+              refreshView();
             }
-          },
-          (_sub, child) => { collected.push(child as CoeRow); },
-          () => destroyed,
+            continue;
+          }
+
+          const row = makeRow(parameterIndex, 0, result.data);
+          const parent: CoeParent = {
+            ...row,
+            hasChildren: row.elements > 1,
+            children: [],
+            childrenLoaded: false,
+            childrenLoading: false,
+            childrenError: '',
+          };
+          state.descriptions.set(parent.key, parent);
+          state.metadataProgress = parameterIndex + 1;
+
+          if (slave === activeSlave && state.metadataProgress % 10 === 0) {
+            metadataProgress = state.metadataProgress;
+            refreshView();
+          }
+        }
+      });
+
+      if (!destroyed && selection === activeSelection) {
+        state.parents = sortParents(
+          [...state.descriptions.values()].filter((row): row is CoeParent => row.subIndex === 0) as CoeParent[],
         );
-
-        parent.children       = collected.sort((a, b) => a.subIndex - b.subIndex);
-        parent.childrenLoaded = true;
-
-      } catch (e: any) {
-        parent.childrenError = e.message || String(e);
-      } finally {
-        parent.childrenLoading = false;
-        c.childPromises.delete(key);
-        parents = [...parents];
+        state.metadataLoaded = true;
       }
-    })();
-
-    c.childPromises.set(key, promise);
-    await promise;
-  }
-
-  // ─── EXPAND / COLLAPSE ────────────────────────────────────────────────────────
-  async function toggleExpand(parent: CoeParentRow) {
-    const c = getOrCreateCache(slaveIdx);
-    if (expanded.has(parent.key)) {
-      c.expanded.delete(parent.key);
-      expanded = new Set(c.expanded);
-    } else {
-      c.expanded.add(parent.key);
-      expanded = new Set(c.expanded);
-      loadChildren(parent);
+    } catch (error) {
+      if (selection === activeSelection) state.metadataError = error instanceof Error ? error.message : String(error);
+    } finally {
+      state.metadataLoading = false;
+      if (slave === activeSlave) {
+        syncActiveState();
+        if (state.metadataLoaded) {
+          await tick();
+          scanVisibleRows();
+        } else if (!state.metadataError) {
+          const latestSelection = activeSelection;
+          queueMicrotask(() => {
+            if (!destroyed && slave === activeSlave && !state.metadataLoading && !state.metadataLoaded) {
+              void loadSlaveMetadata(slave, latestSelection);
+            }
+          });
+        }
+      }
     }
   }
 
-  // ─── SWITCH SLAVE ─────────────────────────────────────────────────────────────
-  async function switchSlave(idx: number) {
-    sessionToken++;
-    slaveIdx = idx;
+  let activeSelection = 0;
+  async function selectSlave(slave: number) {
+    activeSelection++;
+    activeSlave = slave;
+    readQueue = [];
+    queuedReads.clear();
+    previousVisibleKeys.clear();
 
-    observer?.disconnect();
-    observedElements.clear();
-
-    const c = getOrCreateCache(idx);
-    parents       = [...c.parents].sort((a, b) => a.index - b.index);
-    values        = new Map(c.values);
-    expanded      = new Set(c.expanded);
-    buildTotal    = c.metaTotal;
-    buildProgress = c.parents.length;
-
-    if (!c.metaDone && !c.metaRunning) loadAllMeta(idx);
-
+    syncActiveState();
     await tick();
-    setupObserver();
+    scanVisibleRows();
+
+    if (!getState(slave).metadataLoaded) await loadSlaveMetadata(slave, activeSelection);
   }
 
-  // ─── DISPLAY VALUE ────────────────────────────────────────────────────────────
-  // FIX 5: void valueVersion makes Svelte track the reactive dependency correctly
-  function getDisplayValue(row: CoeRow): string {
-    void valueVersion;
-    const v = values.get(row.key);
-    if (v !== undefined) return v;
-    const c = getOrCreateCache(slaveIdx);
-    return c.valuePendingKeys.has(row.key) ? '…' : '';
+  function requestId(request: ReadRequest): string {
+    return `${request.slave}/${request.key}`;
   }
 
-  // ─── DIALOG ───────────────────────────────────────────────────────────────────
-  function openEdit(row: CoeRow) {
-    if (!isWritable(row.access)) return;
+  function rowForKey(slave: number, key: string): CoeRow | undefined {
+    return getState(slave).descriptions.get(key);
+  }
+
+  function enqueueRead(slave: number, row: CoeRow, force: boolean) {
+    if (!isReadable(row)) return;
+    const state = getState(slave);
+    const request = { slave, key: row.key };
+    const id = requestId(request);
+    if (queuedReads.has(id) || (activeRead && requestId(activeRead) === id)) return;
+    if (!force && state.values.has(row.key)) return;
+
+    queuedReads.add(id);
+    readQueue.push(request);
+  }
+
+  function visibleRows(): HTMLElement[] {
+    if (!tableScrollEl || tableScrollEl.clientWidth === 0 || tableScrollEl.clientHeight === 0) return [];
+    const root = tableScrollEl.getBoundingClientRect();
+    return Array.from(tableScrollEl.querySelectorAll<HTMLElement>('[data-coe-row-key]')).filter((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0
+        && rect.bottom >= root.top - 40
+        && rect.top <= root.bottom + 40
+        && rect.right >= root.left
+        && rect.left <= root.right;
+    });
+  }
+
+  function scanVisibleRows(force = false) {
+    if (!active) {
+      readQueue = [];
+      queuedReads.clear();
+      previousVisibleKeys.clear();
+      refreshView();
+      return;
+    }
+
+    const currentRows = visibleRows();
+    const currentKeys = new Set(currentRows.map((element) => element.dataset.coeRowKey).filter(Boolean) as string[]);
+    const state = getState(activeSlave);
+
+    // Drop work that scrolled out of view before its read started.
+    readQueue = readQueue.filter((request) => request.slave === activeSlave && currentKeys.has(request.key));
+    queuedReads = new Set(readQueue.map(requestId));
+
+    for (const element of currentRows) {
+      const key = element.dataset.coeRowKey;
+      if (!key) continue;
+      const row = state.descriptions.get(key);
+      if (row && (force || !previousVisibleKeys.has(key) || !state.values.has(key))) {
+        enqueueRead(activeSlave, row, force || previousVisibleKeys.has(key));
+      }
+    }
+
+    previousVisibleKeys = currentKeys;
+    refreshView();
+    if (readQueue.length > 0) void pumpReads();
+  }
+
+  function scheduleVisibleScan() {
+    if (scanFrame || destroyed) return;
+    scanFrame = requestAnimationFrame(() => {
+      scanFrame = 0;
+      scanVisibleRows();
+    });
+  }
+
+  function handleScroll() {
+    scheduleVisibleScan();
+  }
+
+  function pauseHiddenPanelReads() {
+    readQueue = [];
+    queuedReads.clear();
+    previousVisibleKeys.clear();
+    refreshView();
+  }
+
+  async function pumpReads() {
+    if (reading) return;
+    reading = true;
+
+    try {
+      while (!destroyed && readQueue.length > 0) {
+        const request = readQueue.shift()!;
+        queuedReads.delete(requestId(request));
+        const row = rowForKey(request.slave, request.key);
+        if (!row || request.slave !== activeSlave) continue;
+
+        activeRead = request;
+        refreshView();
+        const state = getState(request.slave);
+        try {
+          const result = await runSerial(() => systemService.readCoeValue(
+            request.slave,
+            row.index,
+            row.subIndex,
+            numericWidth(row.dataType) as 8 | 16 | 32,
+          ));
+          const raw = result.success && result.data ? Number(result.data.val) : NaN;
+          state.values.set(row.key, Number.isFinite(raw) ? raw : null);
+        } catch {
+          state.values.set(row.key, null);
+        }
+
+        activeRead = null;
+        if (request.slave === activeSlave) refreshView();
+        if (readQueue.length > 0) await new Promise((resolve) => setTimeout(resolve, READ_GAP_MS));
+      }
+    } finally {
+      activeRead = null;
+      reading = false;
+      if (readQueue.length > 0 && !destroyed) void pumpReads();
+    }
+  }
+
+  async function loadChildren(parent: CoeParent) {
+    const slave = activeSlave;
+    const state = getState(slave);
+    if (!parent.hasChildren || parent.childrenLoaded || parent.childrenLoading) return;
+
+    parent.childrenLoading = true;
+    parent.childrenError = '';
+    parents = [...state.parents];
+    refreshView();
+
+    try {
+      const children: CoeRow[] = [];
+      await runSerial(async () => {
+        for (let subIndex = 1; subIndex < parent.elements; subIndex++) {
+          if (destroyed || activeSlave !== slave) return;
+          const result = await systemService.getCoeObjectInfo(slave, parent.parameterIndex, subIndex);
+          if (!result.success || !result.data?.name || result.data.index == null) continue;
+          const row = makeRow(parent.parameterIndex, subIndex, result.data);
+          state.descriptions.set(row.key, row);
+          children.push(row);
+        }
+      });
+      parent.children = children.sort((a, b) => a.subIndex - b.subIndex);
+      parent.childrenLoaded = true;
+    } catch (error) {
+      parent.childrenError = error instanceof Error ? error.message : String(error);
+    } finally {
+      parent.childrenLoading = false;
+      if (slave === activeSlave) {
+        parents = [...state.parents];
+        refreshView();
+        await tick();
+        scanVisibleRows();
+      }
+    }
+  }
+
+  async function toggleExpand(parent: CoeParent) {
+    const state = getState(activeSlave);
+    if (state.expanded.has(parent.key)) {
+      state.expanded.delete(parent.key);
+    } else {
+      state.expanded.add(parent.key);
+      if (!parent.childrenLoaded) void loadChildren(parent);
+    }
+    expandedKeys = new Set(state.expanded);
+    refreshView();
+    await tick();
+    scanVisibleRows();
+  }
+
+  async function fetchSlaves() {
+    try {
+      const result = await runSerial(() => systemService.getSlaveCount());
+      const count = result.success && result.data !== undefined ? Math.max(0, Number(result.data) || 0) : 1;
+      slaveList = Array.from({ length: count }, (_, index) => index);
+    } catch {
+      slaveList = [0];
+    }
+  }
+
+  function openEditor(row: CoeRow) {
+    if (!isWritable(row)) return;
     editingRow = row;
-    editValue  = values.get(row.key) ?? '';
-    writeError = '';
-    isWriting  = false;
+    editError = '';
+    const raw = getState(activeSlave).values.get(row.key);
+    if (raw == null) {
+      editRaw = null;
+      editDecimal = '';
+      editHex = '';
+    } else {
+      const width = numericWidth(row.dataType)!;
+      editRaw = unsignedValue(raw, width);
+      editDecimal = String(isSigned(row.dataType) ? signedValue(raw, width) : editRaw);
+      editHex = `0x${editRaw.toString(16).toUpperCase().padStart(width / 4, '0')}`;
+    }
     dialogOpen = true;
   }
 
-  function closeDialog() {
-    if (isWriting) return;
-    dialogOpen = false;
-    editingRow = null;
-    editValue  = '';
-    writeError = '';
+  function updateDecimal(value: string) {
+    editDecimal = value;
+    const row = editingRow;
+    if (!row || !value.trim()) {
+      editRaw = null;
+      editHex = '';
+      return;
+    }
+    const number = Number(value);
+    const width = numericWidth(row.dataType)!;
+    const signed = isSigned(row.dataType);
+    const minimum = signed ? -(2 ** (width - 1)) : 0;
+    const maximum = signed ? 2 ** (width - 1) - 1 : 2 ** width - 1;
+    if (!Number.isInteger(number) || number < minimum || number > maximum) {
+      editRaw = null;
+      editHex = '';
+      return;
+    }
+    editRaw = number < 0 ? number + 2 ** width : number;
+    editHex = `0x${editRaw.toString(16).toUpperCase().padStart(width / 4, '0')}`;
   }
 
-  function parseWriteValue(s: string): number | null {
-    const t = s.trim();
-    const n = /^0x/i.test(t) ? parseInt(t, 16) : Number(t);
-    return isFinite(n) ? Math.trunc(n) : null;
+  function updateHex(value: string) {
+    editHex = value;
+    const row = editingRow;
+    if (!row || !value.trim()) {
+      editRaw = null;
+      editDecimal = '';
+      return;
+    }
+    const digits = value.trim().replace(/^0x/i, '');
+    const raw = Number.parseInt(digits, 16);
+    const width = numericWidth(row.dataType)!;
+    if (!/^[0-9a-f]+$/i.test(digits) || !Number.isInteger(raw) || raw < 0 || raw >= 2 ** width) {
+      editRaw = null;
+      editDecimal = '';
+      return;
+    }
+    editRaw = raw;
+    editDecimal = String(isSigned(row.dataType) ? signedValue(raw, width) : raw);
+    editHex = `0x${raw.toString(16).toUpperCase().padStart(width / 4, '0')}`;
   }
 
   async function commitWrite() {
-    if (!editingRow || isWriting) return;
-    const num = parseWriteValue(editValue);
-    if (num === null) { writeError = 'Enter a decimal or 0x hex number'; return; }
+    if (!editingRow || editRaw === null || isWriting) {
+      editError = 'Enter a valid decimal or hexadecimal value.';
+      return;
+    }
+
+    const row = editingRow;
+    const slave = activeSlave;
+    const raw = editRaw;
     isWriting = true;
-    writeError = '';
+    editError = '';
     try {
-      await writeRowValue(editingRow, slaveIdx, num);
-      const c = getOrCreateCache(slaveIdx);
-      c.values.set(
-        editingRow.key,
-        formatRawValue(editingRow.baseDataType, num, editingRow.subIndex, editingRow.elements),
-      );
-      c.valueLastReadAt.set(editingRow.key, Date.now());
-      c.valueVersion++;
-      // FIX 6: sync both local reactive vars so the UI re-renders
-      values       = new Map(c.values);
-      valueVersion = c.valueVersion;
-      dialogOpen   = false;
-      editingRow   = null;
-      editValue    = '';
-      writeError   = '';
-    } catch (e: any) {
-      markBusy(e.message || String(e));
-      writeError = e.message || String(e);
+      const result = await runSerial(() => systemService.writeCoeValue(
+        slave,
+        row.index,
+        row.subIndex,
+        raw,
+        numericWidth(row.dataType) as 8 | 16 | 32,
+      ));
+      if (!result.success) throw new Error(result.error || 'Could not write this CoE value');
+      getState(slave).values.set(row.key, raw);
+      if (slave === activeSlave) refreshView();
+      dialogOpen = false;
+      editingRow = null;
+    } catch (error) {
+      editError = error instanceof Error ? error.message : String(error);
     } finally {
       isWriting = false;
     }
   }
 
-  function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter')  commitWrite();
-    if (e.key === 'Escape') closeDialog();
+  function closeEditor() {
+    if (isWriting) return;
+    dialogOpen = false;
+    editingRow = null;
+    editError = '';
   }
 
-  // ─── SLAVE DISCOVERY ──────────────────────────────────────────────────────────
-  async function fetchSlaves() {
-    try {
-      const result = await withSoftTimeout(systemService.getSlaveCount(), READ_TIMEOUT_MS);
-      if (!result?.success || result.data === undefined) {
-        console.warn('[CoE] Could not get slave count — defaulting to slave 0');
-        slaveList = [0];
-        return;
-      }
-
-      const count = toNumber(result.data, 1);
-      slaveList = Array.from({ length: Math.max(1, count) }, (_, i) => i);
-      console.info(`[CoE] Found ${count} slave(s)`);
-    } catch (e: any) {
-      console.warn('[CoE] fetchSlaves failed:', e.message);
-      slaveList = [0];
-    }
+  function handleDialogKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') closeEditor();
+    if (event.key === 'Enter') void commitWrite();
   }
 
-  // ─── LIFECYCLE ────────────────────────────────────────────────────────────────
+  function refreshVisibleValues() {
+    scanVisibleRows(true);
+  }
+
   onMount(async () => {
     await fetchSlaves();
-    await switchSlave(0);
+    if (slaveList.length > 0) await selectSlave(slaveList[0]);
     await tick();
-    setupObserver();
-
-    schedulerLoop(); // ONLY HERE
-
+    if (tableScrollEl) {
+      resizeObserver = new ResizeObserver(scheduleVisibleScan);
+      resizeObserver.observe(tableScrollEl);
+      visibilityObserver = new IntersectionObserver((entries) => {
+        if (active && entries.some((entry) => entry.isIntersecting)) scheduleVisibleScan();
+      });
+      visibilityObserver.observe(tableScrollEl);
+      if (active) scanVisibleRows();
+    }
   });
 
   onDestroy(() => {
     destroyed = true;
-    observer?.disconnect();
-    observedElements.clear();
+    resizeObserver?.disconnect();
+    visibilityObserver?.disconnect();
+    if (scanFrame) cancelAnimationFrame(scanFrame);
+    readQueue = [];
+    queuedReads.clear();
   });
 
-  // ─── REACTIVE ─────────────────────────────────────────────────────────────────
-  $: progressPct = buildTotal > 0 ? Math.round((buildProgress / buildTotal) * 100) : 0;
+  $: activeState = getState(activeSlave);
+  $: if (active) scheduleVisibleScan();
+  $: if (!active) pauseHiddenPanelReads();
+  $: statusText = metadataLoading
+    ? `Loading descriptions ${metadataProgress}/${metadataTotal || '…'}`
+    : metadataError
+      ? 'Metadata unavailable'
+      : activeState.parents.length === 0
+        ? 'No CoE objects'
+        : reading || readQueue.length > 0
+          ? 'Reading visible values'
+          : 'Ready';
 
-  $: statusText =
-      inCooldown()  ? 'Cooling down…'
-    : isLoadingMeta ? `Loading ${buildProgress} / ${buildTotal}`
-    : parents.length === 0 && !isLoadingMeta ? 'No objects — no EtherCAT slaves detected'
-    : 'Ready';
-
-  $: statusCls =
-      inCooldown()  ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
-    : isLoadingMeta ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-    : parents.length === 0 ? 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
-    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
-
-  function accessCls(access: string): string {
-    const u = (access || '').toUpperCase();
-    if (u.includes('R') && u.includes('W'))
-      return 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300';
-    if (!u.includes('R') && u.includes('W'))
-      return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
-    return 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400';
+  function accessClass(access: string): string {
+    const value = access.toUpperCase();
+    if (value.includes('W')) return 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300';
+    return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
   }
+
 </script>
 
-<div class="flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 select-none">
+<div class="flex h-full min-h-0 flex-col overflow-hidden bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">
+  <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
+    <span class="mr-1 whitespace-nowrap text-[11px] font-semibold tracking-wide text-zinc-600 dark:text-zinc-300">EtherCAT CoE</span>
 
-  <!-- Header / slave tabs -->
-  <div class="flex items-center gap-2 px-3 py-1.5 border-b border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 shrink-0 flex-wrap">
-    <span class="font-semibold tracking-wide text-zinc-600 dark:text-zinc-300 whitespace-nowrap text-[11px] mr-1">
-      EtherCAT CoE
-    </span>
-
-    <div class="flex gap-1 flex-wrap flex-1" role="tablist">
-      {#each slaveList as slv}
+    <nav class="flex min-w-0 flex-1 flex-wrap gap-1" role="tablist" aria-label="EtherCAT slaves">
+      {#each slaveList as slave (slave)}
         <button
+          type="button"
           role="tab"
-          aria-selected={slv === slaveIdx}
-          class="px-3 py-0.5 rounded-full border text-[11px] transition-colors
-            {slv === slaveIdx
-              ? 'bg-blue-100 text-blue-700 border-transparent font-medium dark:bg-blue-900/50 dark:text-blue-300'
-              : 'border-zinc-300 dark:border-zinc-600 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700'}"
-          on:click={() => switchSlave(slv)}
-        >Slave {slv}</button>
+          aria-selected={slave === activeSlave}
+          class="rounded-full border px-3 py-1 text-[11px] transition-colors {slave === activeSlave
+            ? 'border-transparent bg-blue-100 font-medium text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
+            : 'border-zinc-300 text-zinc-500 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-400 dark:hover:bg-zinc-700'}"
+          on:click={() => selectSlave(slave)}
+        >Slave {slave}</button>
       {/each}
-    </div>
+    </nav>
 
-    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0 {statusCls}">{statusText}</span>
-  </div>
+    <button
+      type="button"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded border border-zinc-300 px-2 py-1 text-[10px] text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-700"
+      title="Read values for rows currently visible in the table"
+      disabled={metadataLoading || parents.length === 0}
+      on:click={refreshVisibleValues}
+    >
+      <RefreshCw class="size-3" />
+      Refresh visible
+    </button>
 
-  <!-- Table -->
-  <div class="flex-1 overflow-auto" bind:this={tableScrollEl}>
-    {#if !isLoadingMeta && parents.length === 0}
-      <div class="flex flex-col items-center justify-center h-full gap-3 text-zinc-400 dark:text-zinc-500">
-        <svg class="w-10 h-10 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-            d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18" />
-        </svg>
-        <p class="text-[12px] font-medium">No CoE objects loaded</p>
-        <p class="text-[11px]">Make sure EtherCAT is initialised and in OP state</p>
+    <span class="shrink-0 rounded-full px-2 py-1 text-[10px] font-medium {metadataError
+      ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+      : metadataLoading || reading || readQueue.length > 0
+        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}">{statusText}</span>
+  </header>
+
+  <div
+    class="min-h-0 flex-1 overflow-auto"
+    bind:this={tableScrollEl}
+    on:scroll={handleScroll}
+  >
+    {#if slaveList.length === 0}
+      <div class="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-zinc-500">
+        <p class="font-medium">No EtherCAT slaves found</p>
+        <p>Connect a slave and initialize EtherCAT to view CoE objects.</p>
       </div>
+    {:else if metadataLoading && parents.length === 0}
+      <div class="flex h-full flex-col items-center justify-center gap-3 text-xs text-zinc-500">
+        <span class="size-5 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-500"></span>
+        <span>{statusText}</span>
+      </div>
+    {:else if metadataError}
+      <div class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center text-xs">
+        <p class="text-red-500">Could not load CoE descriptions: {metadataError}</p>
+        <button class="rounded bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700" on:click={() => selectSlave(activeSlave)}>
+          Retry descriptions
+        </button>
+      </div>
+    {:else if parents.length === 0}
+      <div class="flex h-full items-center justify-center text-xs text-zinc-500">No CoE objects reported for this slave.</div>
     {:else}
-      <table class="w-full border-collapse" style="table-layout:fixed;font-size:11px">
+      <table class="w-full border-collapse text-[11px]" style="table-layout:fixed">
         <colgroup>
-          <col style="width:112px" />
+          <col style="width: 128px" />
           <col />
-          <col style="width:50px" />
-          <col style="width:130px" />
+          <col style="width: 64px" />
+          <col style="width: 190px" />
         </colgroup>
         <thead class="sticky top-0 z-10 bg-zinc-100 dark:bg-zinc-800">
           <tr>
-            {#each ['Index','Name','Flags','Value'] as h, i}
-              <th class="px-2 py-1.5 text-left border-b border-zinc-200 dark:border-zinc-700
-                         text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500
-                         {i === 2 ? 'text-center' : ''}">{h}</th>
-            {/each}
+            <th class="border-b border-zinc-200 px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">Index</th>
+            <th class="border-b border-zinc-200 px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">Name</th>
+            <th class="border-b border-zinc-200 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">Flags</th>
+            <th class="border-b border-zinc-200 px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">Value</th>
           </tr>
         </thead>
         <tbody>
           {#each parents as parent (parent.key)}
-            <tr use:rowObserver={parent.key}
-                class="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
-                style="height:30px">
-              <td class="px-2 overflow-hidden">
-                <span class="flex items-center gap-1">
+            <tr
+              data-coe-row-key={parent.key}
+              class="h-[30px] border-b border-cyan-100/70 odd:bg-cyan-50/60 hover:bg-cyan-100/70 dark:border-zinc-800 odd:dark:bg-cyan-950/15 dark:hover:bg-zinc-800 {isWritable(parent) ? 'cursor-pointer' : ''}"
+              title={isWritable(parent) ? 'Double-click to edit this value' : undefined}
+              on:dblclick={() => openEditor(parent)}
+              on:keydown={(event) => event.key === 'Enter' && openEditor(parent)}
+              tabindex={isWritable(parent) ? 0 : undefined}
+            >
+              <td class="overflow-hidden px-2">
+                <div class="flex items-center gap-1 truncate">
                   {#if parent.hasChildren}
                     <button
-                      class="flex items-center justify-center w-3.5 h-3.5 shrink-0 rounded
-                             border border-zinc-300 dark:border-zinc-600
-                             text-zinc-400 dark:text-zinc-500 text-[8px]
-                             hover:bg-blue-50 dark:hover:bg-blue-900/30
-                             transition-transform duration-150
-                             {expanded.has(parent.key) ? 'rotate-90' : ''}"
-                      aria-label={expanded.has(parent.key) ? 'Collapse' : 'Expand'}
+                      type="button"
+                      class="flex size-4 shrink-0 items-center justify-center rounded border border-zinc-300 text-[9px] text-zinc-500 hover:border-blue-400 hover:text-blue-600 dark:border-zinc-600 dark:text-zinc-400"
+                      aria-label={expandedKeys.has(parent.key) ? `Collapse ${parent.name}` : `Expand ${parent.name}`}
+                      aria-expanded={expandedKeys.has(parent.key)}
                       on:click|stopPropagation={() => toggleExpand(parent)}
-                    >▶</button>
-                  {:else}
-                    <span class="w-3.5 shrink-0" />
-                  {/if}
-                  <span class="font-mono text-zinc-500 dark:text-zinc-400 truncate">{parent.indexText}</span>
-                </span>
+                    >{expandedKeys.has(parent.key) ? '−' : '+'}</button>
+                  {:else}<span class="w-4 shrink-0"></span>{/if}
+                  <span class="truncate font-mono text-zinc-600 dark:text-zinc-300">{parent.indexText}</span>
+                </div>
               </td>
-
-              <td class="px-2 truncate text-zinc-700 dark:text-zinc-300" title={parent.name}>{parent.name}</td>
-
-              <td class="px-2 text-center">
-                <span class="inline-block text-[9px] font-mono font-semibold px-1.5 py-px rounded {accessCls(parent.access)}">
-                  {parent.access || '—'}
-                </span>
-              </td>
-
+              <td class="truncate px-2 text-zinc-800 dark:text-zinc-200" title={parent.name}>{parent.name}</td>
+              <td class="px-2 text-center"><span class="rounded px-1.5 py-0.5 text-[9px] font-semibold {accessClass(parent.access)}">{parent.access || '—'}</span></td>
               <td class="px-2">
-                {#if isWritable(parent.access) && !parent.hasChildren}
-                  <button
-                    class="flex items-center gap-1 font-mono text-blue-600 dark:text-blue-400
-                           hover:bg-blue-50 dark:hover:bg-blue-900/30
-                           rounded px-1 py-0.5 w-full text-left truncate transition-colors"
-                    title="Edit value"
-                    on:click={() => openEdit(parent)}
-                  >
-                    <Pencil class="size-3 shrink-0" />
-                    <span class="truncate">{getDisplayValue(parent) || 'Edit'}</span>
-                  </button>
-                {:else}
-                  <span class="font-mono text-zinc-700 dark:text-zinc-300 truncate block px-1">
-                    {getDisplayValue(parent)}
-                  </span>
-                {/if}
+                <div class="flex min-w-0 items-center gap-1.5 font-mono text-zinc-700 dark:text-zinc-200">
+                  {#if isWritable(parent)}<Pencil class="size-3 shrink-0 text-blue-500" />{/if}
+                  <span class="truncate">{displayedValues.has(parent.key)
+                    ? formatValue(parent, displayedValues.get(parent.key))
+                    : pendingValueKeys.has(parent.key) ? '…' : ''}</span>
+                </div>
               </td>
             </tr>
 
-            {#if expanded.has(parent.key)}
+            {#if expandedKeys.has(parent.key)}
               {#if parent.childrenLoading}
-                <tr style="height:28px" class="border-b border-zinc-100 dark:border-zinc-800">
-                  <td colspan="4" class="px-8 text-[11px] text-zinc-400 dark:text-zinc-500 italic">
-                    Loading sub-objects…
-                  </td>
-                </tr>
+                <tr class="h-7"><td colspan="4" class="px-9 text-[10px] italic text-zinc-500">Loading subobjects…</td></tr>
               {:else if parent.childrenError}
-                <tr style="height:28px" class="border-b border-zinc-100 dark:border-zinc-800">
-                  <td colspan="4" class="px-8 text-[11px] text-red-500 dark:text-red-400">
-                    ⚠ {parent.childrenError}
-                  </td>
-                </tr>
+                <tr class="h-7"><td colspan="4" class="px-9 text-[10px] text-red-500">{parent.childrenError}</td></tr>
               {:else}
                 {#each parent.children as child (child.key)}
-                  <tr use:rowObserver={child.key}
-                      class="border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 bg-zinc-50/50 dark:bg-zinc-800/20"
-                      style="height:28px">
-                    <td class="px-2 pl-8 overflow-hidden">
-                      <span class="font-mono text-zinc-500 dark:text-zinc-400 truncate text-[10px]">
-                        {child.indexText}
-                      </span>
-                    </td>
-                    <td class="px-2 truncate text-zinc-600 dark:text-zinc-400 text-[10px]" title={child.name}>
-                      {child.name}
-                    </td>
-                    <td class="px-2 text-center">
-                      <span class="inline-block text-[8px] font-mono font-semibold px-1 py-px rounded {accessCls(child.access)}">
-                        {child.access || '—'}
-                      </span>
-                    </td>
-                    <td class="px-2 text-[10px]">
-                      {#if isWritable(child.access)}
-                        <button
-                          class="flex items-center gap-1 font-mono text-blue-600 dark:text-blue-400
-                                 hover:bg-blue-50 dark:hover:bg-blue-900/30
-                                 rounded px-1 py-0.5 w-full text-left truncate transition-colors"
-                          title="Edit value"
-                          on:click={() => openEdit(child)}
-                        >
-                          <Pencil class="size-3 shrink-0" />
-                          <span class="truncate">{getDisplayValue(child) || 'Edit'}</span>
-                        </button>
-                      {:else}
-                        <span class="font-mono text-zinc-600 dark:text-zinc-400 truncate block px-1">
-                          {getDisplayValue(child)}
-                        </span>
-                      {/if}
+                  <tr
+                    data-coe-row-key={child.key}
+                    class="h-7 border-b border-cyan-100/70 odd:bg-cyan-50/60 hover:bg-cyan-100/70 dark:border-zinc-800 odd:dark:bg-cyan-950/15 dark:hover:bg-zinc-800 {isWritable(child) ? 'cursor-pointer' : ''}"
+                    title={isWritable(child) ? 'Double-click to edit this value' : undefined}
+                    on:dblclick={() => openEditor(child)}
+                    on:keydown={(event) => event.key === 'Enter' && openEditor(child)}
+                    tabindex={isWritable(child) ? 0 : undefined}
+                  >
+                    <td class="overflow-hidden px-2 pl-9"><span class="truncate font-mono text-zinc-500 dark:text-zinc-400">{child.indexText}</span></td>
+                    <td class="truncate px-2 text-zinc-700 dark:text-zinc-300" title={child.name}>{child.name}</td>
+                    <td class="px-2 text-center"><span class="rounded px-1.5 py-0.5 text-[9px] font-semibold {accessClass(child.access)}">{child.access || '—'}</span></td>
+                    <td class="px-2">
+                      <div class="flex min-w-0 items-center gap-1.5 font-mono text-zinc-700 dark:text-zinc-200">
+                        {#if isWritable(child)}<Pencil class="size-3 shrink-0 text-blue-500" />{/if}
+                        <span class="truncate">{displayedValues.has(child.key)
+                          ? formatValue(child, displayedValues.get(child.key))
+                          : pendingValueKeys.has(child.key) ? '…' : ''}</span>
+                      </div>
                     </td>
                   </tr>
                 {/each}
@@ -874,60 +778,40 @@
   </div>
 </div>
 
-<!-- Write dialog -->
 {#if dialogOpen && editingRow}
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-    <div class="bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-zinc-200 dark:border-zinc-700 w-full max-w-sm overflow-hidden flex flex-col">
-      <div class="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50 dark:bg-zinc-800/50">
-        <h3 class="font-semibold text-sm text-zinc-800 dark:text-zinc-200">Write Value</h3>
-        <button class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300" on:click={closeDialog}>✕</button>
-      </div>
-
-      <div class="p-4 flex flex-col gap-3">
-        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 break-all">
-          <span class="font-mono font-medium text-zinc-700 dark:text-zinc-300">{editingRow.indexText}</span>
-          — {editingRow.name}
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" on:click={(event) => event.target === event.currentTarget && closeEditor()}>
+    <section
+      class="w-full max-w-md overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coe-edit-title"
+      on:keydown={handleDialogKeydown}
+    >
+      <header class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+        <div>
+          <h2 id="coe-edit-title" class="text-sm font-semibold">Edit CoE value</h2>
+          <p class="mt-0.5 text-[11px] text-zinc-500">{editingRow.indexText} · {editingRow.name}</p>
         </div>
+        <button type="button" class="rounded px-2 py-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" on:click={closeEditor} aria-label="Close">×</button>
+      </header>
 
-        <input
-          type="text"
-          bind:value={editValue}
-          on:keydown={onKeydown}
-          placeholder="e.g. 42 or 0x2A"
-          class="w-full px-3 py-2 text-sm border rounded bg-white dark:bg-zinc-950
-                 border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100
-                 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 font-mono"
-          autofocus
-        />
-
-        {#if writeError}
-          <div class="text-[11px] text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded border border-red-100 dark:border-red-900/30">
-            {writeError}
-          </div>
-        {/if}
+      <div class="space-y-3 p-4">
+        <label class="grid grid-cols-[72px_1fr] items-center gap-2 text-xs">
+          <span class="text-zinc-600 dark:text-zinc-400">Decimal</span>
+          <input class="rounded border border-zinc-300 bg-white px-2 py-1.5 font-mono dark:border-zinc-600 dark:bg-zinc-950" value={editDecimal} on:input={(event) => updateDecimal(event.currentTarget.value)} />
+        </label>
+        <label class="grid grid-cols-[72px_1fr] items-center gap-2 text-xs">
+          <span class="text-zinc-600 dark:text-zinc-400">Hex</span>
+          <input class="rounded border border-zinc-300 bg-white px-2 py-1.5 font-mono dark:border-zinc-600 dark:bg-zinc-950" value={editHex} on:input={(event) => updateHex(event.currentTarget.value)} placeholder="0x…" />
+        </label>
+        <p class="text-[10px] text-zinc-500">Type: {editingRow.dataType} · {numericWidth(editingRow.dataType)} bits</p>
+        {#if editError}<p class="rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{editError}</p>{/if}
       </div>
 
-      <div class="px-4 py-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 flex justify-end gap-2">
-        <button
-          class="px-3 py-1.5 text-xs font-medium rounded text-zinc-600 dark:text-zinc-300
-                 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-          on:click={closeDialog}
-          disabled={isWriting}
-        >Cancel</button>
-        <button
-          class="px-4 py-1.5 text-xs font-medium rounded bg-blue-600 hover:bg-blue-700
-                 text-white transition-colors disabled:opacity-50 flex items-center gap-2"
-          on:click={commitWrite}
-          disabled={isWriting}
-        >
-          {#if isWriting}
-            <span class="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-            Writing…
-          {:else}
-            Write
-          {/if}
-        </button>
-      </div>
-    </div>
+      <footer class="flex justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/60">
+        <button type="button" class="rounded px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-200 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-700" on:click={closeEditor} disabled={isWriting}>Cancel</button>
+        <button type="button" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50" on:click={commitWrite} disabled={isWriting}>{isWriting ? 'Writing…' : 'Write value'}</button>
+      </footer>
+    </section>
   </div>
 {/if}

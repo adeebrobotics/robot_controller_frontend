@@ -115,7 +115,7 @@
 
                             {#if !ui.isUndocked('ethercat')}
                                 <div style:display={ui.isPanel('ethercat') ? 'block' : 'none'} class="w-full h-full">
-                                    <EtherCAT />
+                                    <EtherCAT active={ui.isPanel('ethercat')} />
                                 </div>
                             {/if}
                         </div>
@@ -226,7 +226,7 @@
         initialWidth={900}
         initialHeight={650}
     >
-        <EtherCAT />
+        <EtherCAT active={ui.isDialogOpen('ethercat')} />
     </PanelDialog>
 {/if}
 
