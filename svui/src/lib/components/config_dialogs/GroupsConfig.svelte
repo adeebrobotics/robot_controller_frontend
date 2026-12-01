@@ -5,7 +5,7 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Separator } from "$lib/components/ui/separator";
   import type { GroupConfig } from "$lib/stores/controller/group.svelte";
-  import type {WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid, EndEffectorType, EndEffector} from "$lib/types/controller.types";
+  import type {WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid, EndEffectorType, EndEffector} from "$lib/types/config.types";
 
 type EditableGroup = GroupConfig & {
   world_limits_type?: WorldLimitsType; end_eff?: EndEffector

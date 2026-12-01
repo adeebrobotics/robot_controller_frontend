@@ -250,7 +250,7 @@ Combined with the refactoring TODO above (~$3.85), full implementation of both i
 - **`svui/src/lib/api/` + `svui/src/lib/services/` — Unify error handling across three layers.**
   Three incompatible error patterns coexist: `BaseApi.handleError()` (AxiosError → ApiError), `ServerApi.getCachedInstantQuery()` try/fallback, and MotionService per-call `rslt !== 0` checks. Add a `category` field to `ApiError` (`'network' | 'timeout' | 'server' | 'cached'`) so consumers can distinguish "retry later" from "invalid input" without reimplementing that logic everywhere.
 
-- **`svui/src/lib/types/controller.types.ts` — Replace `GroupType` string checks with a discriminated union.**
+- **`svui/src/lib/types/config.types.ts` — Replace `GroupType` string checks with a discriminated union.**
   Code currently narrows robot group types via `'SerialDH' in group.group_type` (e.g. `GroupsConfig.svelte` line ~72). Replace with a proper discriminated union (`{ kind: 'serialDH'; serialDH: SerialDHType } | { kind: 'delta'; ... }`) so TypeScript narrows automatically and the narrowing cannot silently break.
 
 ### Medium Priority

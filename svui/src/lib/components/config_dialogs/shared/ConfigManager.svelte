@@ -16,7 +16,7 @@
   import ContainersConfig from '$lib/components/config_dialogs/ContainersConfig.svelte';
   import PartsConfig from '$lib/components/config_dialogs/PartsConfig.svelte';
   import CyclesConfig from '$lib/components/config_dialogs/CyclesConfig.svelte';
-  import { CfgType } from '$lib/types/controller.types';
+  import { CfgType } from '$lib/types/config.types';
   import { toSingularName, toPluralName } from '$lib/adapters/entity-naming.adapter';
 
   // Import other specialized config dialogs as needed

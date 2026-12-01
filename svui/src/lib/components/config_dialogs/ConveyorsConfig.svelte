@@ -3,7 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
-  import type { Conveyor } from "$lib/types/controller.types";
+  import type { Conveyor } from "$lib/types/config.types";
 
   // Props using Svelte 5 runes
   let {

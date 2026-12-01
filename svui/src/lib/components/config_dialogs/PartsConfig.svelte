@@ -1,6 +1,6 @@
 <script lang="ts">
   import { logger } from "$lib/utils/logger";
-  import type { Part } from "$lib/types/controller.types";
+  import type { Part } from "$lib/types/config.types";
   
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";

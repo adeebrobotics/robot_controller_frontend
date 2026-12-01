@@ -1,6 +1,6 @@
 // Controller container store
 import { config } from './config.svelte';
-import type { Container } from '$lib/types/controller.types';
+import type { Container } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 import { nanoid } from 'nanoid';

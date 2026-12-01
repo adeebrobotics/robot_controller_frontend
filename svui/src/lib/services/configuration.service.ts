@@ -1,4 +1,4 @@
-import type { Controller } from '../types/controller.types';
+import type { Config } from '../types/config.types';
 import type { ConfigFileData } from '../api/types';
 import { getServerInstance } from './api-runtime';
 
@@ -12,7 +12,7 @@ export class ConfigError extends Error {
     }
 }
 
-function unpackConfigResponse(data: ConfigFileData | Controller): { config: Controller; fileName: string } {
+function unpackConfigResponse(data: ConfigFileData | Config): { config: Config; fileName: string } {
     if (typeof data === 'object' && data !== null && 'config' in data && data.config && typeof data.config === 'object') {
         return {
             config: data.config,
@@ -20,14 +20,14 @@ function unpackConfigResponse(data: ConfigFileData | Controller): { config: Cont
         };
     }
 
-    // Older controller builds return the active Controller directly from get_config.
-    return { config: data as Controller, fileName: '' };
+    // Older backend builds return the active Config directly from get_config.
+    return { config: data as Config, fileName: '' };
 }
 
 /**
  * Load configuration from the appropriate server
  */
-export async function loadConfiguration(): Promise<{ config: Controller; fileName: string }> {
+export async function loadConfiguration(): Promise<{ config: Config; fileName: string }> {
     try {
         const server = getServerInstance();
         const response = await server.config.getConfig();
@@ -46,7 +46,7 @@ export async function loadConfiguration(): Promise<{ config: Controller; fileNam
 }
 
 /** Read a named configuration file without activating it. */
-export async function readConfigurationFile(fileName: string): Promise<{ config: Controller; fileName: string }> {
+export async function readConfigurationFile(fileName: string): Promise<{ config: Config; fileName: string }> {
     try {
         const response = await getServerInstance().config.readConfig(fileName);
         if (!response.success) throw new ConfigError(response.error?.message || 'Failed to read configuration file');
@@ -58,7 +58,7 @@ export async function readConfigurationFile(fileName: string): Promise<{ config:
 }
 
 /** Activate a named configuration in the backend. */
-export async function activateConfigurationFile(fileName: string): Promise<{ config: Controller; fileName: string }> {
+export async function activateConfigurationFile(fileName: string): Promise<{ config: Config; fileName: string }> {
     try {
         const response = await getServerInstance().config.loadConfig(fileName);
         if (!response.success) throw new ConfigError(response.error?.message || 'Failed to activate configuration file');
@@ -74,7 +74,7 @@ export async function activateConfigurationFile(fileName: string): Promise<{ con
  * @param config - Configuration to save
  * @param fileName - Optional filename (empty string = overwrite current file)
  */
-export async function writeConfiguration(config: Controller, fileName: string = ''): Promise<void> {
+export async function writeConfiguration(config: Config, fileName: string = ''): Promise<void> {
     console.log('Writing configuration to server', config, fileName);
     try {
         const server = getServerInstance();

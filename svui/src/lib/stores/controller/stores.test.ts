@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { config, stripUIUids } from './config.svelte';
 import { controllerStore } from './index.svelte';
-import { CfgType, CycleType } from '$lib/types/controller.types';
+import { CfgType, CycleType } from '$lib/types/config.types';
 
 describe('Phase 2A: Single _uid Architecture & Store Harmonization', () => {
   beforeEach(async () => {

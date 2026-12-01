@@ -40,7 +40,7 @@ The configuration component defines robot-specific parameters that drive kinemat
 - Missing or invalid parameters trigger error states
 - Validation happens before model instantiation
 
-See [Controller Config Schema](../reference/controller-config-schema.md) for the complete configuration structure.
+See [Config Schema](../reference/config-schema.md) for the complete configuration structure.
 
 ## Parts Component
 
@@ -317,5 +317,5 @@ Currently only two robot models are supported:
 - [3D Visualization Pipeline](3d-visualization-pipeline.md) — Rendering architecture
 - [State Management](state-management.md) — Store architecture and position tracking
 - [Robot Model Types](../reference/robot-model-types.md) — Model interface definitions
-- [Controller Config Schema](../reference/controller-config-schema.md) — Configuration structure
+- [Config Schema](../reference/config-schema.md) — Configuration structure
 - [Interval Config](../reference/interval-config.md) — Update interval configuration

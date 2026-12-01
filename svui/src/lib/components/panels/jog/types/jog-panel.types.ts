@@ -15,7 +15,7 @@ export interface StepSizeConfig {
   large: number;
 }
 
-import type { WorldType } from '$lib/types/controller.types';
+import type { WorldType } from '$lib/types/config.types';
 export type { WorldType };
 
 export type WorldAxisName = 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz';

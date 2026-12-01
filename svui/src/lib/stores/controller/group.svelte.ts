@@ -1,6 +1,6 @@
 // Controller group store
 import { config } from './config.svelte';
-import type { Group } from '$lib/types/controller.types';
+import type { Group } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 import { nanoid } from 'nanoid';

@@ -1,5 +1,5 @@
 import type { RobotConfig } from '../interfaces/robot_config';
-import type { DeltaType, Group } from '$lib/types/controller.types';
+import type { DeltaType, Group } from '$lib/types/config.types';
 import * as THREE from 'three';
 
 // Constants from original D1000Z.ts

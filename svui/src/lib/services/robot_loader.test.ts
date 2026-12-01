@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { robotLoader, UnsupportedRobotTypeError } from './robot_loader';
-import type { Group } from '$lib/types/controller.types';
+import type { Group } from '$lib/types/config.types';
 
 describe('RobotLoader type-driven loading', () => {
     it('loads known Delta model Adeeb-D1000Z by group', async () => {

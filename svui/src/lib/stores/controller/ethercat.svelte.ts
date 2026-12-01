@@ -1,7 +1,7 @@
 // Controller ethercat store
 import { logger } from '$lib/utils/logger';
 import { config } from './config.svelte';
-import type { Ethercat } from '$lib/types/controller.types';
+import type { Ethercat } from '$lib/types/config.types';
 
 // Re-export types
 export type { Ethercat };

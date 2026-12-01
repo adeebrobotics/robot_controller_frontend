@@ -1,6 +1,6 @@
 import type { RobotModel } from '../robo_models/interfaces/robot_model';
 import type { RobotConfig } from '../robo_models/interfaces/robot_config';
-import type { Group as ControllerGroup } from '$lib/types/controller.types';
+import type { Group as ConfigGroup } from '$lib/types/config.types';
 import { DeltaRobotModel } from '../robo_models/delta/delta_model';
 import { DeltaConfig, deltaRobotConfigFromGroup, type DeltaParams } from '../robo_models/delta/delta_config';
 import { SerialDHRobotModel } from '../robo_models/serial_dh/serial_dh_model';
@@ -41,9 +41,9 @@ export class UnsupportedRobotModelError extends Error {
  * Input to loadModel: Can be a robot type name ('Delta', 'SerialDH'),
  * a known model name, a complete RobotConfig, or a controller Group.
  */
-export type RobotModelInput = RobotType | string | RobotConfig<any> | ControllerGroup;
+export type RobotModelInput = RobotType | string | RobotConfig<any> | ConfigGroup;
 
-function isControllerGroup(input: RobotModelInput): input is ControllerGroup {
+function isConfigGroup(input: RobotModelInput): input is ConfigGroup {
     return typeof input !== 'string' && 'group_type' in input;
 }
 
@@ -57,7 +57,7 @@ function resolveRobotType(input: RobotModelInput): RobotType {
         );
     }
 
-    if (isControllerGroup(input)) {
+    if (isConfigGroup(input)) {
         if (input.group_type) {
             if ('Delta' in input.group_type) return 'Delta';
             if ('SerialDH' in input.group_type) return 'SerialDH';
@@ -85,7 +85,7 @@ function extractModelName(input: RobotModelInput, robotType: RobotType): string 
         return input;
     }
 
-    if (isControllerGroup(input)) {
+    if (isConfigGroup(input)) {
         return input.model_name || (robotType === 'Delta' ? 'Adeeb-D1000Z' : 'KUKA-LBR-iiwa-14-R820');
     }
 
@@ -148,7 +148,7 @@ export class RobotLoader {
                     return new DeltaRobotModel({ ...DeltaConfig, modelId: modelName });
                 }
 
-                if (isControllerGroup(input)) {
+                if (isConfigGroup(input)) {
                     return new DeltaRobotModel(deltaRobotConfigFromGroup(input));
                 }
 
@@ -160,7 +160,7 @@ export class RobotLoader {
             }
 
             case 'SerialDH': {
-                if (isControllerGroup(input)) {
+                if (isConfigGroup(input)) {
                     return new SerialDHRobotModel(serialDhRobotConfigFromGroup(input));
                 }
                 if (typeof input === 'string') {

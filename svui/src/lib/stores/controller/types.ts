@@ -1,12 +1,12 @@
-// Controller store types
-import type { Controller } from '$lib/types/controller.types';
-import { CfgType } from '$lib/types/controller.types';
+// Config store types
+import type { Config } from '$lib/types/config.types';
+import { CfgType } from '$lib/types/config.types';
 import type { RobotModelType } from '$lib/config/model_registry';
 
-// Re-export controller types for convenience
+// Re-export config types for convenience
 // TODO: huh.. are we hiding some bad implementation here?
 export { CfgType };
-export type { Controller };
+export type { Config };
 export type { RobotModelType };
 
 // Error details interface

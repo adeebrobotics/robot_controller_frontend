@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from './types';
 import type { RobotApi } from './client';
-import type { Controller } from '$lib/types/controller.types';
+import type { Config } from '$lib/types/config.types';
 import { ConfigApi } from './config.api';
 
 function createConfigApi() {
@@ -20,9 +20,9 @@ function createConfigApi() {
 
 describe('ConfigApi backend contract', () => {
   it('loads configuration from the backend route', async () => {
-    const response: ApiResponse<Controller> = {
+    const response: ApiResponse<Config> = {
       success: true,
-      data: { axes: [] } as unknown as Controller,
+      data: { axes: [] } as unknown as Config,
       status: 200,
     };
     const { api, get } = createConfigApi();
@@ -33,7 +33,7 @@ describe('ConfigApi backend contract', () => {
   });
 
   it('sends only ConfigSaveData fields to the save route', async () => {
-    const config = { axes: [{ min_pos: -90, max_pos: 90 }] } as unknown as Controller;
+    const config = { axes: [{ min_pos: -90, max_pos: 90 }] } as unknown as Config;
     const response: ApiResponse<unknown> = { success: true, data: 'config saved', status: 200 };
     const { api, post } = createConfigApi();
     post.mockResolvedValue(response);
@@ -46,7 +46,7 @@ describe('ConfigApi backend contract', () => {
   });
 
   it('uses an empty filename when overwriting the active config', async () => {
-    const config = { axes: [] } as unknown as Controller;
+    const config = { axes: [] } as unknown as Config;
     const { api, post } = createConfigApi();
     post.mockResolvedValue({ success: true, data: 'config saved', status: 200 });
 

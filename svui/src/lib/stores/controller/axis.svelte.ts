@@ -1,6 +1,6 @@
 // Controller axis store
 import { config } from './config.svelte';
-import type { Axis } from '$lib/types/controller.types';
+import type { Axis } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 import { nanoid } from 'nanoid';

@@ -2,7 +2,7 @@ import type { BaseAxis } from './base-axis';
 import type { LinearAxisParams, TiltedCircleAxisParams, Projected3DArcAxisParams } from './axis-params';
 import type { MarkerClickEvent } from './axis-types';
 import { SimpleAxisFactory } from './simple-axis-factory';
-import type { WorldType, Group } from '$lib/types/controller.types';
+import type { WorldType, Group } from '$lib/types/config.types';
 import type { WorldAxisName } from '$lib/components/panels/jog/types/jog-panel.types';
 import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 

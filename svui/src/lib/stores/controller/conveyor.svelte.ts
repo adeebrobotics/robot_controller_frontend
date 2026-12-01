@@ -1,6 +1,6 @@
 // Controller conveyor store
 import { config } from './config.svelte';
-import type { Conveyor } from '$lib/types/controller.types';
+import type { Conveyor } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 import { nanoid } from 'nanoid';

@@ -64,7 +64,7 @@ docs/
 │   ├── api-types.md           # Core API response types
 │   ├── api-category-types.md  # Axis, group, conveyor, container, COE types
 │   ├── telemetry-types.md     # Status polling data types
-│   ├── controller-config-schema.md  # Controller configuration schema
+│   ├── config-schema.md             # Robot configuration schema
 │   ├── robot-model-types.md   # Robot model interfaces
 │   ├── server-api.md          # Server API endpoint index
 │   ├── store-apis.md          # Store public APIs

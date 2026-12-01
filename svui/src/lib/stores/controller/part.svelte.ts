@@ -1,6 +1,6 @@
 // Controller part store
 import { config } from './config.svelte';
-import type { Part } from '$lib/types/controller.types';
+import type { Part } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 import { nanoid } from 'nanoid';

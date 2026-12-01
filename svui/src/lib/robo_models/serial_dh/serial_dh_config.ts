@@ -1,5 +1,5 @@
 import type { RobotConfig } from '../interfaces/robot_config';
-import type { Group, SerialDHType } from '$lib/types/controller.types';
+import type { Group, SerialDHType } from '$lib/types/config.types';
 
 /** DH link values in the model's internal units (radians and meters). */
 export interface SerialDhLinkConfig {

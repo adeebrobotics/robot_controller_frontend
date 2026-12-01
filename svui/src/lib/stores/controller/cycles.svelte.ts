@@ -1,7 +1,7 @@
 // Controller cycle store
 import { config } from './config.svelte';
-import type { Cycle } from '$lib/types/controller.types';
-import { CycleType } from '$lib/types/controller.types';
+import type { Cycle } from '$lib/types/config.types';
+import { CycleType } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 import { nanoid } from 'nanoid';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CfgType } from '$lib/types/controller.types';
+import { CfgType } from '$lib/types/config.types';
 import {
   toCfgType,
   toSchemaKey,
@@ -19,7 +19,7 @@ describe('Entity Naming Adapter', () => {
     expect(toCfgType('cameras')).toBe(CfgType.CAMERA);
   });
 
-  it('resolves entity types to correct backend Controller schema keys', () => {
+  it('resolves entity types to correct Config schema keys', () => {
     expect(toSchemaKey(CfgType.AXIS)).toBe('axes');
     expect(toSchemaKey('axis')).toBe('axes');
     expect(toSchemaKey('axiss')).toBe('axes');
@@ -35,6 +35,8 @@ describe('Entity Naming Adapter', () => {
     expect(toSchemaKey(CfgType.CYCLE)).toBe('cycles');
     expect(toSchemaKey(CfgType.ETHERNET)).toBe('ethernet');
     expect(toSchemaKey(CfgType.ETHERCAT)).toBe('ethercat');
+    expect(toSchemaKey(CfgType.CONFIG)).toBe('config');
+    expect(toSchemaKey('config')).toBe('config');
   });
 
   it('resolves correct human-readable singular names', () => {
@@ -68,7 +70,7 @@ describe('Entity Naming Adapter', () => {
     const { config } = await import('$lib/stores/controller/config.svelte');
     await config.loadDefaultConfig();
 
-    // canRemoveComponent accepts ControllerCollectionKey values
+    // canRemoveComponent accepts ConfigCollectionKey values
     const r1 = config.canRemoveComponent('axes');
     const r2 = config.canRemoveComponent('cameras');
     const r3 = config.canRemoveComponent('groups');

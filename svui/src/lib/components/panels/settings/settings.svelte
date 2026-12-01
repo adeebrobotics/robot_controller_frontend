@@ -12,7 +12,7 @@
   import { connection } from '$lib/stores/system/index.svelte';
   import { ui } from '$lib/stores/system/ui.svelte';
   import { controllerStore as controller } from "$lib/stores/controller/index.svelte";
-  import { CfgType } from '$lib/types/controller.types';
+  import { CfgType } from '$lib/types/config.types';
   import { getEntityMetadata } from '$lib/adapters/entity-naming.adapter';
   import { Badge } from '$lib/components/ui/badge';
   import { Separator } from '$lib/components/ui/separator';

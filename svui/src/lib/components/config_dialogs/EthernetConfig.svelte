@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { Ethernet } from '$lib/types/controller.types';
+  import type { Ethernet } from '$lib/types/config.types';
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
   import { systemService } from '$lib/services/system.service';

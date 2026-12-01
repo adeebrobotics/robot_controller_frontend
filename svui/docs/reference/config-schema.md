@@ -1,13 +1,13 @@
-# Controller Configuration Schema
+# Configuration Schema
 
-The `Controller` type is the top-level configuration object. It maps to the YAML config file (`app_config.yml`) that the backend reads and writes.
+The `Config` type is the top-level robot configuration object. It maps to the YAML config file (`app_config.yml`) that the backend reads and writes.
 
-Source: `src/lib/types/controller.types.ts` & Rust backend [`tools::configuration::config::Config`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/config.rs)
+Source: `src/lib/types/config.types.ts` & Rust backend [`tools::configuration::config::Config`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/config.rs)
 
-## Controller
+## Config
 
 ```ts
-interface Controller {
+interface Config {
   server: Server;
   debug: Debug;
   ethernet: Ethernet;
@@ -109,7 +109,7 @@ interface Axis {
 
 ```ts
 interface Group {
-  axs_idx_vec: number[];          // indices into Controller.axes
+  axs_idx_vec: number[];          // indices into Config.axes
   pos: [number, number, number, number, number, number]; // [x, y, z, Rx, Ry, Rz]
   blending?: string;              // trajectory blending algorithm
   group_type: GroupType;          // kinematics model
@@ -218,7 +218,7 @@ interface Camera {
 interface Conveyor {
   width: number;           // mm
   length: number;          // mm
-  cam_idx_vec: number[];   // indices into Controller.cameras
+  cam_idx_vec: number[];   // indices into Config.cameras
   pos: [number, number, number, number, number, number];
   descend_dist: number;    // mm
 }

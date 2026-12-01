@@ -1,5 +1,5 @@
 /**
- * Controller Configuration Types
+ * Robot Configuration Types
  * These types represent the configuration objects for the robot controller system
  */
 
@@ -326,8 +326,8 @@ export interface MoveParams {
     linear: MoveProfile;
 }
 
-// Main Controller Type
-export interface Controller {
+// Complete robot configuration
+export interface Config {
     /** Server network host configuration */
     server?: ServerConfigBlock;
     /** Debug log configuration */
@@ -358,10 +358,10 @@ export interface Controller {
     model?: string;
 }
 
-// Main Controller Type
+// Configuration file response data
 export interface ConfigFileData {
     /** Configuration */
-    config?: Controller;
+    config?: Config;
     /** Name of config file in config_files forder in backend */
     file_name?: string;
 }
@@ -376,7 +376,7 @@ export type ConfigType =
     | Cycle
     | Ethernet
     | Ethercat
-    | Controller;
+    | Config;
 
 export enum CfgType {
     AXIS = 'axis',
@@ -388,7 +388,7 @@ export enum CfgType {
     CYCLE = 'cycle',
     ETHERCAT = 'ethercat',
     ETHERNET = 'ethernet',
-    CONTROLLER = 'controller',
+    CONFIG = 'config',
     Delta = 'DELTA',
     Gantry = 'GANTRY',
     SerialDH = 'SERIAL_DH'
@@ -424,7 +424,7 @@ export const isCycle = (config: ConfigType): config is Cycle => {
          (config.cycle_type === 'CnvToCnt' || config.cycle_type === 'CntToCnv');
 }
 
-export const isController = (config: ConfigType): config is Controller => {
+export const isConfig = (config: ConfigType): config is Config => {
     return 'ethernet' in config && 'ethercat' in config && 'axes' in config;
 };
 
@@ -469,8 +469,8 @@ export const validateConfig = (config: ConfigType, section: CfgType): boolean =>
             return isPart(config);
         case CfgType.CYCLE:
             return isCycle(config);
-        case CfgType.CONTROLLER:
-            return isController(config);
+        case CfgType.CONFIG:
+            return isConfig(config);
         default:
             return false;
     }

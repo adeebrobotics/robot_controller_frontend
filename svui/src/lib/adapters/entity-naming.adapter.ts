@@ -1,6 +1,6 @@
-import { CfgType } from '$lib/types/controller.types';
+import { CfgType } from '$lib/types/config.types';
 
-export type ControllerCollectionKey =
+export type ConfigCollectionKey =
   | 'axes'
   | 'groups'
   | 'cameras'
@@ -9,11 +9,11 @@ export type ControllerCollectionKey =
   | 'parts'
   | 'cycles';
 
-export type ControllerConfigKey = ControllerCollectionKey | 'ethernet' | 'ethercat';
+export type ConfigSchemaKey = ConfigCollectionKey | 'config' | 'ethernet' | 'ethercat';
 
 export interface EntityMetadata {
   type: CfgType;
-  schemaKey: ControllerConfigKey;
+  schemaKey: ConfigSchemaKey;
   singular: string;
   plural: string;
   icon: string;
@@ -93,11 +93,11 @@ export const ENTITY_METADATA: Record<CfgType, EntityMetadata> = {
     icon: '🖧',
     isArray: false
   },
-  [CfgType.CONTROLLER]: {
-    type: CfgType.CONTROLLER,
-    schemaKey: 'ethernet', // Controller is top-level root
-    singular: 'Controller',
-    plural: 'Controllers',
+  [CfgType.CONFIG]: {
+    type: CfgType.CONFIG,
+    schemaKey: 'config',
+    singular: 'Config',
+    plural: 'Configs',
     icon: '🎛️',
     isArray: false
   },
@@ -139,7 +139,7 @@ const ALIAS_LOOKUP: Record<string, CfgType> = {
   cycle: CfgType.CYCLE,
   ethercat: CfgType.ETHERCAT,
   ethernet: CfgType.ETHERNET,
-  controller: CfgType.CONTROLLER,
+  config: CfgType.CONFIG,
 
   // Plural / schema keys
   axes: CfgType.AXIS,
@@ -161,7 +161,7 @@ const ALIAS_LOOKUP: Record<string, CfgType> = {
   CYCLE: CfgType.CYCLE,
   ETHERCAT: CfgType.ETHERCAT,
   ETHERNET: CfgType.ETHERNET,
-  CONTROLLER: CfgType.CONTROLLER
+  CONFIG: CfgType.CONFIG
 };
 
 /**
@@ -176,15 +176,15 @@ export function toCfgType(input: CfgType | string): CfgType | undefined {
 }
 
 /**
- * Resolves an entity type or alias to its canonical Controller schema key (e.g. 'axis' -> 'axes').
+ * Resolves an entity type or alias to its canonical Config schema key (e.g. 'axis' -> 'axes').
  */
-export function toSchemaKey(input: CfgType | string): ControllerConfigKey {
+export function toSchemaKey(input: CfgType | string): ConfigSchemaKey {
   const cfgType = toCfgType(input);
   if (cfgType && ENTITY_METADATA[cfgType]) {
     return ENTITY_METADATA[cfgType].schemaKey;
   }
   // If already a schema key, pass through
-  return input as ControllerConfigKey;
+  return input as ConfigSchemaKey;
 }
 
 /**

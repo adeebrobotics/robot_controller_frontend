@@ -2,8 +2,8 @@
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
-  import type { Cycle as CycleConfig, Signal as SignalConfig } from "$lib/types/controller.types";
-  import { CycleType } from "$lib/types/controller.types";
+  import type { Cycle as CycleConfig, Signal as SignalConfig } from "$lib/types/config.types";
+  import { CycleType } from "$lib/types/config.types";
   
   $effect(() => {
     console.log("Active:", { isCnvToCntActive, isCntToCnvActive });

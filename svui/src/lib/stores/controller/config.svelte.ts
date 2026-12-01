@@ -1,16 +1,16 @@
-// Controller configuration store
+// Robot configuration store
 import { DEBUG } from '$lib/config/debug';
 import { logger } from '$lib/utils/logger';
 import { loadConfiguration, writeConfiguration, listConfigurationFiles } from '$lib/services/configuration.service';
 import defaultConfig from '$lib/config/default_config.json';
-import type { Controller, ErrorDetails, RobotModelType } from './types';
+import type { Config, ErrorDetails, RobotModelType } from './types';
 import { validation } from './validation.svelte';
 import { deepClone, isEqual, createErrorDetails } from './utils.svelte';
 import { nanoid } from 'nanoid';
 import { axis } from './axis.svelte';
-import { toSchemaKey, type ControllerCollectionKey } from '$lib/adapters/entity-naming.adapter';
+import { toSchemaKey, type ConfigCollectionKey } from '$lib/adapters/entity-naming.adapter';
 
-const CONTROLLER_COLLECTION_KEYS: readonly ControllerCollectionKey[] = [
+const CONFIG_COLLECTION_KEYS: readonly ConfigCollectionKey[] = [
   'axes',
   'groups',
   'cameras',
@@ -21,11 +21,11 @@ const CONTROLLER_COLLECTION_KEYS: readonly ControllerCollectionKey[] = [
 ];
 
 /** Treat omitted optional collection sections as empty in configs from the API. */
-function normalizeLoadedConfig(config: Controller): Controller {
+function normalizeLoadedConfig(config: Config): Config {
   const normalized = { ...config };
-  for (const key of CONTROLLER_COLLECTION_KEYS) {
+  for (const key of CONFIG_COLLECTION_KEYS) {
     if (normalized[key] == null) {
-      (normalized as Record<ControllerCollectionKey, unknown>)[key] = [];
+      (normalized as Record<ConfigCollectionKey, unknown>)[key] = [];
     }
   }
   return normalized;
@@ -37,7 +37,7 @@ function normalizeLoadedConfig(config: Controller): Controller {
  * Injects UI-only unique identifier (_uid) into config collections.
  * Called once when config is loaded from server or default.
  */
-export function injectUIUids(config: Controller): void {
+export function injectUIUids(config: Config): void {
   const sections = ['axes', 'groups', 'containers', 'conveyors', 'cycles', 'parts', 'cameras'] as const;
   for (const s of sections) {
     const list = config[s];
@@ -60,7 +60,7 @@ export function injectUIUids(config: Controller): void {
  * Strips UI-only _uid identifiers from config before sending to backend.
  * Returns a clean copy without modifying the original.
  */
-export function stripUIUids(config: Controller): Controller {
+export function stripUIUids(config: Config): Config {
   const cleaned = deepClone(config);
   const sections = ['axes', 'groups', 'containers', 'conveyors', 'cycles', 'parts', 'cameras'] as const;
   for (const s of sections) {
@@ -81,8 +81,8 @@ export function stripUIUids(config: Controller): Controller {
 // Create configuration store
 export function createConfigStore() {
   // Private reactive state
-  let _configuration = $state<Controller | null>(null);
-  let _originalConfiguration = $state<Controller | null>(null);
+  let _configuration = $state<Config | null>(null);
+  let _originalConfiguration = $state<Config | null>(null);
   let _configVersion = $state<string | null>(null);
   let _configurationError = $state<string | null>(null);
   let _configurationErrorDetails = $state<ErrorDetails | null>(null);
@@ -107,7 +107,7 @@ export function createConfigStore() {
       }
       
       // Clone default config and inject UI-only _uid
-      const config = deepClone(defaultConfig) as unknown as Controller;
+      const config = deepClone(defaultConfig) as unknown as Config;
       injectUIUids(config);
       
       _configuration = config;
@@ -129,8 +129,8 @@ export function createConfigStore() {
     }
   }
 
-  function setLoadedConfiguration(serverConfig: Controller, fileName: string) {
-    const config = normalizeLoadedConfig(serverConfig);
+  function setLoadedConfiguration(loadedConfig: Config, fileName: string) {
+    const config = normalizeLoadedConfig(loadedConfig);
     const isValid = validation.validateConfiguration(config);
 
     if (!isValid) {
@@ -304,7 +304,7 @@ export function createConfigStore() {
   }
 
   // Update configuration without saving to server
-  function updateConfiguration(newConfig: Partial<Controller>) {
+  function updateConfiguration(newConfig: Partial<Config>) {
     if (!_configuration) {
       logger.error('Cannot update configuration: No configuration loaded');
       return false;
@@ -329,7 +329,7 @@ export function createConfigStore() {
       }
       
       // Update the configuration
-      _configuration = updatedConfig as Controller;
+      _configuration = updatedConfig as Config;
       _configurationError = null;
       _configurationErrorDetails = null;
       
@@ -348,7 +348,7 @@ export function createConfigStore() {
 
   // Add a component to a configuration array (e.g., cameras, axes)
   // Backend semantics: always appends to the end of the array
-  function addComponent(type: ControllerCollectionKey, component: any) {
+  function addComponent(type: ConfigCollectionKey, component: any) {
     const key = toSchemaKey(type);
     if (!_configuration) {
       const error = `Cannot add ${type}: No configuration loaded`;
@@ -363,7 +363,7 @@ export function createConfigStore() {
         return { success: false, error };
       }
       
-      const configValue = _configuration[key as keyof Controller];
+      const configValue = _configuration[key as keyof Config];
       if (!Array.isArray(configValue)) {
         const error = `Cannot add to ${type}: Not an array type`;
         logger.error(error);
@@ -382,7 +382,7 @@ export function createConfigStore() {
       // Append to the end of array (matching backend semantics)
       components.push(newComponent);
       
-      const update = {} as Partial<Controller>;
+      const update = {} as Partial<Config>;
       (update as any)[key] = components;
       
       const success = updateConfiguration(update);
@@ -400,7 +400,7 @@ export function createConfigStore() {
   }
   
   // Update a component in a configuration array by index
-  function updateComponent(type: ControllerCollectionKey, index: number, updates: any) {
+  function updateComponent(type: ConfigCollectionKey, index: number, updates: any) {
     const key = toSchemaKey(type);
     if (!_configuration) {
       logger.error(`Cannot update ${type}: No configuration loaded`);
@@ -413,7 +413,7 @@ export function createConfigStore() {
         return { success: false, error: `Type ${type} does not exist in configuration` };
       }
       
-      const configValue = _configuration[key as keyof Controller];
+      const configValue = _configuration[key as keyof Config];
       if (!Array.isArray(configValue)) {
         logger.error(`Cannot update ${type}: Not an array type`);
         return { success: false, error: 'Not an array type' };
@@ -433,7 +433,7 @@ export function createConfigStore() {
         _uid: components[index]._uid || updates._uid || nanoid(8)
       };
       
-      const update = {} as Partial<Controller>;
+      const update = {} as Partial<Config>;
       (update as any)[key] = components;
       
       const success = updateConfiguration(update);
@@ -451,7 +451,7 @@ export function createConfigStore() {
   }
   
   // Check if a component at a given index can be safely removed
-  function canRemoveComponent(type: ControllerCollectionKey, index?: number): { allowable: boolean; reason?: string } {
+  function canRemoveComponent(type: ConfigCollectionKey, index?: number): { allowable: boolean; reason?: string } {
     const key = toSchemaKey(type);
     if (!_configuration) {
       return { allowable: false, reason: 'No configuration loaded' };
@@ -459,7 +459,7 @@ export function createConfigStore() {
     if (!(key in _configuration)) {
       return { allowable: false, reason: `Type ${type} does not exist in configuration` };
     }
-    const configValue = _configuration[key as keyof Controller];
+    const configValue = _configuration[key as keyof Config];
     if (!Array.isArray(configValue)) {
       return { allowable: false, reason: `${type} is not an array` };
     }
@@ -539,7 +539,7 @@ export function createConfigStore() {
   }
 
   // Remove a component from a configuration array (supports explicit index, defaults to last)
-  function removeComponent(type: ControllerCollectionKey, index?: number) {
+  function removeComponent(type: ConfigCollectionKey, index?: number) {
     const key = toSchemaKey(type);
     if (!_configuration) {
       const error = `Cannot remove ${type}: No configuration loaded`;
@@ -554,7 +554,7 @@ export function createConfigStore() {
         return { success: false, error };
       }
       
-      const configValue = _configuration[key as keyof Controller];
+      const configValue = _configuration[key as keyof Config];
       if (!Array.isArray(configValue)) {
         const error = `Cannot remove ${type}: Not an array type`;
         logger.error(error);
@@ -574,7 +574,7 @@ export function createConfigStore() {
       const components = [...configValue];
       components.pop();
       
-      const update = {} as Partial<Controller>;
+      const update = {} as Partial<Config>;
       (update as any)[key] = components;
       
       const success = updateConfiguration(update);
@@ -592,7 +592,7 @@ export function createConfigStore() {
   }
 
   // Remove the last component from a configuration array
-  function removeLastComponent(type: ControllerCollectionKey) {
+  function removeLastComponent(type: ConfigCollectionKey) {
     return removeComponent(type);
   }
 
@@ -604,7 +604,7 @@ export function createConfigStore() {
     _configurationError = null;
     _configurationErrorDetails = null;
     
-    if (DEBUG) console.log('Controller config store reset to initial state');
+    if (DEBUG) console.log('Config store reset to initial state');
   }
 
   // Return public API

@@ -4,7 +4,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import { Badge } from "$lib/components/ui/badge";
-  import type { Camera } from "$lib/types/controller.types";
+  import type { Camera } from "$lib/types/config.types";
   import { isCameraIdDuplicate } from "$lib/stores/controller/camera.svelte";
   import { validateCameraId } from "$lib/utils/id-generator";
 

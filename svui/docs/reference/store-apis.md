@@ -12,7 +12,7 @@ Source: `src/lib/stores/controller/index.svelte.ts`
 
 | Getter / Method | Returns |
 |-----------------|---------|
-| `configuration` | `Controller` |
+| `configuration` | `Config` |
 | `configVersion` | `number` |
 | `configurationError()` | `string \| null` |
 | `configurationErrorDetails()` | `ErrorDetails \| null` |

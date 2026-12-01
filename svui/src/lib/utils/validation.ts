@@ -1,8 +1,8 @@
 import type { 
-    Controller, Axis, Group, Camera, Conveyor, Container, Part, Signal, Cycle,
+    Config, Axis, Group, Camera, Conveyor, Container, Part, Signal, Cycle,
     Ethernet, Ethercat, DeltaType, GantryType, SerialDHType, ConfigType, EndEffector,  EndEffectorType
-} from '../types/controller.types';
-import { CfgType, isAxis, isGroup, isCamera, isConveyor, isContainer, isPart, isCycle, isController, } from '../types/controller.types';
+} from '../types/config.types';
+import { CfgType, isAxis, isGroup, isCamera, isConveyor, isContainer, isPart, isCycle, isConfig } from '../types/config.types';
 
 export class ValidationError extends Error {
     constructor(message: string) {
@@ -284,30 +284,30 @@ export const validateGroup = (group: Group): void => {
 }
 };
 
-export const validateController = (controller: Controller): void => {
-    validateEthernet(controller.ethernet);
-    validateEthercat(controller.ethercat);
+export const validateRootConfig = (config: Config): void => {
+    validateEthernet(config.ethernet);
+    validateEthercat(config.ethercat);
     
-    validateArray(controller.axes, 'axes');
-    controller.axes.forEach((axis, i) => validateAxis(axis));
+    validateArray(config.axes, 'axes');
+    config.axes.forEach((axis, i) => validateAxis(axis));
     
-    validateArray(controller.groups, 'groups');
-    controller.groups.forEach((group, i) => validateGroup(group));
+    validateArray(config.groups, 'groups');
+    config.groups.forEach((group, i) => validateGroup(group));
     
-    validateArray(controller.cameras, 'cameras');
-    controller.cameras.forEach((camera, i) => validateCamera(camera));
+    validateArray(config.cameras, 'cameras');
+    config.cameras.forEach((camera, i) => validateCamera(camera));
     
-    validateArray(controller.conveyors, 'conveyors');
-    controller.conveyors.forEach((conveyor, i) => validateConveyor(conveyor));
+    validateArray(config.conveyors, 'conveyors');
+    config.conveyors.forEach((conveyor, i) => validateConveyor(conveyor));
     
-    validateArray(controller.containers, 'containers');
-    controller.containers.forEach((container, i) => validateContainer(container));
+    validateArray(config.containers, 'containers');
+    config.containers.forEach((container, i) => validateContainer(container));
 
-    validateArray(controller.parts, 'parts');
-    controller.parts.forEach((part, i) => validatePart(part));
+    validateArray(config.parts, 'parts');
+    config.parts.forEach((part, i) => validatePart(part));
 
-    validateArray(controller.cycles, 'cycles');
-    controller.cycles.forEach((cycle, i) => validateCycle(cycle));
+    validateArray(config.cycles, 'cycles');
+    config.cycles.forEach((cycle, i) => validateCycle(cycle));
 };
 
 export const validateConfig = (config: ConfigType, type: CfgType): void => {
@@ -340,9 +340,9 @@ export const validateConfig = (config: ConfigType, type: CfgType): void => {
             if (!isCycle(config)) throw new ValidationError('Invalid Cycle configuration');
             validateCycle(config);
             break;
-        case CfgType.CONTROLLER:
-            if (!isController(config)) throw new ValidationError('Invalid Controller configuration');
-            validateController(config);
+        case CfgType.CONFIG:
+            if (!isConfig(config)) throw new ValidationError('Invalid configuration');
+            validateRootConfig(config);
             break;
         default:
             throw new ValidationError(`Unknown configuration type: ${type}`);

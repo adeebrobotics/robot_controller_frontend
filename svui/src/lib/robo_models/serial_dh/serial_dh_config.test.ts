@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Group } from '$lib/types/controller.types';
+import type { Group } from '$lib/types/config.types';
 import { serialDhRobotConfigFromGroup } from './serial_dh_config';
 
 function createSerialGroup(jointCount: number): Group {

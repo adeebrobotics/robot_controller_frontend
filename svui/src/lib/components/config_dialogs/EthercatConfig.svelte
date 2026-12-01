@@ -4,7 +4,7 @@
   import { Label } from "$lib/components/ui/label";
   import { Switch } from "$lib/components/ui/switch";
   import { logger } from "$lib/utils/logger";
-  import type { Ethercat } from "$lib/types/controller.types";
+  import type { Ethercat } from "$lib/types/config.types";
 
   // Props definition
   let {

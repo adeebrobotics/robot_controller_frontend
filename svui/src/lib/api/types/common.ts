@@ -1,7 +1,7 @@
 /**
  * Common API types used across all endpoints
  */
-import type { Controller } from '$lib/types/controller.types';
+import type { Config } from '$lib/types/config.types';
 
 /**
  * Common API response interfaces
@@ -112,13 +112,13 @@ export interface StatusData extends BaseResponse {
 
 /** Request payload for saving configuration, as accepted by the backend. */
 export interface ConfigSaveData {
-  config: Controller;
+  config: Config;
   file_name: string;
 }
 
 /** Active or file-based configuration returned by the controller. */
 export interface ConfigFileData {
-  config: Controller;
+  config: Config;
   file_name: string;
 }
 

@@ -1,6 +1,6 @@
 // Controller camera store
 import { config } from './config.svelte';
-import type { Camera } from '$lib/types/controller.types';
+import type { Camera } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 import { validateCameraId, isDuplicateId } from '$lib/utils/id-generator';
 

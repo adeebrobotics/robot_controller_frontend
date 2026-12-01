@@ -1,7 +1,7 @@
-// Controller validation store
+// Configuration validation store
 import { logger } from '$lib/utils/logger';
 import { validateConfig } from '$lib/utils/validation';
-import type { Controller, ErrorDetails } from './types';
+import type { Config, ErrorDetails } from './types';
 import { CfgType } from './types';
 import { createErrorDetails } from './utils.svelte';
 
@@ -14,7 +14,7 @@ export function createValidationStore() {
   // Validate configuration
   function validateConfiguration(config: unknown): boolean {
     try {
-      validateConfig(config as Controller, CfgType.CONTROLLER);
+      validateConfig(config as Config, CfgType.CONFIG);
       _validationError = null;
       _validationErrorDetails = null;
       return true;

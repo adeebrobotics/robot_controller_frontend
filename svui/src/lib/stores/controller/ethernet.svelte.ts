@@ -1,6 +1,6 @@
 // Controller ethernet store
 import { config } from './config.svelte';
-import type { Ethernet } from '$lib/types/controller.types';
+import type { Ethernet } from '$lib/types/config.types';
 import { logger } from '$lib/utils/logger';
 
 // Re-export types
