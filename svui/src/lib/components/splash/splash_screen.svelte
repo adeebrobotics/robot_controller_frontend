@@ -4,6 +4,7 @@
     import { connection } from '$lib/stores/system/index.svelte';
     import { DEBUG } from '$lib/config/debug';
     import { uiConfig } from '$lib/stores/system/ui-config.svelte';
+    import { startInitialPositionTracking } from '$lib/stores/system/runtime.svelte';
     import { systemService as system } from '$lib/services/system.service';
     import { controllerStore as controller } from '$lib/stores/controller/index.svelte';
     import { roboVizStore as roboViz } from '$lib/stores/roboViz/index.svelte'; //TODO: remove.
@@ -22,6 +23,17 @@
     // State for the splash screen using Svelte 5 runes
     let serverAddress = $state(uiConfig.server.defaultAddress);
     let serverPort = $state(uiConfig.server.defaultPort);
+    let previousDefaultAddress = uiConfig.server.defaultAddress;
+    let previousDefaultPort = uiConfig.server.defaultPort;
+
+    $effect(() => {
+        const defaultAddress = uiConfig.server.defaultAddress;
+        const defaultPort = uiConfig.server.defaultPort;
+        if (serverAddress === previousDefaultAddress) serverAddress = defaultAddress;
+        if (serverPort === previousDefaultPort) serverPort = defaultPort;
+        previousDefaultAddress = defaultAddress;
+        previousDefaultPort = defaultPort;
+    });
 
     // Operation states
     let isConnecting = $state(false);
@@ -112,7 +124,7 @@
             await connection.initConnection(serverAddress, serverPort);
 
             logger.debug('Checking server connection through proxy...');
-            await connection.checkConnection();
+            await connection.startConnectionCheck();
 
             if (!connection.isConnected()) {
                 throw new Error(connection.connectionError() || 'Failed to connect to server');
@@ -297,9 +309,7 @@
 
     // Function to close the splash screen
     function closeSplashScreen() {
-        // Position tracking stays off during startup for a faster initial load.
-        // It can be enabled manually from the 3D view toolbar when needed.
-        logger.info('Initial position tracking disabled during startup');
+        if (serverReady) startInitialPositionTracking();
         // Call the close callback
         onclose?.();
         logger.info('Splash screen closed');

@@ -9,7 +9,7 @@ import {
 } from '$lib/stores/system/ui-config.svelte';
 import { getUpdateIntervals } from './intervals';
 import { getStepSizeForAxis, getStepSizeDisplayText } from './jog-config';
-import { MOTION_REQ_OPTS } from '$lib/api/payloads';
+import { COE_META_REQ_OPTS, COE_READ_REQ_OPTS, MOTION_REQ_OPTS } from '$lib/api/payloads';
 import { visualizationConfig } from './visualization';
 import { getInputStep, getUnitLabel, getDisplayDecimals } from './units-config';
 import { getModelPartUrl } from '$lib/robo_models/parts/asset_loader';
@@ -203,12 +203,25 @@ describe('UI Config Architecture', () => {
         ...DEFAULT_UI_CONFIG,
         commandTimeouts: {
           ...DEFAULT_UI_CONFIG.commandTimeouts,
-          motion: { waitTimeMs: 250, maxAttempts: 500 }
+          motion: { waitTimeMs: 250, maxAttempts: 500 },
+          coeValue: { waitTimeMs: 30, maxAttempts: 15 },
+          coeMeta: { waitTimeMs: 40, maxAttempts: 20 },
+          ethercatReadTimeoutMs: 2500
         }
       });
 
       expect(MOTION_REQ_OPTS.waitTime).toBe(250);
       expect(MOTION_REQ_OPTS.maxAttempts).toBe(500);
+      expect({ ...COE_READ_REQ_OPTS }).toEqual({
+        waitTime: 30,
+        maxAttempts: 15,
+        timeout: 2500
+      });
+      expect({ ...COE_META_REQ_OPTS }).toEqual({
+        waitTime: 40,
+        maxAttempts: 20,
+        timeout: 2500
+      });
     });
 
     it('visualization interpolation dynamically reflects custom setting', () => {

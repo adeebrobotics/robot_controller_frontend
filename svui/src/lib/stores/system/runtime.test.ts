@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
     warn: vi.fn(),
     error: vi.fn(),
   },
+  uiConfig: {
+    polling: { initialTracking: false },
+  },
 }));
 
 vi.mock('$lib/services/api-runtime', () => ({
@@ -27,10 +30,12 @@ vi.mock('$lib/config/intervals', () => ({
   }),
 }));
 vi.mock('$lib/utils/logger', () => ({ logger: mocks.logger }));
+vi.mock('$lib/stores/system/ui-config.svelte', () => ({ uiConfig: mocks.uiConfig }));
 
 import {
   isPositionTracking,
   positionUpdatedAt,
+  startInitialPositionTracking,
   startPositionTracking,
   startStatusTracking,
   statusHealth,
@@ -56,6 +61,7 @@ describe('system runtime telemetry scheduler', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+    mocks.uiConfig.polling.initialTracking = false;
     mocks.controllerStatus.currentStatus.mockReturnValue(null);
   });
 
@@ -115,5 +121,14 @@ describe('system runtime telemetry scheduler', () => {
     resolveRequest(statusResponse(1));
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.telemetry.getStatusInst).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts position tracking after initialization only when configured', () => {
+    startInitialPositionTracking();
+    expect(isPositionTracking.current).toBe(false);
+
+    mocks.uiConfig.polling.initialTracking = true;
+    startInitialPositionTracking();
+    expect(isPositionTracking.current).toBe(true);
   });
 });

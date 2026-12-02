@@ -19,7 +19,10 @@
   import { toast } from 'svelte-sonner';
   import { activateConfigurationFile, readConfigurationFile } from '$lib/services/configuration.service';
   import { systemService } from '$lib/services/system.service';
-  import { pauseStatusTrackingForRestart } from '$lib/stores/system/runtime.svelte';
+  import {
+    pauseStatusTrackingForRestart,
+    startInitialPositionTracking
+  } from '$lib/stores/system/runtime.svelte';
   import * as Tooltip from '$lib/components/ui/tooltip/index.js';
   import { FilePlus2, FolderOpen, Save } from '@lucide/svelte';
   
@@ -232,6 +235,7 @@
       if (!operational.success) throw new Error(operational.error || 'Could not enter operational mode');
       const axes = await systemService.initAxes();
       if (!axes.success) throw new Error(axes.error || 'Axis initialization failed');
+      startInitialPositionTracking();
 
       selectedConfigFile = controller.currentConfigFile() || selectedConfigFile;
       configNeedsRestart = false;

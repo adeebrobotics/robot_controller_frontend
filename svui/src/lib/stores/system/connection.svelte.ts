@@ -19,6 +19,7 @@ export function createConnectionStore() {
   
   // Private variable (not reactive)
   let connectionCheckInterval: number | null = null;
+  let connectionCheckPromise: Promise<void> | null = null;
   
   // Initialize connection with server address and port
   async function initConnection(address: string, port: string) {
@@ -60,37 +61,48 @@ export function createConnectionStore() {
   
   // Check connection to server
   async function checkConnection() {
+    if (connectionCheckPromise) return connectionCheckPromise;
     if (!_serverAddress || !_serverPort) {
       _connectionError = 'Server address and port are not set';
       return;
     }
-    if (DEBUG) console.log('Checking server connection...');
-    _connectionError = null;
-    
-    try {
-      const server = getServer();
-      const response = await server.system.getSoftwareVersion();
-      
-      if (response.success) {
-        logger.info('Server connected', { version: response.data });
-        _isConnected = true;
-        _softwareVersion = typeof response.data === 'object' && response.data !== null && 'version' in response.data
-          ? String((response.data as any).version)
-          : String(response.data || '');
-        _connectionError = null;
-        _lastHeartbeatTstamp = Date.now();
-        // Start status tracking automatically when connected
-        startStatusTracking();
-      } else {
-        logger.error('Server connection failed', { error: response.error });
+    const checkPromise = (async () => {
+      if (DEBUG) console.log('Checking server connection...');
+      _connectionError = null;
+
+      try {
+        const server = getServer();
+        const response = await server.system.getSoftwareVersion();
+
+        if (response.success) {
+          logger.info('Server connected', { version: response.data });
+          _isConnected = true;
+          _softwareVersion = typeof response.data === 'object' && response.data !== null && 'version' in response.data
+            ? String((response.data as any).version)
+            : String(response.data || '');
+          _connectionError = null;
+          _lastHeartbeatTstamp = Date.now();
+          // Start status tracking automatically when connected
+          startStatusTracking();
+        } else {
+          logger.error('Server connection failed', { error: response.error });
+          _isConnected = false;
+          _connectionError = response.error
+            ? String(response.error)
+            : 'Failed to connect to server';
+        }
+      } catch (error: unknown) {
+        console.error('Server connection error', { error });
         _isConnected = false;
-        _connectionError = response.error ? 
-          String(response.error) : 'Failed to connect to server';
+        _connectionError = error instanceof Error ? error.message : 'Failed to connect to server';
       }
-    } catch (error: unknown) {
-      console.error('Server connection error', { error });
-      _isConnected = false;
-      _connectionError = error instanceof Error ? error.message : "Failed to connect to server";
+    })();
+
+    connectionCheckPromise = checkPromise;
+    try {
+      await checkPromise;
+    } finally {
+      connectionCheckPromise = null;
     }
   }
   

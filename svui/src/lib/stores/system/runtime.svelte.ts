@@ -7,6 +7,7 @@ import { logger } from '$lib/utils/logger';
 import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
 import { getServerInstance } from '$lib/services/api-runtime';
 import { getUpdateIntervals } from '$lib/config/intervals';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 import type { StatusData } from '$lib/api/types/common';
 
 // Position tracking is user-controlled, but shares the status poller's request.
@@ -150,6 +151,10 @@ export function startPositionTracking(): void {
   if (_isStatusTrackingRunning) scheduleStatusPoll(0);
   else startStatusTracking();
   logger.info('Position tracking started');
+}
+
+export function startInitialPositionTracking(): void {
+  if (uiConfig.polling.initialTracking) startPositionTracking();
 }
 
 export function stopPositionTracking(): void {

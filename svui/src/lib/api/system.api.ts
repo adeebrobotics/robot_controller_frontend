@@ -17,7 +17,9 @@ import { InstantQueryCache } from './base/cache';
 import {
   REQ_OP_REQ_OPTS,
   COE_VALUE_REQ_OPTS,
+  COE_READ_REQ_OPTS,
   COE_META_REQ_OPTS,
+  getEthercatReadTimeoutMs,
 } from './payloads';
 
 /**
@@ -140,7 +142,7 @@ export class SystemApi {
     return this.http.reqAndWait<CoeU8Data>(
       'coe_rd_u8',
       { slv_idx: slvIdx, index, sub_index: subIndex, val: 0 },
-      COE_VALUE_REQ_OPTS
+      COE_READ_REQ_OPTS
     );
   }
 
@@ -165,7 +167,7 @@ export class SystemApi {
     return this.http.reqAndWait<CoeU16Data>(
       'coe_rd_u16',
       { slv_idx: slvIdx, index, sub_index: subIndex, val: 0 },
-      COE_VALUE_REQ_OPTS
+      COE_READ_REQ_OPTS
     );
   }
 
@@ -190,7 +192,7 @@ export class SystemApi {
     return this.http.reqAndWait<CoeU32Data>(
       'coe_rd_u32',
       { slv_idx: slvIdx, index, sub_index: subIndex, val: 0 },
-      COE_VALUE_REQ_OPTS
+      COE_READ_REQ_OPTS
     );
   }
 
@@ -264,6 +266,8 @@ export class SystemApi {
   ): Promise<ApiResponse<CoeObjInfoData>> {
     const cacheKey = `coe_object_info_${slvIdx}_${objIdx}_${subIndex}`;
     const endpoint = `get_coe_object_info_inst/${slvIdx}/${objIdx}/${subIndex}`;
-    return this.coeCache.execute(cacheKey, () => this.http.get<CoeObjInfoData>(endpoint));
+    return this.coeCache.execute(cacheKey, () =>
+      this.http.get<CoeObjInfoData>(endpoint, { timeout: getEthercatReadTimeoutMs() })
+    );
   }
 }
