@@ -55,6 +55,91 @@ export class DeltaKinematics {
         });
     }
 
+    /**
+     * Calculate the end-effector position from the three measured joint angles.
+     * The Delta mechanism constrains the platform to the intersection of three
+     * lower-arm spheres, so this avoids relying on inconsistent Cartesian feedback.
+     */
+    public getEndEffectorPosition(jointAngles: number[]): Vector3 {
+        if (jointAngles.length < 3 || jointAngles.slice(0, 3).some(angle => !Number.isFinite(angle))) {
+            throw new Error('Delta forward kinematics requires three finite joint angles');
+        }
+
+        if (this.params.motorAngles.length !== 3 || this.baseJointPositions.length !== 3) {
+            throw new Error('Delta forward kinematics requires exactly three motor angles');
+        }
+
+        const geometry = [
+            this.params.baseRadius,
+            this.params.baseHeight,
+            this.params.platformRadius,
+            this.params.platformOffset,
+            this.params.upperArmLength,
+            this.params.lowerArmLength,
+            this.params.lowerArmOffset,
+            ...this.params.motorAngles
+        ];
+        if (geometry.some(value => !Number.isFinite(value)) ||
+            this.params.lowerArmLength <= this.params.lowerArmOffset) {
+            throw new Error('Delta forward kinematics has invalid geometry parameters');
+        }
+
+        const radAngles = jointAngles.slice(0, 3).map(angle => MathUtils.degToRad(angle));
+        const armJoints = this.calcJointPosFromAngles(radAngles);
+        const sphereCenters = armJoints.map((armJoint, i) => {
+            const motorAngle = this.params.motorAngles[i];
+            const platformJointOffset = new Vector3(
+                this.params.platformRadius * Math.cos(motorAngle),
+                this.params.platformRadius * Math.sin(motorAngle),
+                -this.params.platformOffset
+            );
+            return armJoint.clone().sub(platformJointOffset);
+        });
+
+        const [centerA, centerB, centerC] = sphereCenters;
+        const axisX = centerB.clone().sub(centerA);
+        const distance = axisX.length();
+        if (distance < 1e-9) {
+            throw new Error('Delta forward kinematics has coincident arm joints');
+        }
+        axisX.divideScalar(distance);
+
+        const centerAToC = centerC.clone().sub(centerA);
+        const projection = axisX.dot(centerAToC);
+        const axisY = centerAToC.clone().addScaledVector(axisX, -projection);
+        const perpendicularDistance = axisY.length();
+        if (perpendicularDistance < 1e-9) {
+            throw new Error('Delta forward kinematics arm joints are collinear');
+        }
+        axisY.divideScalar(perpendicularDistance);
+        const axisZ = new Vector3().crossVectors(axisX, axisY).normalize();
+
+        const x = distance / 2;
+        const y = (
+            projection * projection +
+            perpendicularDistance * perpendicularDistance -
+            2 * projection * x
+        ) / (2 * perpendicularDistance);
+        const lowerArmRadius = Math.sqrt(this.params.lowerArmLength ** 2 - this.params.lowerArmOffset ** 2);
+        const heightSquared = lowerArmRadius ** 2 - x ** 2 - y ** 2;
+        if (heightSquared < -1e-9) {
+            throw new Error('Delta joint angles do not produce a reachable end-effector position');
+        }
+
+        const height = Math.sqrt(Math.max(0, heightSquared));
+        const firstSolution = centerA.clone()
+            .addScaledVector(axisX, x)
+            .addScaledVector(axisY, y)
+            .addScaledVector(axisZ, height);
+        const secondSolution = centerA.clone()
+            .addScaledVector(axisX, x)
+            .addScaledVector(axisY, y)
+            .addScaledVector(axisZ, -height);
+
+        // The configured Delta frame's positive Z points toward the workspace.
+        return firstSolution.z >= secondSolution.z ? firstSolution : secondSolution;
+    }
+
     /** Calculate upper arm orientations */
     private calcUpperArmOrientations(jointAngles: number[]): Orientation[] {
         // Initial rotation to orient z-axis downwards

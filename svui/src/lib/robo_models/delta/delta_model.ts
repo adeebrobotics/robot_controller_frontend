@@ -1,4 +1,4 @@
-import { Vector3, Quaternion, Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
@@ -52,6 +52,10 @@ export class DeltaRobotModel implements RobotModel {
   private rootGroup = new Group();
   private partGroups = new Map<string, Group>();
   private isAssetsLoaded = false;
+  private lastValidOrientations: DeltaPartOrientations | null = null;
+  private hasWarnedAboutInvalidPose = false;
+
+  private static readonly MAX_POSE_DISAGREEMENT_METERS = 0.05;
 
   // ========== 3D Visualization Methods ==========
   
@@ -83,13 +87,30 @@ export class DeltaRobotModel implements RobotModel {
   getPartOrientations(position: any): DeltaPartOrientations {
     // Convert raw position data to DeltaPosition format
     const DeltaPosition = this.validateAndConvertPosition(position);
-    
-    // Use existing kinematics calculations
-    return this.kinematics.getOrientations(
+    const measuredPosition = new Vector3(...DeltaPosition.worldPos);
+    const jointDerivedPosition = this.kinematics.getEndEffectorPosition(DeltaPosition.jointAngles);
+    const disagreement = measuredPosition.distanceTo(jointDerivedPosition);
+
+    if (disagreement > DeltaRobotModel.MAX_POSE_DISAGREEMENT_METERS) {
+      if (!this.hasWarnedAboutInvalidPose) {
+        logger.warn(
+          `Ignoring inconsistent Delta feedback pose (${(disagreement * 1000).toFixed(0)} mm difference)`
+        );
+        this.hasWarnedAboutInvalidPose = true;
+      }
+
+      return this.lastValidOrientations ?? this.getDefaultOrientations();
+    }
+
+    this.hasWarnedAboutInvalidPose = false;
+
+    const orientations = this.kinematics.getOrientations(
       DeltaPosition.jointAngles, 
-      new Vector3(...DeltaPosition.worldPos), 
+      measuredPosition,
       DeltaPosition.rz
     );
+    this.lastValidOrientations = orientations;
+    return orientations;
   }
   
   /**
@@ -130,6 +151,8 @@ export class DeltaRobotModel implements RobotModel {
     this.rootGroup.clear();
     this.partGroups.clear();
     this.isAssetsLoaded = false;
+    this.lastValidOrientations = null;
+    this.hasWarnedAboutInvalidPose = false;
   }
   
   // ========== Private Implementation Methods ==========
@@ -141,10 +164,19 @@ export class DeltaRobotModel implements RobotModel {
    */
   private validateAndConvertPosition(rawPosition: any): DeltaPosition {
     // Handle both raw motion service format and standard RobotPosition format
+    if (!Array.isArray(rawPosition?.worldPos) || rawPosition.worldPos.length < 3 ||
+        !Array.isArray(rawPosition?.jointAngles) || rawPosition.jointAngles.length < 3) {
+      throw new Error('Delta feedback requires XYZ world position and three joint angles');
+    }
+
     const worldPos: [number, number, number] = rawPosition.worldPos.slice(0, 3)
     const jointAngles: number[] = rawPosition.jointAngles.slice(0, 3);
-    const rz: number = rawPosition.rz || rawPosition.worldPos[3]
+    const rz: number = rawPosition.rz ?? rawPosition.worldPos[3];
     const timestamp: number = rawPosition.timestamp || Date.now();
+
+    if (![...worldPos, ...jointAngles, rz].every(Number.isFinite)) {
+      throw new Error('Delta feedback contains non-finite position values');
+    }
 
     const degToRad = 1.0 //Math.PI / 180;
     return {
@@ -153,5 +185,17 @@ export class DeltaRobotModel implements RobotModel {
       rz: rz*degToRad,
       timestamp
     };
+  }
+
+  private getDefaultOrientations(): DeltaPartOrientations {
+    const defaultPosition = this.getDefaultPosition();
+    const endEffectorPosition = this.kinematics.getEndEffectorPosition(defaultPosition.jointAngles);
+    const orientations = this.kinematics.getOrientations(
+      defaultPosition.jointAngles,
+      endEffectorPosition,
+      defaultPosition.rz
+    );
+    this.lastValidOrientations = orientations;
+    return orientations;
   }
 }
