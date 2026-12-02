@@ -28,7 +28,7 @@
 
 <div class="editor-container">
   {#if browser && editorLoaded && CodeMirror}
-    <CodeMirror bind:value={code} lang={python()} />
+    <CodeMirror bind:value={code} lang={python()} lineWrapping={true} />
   {:else}
     <div class="editor-loading">
       <span class="text-muted-foreground">Loading editor...</span>

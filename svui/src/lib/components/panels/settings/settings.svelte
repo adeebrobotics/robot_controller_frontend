@@ -21,6 +21,7 @@
   import { systemService } from '$lib/services/system.service';
   import { pauseStatusTrackingForRestart } from '$lib/stores/system/runtime.svelte';
   import * as Tooltip from '$lib/components/ui/tooltip/index.js';
+  import { FilePlus2, FolderOpen, Save } from '@lucide/svelte';
   
   // Local reactive state variables
   let connectionError = $state("");
@@ -374,7 +375,7 @@
         <!-- Load Config: Dropdown -->
         <div class="flex flex-col gap-2">
           <div class="flex items-center gap-2">
-            <Label for="config-file-select">Load Config File</Label>
+            <Label for="config-file-select">Open Config File</Label>
             {#if configNeedsRestart}
               <Tooltip.Provider>
                 <Tooltip.Root>
@@ -397,11 +398,12 @@
             onValueChange={(v) => handleConfigFileSelect(v)}
             disabled={!connection.isConnected() || configFiles.length === 0}
           >
-            <Select.Trigger class="w-full">
+            <Select.Trigger id="config-file-select" class="w-full">
+              <FolderOpen class="mr-2 size-4 shrink-0" />
               {#if selectedConfigFile}
                 <span>{selectedConfigFile}</span>
               {:else}
-                Select config file...
+                Open config file...
               {/if}
             </Select.Trigger>
             <Select.Content>
@@ -419,20 +421,22 @@
         <!-- Action Buttons -->
         <div class="flex items-center gap-2">
           <Button
-            variant="default"
+            variant="outline"
             size="sm"
             onclick={writeToServer}
             disabled={loading || saving || !hasChanges || !connection.isConnected()}
           >
-            {saving ? "Saving..." : "Save Config"}
+            <Save class="mr-2 size-4" />
+            {saving ? "Saving..." : "Save"}
           </Button>
           <Button
-            variant="default"
+            variant="outline"
             size="sm"
             onclick={() => saveAsDialogOpen = true}
             disabled={loading || saving || !connection.isConnected()}
           >
-            Save As...
+            <FilePlus2 class="mr-2 size-4" />
+            Save As
           </Button>
           <Button
             variant="secondary"
