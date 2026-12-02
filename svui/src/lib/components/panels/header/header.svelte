@@ -39,7 +39,7 @@
 </script>
 
 <header
-  class="bg-background sticky top-0 z-10 flex h-[57px] items-center gap-1 border-b px-4"
+  class="bg-background sticky top-0 z-10 flex h-14.25 items-center gap-1 border-b px-4"
 >
    <a href="https://adeebrobotics.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Adeeb Robotics website">
      <img src={AdeebLogo} alt="Adeeb Robotics" class="h-10 w-auto" />

@@ -164,7 +164,7 @@
         {#if isOfflineMode()}
             <div class="mb-3 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                 <div class="flex items-start gap-2">
-                    <AlertTriangle class="h-4 w-4 text-yellow-600 dark:text-yellow-400 mt-0.5 flex-shrink-0" />
+                    <AlertTriangle class="h-4 w-4 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />
                     <div class="text-xs text-yellow-800 dark:text-yellow-200">
                         <p class="font-medium">Not connected</p>
                     </div>

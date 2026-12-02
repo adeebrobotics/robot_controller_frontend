@@ -20,7 +20,7 @@
 <ModeWatcher />
 <div class="h-screen w-full">
 	<Nav />
-	<div class="flex flex-col ml-[53px] h-full">
+	<div class="flex flex-col ml-13.25 h-full">
 		<header>
 			<Header />
 		</header>

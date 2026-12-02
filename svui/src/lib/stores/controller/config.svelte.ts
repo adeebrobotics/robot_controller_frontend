@@ -427,10 +427,15 @@ export function createConfigStore() {
       }
       
       // Preserve existing _uid
+      const currentComponent = components[index];
+      const currentUid =
+        '_uid' in currentComponent && typeof currentComponent._uid === 'string'
+          ? currentComponent._uid
+          : undefined;
       components[index] = {
-        ...components[index],
+        ...currentComponent,
         ...updates,
-        _uid: components[index]._uid || updates._uid || nanoid(8)
+        _uid: currentUid || updates._uid || nanoid(8)
       };
       
       const update = {} as Partial<Config>;

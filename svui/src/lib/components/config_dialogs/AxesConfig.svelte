@@ -15,14 +15,14 @@
     onCancel, 
     onEdit,
     onBack
-  } = $props<{
+  }: {
     item: AxisConfig;
     editMode?: boolean;
     onSave: (data: AxisConfig) => void;
     onCancel: () => void;
     onEdit: () => void;
     onBack: () => void;
-  }>();
+  } = $props();
   
   // Local state for editing - using $state for reactivity
   let editingAxis = $state<AxisConfig | null>(null);

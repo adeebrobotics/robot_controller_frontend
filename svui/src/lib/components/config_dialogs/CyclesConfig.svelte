@@ -17,14 +17,14 @@
     onCancel,
     onEdit,
     onBack
-  } = $props<{
+  }: {
     item: CycleConfig;
     editMode?: boolean;
     onSave: (data: CycleConfig) => void;
     onCancel: () => void;
     onEdit: () => void;
     onBack: () => void;
-  }>();
+  } = $props();
   
   // Local state for editing - using $state for reactivity
   let editingCycle = $state<CycleConfig | null>(null);

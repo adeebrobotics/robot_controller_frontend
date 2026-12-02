@@ -13,13 +13,13 @@
     onSave,
     onCancel,
     onEdit
-  } = $props<{
+  }: {
     item: Ethercat;
     editMode?: boolean;
     onSave: (data: Ethercat) => void;
     onCancel: () => void;
     onEdit: () => void;
-  }>();
+  } = $props();
   
   // Local state for editing - using $state for reactivity
   let editingEthercat = $state<Ethercat | null>(null);

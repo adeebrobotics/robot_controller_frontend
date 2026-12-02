@@ -111,7 +111,7 @@
 
       <!-- Active filter badges -->
       {#if hasActiveFilters()}
-        <div class="flex flex-wrap gap-1 max-w-[300px] overflow-hidden">
+        <div class="flex flex-wrap gap-1 max-w-75 overflow-hidden">
             {#each selectedTypes.slice(0, 25) as type}
             <Badge variant="outline" class="{getTypeColorClasses(type)} text-[10px] py-0 h-5">
               {type}

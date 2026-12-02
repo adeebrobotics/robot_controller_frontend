@@ -10,7 +10,7 @@
     onConfirm,
     onCancel,
     onOpenChange
-  } = $props<{
+  }: {
     open?: boolean;
     title?: string;
     message?: string;
@@ -20,7 +20,7 @@
     onConfirm?: () => void;
     onCancel?: () => void;
     onOpenChange?: (isOpen: boolean) => void;
-  }>();
+  } = $props();
   
   // Handle dialog close
   function handleClose() {

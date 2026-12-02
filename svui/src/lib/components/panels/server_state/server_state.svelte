@@ -87,7 +87,7 @@
 <div class="relative isolate flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-background p-4 shadow-sm">
     <div
         aria-hidden="true"
-        class={`pointer-events-none absolute inset-0 bg-gradient-to-br ${isDisconnected() ? 'from-destructive/10 via-transparent to-primary/5' : 'from-primary/10 via-transparent to-emerald-500/10'}`}
+        class={`pointer-events-none absolute inset-0 bg-linear-to-br ${isDisconnected() ? 'from-destructive/10 via-transparent to-primary/5' : 'from-primary/10 via-transparent to-emerald-500/10'}`}
     ></div>
     <div
         aria-hidden="true"

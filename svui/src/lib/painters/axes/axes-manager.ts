@@ -1,4 +1,5 @@
 import { BaseAxis } from './base-axis';
+import { SegmentedAxis } from './segmented-axis';
 import type { AxisChangeEvent } from './axis-types';
 
 /**
@@ -98,22 +99,24 @@ export class AxesManager {
                 clickedAxis = true;
                 
                 // Stop any ongoing animation for this axis to make interaction more responsive
-                if (this.axes[i].handleState.animating) {
-                    this.axes[i].handleState.animating = false;
+                const axis = this.axes[i];
+                if (axis instanceof SegmentedAxis && axis.handleState.animating) {
+                    axis.handleState.animating = false;
                     needsRedraw = true;
                 }
                 
                 // If clicking the same axis, toggle selection
                 if (this.selectedAxisIndex === i) {
-                    this.axes[i].setSelected(false);
+                    axis.setSelected(false);
                     this.selectedAxisIndex = -1;
                 } else {
                     // Clear previous selection and stop any animation
                     if (this.selectedAxisIndex !== -1) {
-                        this.axes[this.selectedAxisIndex].setSelected(false);
+                        const previousAxis = this.axes[this.selectedAxisIndex];
+                        previousAxis.setSelected(false);
                         // Stop animation for previously selected axis
-                        if (this.axes[this.selectedAxisIndex].handleState.animating) {
-                            this.axes[this.selectedAxisIndex].handleState.animating = false;
+                        if (previousAxis instanceof SegmentedAxis && previousAxis.handleState.animating) {
+                            previousAxis.handleState.animating = false;
                             needsRedraw = true;
                         }
                     }
@@ -121,9 +124,11 @@ export class AxesManager {
                     // Set new selection
                     this.selectedAxisIndex = i;
                     this.activeAxisIndex = i;
-                    this.axes[i].setSelected(true);
-                    this.axes[i].startDragging();
-                    this.axes[i].updateHandleFromPoint(coords);
+                    axis.setSelected(true);
+                    if (axis instanceof SegmentedAxis) {
+                        axis.startDragging();
+                        axis.updateHandleFromPoint(coords);
+                    }
                 }
                 break;
             }
@@ -146,8 +151,9 @@ export class AxesManager {
         const coords = this.getCanvasCoordinates(event);
         
         // If an axis is being dragged, update its position
-        if (this.activeAxisIndex !== -1 && this.axes[this.activeAxisIndex].handleState.isDragging) {
-            this.axes[this.activeAxisIndex].updateHandleFromPoint(coords);
+        const activeAxis = this.activeAxisIndex === -1 ? null : this.axes[this.activeAxisIndex];
+        if (activeAxis instanceof SegmentedAxis && activeAxis.handleState.isDragging) {
+            activeAxis.updateHandleFromPoint(coords);
             this.draw();
             return;
         }
@@ -186,7 +192,8 @@ export class AxesManager {
      */
     handleMouseUp(): void {
         if (this.activeAxisIndex !== -1) {
-            this.axes[this.activeAxisIndex].stopDragging();
+            const activeAxis = this.axes[this.activeAxisIndex];
+            if (activeAxis instanceof SegmentedAxis) activeAxis.stopDragging();
             this.activeAxisIndex = -1;
             
             // Start animation loop if not already running
@@ -211,7 +218,7 @@ export class AxesManager {
         
         // Update all axes animations
         for (const axis of this.axes) {
-            if (axis.handleState.animating) {
+            if (axis instanceof SegmentedAxis && axis.handleState.animating) {
                 axis.updateAnimation(timestamp);
                 animating = true;
             }

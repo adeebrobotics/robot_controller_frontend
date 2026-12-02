@@ -217,6 +217,7 @@ describe('UI Config Architecture', () => {
       setUiConfig({
         ...DEFAULT_UI_CONFIG,
         visualization: {
+          ...DEFAULT_UI_CONFIG.visualization,
           enableInterpolation: false
         }
       });

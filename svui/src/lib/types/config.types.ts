@@ -36,6 +36,8 @@ export interface Axis {
     gear_ratio: number;
     /** Slave index */
     slv_idx?: number;
+    /** Network index */
+    network_idx?: number;
     /** Whether the axis is linear (optional) */
     linear?: boolean;
     /** Minimum position limit (optional) */
@@ -356,14 +358,6 @@ export interface Config {
     version?: string;
     /** Optional deprecated model property (for backward compatibility) */
     model?: string;
-}
-
-// Configuration file response data
-export interface ConfigFileData {
-    /** Configuration */
-    config?: Config;
-    /** Name of config file in config_files forder in backend */
-    file_name?: string;
 }
 
 export type ConfigType =

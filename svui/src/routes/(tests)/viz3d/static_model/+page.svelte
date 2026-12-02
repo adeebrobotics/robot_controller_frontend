@@ -14,7 +14,7 @@
 
     // Effect: Update robot visuals when part orientations change
     $effect(() => {
-        const orientations = roboVizStore.partOrientations();
+        const orientations = roboVizStore.getLatestOrientations();
         const model = roboVizStore.currentModel();
         
         if (!isInitialized || !renderer || !orientations || !model) return;

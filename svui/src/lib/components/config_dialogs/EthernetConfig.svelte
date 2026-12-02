@@ -16,13 +16,13 @@
     onSave,
     onCancel,
     onEdit
-  } = $props<{
+  }: {
     item: Ethernet;
     editMode?: boolean;
     onSave: (data: Ethernet) => void;
     onCancel: () => void;
     onEdit: () => void;
-  }>();
+  } = $props();
 
   // Local state for editing - using $state for reactivity
   let editingEthernet = $state<Ethernet | null>(null);

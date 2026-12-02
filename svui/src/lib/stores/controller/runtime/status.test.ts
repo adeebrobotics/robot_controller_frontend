@@ -8,7 +8,7 @@ function makeStatus(x: number, joint0: number, timestamp: number): StatusData {
     rslt: 0,
     timestamp,
     axes_status: [
-      { servo_on: true, alarms: [] }
+      { curr_pos: 0, servo_on: true, alarms: [] }
     ],
     groups_status: [
       {

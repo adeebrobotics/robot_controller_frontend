@@ -334,7 +334,7 @@ result`;
 </script>
 
 <Card class="flex flex-col gap-0 h-full {className}">
-  <CardHeader class="flex-shrink-0">
+  <CardHeader class="shrink-0">
     <div class="flex items-center justify-between w-full">
       <div class="flex items-center gap-2">
         <Badge variant={statusVariant}>

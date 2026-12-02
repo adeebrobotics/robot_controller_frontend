@@ -4,6 +4,7 @@
   import { logger } from "$lib/utils/logger";
   import { Button } from "$lib/components/ui/button";
   import { onMount } from "svelte";
+  import type { SyslogMessage } from "$lib/types/syslog.types";
   
   // Enable syslog integration for the console logger
   logger.enableSyslog(true, 'ui');
@@ -33,7 +34,7 @@
     syslog.clear();
   }
   
-  let messages = [];
+  let messages: SyslogMessage[] = [];
   
   onMount(() => {
     // Subscribe to the syslog messages store

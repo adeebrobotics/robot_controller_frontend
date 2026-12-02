@@ -57,7 +57,8 @@ export function createNewGroup(groupData?: Partial<GroupConfig>): GroupConfig {
         upper_arm_cm_inertia: 1000
       }
     },
-    ...groupData
+    ...groupData,
+    blending: groupData?.blending ?? 'none'
   };
 }
 

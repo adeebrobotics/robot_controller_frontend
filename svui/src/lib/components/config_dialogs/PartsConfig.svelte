@@ -22,14 +22,14 @@
     onCancel,
     onEdit,
     onBack
-  } = $props<{
+  }: {
     item: Part;
     editMode?: boolean;
     onSave: (item: Part) => void;
     onCancel: () => void;
     onEdit: () => void;
     onBack: () => void;
-  }>();
+  } = $props();
   
   let editingPart = $state<Part | null>(null);
   let originalPart = $state<Part | null>(null);
@@ -42,7 +42,7 @@
     try {
       editingPart = deepClone(item);
       originalPart = deepClone(item);
-      logger.debug('Part config loaded:', item.id);
+      logger.debug('Part config loaded:', item.label);
     } catch (error) {
       logger.error('Error initializing part edit buffer:', error);
     }

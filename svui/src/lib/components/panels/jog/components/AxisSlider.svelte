@@ -73,7 +73,7 @@
   <!-- Line 1: Label, Buttons + Step Size, Servo/Zero Stack -->
   <div class="flex items-center gap-3 mb-2">
     <!-- Left: Axis Label -->
-    <h4 class="font-medium text-sm {COLOR_CLASSES[color].text} min-w-[60px]">{label}</h4>
+    <h4 class="font-medium text-sm {COLOR_CLASSES[color].text} min-w-15">{label}</h4>
 
     <!-- Middle: Slider Buttons and Step Size -->
     <div class="flex flex-col gap-1">
@@ -126,7 +126,7 @@
         aria-pressed={servoEnabled}
         disabled={disabled || servoTogglePending}
         onclick={toggleServo}
-        class="inline-flex min-w-[70px] h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {servoEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
+        class="inline-flex min-w-17.5 h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {servoEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
         aria-label={`Toggle servo for ${label}`}
       >
         <Power class="size-3 mr-1" />

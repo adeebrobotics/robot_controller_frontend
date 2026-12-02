@@ -179,7 +179,7 @@ describe('World Jog Layout & Axis Drawing', () => {
       expect(rxAxis).toBeDefined();
 
       // Click near the positive end tip
-      const endTipPos = (rxAxis as any).getPositionAtAngle(rxAxis.params.endAngle);
+      const endTipPos = rxAxis.getPositionAtAngle(rxAxis.params.endAngle);
       const handled = rxAxis.handleClick(endTipPos);
 
       expect(handled).toBe(true);
@@ -198,7 +198,7 @@ describe('World Jog Layout & Axis Drawing', () => {
       expect(ryAxis).toBeDefined();
 
       // Click near start tip (negative)
-      const startTipPos = (ryAxis as any).getPositionAtAngle(ryAxis.params.startAngle);
+      const startTipPos = ryAxis.getPositionAtAngle(ryAxis.params.startAngle);
       const handled = ryAxis.handleClick(startTipPos);
 
       expect(handled).toBe(true);

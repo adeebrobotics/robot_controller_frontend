@@ -1,6 +1,7 @@
 import type { ApiResponse, ConfigSaveData } from './types';
 import type { RobotApi } from './client';
-import type { Config, ConfigFileData } from '$lib/types/config.types';
+import type { Config } from '$lib/types/config.types';
+import type { ConfigFileData } from './types';
 
 
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;

@@ -1,6 +1,6 @@
 <!-- src/lib/components/CoeValueDialog.svelte -->
 <script lang="ts">
-  export type CoeDialogInit = {
+  type CoeDialogInit = {
     title?: string;
     baseDataType?: string;      // e.g. "U8" | "U16" | "U32" | "U64" | "S16" | "INT" | ...
     initialValueText?: string;  // table cell value (decimal or 0x...)
@@ -296,15 +296,22 @@
 </script>
 
 {#if open}
-  <div class="fixed inset-0 bg-black/50 z-40" on:click={onCancel}></div>
+  <button
+    type="button"
+    class="fixed inset-0 z-40 bg-black/50"
+    aria-label="Close value dialog"
+    on:click={onCancel}
+  ></button>
 
-  <div
-    class="fixed left-1/2 top-1/2 w-[620px] max-w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background shadow-2xl z-50"
-    on:keydown={onKeyDown}
+  <dialog
+    open
+    aria-labelledby="coe-dialog-title"
     tabindex="0"
+    class="fixed left-1/2 top-1/2 z-50 m-0 w-155 max-w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-0 text-foreground shadow-2xl"
+    on:keydown={onKeyDown}
   >
     <div class="p-3 border-b font-semibold text-sm flex items-center justify-between">
-      <span>{init.title ?? 'Set Value Dialog'}</span>
+      <span id="coe-dialog-title">{init.title ?? 'Set Value Dialog'}</span>
       <button class="px-2 py-1 rounded border text-xs hover:bg-muted/40" on:click={focusHex}>Hex Edit…</button>
     </div>
 
@@ -430,5 +437,5 @@
         OK
       </button>
     </div>
-  </div>
+  </dialog>
 {/if}

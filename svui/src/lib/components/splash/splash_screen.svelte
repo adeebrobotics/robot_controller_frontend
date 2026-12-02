@@ -428,10 +428,10 @@
 
                         {#if configError && !isLoadingConfig}
                             <div class="flex items-start text-destructive text-sm mt-2 p-2 bg-destructive/10 rounded border border-destructive/20">
-                                <AlertCircle class="h-4 w-4 mr-2 mt-0.5 flex-shrink-0" />
+                                <AlertCircle class="h-4 w-4 mr-2 mt-0.5 shrink-0" />
                                 <div>
                                     <p class="font-medium">Configuration Error:</p>
-                                    <p class="whitespace-pre-wrap break-words">{configError}</p>
+                                    <p class="whitespace-pre-wrap wrap-break-word">{configError}</p>
                                 </div>
                             </div>
                         {/if}

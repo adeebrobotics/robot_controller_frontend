@@ -31,7 +31,7 @@
     title = "",
     description = "",
     widthClass = "sm:max-w-4xl"
-  } = $props<{
+  }: {
     item?: any;  // Generic item prop for detail/edit views - can be typed more specifically if needed
     store: any;
     itemType: CfgType;
@@ -42,7 +42,7 @@
     title?: string;
     description?: string;
     widthClass?: string;
-  }>();
+  } = $props();
 
   // Track open state changes and load data when dialog opens
   $effect(() => {
@@ -348,7 +348,7 @@
         onRemoveLast={handleRemove}
         title={toPluralName(itemType)}
         itemName={toSingularName(itemType)}
-        getItemContent={(item, index) => {
+        getItemContent={(item: { id?: string }, index: number) => {
           if (itemType === CfgType.CAMERA) {
             return item.id || `Camera ${index}`;
           }
@@ -476,11 +476,12 @@
     </div>
     <ConfirmDialog
       open={confirmDialogOpen}
-      onOpenChange={(isOpen) => confirmDialogOpen = isOpen}
+      onOpenChange={(isOpen: boolean) => confirmDialogOpen = isOpen}
       title={`Remove ${toSingularName(itemType)}`}
       message={`Are you sure you want to remove this ${toSingularName(itemType)}? This action cannot be undone.`}
       confirmLabel="Remove"
       onConfirm={() => pendingAction?.()}
+      onCancel={() => pendingAction = null}
       destructive={true}
     />
 

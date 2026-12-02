@@ -8,7 +8,7 @@
     title = "Items",
     itemName = "Item",
     getItemContent = (item: any, index: number) => `${itemName} ${index}`
-  } = $props<{
+  }: {
     items: any[];
     onSelect?: (uid: string, item: any, index: number) => void;
     onAdd?: () => void;
@@ -17,7 +17,7 @@
     title?: string;
     itemName?: string;
     getItemContent?: (item: any, index: number) => string;
-  }>();
+  } = $props();
 </script>
  
 <div class="space-y-4">
@@ -37,7 +37,7 @@
         <div class="flex justify-between">
           <button 
             type="button"
-            class="text-left w-full cursor-pointer flex-grow bg-transparent border-0"
+            class="text-left w-full cursor-pointer grow bg-transparent border-0"
             onclick={() => onSelect?.(item._uid, item, index)}
           >
             {getItemContent(item, index)}

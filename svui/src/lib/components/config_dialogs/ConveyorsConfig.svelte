@@ -13,14 +13,14 @@
     onCancel, 
     onEdit,
     onBack
-  } = $props<{
+  }: {
     item: Conveyor;
     editMode?: boolean;
     onSave: (data: Conveyor) => void;
     onCancel: () => void;
     onEdit: () => void;
     onBack: () => void;
-  }>();
+  } = $props();
   
   // Local state for editing - using $state for reactivity
   let editingConveyor = $state<Conveyor | null>(null);

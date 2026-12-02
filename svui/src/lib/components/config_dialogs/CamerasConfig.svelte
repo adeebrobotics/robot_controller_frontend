@@ -16,14 +16,14 @@
     onCancel, 
     onEdit,
     onBack
-  } = $props<{
+  }: {
     item: Camera;
     editMode?: boolean;
     onSave: (data: Camera) => void;
     onCancel: () => void;
     onEdit: () => void;
     onBack: () => void;
-  }>();
+  } = $props();
   
   // Local state for editing - using $state for reactivity
   let editingCamera = $state<Camera | null>(null);

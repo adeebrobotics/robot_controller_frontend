@@ -34,7 +34,7 @@ export class SimpleTiltedCircleAxis extends BaseAxis {
     /**
      * Get position on the tilted circle at given angle
      */
-    private getPositionAtAngle(angle: number): [number, number] {
+    getPositionAtAngle(angle: number): [number, number] {
         return DrawingUtils.getPointOnTiltedCircle(
             this.params.center, 
             this.params.radius, 

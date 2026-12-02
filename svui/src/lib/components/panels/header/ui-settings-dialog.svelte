@@ -19,7 +19,7 @@
     { key: 'ry', label: 'RY axis' }
   ] as const;
 
-  let { open = $bindable(false) } = $props<{ open?: boolean }>();
+  let { open = $bindable(false) }: { open?: boolean } = $props();
   let draft = $state<UiConfig>(cloneConfig(uiConfig.current));
   let axisPaletteText = $state('');
   let saveError = $state('');

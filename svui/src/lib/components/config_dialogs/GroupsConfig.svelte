@@ -19,14 +19,14 @@ type EditableGroup = GroupConfig & {
     onCancel, 
     onEdit,
     onBack
-  } = $props<{
+  }: {
     item: GroupConfig;
     editMode?: boolean;
     onSave: (data: GroupConfig) => void;
     onCancel: () => void;
     onEdit: () => void;
     onBack: () => void;
-  }>();
+  } = $props();
 
   // --- 2. Local State for Editing ---
   // Variables $state must be defined before being used in any functions or effects

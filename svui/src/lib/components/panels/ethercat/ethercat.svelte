@@ -675,19 +675,18 @@
   <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
     <span class="mr-1 whitespace-nowrap text-[11px] font-semibold tracking-wide text-zinc-600 dark:text-zinc-300">EtherCAT CoE</span>
 
-    <nav class="flex min-w-0 flex-1 flex-wrap gap-1" role="tablist" aria-label="EtherCAT slaves">
+    <div class="flex min-w-0 flex-1 flex-wrap gap-1" role="group" aria-label="EtherCAT slaves">
       {#each slaveList as slave (slave)}
         <button
           type="button"
-          role="tab"
-          aria-selected={slave === activeSlave}
+          aria-pressed={slave === activeSlave}
           class="rounded-full border px-3 py-1 text-[11px] transition-colors {slave === activeSlave
             ? 'border-transparent bg-blue-100 font-medium text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
             : 'border-zinc-300 text-zinc-500 hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-400 dark:hover:bg-zinc-700'}"
           on:click={() => selectSlave(slave)}
         >Slave {slave}</button>
       {/each}
-    </nav>
+    </div>
 
     <button
       type="button"
@@ -760,7 +759,7 @@
           {#each parents as parent (parent.key)}
             <tr
               data-coe-row-key={parent.key}
-              class="h-[30px] border-b border-cyan-100/70 odd:bg-cyan-50/60 hover:bg-cyan-100/70 dark:border-zinc-800 odd:dark:bg-cyan-950/15 dark:hover:bg-zinc-800 {isWritable(parent) ? 'cursor-pointer' : ''}"
+              class="h-7.5 border-b border-cyan-100/70 odd:bg-cyan-50/60 hover:bg-cyan-100/70 dark:border-zinc-800 odd:dark:bg-cyan-950/15 dark:hover:bg-zinc-800 {isWritable(parent) ? 'cursor-pointer' : ''}"
               title={isWritable(parent) ? 'Double-click to edit this value' : undefined}
               on:dblclick={() => openEditor(parent)}
               on:keydown={(event) => event.key === 'Enter' && openEditor(parent)}
@@ -830,12 +829,18 @@
 </div>
 
 {#if dialogOpen && editingRow}
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" on:click={(event) => event.target === event.currentTarget && closeEditor()}>
-    <section
-      class="w-full max-w-md overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
-      role="dialog"
-      aria-modal="true"
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <button
+      type="button"
+      class="absolute inset-0 size-full"
+      aria-label="Close CoE editor"
+      on:click={closeEditor}
+    ></button>
+    <dialog
+      open
       aria-labelledby="coe-edit-title"
+      tabindex="0"
+      class="relative z-10 m-0 w-full max-w-md overflow-hidden rounded-lg border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
       on:keydown={handleDialogKeydown}
     >
       <header class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
@@ -863,6 +868,6 @@
         <button type="button" class="rounded px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-200 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-700" on:click={closeEditor} disabled={isWriting}>Cancel</button>
         <button type="button" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50" on:click={commitWrite} disabled={isWriting}>{isWriting ? 'Writing…' : 'Write value'}</button>
       </footer>
-    </section>
+    </dialog>
   </div>
 {/if}
