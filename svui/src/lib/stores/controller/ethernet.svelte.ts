@@ -41,8 +41,8 @@ export function updateEthernetConfig(ethernet: Ethernet): boolean {
 export function validateEthernetConfig(ethernet: Ethernet): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
-  if (!ethernet.interface_name || ethernet.interface_name.trim() === '') {
-    errors.push('Interface name is required');
+  if (ethernet.interface_name !== null && ethernet.interface_name.trim() === '') {
+    errors.push('Interface name must be null or a non-empty interface name');
   }
 
   if (ethernet.prioritize_usr_space_eth_drv === undefined || ethernet.prioritize_usr_space_eth_drv === null) {
@@ -58,7 +58,7 @@ export function validateEthernetConfig(ethernet: Ethernet): { valid: boolean; er
 // Reset ethernet to default values
 export function resetEthernetConfig(): Ethernet {
   return {
-    interface_name: '',
+    interface_name: null,
     prioritize_usr_space_eth_drv: false
   };
 }

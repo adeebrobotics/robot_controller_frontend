@@ -54,8 +54,8 @@ type EditableGroup = GroupConfig & {
      
       const clone = JSON.parse(JSON.stringify(item));
 
-      if (clone.blending === null || clone.blending === undefined) {
-        clone.blending = ""; 
+      if (clone.blending === undefined) {
+        clone.blending = null;
       }
       
       if (!clone.axs_idx_vec) clone.axs_idx_vec = [];
@@ -71,7 +71,12 @@ type EditableGroup = GroupConfig & {
       const matchedType = validTypes.find(
         (t) => typeof currentType === "string" && currentType.toLowerCase() === t.toLowerCase()
       );
-      clone.end_eff = { ...clone.end_eff, type: matchedType ?? "Suction" };
+      clone.end_eff = {
+        ...clone.end_eff,
+        type: matchedType ?? "Suction",
+        engage: clone.end_eff?.engage ?? { axs_idx: 0, bit_off: 0, delay: 0 }
+      };
+      clone.world_type ??= "XYZ";
 
       editingGroup = clone;
       originalGroup = JSON.parse(JSON.stringify(clone));
@@ -322,6 +327,20 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
             </div>
           </div>
 
+          <!-- World Coordinate System -->
+          <div class="grid gap-2">
+            <Label>World Coordinate System:</Label>
+            <select
+              bind:value={editingGroup.world_type}
+              disabled={!editMode}
+              class="border rounded px-3 py-2"
+            >
+              <option value="XYZ">XYZ</option>
+              <option value="XYZRz">XYZRz</option>
+              <option value="XYZRxyz">XYZRxyz</option>
+            </select>
+          </div>
+
           <!-- Position - now without extra borders -->
           <div class="grid gap-2">
             <Label>Position:</Label>
@@ -376,9 +395,11 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         variant={editingGroup.end_eff?.type === 'Suction' ? 'default' : 'outline'}
         onclick={() => {
           if (editingGroup) {
+            const engage = editingGroup.end_eff?.engage ?? { axs_idx: 0, bit_off: 0, delay: 0 };
             editingGroup.end_eff = {
               ...editingGroup.end_eff,
-              type: 'Suction'
+              type: 'Suction',
+              engage
             };
           }
         }}
@@ -391,9 +412,11 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         variant={editingGroup.end_eff?.type === 'Gripper' ? 'default' : 'outline'}
         onclick={() => {
           if (editingGroup) {
+            const engage = editingGroup.end_eff?.engage ?? { axs_idx: 0, bit_off: 0, delay: 0 };
             editingGroup.end_eff = {
               ...editingGroup.end_eff,
-              type: 'Gripper'
+              type: 'Gripper',
+              engage
             };
           }
         }}
@@ -404,6 +427,62 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
   {:else}
     <div class="text-sm text-muted-foreground">
       {editingGroup?.end_eff?.type ?? "Suction"}
+    </div>
+  {/if}
+</div>
+
+<!-- End-Effector Signals -->
+<Separator />
+<div class="grid gap-4">
+  <h3 class="text-lg font-medium">End-Effector Signals</h3>
+
+  {#if editingGroup?.end_eff}
+    <div class="grid gap-4">
+      <h4 class="text-sm font-medium">Engage</h4>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="grid gap-2">
+          <Label>Axis Index</Label>
+          <Input type="number" bind:value={editingGroup.end_eff.engage.axs_idx} disabled={!editMode} />
+        </div>
+        <div class="grid gap-2">
+          <Label>Bit Offset</Label>
+          <Input type="number" bind:value={editingGroup.end_eff.engage.bit_off} disabled={!editMode} />
+        </div>
+        <div class="grid gap-2">
+          <Label>Delay (s)</Label>
+          <Input type="number" step="0.01" bind:value={editingGroup.end_eff.engage.delay} disabled={!editMode} />
+        </div>
+      </div>
+
+      <h4 class="text-sm font-medium">Eject</h4>
+      {#if editingGroup.end_eff.eject}
+        <div class="grid grid-cols-3 gap-3">
+          <div class="grid gap-2">
+            <Label>Axis Index</Label>
+            <Input type="number" bind:value={editingGroup.end_eff.eject.axs_idx} disabled={!editMode} />
+          </div>
+          <div class="grid gap-2">
+            <Label>Bit Offset</Label>
+            <Input type="number" bind:value={editingGroup.end_eff.eject.bit_off} disabled={!editMode} />
+          </div>
+          <div class="grid gap-2">
+            <Label>Delay (s)</Label>
+            <Input type="number" step="0.01" bind:value={editingGroup.end_eff.eject.delay} disabled={!editMode} />
+          </div>
+        </div>
+      {:else if editMode}
+        <Button
+          size="sm"
+          variant="outline"
+          onclick={() => {
+            if (editingGroup?.end_eff) {
+              editingGroup.end_eff.eject = { axs_idx: 0, bit_off: 0, delay: 0 };
+            }
+          }}
+        >
+          Add Eject Signal
+        </Button>
+      {/if}
     </div>
   {/if}
 </div>
@@ -829,12 +908,25 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
     </div>
 
     <div class="grid gap-2 mt-4">
-      <Label>Model Name:</Label>
-      <Input 
-        type="text"
-        bind:value={editingGroup.model_name}
-        disabled={!editMode}
-      />
+      <Label for="model-name">Model Name:</Label>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <select
+          id="model-name"
+          class="border rounded px-3 py-2"
+          bind:value={editingGroup.model_name}
+          disabled={!editMode}
+        >
+          <option value={undefined}>No model</option>
+          <option value="Adeeb-D1000Z">Adeeb-D1000Z</option>
+          <option value="KUKA-LBR-iiwa-14-R820">KUKA-LBR-iiwa-14-R820</option>
+        </select>
+        <Input
+          type="text"
+          placeholder="Custom model/folder name"
+          bind:value={editingGroup.model_name}
+          disabled={!editMode}
+        />
+      </div>
     </div>
   {/if}
   <!-- Header with Edit/Save/Cancel buttons -->

@@ -54,7 +54,7 @@ export const validateEthercat = (ethercat: Ethercat): void => {
     validateNumber(ethercat.cycle_time, 'cycle_time');
     validateNumber(ethercat.shift_time, 'shift_time');
 
-    if (ethercat.rx_frame_timeout !== undefined) {
+    if (ethercat.rx_frame_timeout !== undefined && ethercat.rx_frame_timeout !== null) {
         validateNumber(ethercat.rx_frame_timeout, 'rx_frame_timeout');
     }
 };
@@ -124,7 +124,9 @@ export const validateCycle = (cycle: Cycle): void => {
   validateNumber(cycle.prt_idx, 'prt_idx');
   validateNumber(cycle.prcn, 'prcn');
   validateNumber(cycle.cnv_pickup_timeout, 'cnv_pickup_timeout');
-  validateNumber(cycle.cnv_spd, 'cnv_spd');
+  if (cycle.cnv_spd !== null) {
+    validateNumber(cycle.cnv_spd, 'cnv_spd');
+  }
 
   // String field
   validateString(cycle.cycle_type, 'cycle_type');
@@ -251,7 +253,9 @@ export const validateEndEffector = (eff: any, prefix = "end_eff"): void => {
     eff.type = normalized;
  
     validateEndEffectorSignal(eff.engage, `${prefix}.engage`);
-    validateEndEffectorSignal(eff.eject, `${prefix}.eject`);
+    if (eff.eject !== undefined && eff.eject !== null) {
+        validateEndEffectorSignal(eff.eject, `${prefix}.eject`);
+    }
 };
       
 export const validateGroup = (group: Group): void => {

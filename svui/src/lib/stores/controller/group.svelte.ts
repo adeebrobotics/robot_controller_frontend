@@ -58,7 +58,7 @@ export function createNewGroup(groupData?: Partial<GroupConfig>): GroupConfig {
       }
     },
     ...groupData,
-    blending: groupData?.blending ?? 'none'
+    blending: groupData?.blending ?? null
   };
 }
 

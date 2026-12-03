@@ -119,7 +119,7 @@
     hasErrors = true;
   }
   
-  if (config.rx_frame_timeout !== undefined && (config.rx_frame_timeout <= 0 || isNaN(config.rx_frame_timeout))) {
+  if (config.rx_frame_timeout !== undefined && config.rx_frame_timeout !== null && (config.rx_frame_timeout <= 0 || isNaN(config.rx_frame_timeout))) {
     validationErrors.rx_frame_timeout = "RX frame timeout must be a positive number";
     hasErrors = true;
   }

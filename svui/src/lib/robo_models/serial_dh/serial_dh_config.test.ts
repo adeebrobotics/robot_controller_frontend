@@ -8,6 +8,7 @@ function createSerialGroup(jointCount: number): Group {
     axs_idx_vec: Array.from({ length: jointCount }, (_, index) => index),
     pos: [0, 0, 0, 0, 0, 0],
     blending: 'none',
+    world_type: 'XYZ',
     group_type: {
       SerialDH: {
         theta: Array(jointCount).fill(90),

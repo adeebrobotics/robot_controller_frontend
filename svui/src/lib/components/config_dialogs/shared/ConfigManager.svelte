@@ -44,13 +44,19 @@
     widthClass?: string;
   } = $props();
 
-  // Track open state changes and load data when dialog opens
+  let wasDialogOpen = false;
+
+  // Load data only when the dialog transitions from closed to open.
+  // Configuration updates caused by Save must not reinitialize the view.
   $effect(() => {
     if (DEBUG) console.log(`[ConfigManager] open flag changed: ${open}`);
-    if (open) {
-      // Only load data when dialog is opened
+
+    if (open && !wasDialogOpen) {
+      wasDialogOpen = true;
       if (DEBUG) console.log(`[ConfigManager] Dialog opened, loading data for ${itemType}`);
       loadConfigData();
+    } else if (!open && wasDialogOpen) {
+      wasDialogOpen = false;
     }
   });
   
@@ -154,9 +160,11 @@
   // Handle save operation
   function handleSave(data: any) {
     if (DEBUG) console.log("Saving item:", {...data}, "UID:", selectedUid, "Index:", selectedIndex);
-    
+
+    const previousUid = selectedUid;
+    const previousIndex = selectedIndex;
     let saveResult: any;
-    const targetIdx = selectedIndex >= 0 ? selectedIndex : undefined;
+    const targetIdx = previousIndex >= 0 ? previousIndex : undefined;
 
     switch (itemType) {
       case CfgType.AXIS: saveResult = store.updateAxis(data, targetIdx); break;
@@ -176,11 +184,20 @@
     }
 
     toast.success(`Saved ${toSingularName(itemType)}`);
-    loadConfigData();
-    if (data._uid) {
-      selectedUid = data._uid;
+    loadConfigData(false);
+
+    if (itemType === CfgType.ETHERCAT || itemType === CfgType.ETHERNET) {
+      view = 'detail';
+    } else {
+      const savedUid = data._uid ?? previousUid;
+      const savedItem = savedUid
+        ? items.find((item: any) => item._uid === savedUid)
+        : items[previousIndex];
+
+      selectedUid = savedItem?._uid
+        ?? (previousIndex >= 0 ? items[previousIndex]?._uid ?? null : null);
+      view = 'detail';
     }
-    view = 'detail';
   }
   
   // Handle cancel operation
@@ -248,10 +265,10 @@
   }
 
   // Load configuration data based on the current itemType
-  function loadConfigData() {
+  function loadConfigData(resetView = true) {
     if (DEBUG) console.log(`Loading config data for itemType: ${itemType}`); 
-    // Reset view state first
-    if (itemType !== CfgType.ETHERCAT && itemType !== CfgType.ETHERNET) { 
+    // Reset view state when opening/loading the dialog, but preserve it after save.
+    if (resetView && itemType !== CfgType.ETHERCAT && itemType !== CfgType.ETHERNET) { 
       view = 'list';
       selectedUid = null;
     }
@@ -362,15 +379,15 @@
       {#if itemType === CfgType.ETHERCAT}
       <EthercatConfig
         item={selectedItem}
-        editMode={true}
+        editMode={view === 'edit'}
         onSave={handleSave}
         onCancel={handleCancel}
         onEdit={() => showEdit()}   
       />
       {:else if itemType === CfgType.ETHERNET}
       <EthernetConfig
-        item={selectedItem}  
-        editMode={true} 
+        item={selectedItem}
+        editMode={view === 'edit'}
         onSave={handleSave}
         onCancel={handleCancel}
         onEdit={() => showEdit()}

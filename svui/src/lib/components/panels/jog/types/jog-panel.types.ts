@@ -38,7 +38,6 @@ export interface AxisConfig {
   slv_idx?: number;
   min_pos?: number;
   max_pos?: number;
-  network_idx?: number;
 }
 
 // Props interfaces for components

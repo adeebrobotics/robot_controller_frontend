@@ -47,7 +47,7 @@ export function createNewCycle(data?: Partial<CycleConfig>): CycleConfig {
     prt_idx: 0,
     prcn: 100,
     cnv_pickup_timeout: 5.0,
-    cnv_spd: 100,
+    cnv_spd: null,
     cycle_type: CycleType.CNV_TO_CNT,
     start_signal: {
       axs_idx: 0,

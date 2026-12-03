@@ -5,8 +5,8 @@
 
 // Network Configuration Types
 export interface Ethernet {
-    /** Network interface name */
-    interface_name: string;
+    /** Network interface name, or null when no interface is configured */
+    interface_name: string | null;
     /** Prioritize user space ethernet driver */
     prioritize_usr_space_eth_drv: boolean;
 }
@@ -22,8 +22,8 @@ export interface Ethercat {
     cycle_time: number;
     /** EtherCAT shift time in nanoseconds */
     shift_time: number;
-    /** RX frame timeout in nanoseconds */
-    rx_frame_timeout: number;
+    /** RX frame timeout in microseconds, or null when unsupported */
+    rx_frame_timeout: number | null;
 }
 
 // Hardware Component Types
@@ -74,8 +74,6 @@ export interface Conveyor {
     pos: [number, number, number, number, number, number];
     /** Descend distance in millimeters */
     descend_dist: number;
-    /** End effector delay in seconds */
-    end_eff_delay?: number;
 }
 
 export interface Container {
@@ -144,8 +142,8 @@ export interface Cycle {
   prcn: number;
   /** Conveyor pickup timeout in seconds */
   cnv_pickup_timeout: number;
-  /** Conveyor speed in mm/s */
-  cnv_spd: number;
+  /** Conveyor speed in mm/s, or null when no fixed speed is configured */
+  cnv_spd: number | null;
   /** Type of cycle (e.g., CnvToCnt, CntToCnv, etc.) */
   cycle_type: CycleType | 'CnvToCnt' | 'CntToCnv';
   /** Start signal definition */
@@ -271,11 +269,11 @@ export interface EndEffectorSignal {
 }
  
 export interface EndEffector {
-  /** Type of end‑effector */
+  /** Type of end-effector */
   type: EndEffectorType;
-  /** Vacuum generation parameters (optional) */
-  engage?: EndEffectorSignal;
-  /** Vacuum release parameters (optional) */
+  /** Engaging digital signal */
+  engage: EndEffectorSignal;
+  /** Optional ejecting digital signal */
   eject?: EndEffectorSignal;
 }
 
@@ -299,12 +297,12 @@ export interface Group {
     axs_idx_vec: number[];
     /** Group position [x, y, z, rx, ry, rz] */
     pos: [number, number, number, number, number, number];
-    /** Blending type */
-    blending: BlendingType;
+    /** Blending type, or null when no blending is configured */
+    blending: BlendingType | null;
     /** Group type configuration */
     group_type: GroupType;
     /** Coordinate system used for world position command and feedback */
-    world_type?: WorldType;
+    world_type: WorldType;
     /** Optional world limits configuration */
     world_limits_type?: WorldLimitsType;
     /** Optional end‑effector configuration */
