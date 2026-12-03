@@ -46,6 +46,8 @@ export function createNewPart(data?: Partial<PartConfig>): PartConfig {
     mass: 0.1,
     inertia_zz: 0.01,
     max_linear_error: 1.0,
+    part_type: 'Rectangular',
+    low_contrast: false,
     ...data
   };
 }

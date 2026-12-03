@@ -245,7 +245,7 @@
         class="flex flex-row items-center justify-between space-y-0 pb-2 mb-2 border-b select-none touch-none shrink-0 {draggable ? 'cursor-grab active:cursor-grabbing' : ''}"
         onpointerdown={startDrag}
       >
-        <DialogPrimitive.Title class="text-base font-semibold pointer-events-none select-none">
+        <DialogPrimitive.Title class="text-heading text-base font-semibold pointer-events-none select-none">
           {title}
         </DialogPrimitive.Title>
         <div class="flex items-center gap-1" onpointerdown={(e) => e.stopPropagation()}>

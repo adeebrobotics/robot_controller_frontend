@@ -368,7 +368,7 @@
 
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">
-      <legend class="-ml-1 px-1 text-sm font-medium">Configuration 
+      <legend class="-ml-1 px-1 text-sm font-medium text-heading">Configuration
         {#if hasChanges}  
           <span class="ml-1 cursor-help" title="Unsaved configuration changes">⚠️</span>
         {/if}
@@ -443,7 +443,7 @@
             Save As
           </Button>
           <Button
-            variant="secondary"
+            variant="destructive"
             size="sm"
             onclick={resetConfig}
             disabled={loading || saving || !hasChanges}

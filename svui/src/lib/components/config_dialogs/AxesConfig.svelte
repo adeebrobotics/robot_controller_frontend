@@ -135,6 +135,16 @@
           disabled={!editMode}
         />
       </div>
+
+      <!-- Rated Torque -->
+      <div class="grid gap-2">
+        <Label>Rated Torque (mN.m):</Label>
+        <Input
+          type="number"
+          bind:value={editingAxis.rated_trq}
+          disabled={!editMode}
+        />
+      </div>
       
       <!-- Gear Ratio -->
       <div class="grid gap-2">
@@ -186,7 +196,7 @@
         {#if editMode}
           <Button onclick={handleSave} disabled={!hasChanges}>Save</Button>
           <Button variant="outline" onclick={handleCancel}>Cancel</Button>
-          <Button variant="outline" onclick={resetAxisConfig}>Reset</Button>
+          <Button variant="destructive" onclick={resetAxisConfig}>Reset</Button>
         {:else}
           <Button onclick={onEdit}>Edit</Button>
         {/if}

@@ -164,7 +164,7 @@
 
           <!-- Inertia -->
           <div class="grid gap-2">
-            <Label for="inertia">Inertia Z (kg·m²)</Label>
+            <Label for="inertia">Inertia Z (kg·mm²)</Label>
             <Input 
               id="inertia"
               type="number" 
@@ -195,7 +195,7 @@
 
           <!-- Max Linear Error -->
           <div class="grid gap-2">
-            <Label for="error">Max Linear Error (mm)</Label>
+            <Label for="error">Max Linear Error (%)</Label>
             <Input 
               id="error"
               type="number" 
@@ -203,6 +203,35 @@
               disabled={!editMode}
               step="0.1"
             />
+          </div>
+
+          <!-- Part Type -->
+          <div class="grid gap-2">
+            <Label for="part-type">Part Type</Label>
+            <select
+              id="part-type"
+              class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+              bind:value={editingPart.part_type}
+              disabled={!editMode}
+            >
+              <option value="Rectangular">Rectangular</option>
+              <option value="Bottle">Bottle</option>
+              <option value="Irregular">Irregular</option>
+            </select>
+          </div>
+
+          <!-- Low Contrast -->
+          <div class="grid gap-2">
+            <Label for="low-contrast">Object Detection</Label>
+            <div class="flex h-9 items-center space-x-2">
+              <input
+                id="low-contrast"
+                type="checkbox"
+                bind:checked={editingPart.low_contrast}
+                disabled={!editMode}
+              />
+              <Label for="low-contrast">Low contrast with background</Label>
+            </div>
           </div>
         </div>
       </div>
@@ -232,7 +261,7 @@
           Cancel
         </Button>
         <Button size="sm" 
-          variant="outline" 
+          variant="destructive"
           onclick={resetChanges}
         >
             Reset

@@ -175,7 +175,7 @@
         </Button>
         <Button 
           size="sm" 
-          variant="outline" 
+          variant="destructive"
           onclick={resetConveyorConfig}
         >
           Reset

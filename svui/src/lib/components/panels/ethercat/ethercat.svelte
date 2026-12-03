@@ -671,9 +671,9 @@
 
 </script>
 
-<div class="flex h-full min-h-0 flex-col overflow-hidden bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">
-  <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
-    <span class="mr-1 whitespace-nowrap text-[11px] font-semibold tracking-wide text-zinc-600 dark:text-zinc-300">EtherCAT CoE</span>
+<div class="flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground">
+  <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted px-3 py-2">
+    <span class="mr-1 whitespace-nowrap text-[11px] font-semibold tracking-wide text-muted-foreground">EtherCAT CoE</span>
 
     <div class="flex min-w-0 flex-1 flex-wrap gap-1" role="group" aria-label="EtherCAT slaves">
       {#each slaveList as slave (slave)}
@@ -840,10 +840,10 @@
       open
       aria-labelledby="coe-edit-title"
       tabindex="0"
-      class="relative z-10 m-0 w-full max-w-md overflow-hidden rounded-lg border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+      class="relative z-10 m-0 w-full max-w-md overflow-hidden rounded-lg border border-border bg-card p-0 text-card-foreground shadow-2xl"
       on:keydown={handleDialogKeydown}
     >
-      <header class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+      <header class="flex items-center justify-between border-b border-border px-4 py-3">
         <div>
           <h2 id="coe-edit-title" class="text-sm font-semibold">Edit CoE value</h2>
           <p class="mt-0.5 text-[11px] text-zinc-500">{editingRow.indexText} · {editingRow.name}</p>
@@ -854,17 +854,17 @@
       <div class="space-y-3 p-4">
         <label class="grid grid-cols-[72px_1fr] items-center gap-2 text-xs">
           <span class="text-zinc-600 dark:text-zinc-400">Decimal</span>
-          <input class="rounded border border-zinc-300 bg-white px-2 py-1.5 font-mono dark:border-zinc-600 dark:bg-zinc-950" value={editDecimal} on:input={(event) => updateDecimal(event.currentTarget.value)} />
+          <input class="rounded border border-input bg-background px-2 py-1.5 font-mono" value={editDecimal} on:input={(event) => updateDecimal(event.currentTarget.value)} />
         </label>
         <label class="grid grid-cols-[72px_1fr] items-center gap-2 text-xs">
           <span class="text-zinc-600 dark:text-zinc-400">Hex</span>
-          <input class="rounded border border-zinc-300 bg-white px-2 py-1.5 font-mono dark:border-zinc-600 dark:bg-zinc-950" value={editHex} on:input={(event) => updateHex(event.currentTarget.value)} placeholder="0x…" />
+          <input class="rounded border border-input bg-background px-2 py-1.5 font-mono" value={editHex} on:input={(event) => updateHex(event.currentTarget.value)} placeholder="0x…" />
         </label>
         <p class="text-[10px] text-zinc-500">Type: {editingRow.dataType} · {numericWidth(editingRow.dataType)} bits</p>
         {#if editError}<p class="rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{editError}</p>{/if}
       </div>
 
-      <footer class="flex justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-800/60">
+      <footer class="flex justify-end gap-2 border-t border-border bg-muted px-4 py-3">
         <button type="button" class="rounded px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-200 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-700" on:click={closeEditor} disabled={isWriting}>Cancel</button>
         <button type="button" class="rounded bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50" on:click={commitWrite} disabled={isWriting}>{isWriting ? 'Writing…' : 'Write value'}</button>
       </footer>

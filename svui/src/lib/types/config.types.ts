@@ -32,6 +32,8 @@ export interface Axis {
     enco_offst: number;
     /** Encoder resolution (optional) */
     enco_resol?: number;
+    /** Rated torque in mN.m (optional) */
+    rated_trq?: number;
     /** Gear ratio for the axis */
     gear_ratio: number;
     /** Slave index */
@@ -95,6 +97,8 @@ export interface Container {
     descend_dist: number;
 }
 
+export type PartType = 'Rectangular' | 'Bottle' | 'Irregular';
+
 export interface Part {
     /** Part width in millimeters */
     width: number;
@@ -104,12 +108,16 @@ export interface Part {
     height: number;
     /** Part mass in kilograms */
     mass: number;
-    /** Part inertia around Z axis */
+    /** Part inertia around Z axis in kg*mm^2 */
     inertia_zz: number;
-    /** Part label/identifier */
+    /** Part label mode used for orientation detection */
     label: string;
-    /** Maximum allowed linear error in millimeters */
+    /** Maximum allowed linear error in percent */
     max_linear_error: number;
+    /** Object geometry type (optional) */
+    part_type?: PartType;
+    /** Enable lower-contrast object detection (optional) */
+    low_contrast?: boolean;
 }
 
 /** Represents an I/O signal definition */

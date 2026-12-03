@@ -242,7 +242,7 @@
         </Button>
         <Button 
           size="sm" 
-          variant="outline" 
+          variant="destructive"
           onclick={resetEthercatConfig}
         >
           Reset

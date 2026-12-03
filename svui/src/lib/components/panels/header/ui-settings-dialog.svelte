@@ -343,7 +343,7 @@
       <footer class="flex shrink-0 flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-h-5 text-sm text-destructive" aria-live="polite">{saveError}</div>
         <div class="flex items-center justify-end gap-2">
-          <Button type="button" variant="outline" onclick={resetDraft}>
+          <Button type="button" variant="destructive" onclick={resetDraft}>
             <RotateCcw class="mr-2 size-4" />
             Restore defaults
           </Button>

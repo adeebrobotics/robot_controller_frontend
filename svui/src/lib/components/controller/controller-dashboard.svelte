@@ -59,7 +59,7 @@
                 <div class="left-sp p-2 h-full flex flex-col overflow-hidden">
                     <!-- Sidebar panel header with Undock and Close actions -->
                     <div class="flex items-center justify-between pb-2 mb-2 border-b shrink-0">
-                        <span class="text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
+                        <span class="text-heading text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
                         <div class="flex items-center gap-1">
                             <Button
                                 variant="ghost"

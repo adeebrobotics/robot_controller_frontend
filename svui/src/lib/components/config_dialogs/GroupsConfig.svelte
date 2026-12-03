@@ -737,7 +737,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
       </Button>
        <Button 
         size="sm" 
-        variant="outline" 
+        variant="destructive"
         onclick={removeJoint} 
         disabled={!editMode || dh.theta.length <= 1}
       >
@@ -862,7 +862,7 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         </Button>
         <Button 
           size="sm" 
-          variant="outline" 
+          variant="destructive"
           onclick={resetGroupConfig}
         >
           Reset
