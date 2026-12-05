@@ -45,6 +45,10 @@ def read_config(file_name):
     response = requests.get(server + "/read_config/" + file_name)
     return json.loads(response.content)["config"]
 
+def load_config(file_name):
+    response = requests.get(server + "/load_config/" + file_name)
+    return json.loads(response.content)["config"]
+
 def save_config(config, file_name = ""):
     cmd = {}
     cmd["config"]    = config
