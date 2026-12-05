@@ -11,17 +11,10 @@ const staticHeadersPlugin = () => ({
 	configureServer(server: ViteDevServer) {
 		// This middleware will run after the static file middleware
 		server.middlewares.use((req, res, next) => {
-		// const url = req.url || req.originalUrl || '';
-		
-		// Check if this is a pyscript file
-		// if (url.startsWith('/pyscript') || url.includes('/pyscript/') ) {
-			// Set the COEP header for pyscript files
 			res.setHeader("Access-Control-Allow-Origin", "*");
 			res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
 			res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
 			res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-		// }
-		
 		next();
 		});
 	},
@@ -36,7 +29,5 @@ export default defineConfig({
 	],
     server: {
         host: '0.0.0.0', // using this ip address allows brodcast, and the port selected by vite is automatically set to 5173, 
-	// This is needed to allow importing gltf and glb files.
-	// assetsInclude: ['**/*.gltf', '**/*.glb'],
 	}
 });

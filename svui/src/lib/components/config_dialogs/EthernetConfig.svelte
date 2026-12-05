@@ -6,9 +6,6 @@
   import { systemService } from '$lib/services/system.service';
 
     
-  // import { json } from 'stream/consumers';
-  // import { Edit } from '@lucide/svelte';
-
   // Props using Svelte 5 runes
   let {
     item,

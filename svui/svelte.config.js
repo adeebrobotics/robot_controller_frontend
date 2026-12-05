@@ -1,4 +1,3 @@
-// import adapter from '@sveltejs/adapter-auto';
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
@@ -20,12 +19,6 @@ const config = {
 		paths: {
 			base: ''
 		},
-		// prerender: {
-        //     handleHttpError: 'warn' // or 'fail' or 'ignore'  then build will fail on http error to help catch broken links
-        // }
-		// alias: {
-			// '@/*': '/src/*'
-		// }
 	}
 };
 

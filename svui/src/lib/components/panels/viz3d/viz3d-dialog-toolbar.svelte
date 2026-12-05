@@ -1,9 +1,8 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
-    import { Badge } from '$lib/components/ui/badge';
     import { isPositionTracking, togglePositionTracking, connection } from '$lib/stores/system/index.svelte';
     import { ui } from '$lib/stores/system/ui.svelte';
-    import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, Wifi, WifiOff, AlertTriangle } from '@lucide/svelte';
+    import { Play, Pause, Settings, RotateCcw, Eye, EyeOff, X, AlertTriangle } from '@lucide/svelte';
     import EmergencyStopButton from './estop-button.svelte';
 
     // Dragging state - using CSS transform for movement
@@ -14,20 +13,8 @@
     let initialMousePosition = { x: 0, y: 0 };
 
     // Connection status management
-    function isConnected(): boolean {
-        return connection.isConnected();
-    }
-
     function isOfflineMode(): boolean {
         return !connection.isConnected();
-    }
-
-    function getConnectionStatus(): { text: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' } {
-        if (isConnected()) {
-            return { text: 'Connected', variant: 'default' };
-        } else {
-            return { text: 'Offline', variant: 'destructive' };
-        }
     }
 
 
@@ -135,19 +122,6 @@
         >
             <div class="flex flex-col items-start pointer-events-none">
                 <h3 class="text-sm font-semibold text-foreground">Controls</h3>
-                <!-- TODO: we probably wont need this, but keep it commented for ref for now -->
-
-                <!-- <div class="flex items-center gap-1 mt-1">
-                    {#if isSimMode()}
-                        <Settings class="h-3 w-3" />
-                    {:else if isConnected()}
-                        <Wifi class="h-3 w-3" />
-                    {:else}
-                        <WifiOff class="h-3 w-3" />
-                    {/if}<Badge variant={getConnectionStatus().variant} class="text-xs px-1.5 py-0.5">
-                        {getConnectionStatus().text}
-                    </Badge>
-                </div> -->
             </div>
             <Button
                 variant="ghost"

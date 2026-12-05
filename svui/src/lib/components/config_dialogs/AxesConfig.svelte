@@ -3,7 +3,6 @@
   import { Button } from "$lib/components/ui/button";
   import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
-  import { Badge } from "$lib/components/ui/badge";
   import type { AxisConfig } from "$lib/stores/controller/axis.svelte";
 
   
@@ -85,27 +84,6 @@
 <div class="grid gap-4 py-4">
   {#if editingAxis}
     <div class="grid gap-6">
-      <!-- Axis ID -->
-      <!-- <div class="grid gap-2">
-        <Label>Axis ID:</Label>
-        <Input 
-          type="text" 
-          bind:value={editingAxis.id}
-          disabled
-        />
-        <Badge variant="outline">Axis ID cannot be changed.</Badge>
-      </div> -->
-
-      <!-- Name -->
-      <!-- <div class="grid gap-2">
-        <Label>Name:</Label>
-        <Input 
-          type="text" 
-          bind:value={editingAxis.name}
-          disabled={!editMode}
-        />
-      </div> -->
-      
       <!-- Slave Index -->
       <div class="grid gap-2">
         <Label>Slave Index:</Label>

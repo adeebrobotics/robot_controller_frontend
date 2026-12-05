@@ -21,7 +21,11 @@ function getPythonCommand() {
 }
 
 console.log("Step 1: Copying Pyodide runtime files");
-const copyPyodide = spawnSync('node', [path.join(SCRIPT_DIR, 'copy-pyodide.js')], { stdio: 'inherit', shell: true });
+const copyPyodide = spawnSync(process.execPath, [path.join(SCRIPT_DIR, 'copy-pyodide.js')], {
+    stdio: 'inherit',
+    shell: false,
+    cwd: path.join(SCRIPT_DIR, '..')
+});
 
 if (copyPyodide.status !== 0) {
     console.error("❌ Error: Failed to copy Pyodide runtime files");
@@ -36,9 +40,13 @@ if (!python) {
 }
 
 const downloadPkgs = spawnSync(python, [
-    path.join(SCRIPT_DIR, 'download-packages.py'), 
+    path.join(SCRIPT_DIR, 'download-packages.py'),
     'micropip', 'requests', 'packaging'
-], { stdio: 'inherit', shell: true });
+], {
+    stdio: 'inherit',
+    shell: false,
+    cwd: path.join(SCRIPT_DIR, '..')
+});
 
 if (downloadPkgs.status !== 0) {
     console.error("❌ Error: Failed to download Python packages");

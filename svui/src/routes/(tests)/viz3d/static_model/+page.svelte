@@ -105,17 +105,6 @@
             renderer.startRendering();
             await new Promise(resolve => setTimeout(resolve, 3000));
             
-            // Update robot visuals with current orientations
-            // if (partOrientations) {
-            //     try {
-            //         renderer.updateRobotVisuals(partOrientations);
-            //         if (DEBUG) console.log('Robot visuals updated with orientations');
-            //     } catch (visualError) {
-            //         console.error('Failed to update robot visuals:', visualError);
-            //         // Don't throw here, just log the error
-            //     }
-            // }
-            
             isInitialized = true;
             if (DEBUG) console.log('Test simulation initialized successfully');
 

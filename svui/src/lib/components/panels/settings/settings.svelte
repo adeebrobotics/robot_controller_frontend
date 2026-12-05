@@ -5,7 +5,6 @@
   import { logger } from '$lib/utils/logger';
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
-  import { Input } from "$lib/components/ui/input";
   import * as Select from "$lib/components/ui/select";
   import * as Dialog from "$lib/components/ui/dialog";
   import ConfigManager from "$lib/components/config_dialogs/shared/ConfigManager.svelte";
@@ -27,9 +26,6 @@
   import { FilePlus2, FolderOpen, Save } from '@lucide/svelte';
   
   // Local reactive state variables
-  let connectionError = $state("");
-  let serverAddress = $state(connection.serverAddress());
-  let serverPort = $state(connection.serverPort());
   let configDialogOpen = $state(false);
   
   let selectedComponentType = $state<CfgType | "">("");
@@ -79,56 +75,21 @@
     };
   });
 
-  // Initialize from system store on mount
-  // Use connection store values directly - baseUrl is a proxy path (/api), not a full URL
+  // Load configuration files when the settings panel starts with an active connection.
   onMount(async () => {
     if (DEBUG) logger.debug('Settings panel mounted', { isConnected: connection.isConnected() });
     if (connection.isConnected()) {
       try {
-        // Use connection store values directly - they are the source of truth for address/port
-        const addr = connection.serverAddress();
-        const port = connection.serverPort();
-        if (DEBUG) logger.debug('Settings: initializing from connection store', { serverAddress: addr, serverPort: port });
-        if (addr != null && addr !== '') serverAddress = addr;
-        if (port != null && port !== '') serverPort = port;
         await updateStatus();
         await loadConfigFiles();
         selectedConfigFile = controller.currentConfigFile() || '';
-        if (DEBUG) logger.debug('Settings initialized with server config', { serverAddress, serverPort });
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         const stack = error instanceof Error ? error.stack : undefined;
         logger.warn('Settings: could not initialize server config', { error: msg, stack });
-        // Keep existing serverAddress/serverPort from initial state; no user-facing error for mount
       }
     }
   });
-
-  async function toggleConnection() {
-    if (!connection.isConnected()) {
-      connectionError = "";
-      try {
-        // Initialize connection with the provided configuration
-        connection.initConnection(serverAddress, serverPort);
-        
-        // Check connection
-        await connection.checkConnection();
-        
-        if (connection.isConnected()) {
-          if (DEBUG) console.log('Connected to server', { version: connection.softwareVersion() });
-          await updateStatus();
-        } else {
-          throw new Error(connection.connectionError() || 'Unknown connection error');
-        }
-      } catch (error) {
-        connectionError = error instanceof Error ? error.message : 'Failed to connect';
-        console.error('Failed to connect:', error);
-      }
-    } else {
-      // Toggle connection to disconnect
-      await connection.toggleConnection();
-    }
-  }
 
   function createNewItem(type: CfgType) {
     switch (type) {
@@ -327,44 +288,6 @@
 
 <div class="relative flex flex-col items-start gap-8">
   <form class="grid w-full items-start gap-6">
-
-    <!-- <fieldset class="grid gap-6 rounded-lg border p-4 min-w-80">
-      <legend class="-ml-1 px-1 text-sm font-medium">Connection Setting</legend> -->
-      
-      <!-- Server Connection -->
-      <!-- <div class="grid gap-4">
-          <div class="flex items-end gap-4">
-            <div class="grid gap-2 flex-1">
-              <Input 
-                id="server-address"
-                bind:value={serverAddress}
-                placeholder="127.0.0.1"
-                disabled={connection.isConnected()}
-              />
-            </div>
-            <div class="grid gap-2">
-              <Input 
-                id="server-port"
-                bind:value={serverPort}
-                placeholder="55000"
-                disabled={connection.isConnected()}
-                class="w-24"
-              />
-            </div>
-          </div>
-          {#if connectionError}
-            <div class="text-sm text-red-500">{connectionError}</div>
-          {/if}
-          <Button
-            variant="outline"
-            class="w-full"
-            onclick={toggleConnection}
-            disabled={loading || !serverAddress || !serverPort}
-          >
-            {connection.isConnected() ? "Disconnect" : "Connect"}
-          </Button>
-        </div>
-    </fieldset> -->
 
     <!-- Config Sections -->
     <fieldset class="grid gap-6 rounded-lg border p-4">

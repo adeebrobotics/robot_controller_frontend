@@ -6,7 +6,6 @@
     import ServerState from "$lib/components/panels/server_state/server_state.svelte";
     import Settings from "$lib/components/panels/settings/settings.svelte";
     import Scripting from "$lib/components/panels/scripting/scripting.svelte";
-    // import Documentation from "$lib/components/panels/documentation/documentation.svelte";
     import Viz3D from "$lib/components/panels/viz3d/viz3d.svelte";
     import Jog from "$lib/components/panels/jog/jog.svelte";
     import SysTray from "$lib/components/panels/systray/systray.svelte";

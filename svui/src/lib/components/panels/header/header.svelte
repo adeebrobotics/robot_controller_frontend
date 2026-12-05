@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Cable, Settings2, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal } from '@lucide/svelte';
+    import { Cable, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal } from '@lucide/svelte';
     import { goto } from '$app/navigation';
     import { toggleMode } from "mode-watcher";
     import { systemService } from '$lib/services/system.service';
@@ -44,26 +44,6 @@
    <a href="https://adeebrobotics.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Adeeb Robotics website">
      <img src={AdeebLogo} alt="Adeeb Robotics" class="h-10 w-auto" />
    </a>
-  <!-- <Drawer.Root>
-    <Drawer.Trigger asChild let:builder>
-      <Button builders={[builder]} variant="ghost" size="icon" class="md:hidden">
-        <Settings2 class="size-4" />
-        <span class="sr-only">Settings</span>
-      </Button>
-    </Drawer.Trigger>
-    <Drawer.Content class="max-h-[80vh]">
-      <Drawer.Header>
-        <Drawer.Title>Configuration</Drawer.Title>
-        <Drawer.Description>
-          Configure the settings for the model and messages.
-        </Drawer.Description>
-      </Drawer.Header>
-      <div class="overflow-auto p-4 pt-0">
-        <SettingsPanel />
-      </div>
-    </Drawer.Content>
-  </Drawer.Root> -->
-  
   <div class="ml-auto flex items-center gap-2">
     <AlarmStatusIndicator />
     <Button onclick={openConnectionSetup} variant="outline" size="icon" title="Connection setup" aria-label="Connection setup">
