@@ -8,39 +8,14 @@
   import PyodideOutputTerminal from './pyodide-output-terminal.svelte';
   import { pyodideWorkerService } from '$lib/services/pyodideWorker.service';
   import { toast } from 'svelte-sonner';
-
-  const LAST_SCRIPT_STORAGE_KEY = 'arc.last-python-script';
-
-  interface ScriptFileHandle {
-    name: string;
-    getFile(): Promise<File>;
-    createWritable(): Promise<{
-      write(data: string): Promise<void>;
-      close(): Promise<void>;
-    }>;
-  }
-
-  interface ScriptFilePickerWindow extends Window {
-    showOpenFilePicker?: (options?: {
-      multiple?: boolean;
-      types?: Array<{ description: string; accept: Record<string, string[]> }>;
-    }) => Promise<ScriptFileHandle[]>;
-    showSaveFilePicker?: (options?: {
-      suggestedName?: string;
-      types?: Array<{ description: string; accept: Record<string, string[]> }>;
-    }) => Promise<ScriptFileHandle>;
-  }
-
-  const pythonFileType = {
-    description: 'Python script',
-    accept: { 'text/x-python': ['.py'] }
-  };
+  import { getServerInstance } from '$lib/services/api-runtime';
   
   const defaultPythonCode = `# Python controller controleler script here
 import arc
 print(arc.server)
 
 result`;
+  const DEFAULT_SCRIPT_NAME = 'pack_expo_demo_magnet.py';
 
   interface Props {
     initialCode?: string;
@@ -56,61 +31,14 @@ result`;
   
   // State - initialize with prop value, updates when prop changes
   let code = $state('');
-  let fileName = $state('untitled.py');
-  let fileInput: HTMLInputElement;
-  let activeFileHandle: ScriptFileHandle | null = null;
-  let isScriptLoaded = $state(false);
-  let persistenceErrorShown = false;
+  let fileName = $state('');
+  let scriptFiles = $state<string[]>([]);
   let output = $state('');
   let isRunning = $state(false);
   let isInitializing = $state(true);
   let isInitialized = $state(false);
 
-  onMount(() => {
-    try {
-      const savedScript = localStorage.getItem(LAST_SCRIPT_STORAGE_KEY);
-      if (savedScript) {
-        const parsed: unknown = JSON.parse(savedScript);
-        if (
-          typeof parsed === 'object' &&
-          parsed !== null &&
-          'code' in parsed &&
-          typeof parsed.code === 'string'
-        ) {
-          code = parsed.code;
-          if ('fileName' in parsed && typeof parsed.fileName === 'string') {
-            fileName = parsed.fileName;
-          }
-        } else {
-          throw new Error('Saved script data is invalid');
-        }
-      } else {
-        code = initialCode;
-      }
-    } catch (error) {
-      console.error('Unable to restore the last Python script:', error);
-      toast.error('Unable to restore the last script. The default script was loaded.');
-      code = initialCode;
-    } finally {
-      isScriptLoaded = true;
-    }
-  });
-
-  $effect(() => {
-    if (!isScriptLoaded) return;
-    try {
-      localStorage.setItem(
-        LAST_SCRIPT_STORAGE_KEY,
-        JSON.stringify({ code, fileName })
-      );
-    } catch (error) {
-      console.error('Unable to save the last Python script:', error);
-      if (!persistenceErrorShown) {
-        toast.error('Unable to save the last script in this browser.');
-        persistenceErrorShown = true;
-      }
-    }
-  });
+  onMount(() => { void refreshScripts(true); });
   
   // Derived
   let statusVariant = $derived<'outline' | 'default' | 'secondary'>(
@@ -194,127 +122,53 @@ result`;
     output = '';
   }
 
-  function isPickerCancelled(error: unknown): boolean {
-    return error instanceof DOMException && error.name === 'AbortError';
-  }
-
   function withPythonExtension(name: string): string {
     const trimmed = name.trim();
-    if (!trimmed) return 'untitled.py';
+    if (!trimmed) return '';
     return trimmed.toLowerCase().endsWith('.py') ? trimmed : `${trimmed}.py`;
   }
 
-  async function loadScript(file: File, handle: ScriptFileHandle | null = null) {
-    code = await file.text();
-    fileName = file.name;
-    activeFileHandle = handle;
-    toast.success(`Opened ${file.name}`);
+  async function refreshScripts(selectDefault = false) {
+    const response = await getServerInstance().scripts.list();
+    if (!response.success) throw new Error(response.error?.message || 'Unable to list scripts');
+    scriptFiles = response.data ?? [];
+    if (selectDefault) {
+      const defaultScript = scriptFiles.find((script) => script.toLowerCase() === DEFAULT_SCRIPT_NAME);
+      if (defaultScript) {
+        await selectScript(defaultScript);
+      } else {
+        fileName = '';
+        code = initialCode;
+        toast.error(`${DEFAULT_SCRIPT_NAME} was not found in the Python scripts folder.`);
+      }
+    }
   }
 
-  async function handleOpen() {
-    const pickerWindow = window as ScriptFilePickerWindow;
-    if (!pickerWindow.showOpenFilePicker) {
-      fileInput.click();
-      return;
-    }
-
+  async function selectScript(name: string) {
+    if (!name) { fileName = ''; code = initialCode; return; }
     try {
-      const [handle] = await pickerWindow.showOpenFilePicker({
-        multiple: false,
-        types: [pythonFileType]
-      });
-      if (!handle) return;
-      await loadScript(await handle.getFile(), handle);
+      const response = await getServerInstance().scripts.read(name);
+      if (!response.success || response.data === undefined) throw new Error(response.error?.message || 'Unable to open script');
+      fileName = name;
+      code = response.data;
     } catch (error) {
-      if (isPickerCancelled(error)) return;
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Unable to open Python script:', error);
-      toast.error(`Unable to open script: ${message}`);
+      toast.error(error instanceof Error ? error.message : String(error));
     }
-  }
-
-  async function handleFileInputChange() {
-    const file = fileInput.files?.[0];
-    fileInput.value = '';
-    if (!file) return;
-
-    try {
-      await loadScript(file);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Unable to read Python script:', error);
-      toast.error(`Unable to read script: ${message}`);
-    }
-  }
-
-  async function writeToFile(handle: ScriptFileHandle) {
-    const writable = await handle.createWritable();
-    await writable.write(code);
-    await writable.close();
-  }
-
-  function persistCurrentScript() {
-    localStorage.setItem(
-      LAST_SCRIPT_STORAGE_KEY,
-      JSON.stringify({ code, fileName })
-    );
-  }
-
-  function downloadScript(name: string) {
-    const blob = new Blob([code], { type: 'text/x-python;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function handleSave(saveAs = false) {
-    const pickerWindow = window as ScriptFilePickerWindow;
-
     try {
-      if (!saveAs) {
-        if (activeFileHandle) {
-          await writeToFile(activeFileHandle);
-        }
-        persistCurrentScript();
-        toast.success(activeFileHandle ? `Saved ${fileName}` : 'Script saved in this browser');
-        return;
-      }
-
-      if (pickerWindow.showSaveFilePicker) {
-        const handle = await pickerWindow.showSaveFilePicker({
-          suggestedName: withPythonExtension(fileName),
-          types: [pythonFileType]
-        });
-        await writeToFile(handle);
-        activeFileHandle = handle;
-        fileName = handle.name;
-        toast.success(`Saved ${fileName}`);
-        return;
-      }
-
-      const fallbackName = saveAs
-        ? window.prompt('Save script as', fileName)
-        : fileName;
-      if (fallbackName === null) return;
-      if (/[\\/]/.test(fallbackName)) {
-        toast.error('Enter a filename only, without folders.');
-        return;
-      }
-
-      fileName = withPythonExtension(fallbackName);
-      if (saveAs) activeFileHandle = null;
-      downloadScript(fileName);
-      toast.success(`Downloaded ${fileName}`);
+      const targetName = saveAs ? withPythonExtension(window.prompt('Save script as', fileName || 'untitled.py') ?? '') : fileName;
+      if (!targetName) return;
+      if (/[\\/]/.test(targetName)) { toast.error('Enter a filename only, without folders.'); return; }
+      if (!saveAs && !fileName) { toast.error('Choose a script before saving. Use Save As to create one.'); return; }
+      const response = await getServerInstance().scripts.save(targetName, code);
+      if (!response.success) throw new Error(response.error?.message || 'Unable to save script');
+      fileName = targetName;
+      await refreshScripts();
+      toast.success(`Saved ${fileName}`);
     } catch (error) {
-      if (isPickerCancelled(error)) return;
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Unable to save Python script:', error);
-      toast.error(`Unable to save script: ${message}`);
+      toast.error(error instanceof Error ? error.message : String(error));
     }
   }
   
@@ -333,64 +187,45 @@ result`;
   });
 </script>
 
-<Card class="flex flex-col gap-0 h-full {className}">
-  <CardHeader class="shrink-0">
-    <div class="flex items-center justify-between w-full">
-      <div class="flex items-center gap-2">
-        <Badge variant={statusVariant}>
-          {statusText}
-        </Badge>
-      </div>
-      
-      <div class="flex items-center gap-2">
-        <input
-          bind:this={fileInput}
-          type="file"
-          accept=".py,text/x-python"
-          class="hidden"
-          onchange={handleFileInputChange}
-          aria-label="Choose Python script to open"
-        />
-        <Button variant="outline" size="sm" onclick={handleOpen}>
-          <FolderOpen class="size-4" />
-          Open
-        </Button>
-        <Button variant="outline" size="sm" onclick={() => handleSave()}>
-          <Save class="size-4" />
-          Save
-        </Button>
-        <Button variant="outline" size="sm" onclick={() => handleSave(true)}>
-          <FilePlus2 class="size-4" />
-          Save As
-        </Button>
-        <Button 
-          variant={isRunning ? "destructive" : "default"}
-          size="sm"
-          onclick={isRunning ? handleStop : handleRun}
-          disabled={isInitializing || !isInitialized}
-        >
-          {#if isRunning}
-            <Square class="size-4" />
-            Stop
-          {:else}
-            <Play class="size-4" />
-            Run
-          {/if}
-        </Button>
-        
-        <Button 
-          variant="outline" 
-          size="sm"
-          onclick={handleClear}
-        >
-          <Trash2 class="size-4" />
-          Clear
-        </Button>
-      </div>
+<Card class="flex min-w-0 flex-col gap-0 h-full {className}">
+  <CardHeader class="shrink-0 space-y-3 px-3 py-3 sm:px-6">
+    <div class="flex items-center justify-between gap-3">
+      <label for="python-script-select" class="text-sm font-medium">Open Python Script</label>
+      <Badge variant={statusVariant}>{statusText}</Badge>
+    </div>
+
+    <div class="relative w-full min-w-0">
+      <FolderOpen class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <select id="python-script-select" class="h-9 w-full min-w-0 appearance-none rounded-md border bg-background px-10 text-center text-sm" value={fileName} onchange={(event) => selectScript(event.currentTarget.value)} aria-label="Select Python script">
+          <option value="">Select script</option>
+          {#each scriptFiles as script}
+            <option value={script}>{script}</option>
+          {/each}
+      </select>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" onclick={() => handleSave()}>
+        <Save class="size-4" /> Save
+      </Button>
+      <Button variant="outline" size="sm" onclick={() => handleSave(true)}>
+        <FilePlus2 class="size-4" /> Save As
+      </Button>
+      <Button
+        variant={isRunning ? "destructive" : "default"}
+        size="sm"
+        onclick={isRunning ? handleStop : handleRun}
+        disabled={isInitializing || !isInitialized}
+      >
+        {#if isRunning}<Square class="size-4" /> Stop{:else}<Play class="size-4" /> Run{/if}
+      </Button>
+      <Button variant="outline" size="sm" onclick={handleClear}>
+        <Trash2 class="size-4" /> Clear
+      </Button>
     </div>
   </CardHeader>
 
-  <CardContent class="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
+  <CardContent class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden px-3 pb-3 sm:px-6 sm:pb-6">
     <PyodideCodeEditor bind:code />
     <PyodideOutputTerminal {output} />
   </CardContent>

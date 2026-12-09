@@ -5,6 +5,7 @@ import { ControlApi } from './control.api';
 import { ConfigApi } from './config.api';
 import { SystemApi } from './system.api';
 import { WorkcellApi } from './workcell.api';
+import { ScriptsApi } from './scripts.api';
 
 /** Groups the controller's API clients by domain. */
 export class ServerApi {
@@ -14,6 +15,7 @@ export class ServerApi {
   public readonly config: ConfigApi;
   public readonly system: SystemApi;
   public readonly workcell: WorkcellApi;
+  public readonly scripts: ScriptsApi;
 
   constructor(controller: RobotApi) {
     this.telemetry = new TelemetryApi(controller);
@@ -22,5 +24,6 @@ export class ServerApi {
     this.config = new ConfigApi(controller);
     this.system = new SystemApi(controller);
     this.workcell = new WorkcellApi(controller);
+    this.scripts = new ScriptsApi(controller);
   }
 }
