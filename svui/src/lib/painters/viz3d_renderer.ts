@@ -16,7 +16,8 @@ import {
     MeshStandardMaterial,
     Mesh,
     ArrowHelper,
-    CylinderGeometry
+    CylinderGeometry,
+    ConeGeometry
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
@@ -548,7 +549,7 @@ export class Viz3dRenderer {
     /**
      * Setup workspace objects (conveyors and containers)
      */
-    public setupWorkspaceObjects(conveyors: any[], containers: any[]): void {
+    public setupWorkspaceObjects(conveyors: any[], containers: any[], cameras: any[] = []): void {
         // Clear existing workspace objects
         this.clearWorkspaceObjects();
 
@@ -564,6 +565,33 @@ export class Viz3dRenderer {
             const containerGroup = this.createContainerMesh(container, idx);
             this.containerMeshes.set(container.id || `${idx}`, containerGroup);
             this.workspaceGroup.add(containerGroup);
+        });
+
+        cameras.forEach((camera, idx) => {
+            if (!camera.pos || camera.pos.length < 6) return;
+            const cameraGroup = new Group();
+            cameraGroup.name = `camera_${idx}`;
+            const nearestConveyor = conveyors.reduce((nearest: number, conveyor: any) => {
+                if (!conveyor.pos || conveyor.pos.length < 3) return nearest;
+                const dx = camera.pos[0] - conveyor.pos[0];
+                const dy = camera.pos[1] - conveyor.pos[1];
+                const dz = camera.pos[2] - conveyor.pos[2];
+                return Math.min(nearest, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            }, Infinity);
+            const height = Number.isFinite(nearestConveyor) ? Math.max(nearestConveyor / 1000, 0.01) : 1;
+            const radius = Math.tan(Math.PI * 50 / 180) * height;
+            const cone = new Mesh(
+                new ConeGeometry(radius, height, 48),
+                new MeshStandardMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.02, depthWrite: false, side: 2 })
+            );
+            // ConeGeometry's tip is +Y. Rotate the tip toward camera-local -Z,
+            // leaving the wide base 1 m forward along camera-local +Z.
+            cone.rotation.x = -Math.PI / 2;
+            cone.position.z = height / 2;
+            cameraGroup.add(cone);
+            cameraGroup.position.set(camera.pos[0] / 1000, camera.pos[1] / 1000, camera.pos[2] / 1000);
+            cameraGroup.quaternion.setFromEuler(new Euler(camera.pos[3] * Math.PI / 180, camera.pos[4] * Math.PI / 180, camera.pos[5] * Math.PI / 180, 'XYZ'));
+            this.workspaceGroup.add(cameraGroup);
         });
 
         this.requestSingleFrame();
