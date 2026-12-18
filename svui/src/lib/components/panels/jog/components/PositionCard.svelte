@@ -4,6 +4,7 @@
   import { getInputStep } from '$lib/config/units-config';
   import { Input } from '$lib/components/ui/input';
   import { getWorldDofsForType, type WorldType } from '$lib/painters/axes';
+  import { uiConfig } from '$lib/stores/system/ui-config.svelte';
   import type { WorldAxisName } from '../types/jog-panel.types';
 
   interface Props {
@@ -15,14 +16,6 @@
   let { position, worldType = 'XYZ', isMoving, onMoveTo }: Props = $props();
   const activeDofs = $derived(getWorldDofsForType(worldType));
   const gridColsClass = $derived(worldType === 'XYZ' ? 'grid-cols-3' : worldType === 'XYZRz' ? 'grid-cols-4' : 'grid-cols-3 sm:grid-cols-6');
-  const styles: Record<string, { bg: string; text: string }> = {
-    x: { bg: 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800', text: 'text-blue-700 dark:text-blue-400' },
-    y: { bg: 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800', text: 'text-green-700 dark:text-green-400' },
-    z: { bg: 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800', text: 'text-red-700 dark:text-red-400' },
-    rx: { bg: 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800', text: 'text-rose-700 dark:text-rose-400' },
-    ry: { bg: 'bg-teal-50 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800', text: 'text-teal-700 dark:text-teal-400' },
-    rz: { bg: 'bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800', text: 'text-purple-700 dark:text-purple-400' }
-  };
   let draft = $state<Record<string, string>>({});
   let editing = $state(false);
   $effect(() => {
@@ -54,9 +47,10 @@
     <form onsubmit={(event) => { event.preventDefault(); submit(); }}>
       <div class="grid {gridColsClass} gap-2 w-full">
         {#each activeDofs as dof}
-          {@const style = styles[dof.key] ?? styles.x}
-          <label class="flex flex-col items-center gap-1 p-2 {style.bg} border rounded">
-            <span class="text-xs font-medium {style.text}">{dof.label}</span>
+          {@const axisColor = uiConfig.jog.drawing.colors[dof.key]}
+          <label class="flex flex-col items-center gap-1 p-2 border rounded"
+            style={`color: ${axisColor}; border-color: ${axisColor}; background-color: color-mix(in srgb, ${axisColor} 10%, transparent)`}>
+            <span class="text-xs font-medium">{dof.label}</span>
             <Input type="number" step={getInputStep(dof.kind === 'linear')} bind:value={draft[dof.key]}
               onfocus={() => editing = true}
               onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(); } }}
