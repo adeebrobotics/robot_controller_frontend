@@ -18,6 +18,7 @@ import type {
 } from './types';
 import type { RobotApi } from './client';
 import { MOTION_REQ_OPTS } from './payloads';
+import type { CommandOptions } from './commands/types';
 
 /**
  * Motion API
@@ -155,17 +156,24 @@ export class MotionApi {
     }, MOTION_REQ_OPTS);
   }
 
-  async groupSetSpdPrcn(groupIdx: number, prcn: number): Promise<ApiResponse<GroupSpdPrcnData>> {
+  async groupSetSpdPrcn(
+    groupIdx: number,
+    prcn: number,
+    options?: CommandOptions
+  ): Promise<ApiResponse<GroupSpdPrcnData>> {
     return this.http.reqAndWait<GroupSpdPrcnData>('group_set_spd_prcn', {
       grp_idx: groupIdx,
       prcn,
-    });
+    }, options);
   }
 
-  async groupGetSpdPrcn(groupIdx: number): Promise<ApiResponse<GroupSpdPrcnData>> {
+  async groupGetSpdPrcn(
+    groupIdx: number,
+    options?: CommandOptions
+  ): Promise<ApiResponse<GroupSpdPrcnData>> {
     return this.http.reqAndWait<GroupSpdPrcnData>('group_get_spd_prcn', {
       grp_idx: groupIdx,
-    });
+    }, options);
   }
 
   // ================================

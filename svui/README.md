@@ -355,6 +355,10 @@ This UI is part of a larger robot controller system:
 - **Frontend UI**: This Svelte application  
 - **Embedded**: Robot firmware and low-level control
 
+# Local Whisper voice commands
+
+The header microphone control uses the ONNX export `onnx-community/distil-small.en` through Transformers.js. Audio is recorded and transcribed locally in the browser; no OpenAI API key or server transcription endpoint is required. The larger model is downloaded from Hugging Face on first use and cached by the browser.
+
 ## License
 
 [License information to be added]

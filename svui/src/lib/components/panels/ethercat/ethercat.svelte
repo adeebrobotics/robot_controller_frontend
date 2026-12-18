@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { Pencil, RefreshCw } from '@lucide/svelte';
   import { systemService } from '$lib/services/system.service';
+  import { registerVoiceAppControls } from '$lib/services/voice-app-controls';
 
   type CoeRow = {
     key: string;
@@ -67,6 +68,19 @@
   let reading = false;
   let liveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   let liveReadingEnabled = false;
+
+  onMount(() => registerVoiceAppControls({
+    ethercat_live: () => toggleLiveReading(),
+    ethercat_refresh: () => refreshVisibleValues(),
+    ethercat_slave: (direction) => {
+      if (slaveList.length === 0) return;
+      const index = slaveList.indexOf(activeSlave);
+      const nextIndex = direction === 'next'
+        ? (index + 1) % slaveList.length
+        : (index - 1 + slaveList.length) % slaveList.length;
+      void selectSlave(slaveList[nextIndex]);
+    },
+  }));
 
   let dialogOpen = false;
   let editingRow: CoeRow | null = null;

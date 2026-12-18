@@ -9,6 +9,8 @@
   import { Settings, Terminal, Cpu, Monitor, FileCode2, Box } from "@lucide/svelte";
   import LogFilterPopover from "./dialogs/log-filter-popover.svelte";
   import { getTypeColorClasses, getSourceColorClasses, getMessageClasses } from "./parts/badge-utils.svelte";
+  import { onMount } from 'svelte';
+  import { registerVoiceAppControls } from '$lib/services/voice-app-controls';
 
   // Get reactive messages from syslog service using Svelte 5 runes
   let messages = $state<SyslogMessage[]>([]);
@@ -28,6 +30,16 @@
 
   // Confirmation dialog state
   let showClearConfirmation = $state(false);
+
+  onMount(() => registerVoiceAppControls({
+    logs_filter: () => { showFilterPopover = !showFilterPopover; },
+    logs_clear: () => { syslog.clear(); },
+    logs_filter_toggle: (filter) => {
+      if (!filter) return;
+      if (['info', 'warning', 'error', 'success'].includes(filter)) toggleType(filter as MessageType);
+      else if (['system', 'api', 'controller', 'ui', 'pyscript', '3dsim'].includes(filter)) toggleSource(filter as MessageSource);
+    },
+  }));
 
   // Filtered messages
   const filteredMessages = $derived(() => {

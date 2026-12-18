@@ -2,6 +2,8 @@
   import { Tabs, TabsList, TabsTrigger, TabsContent } from "$lib/components/ui/tabs";
   import LogPanel from "./log-panel.svelte";
   import ConsolePanel from "./console-panel.svelte";
+  import { onMount } from 'svelte';
+  import { registerVoiceAppControls } from '$lib/services/voice-app-controls';
   
   // Tab state using Svelte 5 runes
   let activeTab = $state("syslog"); // Default to syslog tab
@@ -11,6 +13,11 @@
     activeTab = value;
     // Could add additional logic here if needed
   }
+
+  onMount(() => registerVoiceAppControls({
+    console_open: () => { activeTab = 'console'; },
+    logs_open: () => { activeTab = 'syslog'; },
+  }));
 </script>
 
 <div class="bg-background border rounded-md flex flex-col overflow-hidden h-full">

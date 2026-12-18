@@ -9,6 +9,8 @@
   import { pyodideWorkerService } from '$lib/services/pyodideWorker.service';
   import { toast } from 'svelte-sonner';
   import { getServerInstance } from '$lib/services/api-runtime';
+  import { registerVoiceScriptControls } from '$lib/services/voice-script-controls';
+  import { registerVoiceAppControls } from '$lib/services/voice-app-controls';
   
   const defaultPythonCode = `# Python controller controleler script here
 import arc
@@ -38,7 +40,12 @@ result`;
   let isInitializing = $state(true);
   let isInitialized = $state(false);
 
-  onMount(() => { void refreshScripts(true); });
+  onMount(() => {
+    void refreshScripts(true);
+    const unregisterScript = registerVoiceScriptControls(handleRun, handleStop);
+    const unregisterApp = registerVoiceAppControls({ script_clear_output: handleClear });
+    return () => { unregisterScript(); unregisterApp(); };
+  });
   
   // Derived
   let statusVariant = $derived<'outline' | 'default' | 'secondary'>(
@@ -83,7 +90,8 @@ result`;
   
   // Event handlers
   async function handleRun() {
-    if (isRunning || !isInitialized) return;
+    if (isRunning) throw new Error('The script is already running.');
+    if (!isInitialized) throw new Error('The script editor is still initializing.');
     
     isRunning = true;
     output += '\n--- Running script ---\n';
