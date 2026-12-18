@@ -14,7 +14,9 @@ import {
     Euler,
     BoxGeometry,
     MeshStandardMaterial,
-    Mesh
+    Mesh,
+    ArrowHelper,
+    CylinderGeometry
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
@@ -342,6 +344,9 @@ export class Viz3dRenderer {
         }
 
         // ✅ NOW add the group to the scene
+        // The robot frame currently coincides with the global frame in the backend,
+        // but attach the marker to the robot model so it follows future base poses.
+        object3D.add(this.createFrameAxes('robot_frame_axes'));
         this.rootGroup.add(object3D);
 
         // Align axes gizmo with model's root mounting orientation
@@ -606,6 +611,10 @@ export class Viz3dRenderer {
         const corner_to_center = new Vector3(length/2.0, width/2.0, height/2.0);
         corner_to_center.applyEuler(euler);
 
+        const frameAxes = this.createFrameAxes(`conveyor_${index}_frame_axes`);
+        frameAxes.position.set(-length / 2, -width / 2, -height / 2);
+        group.add(frameAxes);
+
         const x = conveyor.pos[0] / 1000 + corner_to_center.x; // mm to meters
         const y = conveyor.pos[1] / 1000 + corner_to_center.y;
         const z = conveyor.pos[2] / 1000 + corner_to_center.z;
@@ -656,12 +665,46 @@ export class Viz3dRenderer {
         const corner_to_center = new Vector3(length/2.0, width/2.0, -height/2.0); // use -height/2 bec container height extends in neg z dir of the container frame
         corner_to_center.applyEuler(euler);
 
+        const frameAxes = this.createFrameAxes(`container_${index}_frame_axes`);
+        frameAxes.position.set(-length / 2, -width / 2, height / 2);
+        group.add(frameAxes);
+
         const x = container.pos[0] / 1000 + corner_to_center.x; // mm to meters
         const y = container.pos[1] / 1000 + corner_to_center.y;
         const z = container.pos[2] / 1000 + corner_to_center.z;
         group.position.set(x, y, z);
 
         return group;
+    }
+
+    /** Create RGB XYZ arrow markers (scene units are meters). */
+    private createFrameAxes(name: string): Group {
+        const axes = new Group();
+        axes.name = name;
+        const length = 0.1;
+        const headLength = 0.025;
+        const headWidth = 0.012;
+        const shaftRadius = 0.003;
+        const directions = [
+            { direction: new Vector3(1, 0, 0), color: 0xff0000 },
+            { direction: new Vector3(0, 1, 0), color: 0x00aa00 },
+            { direction: new Vector3(0, 0, 1), color: 0x0000ff }
+        ];
+        for (const { direction, color } of directions) {
+            const arrow = new ArrowHelper(direction, new Vector3(), length, color, headLength, headWidth);
+            // ArrowHelper's shaft is a Line (whose linewidth is ignored by WebGL),
+            // so overlay a narrow cylinder to make the colored shaft visibly thicker.
+            const shaft = new Mesh(
+                new CylinderGeometry(shaftRadius, shaftRadius, length - headLength, 8),
+                new MeshStandardMaterial({ color })
+            );
+            // ArrowHelper rotates its children to the selected axis, so keep the
+            // cylinder on its local +Y axis and let the parent orient it once.
+            shaft.position.y = (length - headLength) / 2;
+            arrow.add(shaft);
+            axes.add(arrow);
+        }
+        return axes;
     }
 
     /**
