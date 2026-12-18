@@ -93,7 +93,8 @@ export class Simple3DArcAxis extends BaseAxis {
         const negativeStartAngle = startAngle + arcDir * offsetAngle;
         const negativeEndAngle = midAngle;
 
-        // Draw positive side of arc (solid line)
+        // The rotational world jog arcs are shown with the positive half dashed
+        // and the negative half solid to match the KUKA coordinate convention.
         DrawingUtils.draw3DArcSegment(
             ctx,
             normalAxis,
@@ -103,14 +104,14 @@ export class Simple3DArcAxis extends BaseAxis {
             positiveEndAngle,
             this.color,
             2,
-            false,
+            true,
             1.0,
             canvasCenter,
             tiltAngle,
             isZUp
         );
 
-        // Draw negative side of arc (dashed line)
+        // Draw negative side of arc (solid line)
         DrawingUtils.draw3DArcSegment(
             ctx,
             normalAxis,
@@ -120,7 +121,7 @@ export class Simple3DArcAxis extends BaseAxis {
             negativeEndAngle,
             this.color,
             2,
-            true,
+            false,
             1.0,
             canvasCenter,
             tiltAngle,
