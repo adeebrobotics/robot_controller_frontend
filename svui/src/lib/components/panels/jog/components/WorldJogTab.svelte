@@ -133,6 +133,23 @@
   }
 }
 
+  async function setGroupServos(enabled: boolean) {
+    if (isEnablingServos) return;
+    isEnablingServos = true;
+    try {
+      const response = await motionService.groupServo(0, enabled);
+      if (!response.success) {
+        console.error(`Failed to ${enabled ? 'enable' : 'disable'} world jog group servos:`, response.error);
+      }
+      // Let controller status polling report the confirmed state.
+      await new Promise(resolve => setTimeout(resolve, 300));
+    } catch (error) {
+      console.error(`Error toggling world jog group servos ${enabled ? 'on' : 'off'}:`, error);
+    } finally {
+      isEnablingServos = false;
+    }
+  }
+
 
   function handleDialogAccept() {
     // Check if all servos are enabled now
@@ -169,7 +186,8 @@
         canvasHeight,
         tiltAngle,
         axisLength,
-        isZUp
+        isZUp,
+        swapXY: Boolean(config.configuration()?.groups?.[0]?.group_type && 'SerialDH' in config.configuration()!.groups![0].group_type!)
       },
       handleMarkerClick
     );
@@ -202,8 +220,24 @@
   <!-- Controls -->
   <div class="w-full px-2">
     <div class="flex flex-row items-end justify-between mb-2">
-      <!-- Move Home Button -->
-      <div>
+      <!-- Group servo controls and move-home action -->
+      <div class="flex items-center gap-2">
+        <Button
+          variant={isRobotGroupEnabled ? 'default' : 'outline'}
+          disabled={isEnablingServos || isMoving || isRobotGroupEnabled}
+          onclick={() => setGroupServos(true)}
+          aria-pressed={isRobotGroupEnabled}
+        >
+          {#if isEnablingServos}<Loader2 class="w-4 h-4 mr-1 animate-spin" />{/if}
+          Servo On
+        </Button>
+        <Button
+          variant="outline"
+          disabled={isEnablingServos || isMoving || !isRobotGroupEnabled}
+          onclick={() => setGroupServos(false)}
+        >
+          Servo Off
+        </Button>
         <Button
           disabled={isMoving}
           onclick={() => handleGroupMoveHome()}

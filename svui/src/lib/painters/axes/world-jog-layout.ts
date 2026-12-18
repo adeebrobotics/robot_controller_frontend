@@ -78,6 +78,8 @@ export interface WorldJogLayoutOptions {
   axisLength?: number;
   mode?: 'projected3D' | 'tiltedCircle';
   isZUp?: boolean;
+  /** Exchange the projected X/Y directions to match the SerialDH/KUKA 3D view. */
+  swapXY?: boolean;
   robotType?: 'Delta' | 'SerialDH';
   rz?: Partial<Projected3DArcAxisParams> | Partial<TiltedCircleAxisParams>;
   rx?: Partial<Projected3DArcAxisParams> | Partial<TiltedCircleAxisParams>;
@@ -147,7 +149,15 @@ export function createWorldJogAxes(
   const centerX = canvasWidth / 2;
   const centerY = canvasHeight / 2;
   const hAngleRad = (tiltAngle * Math.PI) / 180;
-  const axCoords = getLinearAxesCoords(hAngleRad, [centerX, centerY], axisLength, isZUp);
+  const projectedCoords = getLinearAxesCoords(hAngleRad, [centerX, centerY], axisLength, isZUp);
+  // The KUKA/SerialDH scene uses the opposite screen projection for X and Y.
+  // Swapping the projected directions preserves the logical jog labels/commands
+  // while making the canvas frame agree with the robot's 3D world frame.
+  const axCoords = options?.swapXY ? {
+    x: projectedCoords.y,
+    y: projectedCoords.x,
+    z: projectedCoords.z
+  } : projectedCoords;
 
   const axes: BaseAxis[] = [];
 
