@@ -256,11 +256,11 @@ describe('UI Config Architecture', () => {
       expect(getDisplayDecimals(false)).toBe(0);
     });
 
-    it('getModelPartUrl resolves _draco files based on useDraco configuration', () => {
+    it('getModelPartUrl resolves canonical asset names regardless of Draco decoding', () => {
       // Default: useDraco = true
       expect(uiConfig.visualization.useDraco).toBe(true);
-      expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate')).toBe('/models/Adeeb-D1000Z/upper_plate_draco.glb');
-      expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate_draco.glb')).toBe('/models/Adeeb-D1000Z/upper_plate_draco.glb');
+      expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate')).toBe('/models/Adeeb-D1000Z/upper_plate.glb');
+      expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate_draco.glb')).toBe('/models/Adeeb-D1000Z/upper_plate.glb');
 
       // Toggle useDraco = false
       setUiConfig({
@@ -276,7 +276,7 @@ describe('UI Config Architecture', () => {
       expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate_draco.glb')).toBe('/models/Adeeb-D1000Z/upper_plate.glb');
 
       // Explicit parameter override takes precedence
-      expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate', true)).toBe('/models/Adeeb-D1000Z/upper_plate_draco.glb');
+      expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate', true)).toBe('/models/Adeeb-D1000Z/upper_plate.glb');
       expect(getModelPartUrl('Adeeb-D1000Z', 'upper_plate', false)).toBe('/models/Adeeb-D1000Z/upper_plate.glb');
 
       // Models without draco variants (e.g. ARC1000) stay standard

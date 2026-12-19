@@ -28,26 +28,16 @@ export interface AssetLoaderOptions {
 
 /**
  * Resolves the public URL for a robot model part from the static /models directory.
- * Supports choosing between Draco compressed (_draco.glb) and standard (.glb) assets.
+ * Resolves model assets using their canonical .glb filenames. Draco decoding is
+ * selected independently from the filename.
  *
  * @param modelName - Model/folder name (e.g. 'Adeeb-D1000Z', 'ARC1000', 'CustomRobot')
  * @param partFileName - Part file name with or without .glb extension (e.g. 'upper_plate', 'link_0')
- * @param useDraco - Explicit flag to choose Draco variant (defaults to uiConfig.visualization.useDraco)
+ * @param _useDraco - Retained for caller compatibility; decoder selection is handled by the loader.
  * @returns The public URL relative to the web root
  */
-export function getModelPartUrl(modelName: string, partFileName: string, useDraco?: boolean): string {
-  const draco = useDraco !== undefined ? useDraco : uiConfig.visualization.useDraco;
-  let cleanName = partFileName.replace(/\.glb$/, '');
-
-  if (draco) {
-    if (!cleanName.endsWith('_draco') && (modelName === 'Adeeb-D1000Z' || modelName === 'Adeeb-D1000Za')) {
-      cleanName = `${cleanName}_draco`;
-    }
-  } else {
-    if (cleanName.endsWith('_draco') && modelName !== 'Adeeb-D1000Za') {
-      cleanName = cleanName.replace(/_draco$/, '');
-    }
-  }
+export function getModelPartUrl(modelName: string, partFileName: string, _useDraco?: boolean): string {
+  const cleanName = partFileName.replace(/\.glb$/, '').replace(/_draco$/, '');
 
   return `/models/${modelName}/${cleanName}.glb`;
 }

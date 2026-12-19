@@ -53,7 +53,13 @@ function isPositionEqual(a: RobotPosition | null, b: RobotPosition | null): bool
  * Extract position data from StatusData for backward compatibility
  */
 function extractPositionFromStatus(status: StatusData, groupIndex: number): RobotPosition | null {
-  if (!status.groups_status || groupIndex >= status.groups_status.length) {
+  // During startup/config reload the status poller can briefly receive a
+  // snapshot before the controller has populated its groups. This is an
+  // expected race; avoid logging it as an invalid index until groups exist.
+  if (!status.groups_status?.length) {
+    return null;
+  }
+  if (groupIndex < 0 || groupIndex >= status.groups_status.length) {
     logger.warn(`Invalid group index ${groupIndex} for status data`);
     return null;
   }

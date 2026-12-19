@@ -147,8 +147,9 @@
       "type": "object",
       "properties": {
         "enableInterpolation": { "type": "boolean" },
-        "useDraco": { "type": "boolean", "description": "Whether to use Draco compressed 3D models (_draco.glb) and Draco decoder" }
+        "useDraco": { "type": "boolean", "description": "Whether to decode Draco-compressed 3D model data and use the Draco decoder" }
       }
     }
   }
 }
+

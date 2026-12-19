@@ -19,7 +19,7 @@ export const visualizationConfig = {
         uiConfig.visualization.enableInterpolation = value;
     },
     /**
-     * Whether to use Draco compressed 3D models (_draco.glb) and the DRACOLoader.
+     * Whether to decode Draco-compressed 3D model data using the DRACOLoader.
      */
     get useDraco(): boolean {
         return uiConfig.visualization.useDraco;
