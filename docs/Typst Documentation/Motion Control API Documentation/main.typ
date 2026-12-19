@@ -122,6 +122,18 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   [API Route], [Method], [Description], [Payload],
 
   [`/get_sw_release_version`], [GET], [Returns the current software release version], [String],
+  [`/`], [GET], [Returns the API greeting], [ApiResponse],
+  [`/verify_license`], [GET], [Returns whether the controller license is valid], [Boolean],
+  [`/config/server`], [GET], [Returns the saved server address and port configuration], [ServerConfigResponse],
+  [`/config/server`], [POST], [Persists the server address and port configuration], [ServerConfig],
+  [`/get_config`], [GET], [Returns the active in-memory configuration in user units (degrees and mm), together with its active filename; does not load a file], [ConfigFileData],
+  [`/read_config/<file_name>`], [GET], [Reads a named YAML configuration file in user units without activating it or changing the startup file path], [ConfigFileData; `file_name`: String],
+  [`/load_config/<file_name>`], [POST], [Loads a named YAML configuration, converts it to internal units, replaces the active in-memory configuration, and updates the startup file path], [ConfigFileData; `file_name`: String],
+  [`/get_config_files`], [GET], [Lists `.yml` and `.yaml` files in `config_files/`; does not load or activate a file], [Vec<String>],
+  [`/save_config`], [POST], [Converts configuration from user units, replaces the active configuration, and writes YAML to the startup path when `file_name` is empty or to `config_files/<file_name>` otherwise; HTTP 200 has no response body], [ConfigSaveData],
+  [`/get_python_scripts`], [GET], [Lists Python script filenames in `static/pymodules/`], [Vec<String>],
+  [`/read_python_script/<file_name>`], [GET], [Returns the UTF-8 source of a named Python script; returns 404 if it cannot be read], [String; `file_name`: String],
+  [`/save_python_script`], [POST], [Creates or overwrites a Python script in `static/pymodules/`], [`PythonScriptData { file_name, code }`],
   [`/reset`], [POST], [Controller server software reset], [N/A],
 )
 
@@ -130,8 +142,11 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   columns: 4,
   [API Route], [Method], [Description], [Payload],
 
-  [`/get_config`], [GET], [Returns the current configuration in JSON format], [Config],
-  [`/save_config`], [POST], [Sets the configuration object in JSON format], [#link(<config_save_data>)[ConfigSaveData]],
+  [`/get_config`], [GET], [Returns the active configuration in user units and its active filename; does not load a file], [ConfigFileData],
+  [`/read_config/<file_name>`], [GET], [Reads a named configuration without activating it or changing the startup path], [ConfigFileData],
+  [`/load_config/<file_name>`], [POST], [Loads and activates the named configuration, converting user units to internal units and updating the startup path], [ConfigFileData],
+  [`/get_config_files`], [GET], [Lists `.yml` and `.yaml` files in `config_files/`], [Vec<String>],
+  [`/save_config`], [POST], [Replaces the active config and writes YAML to the startup path or named file; HTTP 200 has no body], [#link(<config_save_data>)[ConfigSaveData]],
 )
 
 = Network and Intialization
@@ -175,6 +190,12 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   
   [`/get_number_of_slaves`], [POST], [Initiates slave count request], [#link(<num_slvs_data>)[NumSlvsData]],
   [`/get_number_of_slaves/<cmd_idx>`], [GET], [Checks slave count response], [#link(<num_slvs_data>)[NumSlvsData]],
+  [`/get_number_of_coe_objects`], [POST], [Initiates request for the number of CoE objects on a slave], [#link(<num_coe_obj_data>)[NumCoeObjData]],
+  [`/get_number_of_coe_objects/<cmd_idx>`], [GET], [Checks the CoE object count request response], [#link(<num_coe_obj_data>)[NumCoeObjData]],
+  [`/get_coe_object_info`], [POST], [Initiates request for CoE object metadata], [#link(<coe_obj_info_data>)[CoeObjInfoData]],
+  [`/get_coe_object_info/<cmd_idx>`], [GET], [Checks the CoE object metadata request response], [#link(<coe_obj_info_data>)[CoeObjInfoData]],
+  [`/get_interfaces`], [POST], [Initiates request to enumerate network interfaces], [#link(<get_interfaces_data>)[GetInterfacesData]],
+  [`/get_interfaces/<cmd_idx>`], [GET], [Checks the network interface request response], [#link(<get_interfaces_data>)[GetInterfacesData]],
 )
 
 #let spd-prcn-description = "move profile velocity, acceleration, and jerk, as % of max supported value"
@@ -436,6 +457,18 @@ Note that on Linux and MacOS, you need to use `sudo` access when running the con
   
   [`/coe_rd_u32`], [POST], [Initiates U32 read request], [#link(<coe_u32_data>)[CoeU32Data]],
   [`/coe_rd_u32/<cmd_idx>`], [GET], [Checks U32 read response], [#link(<coe_u32_data>)[CoeU32Data]],
+  [`/get_coe_object_info_inst/<slv_idx>/<obj_idx>/<sub_index>`], [GET], [Reads CoE object metadata directly without asynchronous polling], [CoeObjInfoData],
+)
+
+== Immediate Telemetry Queries
+#table(
+  columns: 4,
+  [API Route], [Method], [Description], [Payload],
+  [`/axis_get_curr_pos_inst/<axs_idx>`], [GET], [Returns current axis position immediately], [AxisCurrPosData],
+  [`/group_get_curr_pos_inst/<grp_idx>`], [GET], [Returns current joint and Cartesian group positions immediately], [GroupCurrPosData],
+  [`/axis_get_alarms_inst/<axs_idx>`], [GET], [Returns active alarm codes for an axis immediately], [AxisAlarmsData],
+  [`/group_get_alarms_inst/<grp_idx>`], [GET], [Returns active alarm codes for a group immediately], [GroupAlarmsData],
+  [`/get_status_inst`], [GET], [Returns a composite status snapshot for all axes and groups], [StatusData],
 )
 
 == CIA402 Op mode Control

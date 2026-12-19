@@ -11,19 +11,19 @@ import type { ConfigFileData } from './types';
 export class ConfigApi {
   constructor(protected http: RobotApi) {}
 
-  /** Fetch the active configuration, including its filename when the backend provides it. */
+  /** Fetches the active in-memory configuration in user units (degrees/mm), plus its active filename. */
   async getConfig(): Promise<ApiResponse<ConfigFileData | Config>> {
     return this.http.get<ConfigFileData | Config>('get_config');
   }
 
-  /** Read a named configuration file without making it active. */
+  /** Reads a named YAML file in user units without changing the active configuration or startup file path. */
   async readConfig(fileName: string): Promise<ApiResponse<ConfigFileData>> {
     return this.http.get<ConfigFileData>(`read_config/${encodeURIComponent(fileName)}`, {
       timeout: 0,
     });
   }
 
-  /** Make a named configuration the backend's active configuration. */
+  /** Loads a named YAML file, activates it in memory, and makes it the startup configuration file. */
   async loadConfig(fileName: string): Promise<ApiResponse<ConfigFileData>> {
     return this.http.post<ConfigFileData>(`load_config/${encodeURIComponent(fileName)}`, undefined, {
       timeout: 0,
@@ -31,7 +31,7 @@ export class ConfigApi {
   }
 
   /**
-   * Save configuration to the controller backend
+   * Converts and replaces the active configuration, then writes YAML to the startup path or named config file.
    * @param config - Complete configuration object
    * @param fileName - Optional filename (empty string = default active startup config)
    */

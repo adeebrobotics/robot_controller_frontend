@@ -22,6 +22,12 @@
           "description": "Returns the current software release version string",
           "response": "&'static str"
         },
+        "verify_license": {
+          "method": "GET",
+          "path": "/verify_license",
+          "description": "Returns whether the controller license is valid",
+          "response": "bool"
+        },
         "reset": {
           "method": "POST",
           "path": "/reset",
@@ -49,6 +55,20 @@
           "description": "Returns the current in-memory active configuration converted to user units (degrees, mm); does not load a file",
           "response": "Config"
         },
+        "read_config": {
+          "method": "GET",
+          "path": "/read_config/<file_name>",
+          "description": "Reads a named YAML configuration file in user units without changing the active in-memory configuration or startup file path",
+          "path_params": { "file_name": "String — configuration filename" },
+          "response": "ConfigFileData"
+        },
+        "load_config": {
+          "method": "POST",
+          "path": "/load_config/<file_name>",
+          "description": "Reads a named YAML configuration file, converts it to internal units, replaces the active in-memory configuration, and updates the startup configuration file path",
+          "path_params": { "file_name": "String — configuration filename" },
+          "response": "ConfigFileData"
+        },
         "save_config": {
           "method": "POST",
           "path": "/save_config",
@@ -61,6 +81,28 @@
           "path": "/get_config_files",
           "description": "Returns filenames of .yml and .yaml configuration files located in config_files/; does not load or activate a file",
           "response": "Vec<String>"
+        }
+      },
+      "python_scripts": {
+        "get_python_scripts": {
+          "method": "GET",
+          "path": "/get_python_scripts",
+          "description": "Returns sorted filenames of Python scripts in static/pymodules/",
+          "response": "Vec<String>"
+        },
+        "read_python_script": {
+          "method": "GET",
+          "path": "/read_python_script/<file_name>",
+          "description": "Returns the UTF-8 source text of a named Python script from static/pymodules/; responds with 404 when the file cannot be read",
+          "path_params": { "file_name": "String — script filename" },
+          "response": "String"
+        },
+        "save_python_script": {
+          "method": "POST",
+          "path": "/save_python_script",
+          "description": "Creates or overwrites a Python script under static/pymodules/",
+          "payload": "PythonScriptData { file_name: String, code: String }",
+          "response": "Empty body (HTTP 200)"
         }
       },
       "network_initialization": {
