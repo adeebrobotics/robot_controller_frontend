@@ -347,7 +347,13 @@ export class Viz3dRenderer {
         // ✅ NOW add the group to the scene
         // The robot frame currently coincides with the global frame in the backend,
         // but attach the marker to the robot model so it follows future base poses.
-        object3D.add(this.createFrameAxes('robot_frame_axes'));
+        object3D.add(this.createFrameAxes('robot_frame_axes', 0.25));
+        const endEffectorBinding = this.partBindings.find(({ name }) => /^link7$/i.test(name))
+            ?? this.partBindings.find(({ name }) => /end.?effector|tool|flange/i.test(name))
+            ?? this.partBindings.filter(({ name }) => !/base|frame/i.test(name)).at(-1);
+        if (endEffectorBinding) {
+            endEffectorBinding.mesh.add(this.createFrameAxes('end_effector_frame_axes'));
+        }
         this.rootGroup.add(object3D);
 
         // Align axes gizmo with model's root mounting orientation
@@ -706,13 +712,12 @@ export class Viz3dRenderer {
     }
 
     /** Create RGB XYZ arrow markers (scene units are meters). */
-    private createFrameAxes(name: string): Group {
+    private createFrameAxes(name: string, length = 0.1): Group {
         const axes = new Group();
         axes.name = name;
-        const length = 0.1;
-        const headLength = 0.025;
-        const headWidth = 0.012;
-        const shaftRadius = 0.003;
+        const headLength = length * 0.25;
+        const headWidth = length * 0.12;
+        const shaftRadius = length * 0.03;
         const directions = [
             { direction: new Vector3(1, 0, 0), color: 0xff0000 },
             { direction: new Vector3(0, 1, 0), color: 0x00aa00 },
