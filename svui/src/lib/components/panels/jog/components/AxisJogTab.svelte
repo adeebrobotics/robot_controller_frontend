@@ -76,23 +76,4 @@
     {/each}
   </div>
 
-  <!-- Error Display -->
-  {#if lastError}
-    <div class="p-3 bg-destructive/10 border border-destructive rounded-md text-destructive text-sm flex items-start gap-2">
-      <div class="flex-1">{lastError}</div>
-      {#if onErrorDismiss}
-        <button 
-          onclick={onErrorDismiss}
-          class="text-destructive hover:text-destructive/80 text-xs font-medium"
-        >
-          ✕
-        </button>
-      {/if}
-    </div>
-  {/if}
-
-  <!-- Instructions -->
-  <div class="text-xs text-muted-foreground p-2 bg-muted/30 rounded">
-    Use + and - buttons for step movements. Enter values directly for precise positioning. Click Reset to return axis to zero.
-  </div>
 </div> 

@@ -3,6 +3,7 @@ import { logger } from '$lib/utils/logger';
 import { motionService } from './motion.service';
 import { LINEAR_STEP_SIZES, ANGULAR_STEP_SIZES } from '$lib/config/jog-config';
 import { controllerStore } from '$lib/stores/controller/index.svelte';
+import { syslog } from './syslog.service';
 
 type StepSizeKey = 'small' | 'medium' | 'large';
 
@@ -104,8 +105,11 @@ export class JogService {
           position,
           lastError: null
         }));
+      } else if (!response.success) {
+        syslog.log('error', `Failed to refresh jog position: ${response.error || 'controller rejected the request'}`, 'ui');
       }
     } catch (error) {
+      syslog.log('error', `Failed to refresh jog position: ${error instanceof Error ? error.message : String(error)}`, 'ui');
       this.state.update(state => ({
         ...state,
         lastError: error instanceof Error ? error.message : String(error)
@@ -153,6 +157,7 @@ export class JogService {
       // Refresh position after zero
       await this.refreshPosition();
     } catch (error) {
+      syslog.log('error', `Failed to zero axis ${String(axisName)}: ${error instanceof Error ? error.message : String(error)}`, 'ui');
       this.state.update(state => ({
         ...state,
         lastError: error instanceof Error ? error.message : String(error)
@@ -237,6 +242,7 @@ export class JogService {
       // moves, and waiting for motion-done after every command would serialize
       // rapid jog clicks behind the full duration of each movement.
     } catch (error) {
+      syslog.log('error', `Failed to jog ${String(axisName)} by ${value}: ${error instanceof Error ? error.message : String(error)}`, 'ui');
       this.state.update(state => ({
         ...state,
         lastError: error instanceof Error ? error.message : String(error)

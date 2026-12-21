@@ -276,25 +276,6 @@
     </div>
   </div>
 
-  <!-- Error Display -->
-  {#if lastError}
-    <div class="p-3 bg-destructive/10 border border-destructive rounded-md text-destructive text-sm flex items-start gap-2">
-      <div class="flex-1">{lastError}</div>
-      {#if onErrorDismiss}
-        <button
-          onclick={onErrorDismiss}
-          class="text-destructive hover:text-destructive/80 text-xs font-medium"
-        >
-          ✕
-        </button>
-      {/if}
-    </div>
-  {/if}
-
-  <!-- Instructions -->
-  <div class="text-xs text-muted-foreground p-2 bg-muted/30 rounded">
-    Click arrow tips to move robot by selected step size. Select step size above to control movement distance.
-  </div>
 </div>
 
 <!-- Servo Enable Confirmation Dialog -->

@@ -14,6 +14,12 @@
   import { Button } from '$lib/components/ui/button';
   import { AlertCircle, CheckCircle, Loader2, X } from '@lucide/svelte';
   import { logger } from '$lib/utils/logger';
+  import { syslog } from '$lib/services/syslog.service';
+
+  function logJogError(description: string, error?: unknown) {
+    const detail = error instanceof Error ? error.message : error == null ? '' : String(error);
+    syslog.log('error', detail ? `${description}: ${detail}` : description, 'ui');
+  }
 
   // Simple jog panel state - no position data stored here
   let jogState = $state({
@@ -117,11 +123,10 @@
         // Keep the displayed state server-driven. The status poll will update
         // the toggle only after the controller reports the servo's actual state.
       } else {
-        jogState.lastError = `Failed to ${enabled ? 'enable' : 'disable'} servo for axis ${axisIndex}`;
+        logJogError(`Failed to ${enabled ? 'enable' : 'disable'} servo for axis ${axisIndex}`, response.error);
       }
     } catch (error) {
-      jogState.lastError = `Error toggling servo for axis ${axisIndex}`;
-      logger.error(`Error toggling servo for axis ${axisIndex}:`, error);
+      logJogError(`Error toggling servo for axis ${axisIndex}`, error);
     } finally {
       jogState.servoControls.isOperating = false;
     }
@@ -163,11 +168,10 @@
       if (result.success) {
         logger.info('Successfully moved to position');
       } else {
-        jogState.lastError = result.error || 'Failed to move to specified position';
+        logJogError(`Failed to move group 0 to position ${targetPosition.join(', ')}`, result.error);
       }
     } catch (error) {
-      jogState.lastError = 'An error occurred while moving to position';
-      logger.error('Move to position error:', error);
+      logJogError('Error moving group 0 to specified position', error);
     } finally {
       jogState.isMoving = false;
     }
@@ -192,8 +196,7 @@
       jogService.queueAxisMovement(axis, value);
       logger.debug(`Successfully queued jog ${axis}: ${value}`);
     } catch (error) {
-      jogState.lastError = `An error occurred while jogging ${axis}`;
-      logger.error('Jog move error:', error);
+      logJogError(`Error jogging axis ${axis}`, error);
     }
   }
 
@@ -234,15 +237,14 @@
         if (result.success) {
           logger.info(`Successfully moved ${axis} by ${value} in world coordinates`);
         } else {
-          jogState.lastError = result.error || `Failed to move ${axis} in world coordinates`;
+          logJogError(`Failed to move ${axis} in world coordinates`, result.error);
         }
       } else {
-        jogState.lastError = `Axis ${axis} is not supported for world type ${currentWorldType}`;
+        logJogError(`Cannot move ${axis}: unsupported for world type ${currentWorldType}`);
       }
       
     } catch (error) {
-      jogState.lastError = `An error occurred while moving ${axis} in world coordinates`;
-      logger.error('World move error:', error);
+      logJogError(`Error moving ${axis} in world coordinates`, error);
     } finally {
       jogState.isMoving = false;
     }
