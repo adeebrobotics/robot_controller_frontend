@@ -368,6 +368,38 @@ export class Viz3dRenderer {
         this.requestSingleFrame();
     }
 
+    /** Add another robot to the same scene without replacing the primary robot bindings. */
+    public addRobotVisuals(model: RobotModel, offsetX = 0): void {
+        const object3D = model.getObject3D();
+        object3D.position.x += offsetX;
+        object3D.add(this.createFrameAxes(`robot_${this.additionalRobotRoots.length + 1}_base_axes`, 0.25));
+        this.additionalRobotRoots.push(object3D);
+        this.rootGroup.add(object3D);
+        this.requestSingleFrame();
+    }
+
+    private additionalRobotRoots: Group[] = [];
+
+    /** Apply group-specific feedback to an additional robot in the shared scene. */
+    public updateAdditionalRobot(index: number, orientations: RobotPartOrientations): void {
+        const root = this.additionalRobotRoots[index];
+        if (!root) return;
+        root.traverse((child) => {
+            if (!(child instanceof Group) || !child.name) return;
+            const orientation = (orientations as any)[child.name];
+            if (orientation?.o && orientation?.R) {
+                child.position.copy(orientation.o);
+                child.quaternion.copy(orientation.R);
+            }
+        });
+        this.requestSingleFrame();
+    }
+
+    public clearAdditionalRobots(): void {
+        for (const root of this.additionalRobotRoots) this.rootGroup.remove(root);
+        this.additionalRobotRoots = [];
+    }
+
     /**
      * Immediate pose assignment without interpolation (used on initial seed / model load)
      */

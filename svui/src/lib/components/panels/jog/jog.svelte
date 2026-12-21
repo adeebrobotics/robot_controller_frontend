@@ -271,7 +271,7 @@
       worldType={currentWorldType}
       groups={groups}
       selectedGroupIndex={selectedGroupIndex}
-      groupAxisIndices={selectedGroup?.axs_idx_vec ?? []}
+      groupAxisIndices={dynamicAxisSettings.map((_, index) => index)}
       worldPosition={worldPosition}
       onMoveToPosition={handleMoveToPosition}
       servoControls={jogState.servoControls}

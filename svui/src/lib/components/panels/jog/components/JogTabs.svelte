@@ -54,7 +54,7 @@
                     <button type="button" aria-pressed={selectedGroupIndex === index}
                       class="rounded-md border px-3 py-1 text-xs transition-colors {selectedGroupIndex === index ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:bg-muted'}"
                       onclick={() => controllerStatus.setSelectedGroupIndex(index)}>
-                      {group.model_name ?? `Robot ${index + 1}`}
+                      Group {index + 1} · {group.model_name ?? 'Robot'}
                     </button>
                   {/each}
                 </div>

@@ -1,0 +1,65 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { Group } from '$lib/types/config.types';
+  import { robotLoader } from '$lib/services/robot_loader';
+  import { Viz3dRenderer } from '$lib/painters/viz3d_renderer';
+  import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
+  import { visualizationConfig } from '$lib/config/visualization';
+  import { logger } from '$lib/utils/logger';
+
+  let { groups }: { groups: Group[] } = $props();
+  let host: HTMLDivElement;
+  let error = $state<string | null>(null);
+  let renderer: Viz3dRenderer | null = null;
+  const models: Awaited<ReturnType<typeof robotLoader.loadModel>>[] = [];
+  let pollId: ReturnType<typeof setInterval> | null = null;
+  let disposed = false;
+
+  onMount(() => {
+    void (async () => {
+      try {
+        const cameraDistance = Math.max(3, groups.length * 1.35);
+        renderer = new Viz3dRenderer(host, { showGrid: false, cameraPosition: [0, 0, cameraDistance], cameraTarget: [0, 0, 0], enableInterpolation: visualizationConfig.enableInterpolation });
+        for (const [index, group] of groups.entries()) {
+          if (!group.model_name) throw new Error(`Group ${index + 1} has no robot model configured`);
+          const model = await robotLoader.loadModel(group);
+          models.push(model);
+          await model.loadAssets();
+          if (disposed) return;
+          const offset = (index - (groups.length - 1) / 2) * 1.25;
+          if (index === 0) {
+            model.getObject3D().position.x += offset;
+            renderer.setupRobotVisuals(model);
+          } else {
+            renderer.addRobotVisuals(model, offset);
+          }
+        }
+        const refresh = () => {
+          if (!renderer) return;
+          models.forEach((model, index) => {
+            const position = controllerStatus.getPositionData(index) ?? model.getDefaultPosition();
+            const orientations = model.getPartOrientations(position);
+            if (index === 0) renderer?.updateOrientations(orientations);
+            else renderer?.updateAdditionalRobot(index - 1, orientations);
+          });
+        };
+        refresh();
+        pollId = setInterval(refresh, 100);
+        renderer.startRendering();
+      } catch (cause) {
+        error = cause instanceof Error ? cause.message : String(cause);
+        logger.error('Failed to initialize multi-robot scene', cause);
+      }
+    })();
+    return () => {
+      disposed = true;
+      if (pollId) clearInterval(pollId);
+      renderer?.dispose();
+      models.forEach(model => robotLoader.releaseModel(model));
+    };
+  });
+</script>
+
+<div bind:this={host} class="relative h-full min-h-0 w-full">
+  {#if error}<div class="absolute inset-0 z-10 flex items-center justify-center bg-background/90 p-4 text-center text-sm text-destructive">{error}</div>{/if}
+</div>
