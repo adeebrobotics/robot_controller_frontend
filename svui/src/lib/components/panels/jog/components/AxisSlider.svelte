@@ -60,6 +60,11 @@
 
   function zeroAxis() {
     if (disabled || !servoEnabled) return;
+    const confirmed = window.confirm(
+      `Zeroing ${label} will overwrite its zero offset in the config file and update the config file. Continue?`
+    );
+    if (!confirmed) return;
+
     jogService.zeroAxis(axisKey);
   }
 

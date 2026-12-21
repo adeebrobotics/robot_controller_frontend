@@ -65,8 +65,8 @@ export const DEFAULT_UI_CONFIG: UiConfig = {
         y: '#16a34a',
         z: '#2563eb',
         rz: '#9333ea',
-        rx: '#f43f5e',
-        ry: '#0d9488'
+        rx: '#f97316',
+        ry: '#eab308'
       },
       axisPalette: [
         'cyan',
