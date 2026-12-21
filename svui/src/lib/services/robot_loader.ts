@@ -95,6 +95,7 @@ function extractModelName(input: RobotModelInput, robotType: RobotType): string 
 export class RobotLoader {
     private static instance: RobotLoader;
     private loadedModels: Map<string, RobotModel>;
+    private nextInstanceId = 0;
 
     private constructor() {
         this.loadedModels = new Map();
@@ -121,17 +122,24 @@ export class RobotLoader {
 
         logger.info(`Loading robot model '${modelName}' of type '${robotType}'`);
 
-        // Always recreate to ensure latest runtime config is applied
-        const existingModel = this.loadedModels.get(modelName);
-        if (existingModel) {
-            existingModel.dispose();
-            this.loadedModels.delete(modelName);
-        }
-
+        // Keep independent instances: multiple configured groups may use the
+        // same model asset while requiring separate live poses in the scene.
         const model = await this.createModel(robotType, modelName, input);
-        this.loadedModels.set(modelName, model);
+        this.loadedModels.set(`${modelName}#${++this.nextInstanceId}`, model);
 
         return model;
+    }
+
+    /** Release one independently loaded model instance. */
+    public releaseModel(model: RobotModel): void {
+        for (const [key, loaded] of this.loadedModels) {
+            if (loaded === model) {
+                loaded.dispose();
+                this.loadedModels.delete(key);
+                return;
+            }
+        }
+        model.dispose();
     }
 
     /**

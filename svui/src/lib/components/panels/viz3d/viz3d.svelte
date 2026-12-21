@@ -10,6 +10,7 @@
     import { onPositionChange } from "$lib/stores/controller/runtime/status.svelte";
     import { visualizationConfig } from "$lib/config/visualization";
     import { logger } from "$lib/utils/logger";
+    import GroupRobotView from './group-robot-view.svelte';
 
     const { showSplashScreen = false } = $props();
 
@@ -59,6 +60,13 @@
         const config = controller.configuration();
         if (!config) {
             logger.info("No configuration loaded, skipping initialization");
+            return;
+        }
+
+        // Multi-group scenes are rendered one model per configured robot so
+        // every robot remains visible regardless of which group is selected for jogging.
+        if ((config.groups?.length ?? 0) > 1) {
+            isInitialized = true;
             return;
         }
 
@@ -252,6 +260,13 @@
     <div class="flex-1 overflow-hidden">
         <!-- 3D Simulation container -->
         <div bind:this={container} class="w-full h-full align-left">
+            {#if (controller.configuration()?.groups?.length ?? 0) > 1}
+                <div class="grid h-full w-full grid-cols-1 gap-2 overflow-auto p-2 lg:grid-cols-2">
+                    {#each controller.configuration()?.groups ?? [] as group, index (index)}
+                        <GroupRobotView {group} {index} count={controller.configuration()?.groups?.length ?? 0} />
+                    {/each}
+                </div>
+            {/if}
             <!-- The 3D scene will be rendered here by Three.js -->
             {#if !isInitialized && !loadError}
                 <div class="absolute inset-0 flex items-center justify-center">

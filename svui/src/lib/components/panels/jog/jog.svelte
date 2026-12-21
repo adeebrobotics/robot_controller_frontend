@@ -33,8 +33,11 @@
     }
   });
 
-  // Current WorldType from active robot group (Group 0)
-  const currentWorldType = $derived(getGroupWorldType(config.configuration()?.groups?.[0]));
+  // Keep jogging and feedback bound to the currently selected configured group.
+  const selectedGroupIndex = $derived(controllerStatus.selectedGroupIndex());
+  const groups = $derived(config.configuration()?.groups ?? []);
+  const selectedGroup = $derived(groups[selectedGroupIndex]);
+  const currentWorldType = $derived(getGroupWorldType(selectedGroup));
 
   // Get current position from controller status store
   const storePosition = $derived(controllerStatus.currentPosition());
@@ -158,7 +161,7 @@
 
       // Use backend API to move to world position
       const result = await motionService.groupMoveToPosition(
-        0,              // Group 0 for main robot group
+        selectedGroupIndex,
         targetPosition, // World coordinates array
         'World',        // World coordinate system
         8               // Precision (default value from config)
@@ -167,10 +170,10 @@
       if (result.success) {
         logger.info('Successfully moved to position');
       } else {
-        logJogError(`Failed to move group 0 to position ${targetPosition.join(', ')}`, result.error);
+        logJogError(`Failed to move group ${selectedGroupIndex} to position ${targetPosition.join(', ')}`, result.error);
       }
     } catch (error) {
-      logJogError('Error moving group 0 to specified position', error);
+      logJogError(`Error moving group ${selectedGroupIndex} to specified position`, error);
     } finally {
       jogState.isMoving = false;
     }
@@ -227,7 +230,7 @@
         
         // Use group relative movement for world coordinates
         const result = await motionService.groupMoveRelative(
-          0,           // Group 0 for main robot group
+          selectedGroupIndex,
           movement,    // World coordinate movement array
           'World',     // World coordinate system
           8            // Precision (default value from config)
@@ -266,6 +269,9 @@
       isMoving={jogState.isMoving}
       lastError={jogState.lastError}
       worldType={currentWorldType}
+      groups={groups}
+      selectedGroupIndex={selectedGroupIndex}
+      groupAxisIndices={selectedGroup?.axs_idx_vec ?? []}
       worldPosition={worldPosition}
       onMoveToPosition={handleMoveToPosition}
       servoControls={jogState.servoControls}

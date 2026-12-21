@@ -8,7 +8,6 @@
   import { getStepSizeForAxis, getStepSizeDisplayText } from '$lib/config/jog-config';
   import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
   import { motionService } from '$lib/services/motion.service';
-  import { config } from '$lib/stores/controller/config.svelte';
   import type { AxisName } from '$lib/services/jog.service';
   import { uiConfig } from '$lib/stores/system/ui-config.svelte';
   import PositionCard from './PositionCard.svelte';
@@ -18,6 +17,8 @@
     isMoving: boolean;
     lastError: string | null;
     worldType?: WorldType;
+    groups: JogTabsProps['groups'];
+    selectedGroupIndex: number;
     worldPosition: Record<string, number>;
     onMoveTo: (position: Record<string, number>) => void;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
@@ -26,22 +27,23 @@
     onErrorDismiss?: () => void;
   }
 
-  let { stepSize, isMoving, lastError, worldType, worldPosition, onMoveTo, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, worldType, groups, selectedGroupIndex, worldPosition, onMoveTo, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
 
-  const effectiveWorldType = $derived(worldType ?? getGroupWorldType(config.configuration()?.groups?.[0]));
+  const selectedGroup = $derived(groups[selectedGroupIndex]);
+  const effectiveWorldType = $derived(worldType ?? getGroupWorldType(selectedGroup));
   const isZUp = $derived(
     effectiveWorldType === 'XYZRxyz' ||
-    Boolean(config.configuration()?.groups?.[0]?.group_type && 'SerialDH' in config.configuration()!.groups![0].group_type!)
+    Boolean(selectedGroup?.group_type && 'SerialDH' in selectedGroup.group_type)
   );
 
   // Elegant Svelte 5 reactive pattern - access store's derived values directly
   // 1. Check Group 0 status (Robot) instead of all axes for world jog availability
   const isRobotGroupEnabled = $derived(controllerStatus.groupServoStatus());
-  const group0Axes = $derived(config.configuration()?.groups?.[0]?.axs_idx_vec ?? [0, 1, 2, 3]);
+  const groupAxes = $derived(selectedGroup?.axs_idx_vec ?? []);
   const disabledRobotAxes = $derived(
     controllerStatus.axesServoStatus()
       .map((enabled, index) => ({ enabled, index }))
-      .filter(item => group0Axes.includes(item.index) && !item.enabled)
+      .filter(item => groupAxes.includes(item.index) && !item.enabled)
       .map(item => item.index)
   );
 
@@ -92,7 +94,7 @@
         console.log('Starting move home operation...');
 
     try {
-      await motionService.groupMoveHome(0);
+      await motionService.groupMoveHome(selectedGroupIndex);
       console.log('All alarms cleared successfully');
     } catch (error) {
       console.error('Failed to clear alarms:', error);
@@ -121,7 +123,7 @@
   try {
     // FIX: Target only Group 0 (the Delta Robot)
     // This command ignores Axis 4 automatically.
-    const response = await motionService.groupServo(0, true);
+    const response = await motionService.groupServo(selectedGroupIndex, true);
 
     if (!response.success) {
       console.error('Failed to enable robot group:', response.error);
@@ -140,7 +142,7 @@
     if (isEnablingServos) return;
     isEnablingServos = true;
     try {
-      const response = await motionService.groupServo(0, enabled);
+      const response = await motionService.groupServo(selectedGroupIndex, enabled);
       if (!response.success) {
         console.error(`Failed to ${enabled ? 'enable' : 'disable'} world jog group servos:`, response.error);
       }
@@ -220,36 +222,23 @@
 </script>
 
 <div class="flex flex-col h-full gap-2">
-  <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
+  <div class="rounded-lg border bg-card p-3 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" aria-pressed={isRobotGroupEnabled} disabled={isEnablingServos || isMoving}
+          onclick={() => setGroupServos(!isRobotGroupEnabled)}
+          class="inline-flex h-7 min-w-17.5 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {isRobotGroupEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}">
+          {#if isEnablingServos}<Loader2 class="size-3 animate-spin" />{:else}<Power class="size-3" />{/if}
+          {isRobotGroupEnabled ? 'ON' : 'OFF'}
+        </button>
+        <Button disabled={isMoving} onclick={handleGroupMoveHome}>Move home</Button>
+      </div>
+    </div>
+  </div>
   <!-- Controls -->
   <div class="w-full px-2">
     <div class="flex flex-col gap-3 mb-2">
-      <!-- Group servo controls and move-home action -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={isRobotGroupEnabled}
-          disabled={isEnablingServos || isMoving}
-          onclick={() => setGroupServos(!isRobotGroupEnabled)}
-          class="inline-flex min-w-17.5 h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {isRobotGroupEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
-          aria-label="Toggle robot group servo"
-        >
-          {#if isEnablingServos}
-            <Loader2 class="size-3 mr-1 animate-spin" />
-          {:else}
-            <Power class="size-3 mr-1" />
-          {/if}
-          {isRobotGroupEnabled ? 'ON' : 'OFF'}
-        </button>
-        <Button
-          disabled={isMoving}
-          onclick={() => handleGroupMoveHome()}
-          class="bg-background text-foreground border border-border hover:bg-muted"
-        >
-          Move home
-        </Button>
-      </div>
-
       <!-- Step size controls -->
       <div class="flex flex-col items-start gap-1">
         <div class="text-xs text-muted-foreground font-medium">World Step Size</div>

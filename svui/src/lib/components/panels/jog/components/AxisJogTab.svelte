@@ -9,6 +9,7 @@
     stepSize: JogTabsProps['stepSize'];
     axisSettings: JogTabsProps['axisSettings'];
     currentPosition: JogTabsProps['currentPosition'];
+    groupAxisIndices: number[];
     isMoving: boolean;
     lastError: string | null;
     servoControls: {
@@ -22,7 +23,7 @@
     onAxisServoToggle: (axisIndex: number, enabled: boolean) => void;
   }
 
-  let { stepSize, axisSettings, currentPosition, isMoving, lastError, servoControls, onStepSizeChange, onAxisMove, onErrorDismiss, onAxisServoToggle }: Props = $props();
+  let { stepSize, axisSettings, currentPosition, groupAxisIndices, isMoving, lastError, servoControls, onStepSizeChange, onAxisMove, onErrorDismiss, onAxisServoToggle }: Props = $props();
 
   // Reactive axis configuration from controller store
   const axisConfig = $derived(getAxisConfig());
@@ -58,6 +59,7 @@
   <!-- Axis Sliders -->
   <div class="flex-1 space-y-3">
     {#each axisConfig as axis, index}
+      {#if groupAxisIndices.includes(index)}
       {@const axisSettingsForAxis = axisSettings[index]}
       <AxisSlider
         axisKey={axis.key}
@@ -73,6 +75,7 @@
         onMove={handleSliderMove}
         onServoToggle={(enabled) => onAxisServoToggle(index, enabled)}
       />
+      {/if}
     {/each}
   </div>
 

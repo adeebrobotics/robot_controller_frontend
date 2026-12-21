@@ -15,7 +15,7 @@ export interface StepSizeConfig {
   large: number;
 }
 
-import type { WorldType } from '$lib/types/config.types';
+import type { Group, WorldType } from '$lib/types/config.types';
 export type { WorldType };
 
 export type WorldAxisName = 'x' | 'y' | 'z' | 'rx' | 'ry' | 'rz';
@@ -50,6 +50,9 @@ export interface JogTabsProps {
   isMoving: boolean;
   lastError: string | null;
   worldType?: WorldType;
+  groups: Group[];
+  selectedGroupIndex: number;
+  groupAxisIndices: number[];
   worldPosition: Partial<Record<WorldAxisName, number>>;
   onMoveToPosition: (position: Record<string, number>) => void;
   servoControls: {
