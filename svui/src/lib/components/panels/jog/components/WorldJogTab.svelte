@@ -48,7 +48,7 @@
   );
 
   // Canvas setup
-  let canvas: HTMLCanvasElement;
+  let canvas = $state<HTMLCanvasElement>();
   let axesManager: AxesManager;
   // Sourced from static UI config
   const canvasWidth = $derived(uiConfig.jog.drawing.canvasWidth);
@@ -192,7 +192,7 @@
         tiltAngle,
         axisLength,
         isZUp,
-        swapXY: Boolean(config.configuration()?.groups?.[0]?.group_type && 'SerialDH' in config.configuration()!.groups![0].group_type!)
+        swapXY: Boolean(selectedGroup?.group_type && 'SerialDH' in selectedGroup.group_type)
       },
       handleMarkerClick
     );
@@ -214,6 +214,14 @@
     }
   });
 
+  // Canvas binding can resolve after the first reactive pass when this tab is
+  // mounted lazily by Tabs. Initialize again on the next paint to guarantee the
+  // axes are drawn once the canvas is attached and visible.
+  onMount(() => {
+    const frame = requestAnimationFrame(() => initializeAxes(effectiveWorldType));
+    return () => cancelAnimationFrame(frame);
+  });
+
   onDestroy(() => {
     if (axesManager) {
       axesManager.dispose();
@@ -223,6 +231,16 @@
 
 <div class="flex flex-col h-full gap-2">
   <div class="rounded-lg border bg-card p-3 space-y-3">
+    {#if groups.length > 1}
+      <div class="flex flex-wrap items-center gap-2" aria-label="Select robot group">
+        {#each groups as group, index}
+          <Button variant={selectedGroupIndex === index ? 'default' : 'outline'}
+            onclick={() => controllerStatus.setSelectedGroupIndex(index)}>
+            Group {index + 1} · {group.model_name ?? 'Robot'}
+          </Button>
+        {/each}
+      </div>
+    {/if}
     <div class="flex flex-wrap items-center justify-between gap-2">
       <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
       <div class="flex flex-wrap items-center gap-2">
@@ -258,13 +276,14 @@
   </div>
 
   <!-- Canvas Area -->
-  <div class="flex-1 flex flex-col items-center justify-center gap-4">
+  <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden">
     <div class="w-full flex justify-center">
       <canvas
         bind:this={canvas}
         width={canvasWidth}
         height={canvasHeight}
-        class="border border-border rounded-lg bg-background"
+        class="max-w-full border border-border rounded-lg bg-background"
+        style={`width: min(100%, ${canvasWidth}px); height: auto; max-height: min(45vh, ${canvasHeight}px); aspect-ratio: ${canvasWidth} / ${canvasHeight};`}
       ></canvas>
     </div>
   </div>

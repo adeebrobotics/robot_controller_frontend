@@ -4,7 +4,6 @@
   import WorldJogTab from './WorldJogTab.svelte';
   import AxisJogTab from './AxisJogTab.svelte';
   import type { JogTabsProps } from '../types/jog-panel.types';
-  import { controllerStatus } from '$lib/stores/controller/runtime/status.svelte';
 
   let { 
     activeTab, 
@@ -48,17 +47,6 @@
                   </div>
                 </TabsTrigger>
               </TabsList>
-              {#if groups.length > 1}
-                <div class="mt-2 flex flex-wrap gap-2" aria-label="Select robot group">
-                  {#each groups as group, index}
-                    <button type="button" aria-pressed={selectedGroupIndex === index}
-                      class="rounded-md border px-3 py-1 text-xs transition-colors {selectedGroupIndex === index ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:bg-muted'}"
-                      onclick={() => controllerStatus.setSelectedGroupIndex(index)}>
-                      Group {index + 1} · {group.model_name ?? 'Robot'}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
         </Card.Title>
     </Card.Header>
   <Card.Content class="p-2 pt-0 h-full">
@@ -71,6 +59,7 @@
             {worldType}
             {groups}
             {selectedGroupIndex}
+            {groupAxisIndices}
             {worldPosition}
             onMoveTo={onMoveToPosition}
             {onStepSizeChange}
