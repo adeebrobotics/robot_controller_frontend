@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import * as AlertDialog from "$lib/components/ui/alert-dialog";
-  import { Loader2, CheckCircle } from '@lucide/svelte';
+  import { Loader2, CheckCircle, Power } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { AxesManager, createWorldJogAxes, getGroupWorldType, type MarkerClickEvent, type WorldType } from '$lib/painters/axes';
   import type { JogTabsProps, WorldAxisName } from '../types/jog-panel.types';
@@ -222,22 +222,21 @@
     <div class="flex flex-row items-end justify-between mb-2">
       <!-- Group servo controls and move-home action -->
       <div class="flex items-center gap-2">
-        <Button
-          variant={isRobotGroupEnabled ? 'default' : 'outline'}
-          disabled={isEnablingServos || isMoving || isRobotGroupEnabled}
-          onclick={() => setGroupServos(true)}
+        <button
+          type="button"
           aria-pressed={isRobotGroupEnabled}
+          disabled={isEnablingServos || isMoving}
+          onclick={() => setGroupServos(!isRobotGroupEnabled)}
+          class="inline-flex min-w-17.5 h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {isRobotGroupEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
+          aria-label="Toggle robot group servo"
         >
-          {#if isEnablingServos}<Loader2 class="w-4 h-4 mr-1 animate-spin" />{/if}
-          Servo On
-        </Button>
-        <Button
-          variant="outline"
-          disabled={isEnablingServos || isMoving || !isRobotGroupEnabled}
-          onclick={() => setGroupServos(false)}
-        >
-          Servo Off
-        </Button>
+          {#if isEnablingServos}
+            <Loader2 class="size-3 mr-1 animate-spin" />
+          {:else}
+            <Power class="size-3 mr-1" />
+          {/if}
+          {isRobotGroupEnabled ? 'ON' : 'OFF'}
+        </button>
         <Button
           disabled={isMoving}
           onclick={() => handleGroupMoveHome()}

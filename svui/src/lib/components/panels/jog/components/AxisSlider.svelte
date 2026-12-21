@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { Input } from '$lib/components/ui/input';
-  import { Power } from '@lucide/svelte';
+  import { Loader2, Power } from '@lucide/svelte';
   import type { AxisSliderProps } from '../types/jog-panel.types';
   import { COLOR_CLASSES } from '$lib/config/jog-config';
   import { jogService } from '$lib/services/jog.service';
@@ -134,7 +134,11 @@
         class="inline-flex min-w-17.5 h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {servoEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
         aria-label={`Toggle servo for ${label}`}
       >
-        <Power class="size-3 mr-1" />
+        {#if servoTogglePending}
+          <Loader2 class="size-3 mr-1 animate-spin" />
+        {:else}
+          <Power class="size-3 mr-1" />
+        {/if}
         {servoEnabled ? 'ON' : 'OFF'}
       </button>
 
