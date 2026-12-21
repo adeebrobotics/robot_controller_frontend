@@ -369,9 +369,9 @@ export class Viz3dRenderer {
     }
 
     /** Add another robot to the same scene without replacing the primary robot bindings. */
-    public addRobotVisuals(model: RobotModel, offsetX = 0): void {
+    public addRobotVisuals(model: RobotModel, position: [number, number, number] = [0, 0, 0]): void {
         const object3D = model.getObject3D();
-        object3D.position.x += offsetX;
+        object3D.position.set(...position);
         object3D.add(this.createFrameAxes(`robot_${this.additionalRobotRoots.length + 1}_base_axes`, 0.25));
         this.additionalRobotRoots.push(object3D);
         this.rootGroup.add(object3D);

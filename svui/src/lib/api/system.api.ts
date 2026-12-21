@@ -21,6 +21,14 @@ import {
   COE_META_REQ_OPTS,
   getEthercatReadTimeoutMs,
 } from './payloads';
+import type { CommandOptions } from './commands/types';
+
+export const INIT_AXES_COMMAND_OPTIONS: CommandOptions = {
+  // Axis discovery/homing can take substantially longer than ordinary commands.
+  maxAttempts: 480,
+  waitTime: 250,
+  timeout: 10_000,
+};
 
 /**
  * System API
@@ -80,7 +88,7 @@ export class SystemApi {
   }
 
   async initAxes(): Promise<ApiResponse<CmdRspRslt>> {
-    return this.http.reqAndWait<CmdRspRslt>('init_axes', {});
+    return this.http.reqAndWait<CmdRspRslt>('init_axes', {}, INIT_AXES_COMMAND_OPTIONS);
   }
 
   async requestPreOp(): Promise<ApiResponse<CmdRspRslt>> {

@@ -26,12 +26,16 @@
           models.push(model);
           await model.loadAssets();
           if (disposed) return;
-          const offset = (index - (groups.length - 1) / 2) * 1.25;
+          const configuredPosition: [number, number, number] = [
+            (group.pos?.[0] ?? 0) / 1000,
+            (group.pos?.[1] ?? 0) / 1000,
+            (group.pos?.[2] ?? 0) / 1000
+          ];
           if (index === 0) {
-            model.getObject3D().position.x += offset;
+            model.getObject3D().position.set(...configuredPosition);
             renderer.setupRobotVisuals(model);
           } else {
-            renderer.addRobotVisuals(model, offset);
+            renderer.addRobotVisuals(model, configuredPosition);
           }
         }
         const refresh = () => {
