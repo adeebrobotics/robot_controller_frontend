@@ -29,7 +29,7 @@
 </script>
   
 <Tooltip.Provider>
-<aside class="inset-y fixed left-0 z-20 flex h-full flex-col border-r">
+<aside class="inset-y fixed left-0 z-20 flex h-full w-[57px] shrink-0 flex-col border-r">
     <div class="border-b p-2">
       <Button variant="outline" size="icon" aria-label="Info" title="Info" onclick={() => goto('/info_page')}>
         <Triangle class="size-5" />

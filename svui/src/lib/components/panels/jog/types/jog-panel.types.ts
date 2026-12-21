@@ -50,6 +50,8 @@ export interface JogTabsProps {
   isMoving: boolean;
   lastError: string | null;
   worldType?: WorldType;
+  worldPosition: Partial<Record<WorldAxisName, number>>;
+  onMoveToPosition: (position: Record<string, number>) => void;
   servoControls: {
     individualAxes: boolean[];
     worldGroupEnabled: boolean;

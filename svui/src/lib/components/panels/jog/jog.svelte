@@ -1,5 +1,4 @@
 <script lang="ts">
-  import PositionCard from './components/PositionCard.svelte';
   import JogTabs from './components/JogTabs.svelte';
   import { getAxisConfig, getAxisSettings } from '$lib/config/jog-config';
   import { jogService, type AxisName } from '$lib/services/jog.service';
@@ -257,13 +256,6 @@
 </script>
 <div class="flex flex-col h-full w-full gap-2 p-2">
   <!-- Position Card - Top Section -->
-  <PositionCard 
-    position={worldPosition}
-    worldType={currentWorldType}
-    isMoving={jogState.isMoving}
-    onMoveTo={handleMoveToPosition}
-  />
-  
   <!-- Jog Controls - Bottom Section (flex-1 to take remaining space) -->
   <div class="flex-1">
     <JogTabs 
@@ -274,6 +266,8 @@
       isMoving={jogState.isMoving}
       lastError={jogState.lastError}
       worldType={currentWorldType}
+      worldPosition={worldPosition}
+      onMoveToPosition={handleMoveToPosition}
       servoControls={jogState.servoControls}
       onTabChange={handleTabChange}
       onStepSizeChange={handleStepSizeChange}

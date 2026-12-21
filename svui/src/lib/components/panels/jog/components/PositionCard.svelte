@@ -15,7 +15,8 @@
   }
   let { position, worldType = 'XYZ', isMoving, onMoveTo }: Props = $props();
   const activeDofs = $derived(getWorldDofsForType(worldType));
-  const gridColsClass = $derived(worldType === 'XYZ' ? 'grid-cols-3' : worldType === 'XYZRz' ? 'grid-cols-4' : 'grid-cols-3 sm:grid-cols-6');
+  // Use a compact three-column layout in narrow jog dialogs; expand only on wide screens.
+  const gridColsClass = $derived(worldType === 'XYZ' ? 'grid-cols-3' : worldType === 'XYZRz' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 2xl:grid-cols-6');
   let draft = $state<Record<string, string>>({});
   let editing = $state(false);
   $effect(() => {

@@ -13,6 +13,8 @@
     isMoving, 
     lastError,
     worldType,
+    worldPosition,
+    onMoveToPosition,
     servoControls,
     onTabChange, 
     onStepSizeChange, 
@@ -52,6 +54,8 @@
             {isMoving}
             {lastError}
             {worldType}
+            {worldPosition}
+            onMoveTo={onMoveToPosition}
             {onStepSizeChange}
             {onAxisMove}
             {onWorldMove}

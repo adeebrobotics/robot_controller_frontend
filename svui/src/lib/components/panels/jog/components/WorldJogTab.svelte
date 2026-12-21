@@ -11,19 +11,22 @@
   import { config } from '$lib/stores/controller/config.svelte';
   import type { AxisName } from '$lib/services/jog.service';
   import { uiConfig } from '$lib/stores/system/ui-config.svelte';
+  import PositionCard from './PositionCard.svelte';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
     isMoving: boolean;
     lastError: string | null;
     worldType?: WorldType;
+    worldPosition: Record<string, number>;
+    onMoveTo: (position: Record<string, number>) => void;
     onStepSizeChange: (stepSize: JogTabsProps['stepSize']) => void;
     onAxisMove?: (axis: AxisName, value: number) => void;
     onWorldMove?: (axis: WorldAxisName, value: number) => void; // For world coordinate movements
     onErrorDismiss?: () => void;
   }
 
-  let { stepSize, isMoving, lastError, worldType, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
+  let { stepSize, isMoving, lastError, worldType, worldPosition, onMoveTo, onStepSizeChange, onAxisMove, onWorldMove, onErrorDismiss }: Props = $props();
 
   const effectiveWorldType = $derived(worldType ?? getGroupWorldType(config.configuration()?.groups?.[0]));
   const isZUp = $derived(
@@ -217,11 +220,12 @@
 </script>
 
 <div class="flex flex-col h-full gap-2">
+  <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
   <!-- Controls -->
   <div class="w-full px-2">
-    <div class="flex flex-row items-end justify-between mb-2">
+    <div class="flex flex-col gap-3 mb-2">
       <!-- Group servo controls and move-home action -->
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
           aria-pressed={isRobotGroupEnabled}
@@ -247,9 +251,9 @@
       </div>
 
       <!-- Step size controls -->
-      <div class="flex flex-col items-end">
-        <div class="text-xs text-muted-foreground mb-1 font-medium">World Step Size</div>
-        <div class="flex gap-2">
+      <div class="flex flex-col items-start gap-1">
+        <div class="text-xs text-muted-foreground font-medium">World Step Size</div>
+        <div class="flex flex-wrap gap-2">
           {#each stepSizeOptions as size}
             <Button
               variant={stepSize === size ? 'default' : 'outline'}
