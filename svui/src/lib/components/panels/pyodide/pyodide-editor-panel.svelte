@@ -188,7 +188,7 @@ result`;
 </script>
 
 <Card class="flex min-w-0 flex-col gap-0 h-full {className}">
-  <CardHeader class="shrink-0 space-y-3 px-3 py-3 sm:px-6">
+  <CardHeader class="shrink-0 space-y-2 px-3 py-1 sm:px-4">
     <div class="flex items-center justify-between gap-3">
       <label for="python-script-select" class="text-sm font-medium">Open Python Script</label>
       <Badge variant={statusVariant}>{statusText}</Badge>
@@ -196,7 +196,7 @@ result`;
 
     <div class="relative w-full min-w-0">
       <FolderOpen class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <select id="python-script-select" class="h-9 w-full min-w-0 appearance-none rounded-md border bg-background px-10 text-center text-sm" value={fileName} onchange={(event) => selectScript(event.currentTarget.value)} aria-label="Select Python script">
+      <select id="python-script-select" class="h-8 w-full min-w-0 appearance-none rounded-md border bg-background px-10 text-center text-sm" value={fileName} onchange={(event) => selectScript(event.currentTarget.value)} aria-label="Select Python script">
           <option value="">Select script</option>
           {#each scriptFiles as script}
             <option value={script}>{script}</option>
@@ -225,7 +225,7 @@ result`;
     </div>
   </CardHeader>
 
-  <CardContent class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden px-3 pb-3 sm:px-6 sm:pb-6">
+  <CardContent class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden px-3 pb-3 sm:px-4 sm:pb-4">
     <PyodideCodeEditor bind:code />
     <PyodideOutputTerminal {output} />
   </CardContent>

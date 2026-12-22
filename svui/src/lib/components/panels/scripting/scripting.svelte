@@ -44,11 +44,7 @@ while 1:
   <title>ARC Script Editor</title>
 </svelte:head>
 
-<div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-4">
-    <div class="mb-4 w-full">
-        <h3 class="text-lg font-medium">ARC Script Editor</h3>
-        <p class="text-sm text-muted-foreground">Write and execute Python scripts using Pyodide</p>
-    </div>
+<div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-0">
     <!-- Use the Pyodide Editor Panel Component -->
     <div class="flex-1 min-h-0 w-full">
       <PyodideEditorPanel 

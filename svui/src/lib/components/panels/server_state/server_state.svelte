@@ -84,7 +84,7 @@
     });
 </script>
 
-<div class="relative isolate flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-background p-4 shadow-sm">
+<div class="relative isolate flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-background p-2 shadow-sm">
     <div
         aria-hidden="true"
         class={`pointer-events-none absolute inset-0 bg-linear-to-br ${isDisconnected() ? 'from-destructive/10 via-transparent to-primary/5' : 'from-primary/10 via-transparent to-emerald-500/10'}`}
@@ -94,21 +94,8 @@
         class={`pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full blur-3xl opacity-20 animate-[pulse_8s_ease-in-out_infinite] ${isDisconnected() ? 'bg-destructive/40' : 'bg-primary/40'}`}
     ></div>
     <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-    <div class="mb-4">
-        <h3 class="text-lg font-medium">Server State</h3>
-        <p class="text-sm text-muted-foreground">
-            {#if connection.isConnected() && !connection.connectionError()}
-                Connected to server v{connection.softwareVersion()}
-            {:else if connection.connectionError()}
-                Connection error: {connection.connectionError()}
-            {:else}
-                Not connected
-            {/if}
-        </p>
-    </div>
-
     {#if isDisconnected()}
-        <Alert variant="destructive" class="mb-4">
+        <Alert variant="destructive" class="mb-2">
             <AlertCircle class="h-4 w-4" />
             <AlertDescription>
                 {getDisabledMessage()}
@@ -120,7 +107,7 @@
     {/if}
 
     <!-- API Activity Log Card -->
-    <div class="mb-4">
+    <div class="mb-2">
         <ApiLogCard />
     </div>
 
