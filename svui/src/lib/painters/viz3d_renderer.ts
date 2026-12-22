@@ -4,6 +4,7 @@ import {
     WebGLRenderer,
     AmbientLight,
     DirectionalLight,
+    HemisphereLight,
     Vector3,
     Vector2,
     Group,
@@ -262,14 +263,23 @@ export class Viz3dRenderer {
      * Set up scene lighting
      */
     private setupLights(): void {
-        // Ambient light matching original settings
-        const ambientLight = new AmbientLight(0xffffff, 0.5);
+        // Broad sky/floor fill prevents dark sides from collapsing into flat
+        // silhouettes while keeping enough contrast for metallic surfaces.
+        const hemisphereLight = new HemisphereLight(0xdceaff, 0x263247, 1.15);
+        this.scene.add(hemisphereLight);
+
+        const ambientLight = new AmbientLight(0xffffff, 0.32);
         this.scene.add(ambientLight);
 
-        // Single directional light matching original settings
-        const directionalLight = new DirectionalLight(0xffffff, 0.1);
-        directionalLight.position.set(5, 10, 7.5);
-        this.scene.add(directionalLight);
+        // Warm key light and cool blue fill/rim lights make white, black and
+        // blue material details readable without changing robot geometry.
+        const keyLight = new DirectionalLight(0xfff2df, 2.2);
+        keyLight.position.set(5, 8, 6);
+        const fillLight = new DirectionalLight(0x9bbdff, 1.05);
+        fillLight.position.set(-6, 3, 4);
+        const rimLight = new DirectionalLight(0xffffff, 1.4);
+        rimLight.position.set(1, 5, -6);
+        this.scene.add(keyLight, fillLight, rimLight);
     }
 
     /**

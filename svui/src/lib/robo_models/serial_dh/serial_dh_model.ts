@@ -1,4 +1,4 @@
-import { Group, Vector3, Quaternion } from 'three';
+import { Group, Vector3, Quaternion, MeshStandardMaterial } from 'three';
 import { logger } from '$lib/utils/logger';
 
 import type { RobotModel, RobotPosition, RobotPartOrientations } from '$lib/robo_models/interfaces/robot_model';
@@ -54,6 +54,27 @@ export class SerialDHRobotModel implements RobotModel {
       );
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
+
+      // Use a clear monochrome industrial palette with a restrained blue
+      // accent, leaving enough surface response for the viewport lighting.
+      for (const [partName, partGroup] of this.partGroups) {
+        partGroup.traverse((object) => {
+          const mesh = object as typeof object & { isMesh?: boolean; material?: MeshStandardMaterial | MeshStandardMaterial[] };
+          if (!mesh.isMesh || !mesh.material) return;
+
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const material of materials) {
+            if (!(material instanceof MeshStandardMaterial)) continue;
+            const { h, s } = material.color.getHSL({ h: 0, s: 0, l: 0 });
+            const accent = partName === 'link7' && s > 0.35 && h > 0.12 && h < 0.2;
+            const graphite = partName === 'link0' || partName === 'link2' || partName === 'link4' || partName === 'link6';
+            material.color.set(accent ? '#1676c5' : graphite ? '#242c35' : '#e0e6eb');
+            material.metalness = accent ? 0.2 : graphite ? 0.3 : 0.24;
+            material.roughness = accent ? 0.3 : graphite ? 0.34 : 0.3;
+            material.needsUpdate = true;
+          }
+        });
+      }
 
       // Invert model relative to Three.js scene's default (+Z down) so table-mounted robot points +Z up
       this.rootGroup.rotation.x = Math.PI;
