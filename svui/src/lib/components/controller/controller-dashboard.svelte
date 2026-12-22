@@ -22,6 +22,7 @@
 
     const splashDismissedKey = 'adeeb-controller-setup-dismissed';
     let showSplashScreen = $state(false);
+    let scriptingTitle = $state('ARC Script Editor');
 
     onMount(() => {
         showSplashScreen = sessionStorage.getItem(splashDismissedKey) !== 'true';
@@ -58,7 +59,7 @@
                 <div class="left-sp p-2 h-full flex flex-col overflow-hidden">
                     <!-- Sidebar panel header with Undock and Close actions -->
                     <div class="flex items-center justify-between pb-2 mb-2 border-b shrink-0">
-                        <span class="text-heading text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
+                        <span class="text-heading text-sm font-semibold">{ui.activePanel() === 'scripting' ? scriptingTitle : panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
                         <div class="flex items-center gap-1">
                             <Button
                                 variant="ghost"
@@ -88,7 +89,7 @@
                             <!-- Keep docked panels mounted and toggle visibility with CSS to prevent re-mounting -->
                             {#if !ui.isUndocked('scripting')}
                                 <div style:display={ui.isPanel('scripting') ? 'block' : 'none'} class="w-full h-full">
-                                    <Scripting />
+                                    <Scripting onEditorChange={(title) => scriptingTitle = title} />
                                 </div>
                             {/if}
 
@@ -157,7 +158,7 @@
 {#if ui.isUndocked('scripting')}
     <PanelDialog
         panel="scripting"
-        title="ARC Script Editor"
+        title={scriptingTitle}
         modal={false}
         draggable={true}
         resizable={true}
@@ -166,7 +167,7 @@
         minWidth={460}
         minHeight={340}
     >
-        <Scripting />
+        <Scripting onEditorChange={(title) => scriptingTitle = title} />
     </PanelDialog>
 {/if}
 

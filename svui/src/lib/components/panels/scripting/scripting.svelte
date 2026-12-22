@@ -1,5 +1,16 @@
 <script lang="ts">
     import PyodideEditorPanel from '$lib/components/panels/pyodide/pyodide-editor-panel.svelte';
+    import GCodeEditorDialog from './gcode-editor-dialog.svelte';
+    import { Tabs, TabsContent, TabsList, TabsTrigger } from '$lib/components/ui/tabs';
+
+    interface Props { onEditorChange?: (title: string) => void }
+    let { onEditorChange }: Props = $props();
+    let activeEditor = $state('arc');
+
+    function handleEditorChange(value: string) {
+      activeEditor = value;
+      onEditorChange?.(value === 'gcode' ? 'G-code Editor' : 'ARC Script Editor');
+    }
 
     const defaultCode = `import random
 from arc import *
@@ -44,16 +55,18 @@ while 1:
   <title>ARC Script Editor</title>
 </svelte:head>
 
-<div class="bg-muted/50 relative w-full flex h-full flex-col rounded-xl p-0">
-    <!-- Use the Pyodide Editor Panel Component -->
-    <div class="flex-1 min-h-0 w-full">
-      <PyodideEditorPanel 
-        initialCode={defaultCode}
-        files={pythonFiles}
-      />
-    </div>
-
-</div>
+<Tabs value={activeEditor} onValueChange={handleEditorChange} class="h-full min-h-0 w-full gap-2">
+  <TabsList class="grid h-10 w-full shrink-0 grid-cols-2 rounded-none border-b bg-transparent p-0">
+    <TabsTrigger value="arc">ARC Script Editor</TabsTrigger>
+    <TabsTrigger value="gcode">G-code Editor</TabsTrigger>
+  </TabsList>
+  <TabsContent value="arc" class="mt-0 min-h-0 flex-1">
+    <PyodideEditorPanel initialCode={defaultCode} files={pythonFiles} />
+  </TabsContent>
+  <TabsContent value="gcode" class="mt-0 min-h-0 flex-1">
+    <GCodeEditorDialog />
+  </TabsContent>
+</Tabs>
 
 <style>
   /* Ensure proper layout */
