@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { browser } from '$app/environment';
+  import { pythonCompletions } from '$lib/content/python-completions';
   
   interface Props {
     code: string;
@@ -11,24 +12,39 @@
   let CodeMirror: any = $state(null);
   let python: any = $state(null);
   let editorLoaded = $state(false);
+  let extensions: any[] = [];
   
   onMount(async () => {
     if (!browser) return;
     
-    const [cmModule, pythonModule] = await Promise.all([
+    const [cmModule, pythonModule, autocompleteModule] = await Promise.all([
       import('svelte-codemirror-editor'),
-      import('@codemirror/lang-python')
+      import('@codemirror/lang-python'),
+      import('@codemirror/autocomplete')
     ]);
     
     CodeMirror = cmModule.default;
     python = pythonModule.python;
+    extensions = [autocompleteModule.autocompletion({
+      activateOnTyping: true,
+      override: [(context: any) => {
+        const word = context.matchBefore(/[\w]*/);
+        if (!word || (word.from === word.to && !context.explicit)) return null;
+        const query = word.text.toLowerCase();
+        const options = pythonCompletions
+          .filter((name) => name.toLowerCase().startsWith(query))
+          .slice(0, 20)
+          .map((label) => ({ label, type: 'function', apply: `${label}()` }));
+        return options.length ? { from: word.from, options } : null;
+      }]
+    })];
     editorLoaded = true;
   });
 </script>
 
 <div class="editor-container">
   {#if browser && editorLoaded && CodeMirror}
-    <CodeMirror bind:value={code} lang={python()} lineWrapping={true} />
+    <CodeMirror bind:value={code} lang={python()} {extensions} lineWrapping={true} />
   {:else}
     <div class="editor-loading">
       <span class="text-muted-foreground">Loading editor...</span>

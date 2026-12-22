@@ -7,6 +7,7 @@
   import { systemService } from '$lib/services/system.service';
   import { onMount } from 'svelte';
   import { ethercatErrors, motionErrors } from '$lib/content/info-errors';
+  import { ArrowLeft } from '@lucide/svelte';
 
   type ApiRoute = {
     method: string;
@@ -98,7 +99,10 @@
 
 <div class="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
   <div class="mb-5 pt-6">
-    <a href="/" class="mb-4 inline-flex rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-foreground">← Back to controller</a>
+    <a href="/" class="mb-4 inline-flex items-center gap-2 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/15">
+      <ArrowLeft class="size-4" />
+      Back to controller
+    </a>
     <p class="text-sm font-medium uppercase tracking-[0.18em] text-primary">Adeeb Robotics Controller</p>
     <h1 class="mt-2 text-3xl font-semibold tracking-tight">Information</h1>
     <p class="mt-2 max-w-3xl text-muted-foreground">
@@ -112,6 +116,10 @@
     class:top-0={navLocked}
     aria-label="Info page sections"
   >
+    <a class="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90" href="/">
+      <ArrowLeft class="size-4" />
+      Back to controller
+    </a>
     <a class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent" href="#api-reference">API Reference</a>
     <a class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent" href="#error-codes">Error Codes</a>
     <a class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent" href="#about">About</a>

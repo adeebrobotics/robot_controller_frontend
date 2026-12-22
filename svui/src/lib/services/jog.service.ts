@@ -64,8 +64,9 @@ export class JogService {
       lastError: null
     });
 
-    // Initialize by getting the current position
-    this.refreshPosition();
+    // Do not call the controller API from the constructor: this singleton is
+    // created during app module loading, before initServer() runs. Position
+    // data is supplied by controller status tracking after connection.
   }
 
   public static getInstance(): JogService {

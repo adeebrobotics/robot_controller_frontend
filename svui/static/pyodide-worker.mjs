@@ -22,7 +22,7 @@ let pyodideReadyPromise = loadPyodide({
 self.onmessage = async (event) => {
   // Wait for Pyodide to be ready
   const pyodide = await pyodideReadyPromise;
-  const { id, python, context, files } = event.data;
+  const { id, python, context, files, persistent } = event.data;
   
   try {
     // Load files into the virtual file system if provided
@@ -55,7 +55,7 @@ self.onmessage = async (event) => {
     
     // Create a Python dictionary from the context object
     const dict = pyodide.globals.get('dict');
-    const globals = dict(Object.entries(context || {}));
+    const globals = persistent ? pyodide.globals : dict(Object.entries(context || {}));
 
     pyodide.globals.set("SERVER_URL", `${baseURL}`);
     

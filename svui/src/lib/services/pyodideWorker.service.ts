@@ -8,6 +8,7 @@ interface WorkerMessage {
   python: string;
   context?: Record<string, any>;
   files?: Array<{ url: string; path: string }>;
+  persistent?: boolean;
 }
 
 interface WorkerResponse {
@@ -24,6 +25,7 @@ class PyodideWorkerService {
   private worker: Worker | null = null;
   private lastId = 0;
   private outputCallback: OutputCallback | null = null;
+  private outputSubscribers = new Set<OutputCallback>();
   
   /**
    * Initialize the worker (lazy initialization)
@@ -35,8 +37,9 @@ class PyodideWorkerService {
       // Listen for stdout/stderr messages
       this.worker.addEventListener('message', (event: MessageEvent<WorkerResponse>) => {
         if (event.data.type === 'stdout' || event.data.type === 'stderr') {
-          if (this.outputCallback && event.data.content) {
-            this.outputCallback(event.data.type, event.data.content);
+          if (event.data.content) {
+            this.outputCallback?.(event.data.type, event.data.content);
+            this.outputSubscribers.forEach((callback) => callback(event.data.type!, event.data.content!));
           }
         }
       });
@@ -49,6 +52,11 @@ class PyodideWorkerService {
    */
   setOutputCallback(callback: OutputCallback | null): void {
     this.outputCallback = callback;
+  }
+
+  subscribeOutput(callback: OutputCallback): () => void {
+    this.outputSubscribers.add(callback);
+    return () => this.outputSubscribers.delete(callback);
   }
   
   /**
@@ -94,9 +102,10 @@ class PyodideWorkerService {
   async asyncRun(
     python: string, 
     context?: Record<string, any>,
-    files?: Array<{ url: string; path: string }>
+    files?: Array<{ url: string; path: string }>,
+    persistent = false
   ): Promise<{ result?: any; error?: string }> {
-    return this.requestResponse({ python, context, files });
+    return this.requestResponse({ python, context, files, persistent });
   }
   
   /**
