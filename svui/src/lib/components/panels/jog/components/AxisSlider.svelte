@@ -74,9 +74,9 @@
   });
 </script>
 
-<div class="border rounded-lg p-3 {COLOR_CLASSES[color].border} {COLOR_CLASSES[color].bg} {disabled ? 'opacity-50' : ''}">
+<div class="border rounded-lg p-2 {COLOR_CLASSES[color].border} {COLOR_CLASSES[color].bg} {disabled ? 'opacity-50' : ''}">
   <!-- Line 1: Label, Buttons + Step Size, Servo/Zero Stack -->
-  <div class="flex items-center gap-3 mb-2">
+  <div class="flex items-center gap-3">
     <!-- Left: Axis Label -->
     <h4 class="font-medium text-sm {COLOR_CLASSES[color].text} min-w-15">{label}</h4>
 
@@ -118,9 +118,6 @@
         </Button>
 
       </div>
-      <div class="text-xs opacity-75 text-center px-2 whitespace-nowrap">
-        Step: ±{stepSize} {unit}
-      </div>
     </div>
 
     <!-- Right: Servo and Zero Buttons Stacked -->
@@ -131,7 +128,7 @@
         aria-pressed={servoEnabled}
         disabled={disabled || servoTogglePending}
         onclick={toggleServo}
-        class="inline-flex min-w-17.5 h-7 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {servoEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
+        class="inline-flex min-w-17.5 h-6 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {servoEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}"
         aria-label={`Toggle servo for ${label}`}
       >
         {#if servoTogglePending}
@@ -148,7 +145,7 @@
         size="sm"
         disabled={disabled || !servoEnabled}
         onclick={zeroAxis}
-        class="w-full h-7 p-0 text-xs bg-muted/30 hover:bg-muted/50 border-muted-foreground/20"
+        class="w-full h-6 p-0 text-xs bg-muted/30 hover:bg-muted/50 border-muted-foreground/20"
       >
         Zero
       </Button>

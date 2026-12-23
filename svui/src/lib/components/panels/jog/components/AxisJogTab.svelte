@@ -39,7 +39,7 @@
 
 <div class="flex flex-col h-full gap-2">
   <!-- Step Size Controls -->
-  <div class="w-full px-2">
+  <div class="sticky top-0 z-10 w-full px-2 py-1 bg-background">
     <div class="flex flex-col items-end">
       <div class="text-xs text-muted-foreground mb-1 font-medium">Axis Step Size</div>
       <div class="flex gap-2">
