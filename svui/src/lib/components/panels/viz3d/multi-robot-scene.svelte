@@ -7,10 +7,15 @@
   import { visualizationConfig } from '$lib/config/visualization';
   import { logger } from '$lib/utils/logger';
 
-  let { groups }: { groups: Group[] } = $props();
+  let { groups, conveyors = [], containers = [], cameras = [] }: {
+    groups: Group[];
+    conveyors?: any[];
+    containers?: any[];
+    cameras?: any[];
+  } = $props();
   let host: HTMLDivElement;
   let error = $state<string | null>(null);
-  let renderer: Viz3dRenderer | null = null;
+  let renderer = $state<Viz3dRenderer | null>(null);
   const models: Awaited<ReturnType<typeof robotLoader.loadModel>>[] = [];
   let pollId: ReturnType<typeof setInterval> | null = null;
   let disposed = false;
@@ -38,6 +43,7 @@
             renderer.addRobotVisuals(model, configuredPosition);
           }
         }
+        renderer.setupWorkspaceObjects(conveyors, containers, cameras);
         const refresh = () => {
           if (!renderer) return;
           models.forEach((model, index) => {
@@ -61,6 +67,15 @@
       renderer?.dispose();
       models.forEach(model => robotLoader.releaseModel(model));
     };
+  });
+
+  // Workspace objects are independent of the robot models and must be added
+  // to the renderer used by the multi-robot scene as well.
+  $effect(() => {
+    const currentRenderer = renderer;
+    if (currentRenderer) {
+      currentRenderer.setupWorkspaceObjects(conveyors ?? [], containers ?? [], cameras ?? []);
+    }
   });
 </script>
 

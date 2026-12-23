@@ -261,7 +261,12 @@
         <!-- 3D Simulation container -->
         <div bind:this={container} class="w-full h-full align-left">
             {#if (controller.configuration()?.groups?.length ?? 0) > 1}
-                <MultiRobotScene groups={controller.configuration()?.groups ?? []} />
+                <MultiRobotScene
+                    groups={controller.configuration()?.groups ?? []}
+                    conveyors={controller.getConveyors()}
+                    containers={controller.getContainers()}
+                    cameras={controller.getCameras()}
+                />
             {/if}
             <!-- The 3D scene will be rendered here by Three.js -->
             {#if !isInitialized && !loadError}
