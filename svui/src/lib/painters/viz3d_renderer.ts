@@ -117,6 +117,28 @@ const DEFAULT_CONFIG: Required<Viz3dRendererConfig> = {
     enableInterpolation: true
 };
 
+const CAMERA_VIEW_COOKIE = 'simulator-camera-view';
+
+function readSavedCameraView(): { position: [number, number, number]; target: [number, number, number] } | undefined {
+    if (typeof document === 'undefined') return;
+    const cookie = document.cookie.split('; ').find((item) => item.startsWith(`${CAMERA_VIEW_COOKIE}=`));
+    if (!cookie) return;
+    try {
+        const view = JSON.parse(decodeURIComponent(cookie.slice(CAMERA_VIEW_COOKIE.length + 1)));
+        const validVector = (value: unknown): value is [number, number, number] =>
+            Array.isArray(value) && value.length === 3 && value.every((part) => typeof part === 'number' && Number.isFinite(part));
+        if (validVector(view.position) && validVector(view.target)) return view;
+    } catch {
+        // Ignore malformed cookies and use the configured defaults.
+    }
+}
+
+function saveCameraView(position: Vector3, target: Vector3): void {
+    if (typeof document === 'undefined') return;
+    const value = encodeURIComponent(JSON.stringify({ position: position.toArray(), target: target.toArray() }));
+    document.cookie = `${CAMERA_VIEW_COOKIE}=${value}; Max-Age=31536000; Path=/; SameSite=Lax`;
+}
+
 /**
  * WebGL rendering settings to match the original renderer
  */
@@ -223,8 +245,9 @@ export class Viz3dRenderer {
             aspect,
             this.CAMERA_SETTINGS.near,
             this.CAMERA_SETTINGS.far);
-        this.camera.position.set(...this.config.cameraPosition);
-        this.camera.lookAt(new Vector3(...this.config.cameraTarget));
+        const savedView = readSavedCameraView();
+        this.camera.position.set(...(savedView?.position ?? this.config.cameraPosition));
+        this.camera.lookAt(new Vector3(...(savedView?.target ?? this.config.cameraTarget)));
 
         // Set up renderer
         this.renderer = new WebGLRenderer(WEBGL_SETTINGS);
@@ -237,7 +260,10 @@ export class Viz3dRenderer {
         // Set up controls without damping (renders on-demand via 'change' event when idle)
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = false;
-        this.controls.addEventListener('change', () => this.requestSingleFrame());
+        this.controls.addEventListener('change', () => {
+            saveCameraView(this.camera.position, this.controls.target);
+            this.requestSingleFrame();
+        });
 
         // Add lights
         this.setupLights();
