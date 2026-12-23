@@ -11,6 +11,7 @@
   import type { AxisName } from '$lib/services/jog.service';
   import { uiConfig } from '$lib/stores/system/ui-config.svelte';
   import PositionCard from './PositionCard.svelte';
+  import WorldJog3D from './WorldJog3D.svelte';
 
   interface Props {
     stepSize: JogTabsProps['stepSize'];
@@ -50,6 +51,7 @@
   // Canvas setup
   let canvas = $state<HTMLCanvasElement>();
   let axesManager: AxesManager;
+  let jogViewMode = $state<'static' | 'dynamic'>('static');
   // Sourced from static UI config
   const canvasWidth = $derived(uiConfig.jog.drawing.canvasWidth);
   const canvasHeight = $derived(uiConfig.jog.drawing.canvasHeight);
@@ -209,7 +211,7 @@
     const _h = canvasHeight;
     const _tilt = tiltAngle;
     const _len = axisLength;
-    if (canvas) {
+    if (canvas && jogViewMode === 'static') {
       initializeAxes(type);
     }
   });
@@ -218,7 +220,9 @@
   // mounted lazily by Tabs. Initialize again on the next paint to guarantee the
   // axes are drawn once the canvas is attached and visible.
   onMount(() => {
-    const frame = requestAnimationFrame(() => initializeAxes(effectiveWorldType));
+    const frame = requestAnimationFrame(() => {
+      if (jogViewMode === 'static') initializeAxes(effectiveWorldType);
+    });
     return () => cancelAnimationFrame(frame);
   });
 
@@ -277,14 +281,25 @@
 
   <!-- Canvas Area -->
   <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden">
+    <div class="flex w-full items-center justify-between gap-2">
+      <span class="text-xs font-medium text-muted-foreground">World axis view</span>
+      <div class="inline-flex rounded-md border p-0.5" role="group" aria-label="World axis view mode">
+        <Button size="sm" variant={jogViewMode === 'static' ? 'default' : 'ghost'} onclick={() => jogViewMode = 'static'}>Static 2D</Button>
+        <Button size="sm" variant={jogViewMode === 'dynamic' ? 'default' : 'ghost'} onclick={() => jogViewMode = 'dynamic'}>Dynamic 3D</Button>
+      </div>
+    </div>
     <div class="w-full flex justify-center">
-      <canvas
-        bind:this={canvas}
-        width={canvasWidth}
-        height={canvasHeight}
-        class="max-w-full border border-border rounded-lg bg-background"
-        style={`width: min(100%, ${canvasWidth}px); height: auto; max-height: min(45vh, ${canvasHeight}px); aspect-ratio: ${canvasWidth} / ${canvasHeight};`}
-      ></canvas>
+      {#if jogViewMode === 'static'}
+        <canvas
+          bind:this={canvas}
+          width={canvasWidth}
+          height={canvasHeight}
+          class="max-w-full border border-border rounded-lg bg-background"
+          style={`width: min(100%, ${canvasWidth}px); height: auto; max-height: min(45vh, ${canvasHeight}px); aspect-ratio: ${canvasWidth} / ${canvasHeight};`}
+        ></canvas>
+      {:else}
+        <WorldJog3D worldType={effectiveWorldType} onMarkerClick={handleMarkerClick} />
+      {/if}
     </div>
   </div>
 

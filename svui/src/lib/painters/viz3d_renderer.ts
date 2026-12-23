@@ -137,6 +137,7 @@ function saveCameraView(position: Vector3, target: Vector3): void {
     if (typeof document === 'undefined') return;
     const value = encodeURIComponent(JSON.stringify({ position: position.toArray(), target: target.toArray() }));
     document.cookie = `${CAMERA_VIEW_COOKIE}=${value}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    window.dispatchEvent(new CustomEvent('simulator-camera-view-change'));
 }
 
 /**
