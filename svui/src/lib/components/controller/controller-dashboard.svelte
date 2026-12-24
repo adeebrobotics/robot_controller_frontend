@@ -142,7 +142,7 @@
                     minSize={15}
                     maxSize={60}
                     order={1}
-                    class="min-h-25"
+                    class="relative z-20 min-h-25"
                     style="min-height: 100px;"
                 >
                     <div class="p-2 pt-2 h-full">

@@ -19,6 +19,21 @@ let pyodideReadyPromise = loadPyodide({
   }
 });
 
+const loadedFiles = new Set();
+const loadedImportSets = new Set();
+let basePackagesPromise;
+
+async function ensureBasePackages(pyodide) {
+  if (!basePackagesPromise) {
+    basePackagesPromise = (async () => {
+      await pyodide.loadPackage('micropip');
+      const micropip = pyodide.pyimport('micropip');
+      await micropip.install('requests');
+    })();
+  }
+  await basePackagesPromise;
+}
+
 self.onmessage = async (event) => {
   // Wait for Pyodide to be ready
   const pyodide = await pyodideReadyPromise;
@@ -28,6 +43,7 @@ self.onmessage = async (event) => {
     // Load files into the virtual file system if provided
     if (files && Array.isArray(files)) {
       for (const file of files) {
+        if (loadedFiles.has(file.path)) continue;
         try {
           const response = await fetch(file.url);
           if (!response.ok) {
@@ -37,7 +53,7 @@ self.onmessage = async (event) => {
           
           // Write to Pyodide's virtual filesystem
           pyodide.FS.writeFile(file.path, content);
-          console.log(`Loaded file into FS: ${file.path}`);
+          loadedFiles.add(file.path);
           self.postMessage({ type: 'stdout', content: `Loaded file: ${file.path}\n` });
         } catch (err) {
           self.postMessage({ type: 'stderr', content: `Error loading ${file.url}: ${err.message}\n` });
@@ -46,12 +62,18 @@ self.onmessage = async (event) => {
     }
 
     console.log('Executing Python code:', python);
-    await pyodide.loadPackage("micropip");
-    const micropip = pyodide.pyimport("micropip");
-    await micropip.install('requests');
-    
-    // Load any packages the Python code needs (auto-detects imports)
-    await pyodide.loadPackagesFromImports(python);
+    await ensureBasePackages(pyodide);
+
+    // Load newly encountered import sets once; repeated console commands reuse
+    // the packages already available in this long-lived worker.
+    const importStatements = python.split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^(from\s+\S+\s+import\s+|import\s+\S+)/.test(line));
+    const importKey = importStatements.join('\n');
+    if (importKey && !loadedImportSets.has(importKey)) {
+      await pyodide.loadPackagesFromImports(python);
+      loadedImportSets.add(importKey);
+    }
     
     // Create a Python dictionary from the context object
     const dict = pyodide.globals.get('dict');
