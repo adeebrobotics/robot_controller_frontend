@@ -8,6 +8,9 @@
   import { logger } from '$lib/utils/logger';
   import { formatPositionValue } from '$lib/utils/position-formatter';
   import { getUnitLabel } from '$lib/config/units-config';
+  import { motionService } from '$lib/services/motion.service';
+  import { parseAxisIndex } from '$lib/services/jog.service';
+  import { onMount } from 'svelte';
   
   let { axisKey, label, color, isLinear, stepSize, currentValue, settings, disabled, movementDisabled, servoEnabled, onMove, onServoToggle }: AxisSliderProps = $props();
 
@@ -16,6 +19,33 @@
 
   let inputValue = $state('');
   let servoTogglePending = $state(false);
+  let speedPercent = $state(100);
+  let speedDraft = $state('100');
+  let speedSaving = $state(false);
+
+  onMount(() => {
+    const index = parseAxisIndex(axisKey);
+    if (index < 0) return;
+    void motionService.axisGetSpeedPercent(index).then((result) => {
+      if (result.success && result.data !== undefined) {
+        speedPercent = result.data;
+        speedDraft = String(result.data);
+      }
+    });
+  });
+
+  async function saveSpeedPercent() {
+    const index = parseAxisIndex(axisKey);
+    const percent = Number(speedDraft);
+    if (index < 0 || !Number.isInteger(percent) || percent < 1 || percent > 255) return;
+    speedSaving = true;
+    try {
+      const result = await motionService.axisSetSpeedPercent(index, percent);
+      if (result.success) speedPercent = percent;
+    } finally {
+      speedSaving = false;
+    }
+  }
 
   async function toggleServo() {
     if (disabled || servoTogglePending) return;
@@ -150,6 +180,15 @@
         Zero
       </Button>
     </div>
+  </div>
+
+  <div class="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-2">
+    <label for={`axis-speed-${axisKey}`} class="text-xs text-muted-foreground">Speed % max</label>
+    <Input id={`axis-speed-${axisKey}`} type="number" min="1" max="255" step="1" bind:value={speedDraft}
+      class="h-7 w-16 px-1 text-center text-xs" aria-label={`Maximum speed percentage for ${label}`} />
+    <Button size="sm" variant="outline" class="h-7 px-2 text-xs" disabled={speedSaving || disabled}
+      onclick={saveSpeedPercent}>{speedSaving ? '...' : 'Set'}</Button>
+    <span class="sr-only">Current speed: {speedPercent}%</span>
   </div>
 
 

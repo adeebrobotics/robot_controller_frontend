@@ -174,6 +174,21 @@ export class MotionService extends BaseService {
         );
     }
 
+    public async axisGetSpeedPercent(axisIndex: number): Promise<ServiceResponse<number>> {
+        return this.handleResponse(this.retry(async () => {
+            const response = await getServerInstance().motion.axisGetSpdPrcn(axisIndex);
+            if (!response.success || !response.data?.done || response.data.rslt !== 0) throw new Error(`Failed to get speed for axis ${axisIndex}`);
+            return response.data.prcn;
+        }));
+    }
+
+    public async axisSetSpeedPercent(axisIndex: number, percent: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(this.retry(async () => {
+            const response = await getServerInstance().motion.axisSetSpdPrcn(axisIndex, percent);
+            if (!response.success || !response.data?.done || response.data.rslt !== 0) throw new Error(`Failed to set speed for axis ${axisIndex}`);
+        }));
+    }
+
     // Group Control Methods
     public async groupServo(groupIndex: number, on: boolean): Promise<ServiceResponse<void>> {
         return this.handleResponse(
@@ -188,6 +203,21 @@ export class MotionService extends BaseService {
                 }
             })
         );
+    }
+
+    public async groupGetSpeedPercent(groupIndex: number): Promise<ServiceResponse<number>> {
+        return this.handleResponse(this.retry(async () => {
+            const response = await getServerInstance().motion.groupGetSpdPrcn(groupIndex);
+            if (!response.success || !response.data?.done || response.data.rslt !== 0) throw new Error(`Failed to get speed for group ${groupIndex}`);
+            return response.data.prcn;
+        }));
+    }
+
+    public async groupSetSpeedPercent(groupIndex: number, percent: number): Promise<ServiceResponse<void>> {
+        return this.handleResponse(this.retry(async () => {
+            const response = await getServerInstance().motion.groupSetSpdPrcn(groupIndex, percent);
+            if (!response.success || !response.data?.done || response.data.rslt !== 0) throw new Error(`Failed to set speed for group ${groupIndex}`);
+        }));
     }
 
     public async axisMotionDoneWait(axisIndex: number) {

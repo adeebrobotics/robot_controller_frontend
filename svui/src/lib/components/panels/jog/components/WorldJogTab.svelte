@@ -65,6 +65,33 @@
   let showServoDialog = $state(false);
   let isEnablingServos = $state(false);
   let pendingMovement: { axis: WorldAxisName; value: number } | null = null;
+  let speedPercent = $state(100);
+  let speedDraft = $state('100');
+  let speedSaving = $state(false);
+
+  onMount(() => {
+    void loadGroupSpeed(selectedGroupIndex);
+  });
+
+  async function loadGroupSpeed(groupIndex: number) {
+    const result = await motionService.groupGetSpeedPercent(groupIndex);
+    if (groupIndex === selectedGroupIndex && result.success && result.data !== undefined) {
+      speedPercent = result.data;
+      speedDraft = String(result.data);
+    }
+  }
+
+  async function saveGroupSpeed() {
+    const percent = Number(speedDraft);
+    if (!Number.isInteger(percent) || percent < 1 || percent > 255) return;
+    speedSaving = true;
+    try {
+      const result = await motionService.groupSetSpeedPercent(selectedGroupIndex, percent);
+      if (result.success) speedPercent = percent;
+    } finally {
+      speedSaving = false;
+    }
+  }
 
   function handleMarkerClick(event: MarkerClickEvent) {
     console.log('World jog marker click:', event);
@@ -239,7 +266,10 @@
       <div class="flex flex-wrap items-center gap-2" aria-label="Select robot group">
         {#each groups as group, index}
           <Button variant={selectedGroupIndex === index ? 'default' : 'outline'}
-            onclick={() => controllerStatus.setSelectedGroupIndex(index)}>
+            onclick={() => {
+              controllerStatus.setSelectedGroupIndex(index);
+              void loadGroupSpeed(index);
+            }}>
             Group {index + 1} · {group.model_name ?? 'Robot'}
           </Button>
         {/each}
@@ -248,6 +278,14 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
       <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 rounded-md border px-2 py-1">
+          <label for="world-speed-percent" class="text-xs text-muted-foreground">Speed % max</label>
+          <input id="world-speed-percent" type="number" min="1" max="255" step="1" bind:value={speedDraft}
+            aria-label="World jog group maximum speed percentage" class="h-7 w-14 rounded border bg-background px-1 text-center text-xs" />
+          <Button size="sm" variant="outline" class="h-7 px-2 text-xs" disabled={speedSaving}
+            onclick={saveGroupSpeed}>{speedSaving ? '...' : 'Set'}</Button>
+          <span class="sr-only">Current group speed: {speedPercent}%</span>
+        </div>
         <button type="button" aria-pressed={isRobotGroupEnabled} disabled={isEnablingServos || isMoving}
           onclick={() => setGroupServos(!isRobotGroupEnabled)}
           class="inline-flex h-7 min-w-17.5 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {isRobotGroupEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}">
