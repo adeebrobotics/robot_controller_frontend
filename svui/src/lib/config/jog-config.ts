@@ -161,8 +161,9 @@ export function getAxisSettings(currentJointPositions?: number[]): JogPanelState
   const positionValidation = currentJointPositions ? validateJointPositions(currentJointPositions) : [];
   
   axes.forEach((axis, index) => {
-    // Check if axis has valid position configuration
-    const hasValidConfig = axis.min_pos !== undefined || axis.max_pos !== undefined;
+    // Linear axes such as a conveyor may intentionally omit travel limits.
+    // They still need to remain joggable; use the broad fallback bounds below.
+    const hasValidConfig = axis.linear === true || axis.min_pos !== undefined || axis.max_pos !== undefined;
     // Check if current position is valid (default to true if not provided)
     const hasValidPosition = positionValidation[index] ?? true;
     

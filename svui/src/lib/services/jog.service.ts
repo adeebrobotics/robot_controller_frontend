@@ -223,7 +223,7 @@ export class JogService {
       // Get axis configuration to determine if it's linear
       const axes = controllerStore.getAxes();
       const axis = axes[axisIndex];
-      const isLinear = axis?.linear || false;
+      const isLinear = axis?.linear === true;
 
       // Calculate the movement step based on axis type
       const step = this.getStepValue(value, isLinear);
