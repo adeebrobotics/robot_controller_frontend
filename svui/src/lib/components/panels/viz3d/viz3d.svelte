@@ -25,7 +25,9 @@
         probe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;visibility:hidden;';
         document.body.appendChild(probe);
 
-        // Use canvas to convert any CSS color (including oklch) to RGB/hex
+        // Rasterize the resolved CSS color and read back explicit sRGB bytes.
+        // Returning ctx.fillStyle directly is inconsistent across browsers
+        // (Firefox may preserve color() / oklch syntax that Three.Color cannot parse).
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 1;
         const ctx = canvas.getContext('2d');
@@ -35,8 +37,12 @@
 
         if (ctx && computedColor) {
             ctx.fillStyle = computedColor;
-            // fillStyle will convert oklch to rgb/hex format
-            return ctx.fillStyle;
+            ctx.fillRect(0, 0, 1, 1);
+            const [red, green, blue, alpha] = ctx.getImageData(0, 0, 1, 1).data;
+            // Unsupported CSS color syntax can leave the canvas transparent;
+            // use the app palette's stable fallback instead of returning black.
+            if (alpha === 0) return document.documentElement.classList.contains('dark') ? '#0b0d14' : '#f2f3f5';
+            return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
         }
 
         return computedColor || '#ffffff';
