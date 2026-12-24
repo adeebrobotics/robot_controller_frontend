@@ -87,20 +87,20 @@
         "get_python_scripts": {
           "method": "GET",
           "path": "/get_python_scripts",
-          "description": "Returns sorted filenames of Python scripts in static/pymodules/",
+          "description": "Returns sorted filenames from the controller Python script library, including the shared arc.py client.",
           "response": "Vec<String>"
         },
         "read_python_script": {
           "method": "GET",
           "path": "/read_python_script/<file_name>",
-          "description": "Returns the UTF-8 source text of a named Python script from static/pymodules/; responds with 404 when the file cannot be read",
+          "description": "Returns the UTF-8 source text of a named controller Python script; arc.py is served from its canonical backend location.",
           "path_params": { "file_name": "String — script filename" },
           "response": "String"
         },
         "save_python_script": {
           "method": "POST",
           "path": "/save_python_script",
-          "description": "Creates or overwrites a Python script under static/pymodules/",
+          "description": "Creates or overwrites a user Python script. The shared arc.py client is read-only through this endpoint.",
           "payload": "PythonScriptData { file_name: String, code: String }",
           "response": "Empty body (HTTP 200)"
         }

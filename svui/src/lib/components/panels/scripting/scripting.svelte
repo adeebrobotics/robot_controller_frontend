@@ -2,6 +2,8 @@
     import PyodideEditorPanel from '$lib/components/panels/pyodide/pyodide-editor-panel.svelte';
     import GCodeEditorDialog from './gcode-editor-dialog.svelte';
     import { Tabs, TabsContent, TabsList, TabsTrigger } from '$lib/components/ui/tabs';
+    import { getServerInstance } from '$lib/services/api-runtime';
+    import { connection } from '$lib/stores/system/connection.svelte';
 
     interface Props { onEditorChange?: (title: string) => void }
     let { onEditorChange }: Props = $props();
@@ -45,10 +47,27 @@ while 1:
     for i_idx in range(len(labels)):
         group_cont_to_conv_idx_drop_rz_cyc(i_idx, 0, 0, random.uniform(-180, 180)) # use a random oreintation for conveyor drop_rz, note this is in the group frame`;
 
-    // Python files to load into Pyodide
-    const pythonFiles = [
-      { url: '/pymodules/arc.py', path: 'arc.py' },
-    ];
+    let pythonFiles = $state<Array<{ path: string; content: string }>>([]);
+    let scriptLoadError = $state<string | null>(null);
+    let initializationStarted = false;
+
+    $effect(() => {
+      if (connection.isConnected() && !initializationStarted) {
+        initializationStarted = true;
+        void initializeScriptingPanel();
+      }
+    });
+
+    async function initializeScriptingPanel() {
+      try {
+        const response = await getServerInstance().scripts.read('arc.py');
+        if (!response.success) throw new Error(response.error.message);
+        pythonFiles = [{ path: 'arc.py', content: response.data }];
+        await refreshScripts(true);
+      } catch (error) {
+        scriptLoadError = error instanceof Error ? error.message : String(error);
+      }
+    }
 </script>
 
 <svelte:head>
@@ -61,7 +80,13 @@ while 1:
     <TabsTrigger value="gcode">G-code Editor</TabsTrigger>
   </TabsList>
   <TabsContent value="arc" class="mt-0 min-h-0 flex-1">
-    <PyodideEditorPanel initialCode={defaultCode} files={pythonFiles} />
+    {#if pythonFiles.length}
+      <PyodideEditorPanel initialCode={defaultCode} files={pythonFiles} />
+    {:else if scriptLoadError}
+      <div class="flex h-full items-center justify-center text-sm text-destructive">Unable to load shared ARC Python client: {scriptLoadError}</div>
+    {:else}
+      <div class="flex h-full items-center justify-center text-sm text-muted-foreground">Waiting for controller connection to load shared ARC Python client…</div>
+    {/if}
   </TabsContent>
   <TabsContent value="gcode" class="mt-0 min-h-0 flex-1">
     <GCodeEditorDialog />

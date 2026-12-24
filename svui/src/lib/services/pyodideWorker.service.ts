@@ -7,7 +7,7 @@ interface WorkerMessage {
   id: number;
   python: string;
   context?: Record<string, any>;
-  files?: Array<{ url: string; path: string }>;
+  files?: Array<{ url?: string; path: string; content?: string }>;
   persistent?: boolean;
 }
 
@@ -24,6 +24,11 @@ type OutputCallback = (type: 'stdout' | 'stderr', content: string) => void;
 class PyodideWorkerService {
   private worker: Worker | null = null;
   private lastId = 0;
+  private pendingRequests = new Map<number, {
+    worker: Worker;
+    listener: (event: MessageEvent<WorkerResponse>) => void;
+    reject: (error: Error) => void;
+  }>();
   private outputCallback: OutputCallback | null = null;
   private outputSubscribers = new Set<OutputCallback>();
   
@@ -33,6 +38,13 @@ class PyodideWorkerService {
   private ensureWorker(): Worker {
     if (!this.worker) {
       this.worker = new Worker('/pyodide-worker.mjs', { type: 'module' });
+      const worker = this.worker;
+      worker.addEventListener('error', (event) => {
+        this.rejectWorkerRequests(worker, new Error(event.message || 'Pyodide worker failed to start'));
+      });
+      worker.addEventListener('messageerror', () => {
+        this.rejectWorkerRequests(worker, new Error('Pyodide worker returned an unreadable message'));
+      });
       
       // Listen for stdout/stderr messages
       this.worker.addEventListener('message', (event: MessageEvent<WorkerResponse>) => {
@@ -45,6 +57,15 @@ class PyodideWorkerService {
       });
     }
     return this.worker;
+  }
+
+  private rejectWorkerRequests(worker: Worker, error: Error): void {
+    for (const [id, pending] of this.pendingRequests) {
+      if (pending.worker !== worker) continue;
+      worker.removeEventListener('message', pending.listener);
+      this.pendingRequests.delete(id);
+      pending.reject(error);
+    }
   }
   
   /**
@@ -72,8 +93,9 @@ class PyodideWorkerService {
   private requestResponse(msg: Omit<WorkerMessage, 'id'>): Promise<Omit<WorkerResponse, 'id'>> {
     const worker = this.ensureWorker();
     const id = this.getId();
-    
-    return new Promise((resolve) => {
+    const service = this;
+
+    return new Promise((resolve, reject) => {
       function listener(event: MessageEvent<WorkerResponse>) {
         if (event.data?.id !== id) {
           return; // Not our response
@@ -81,6 +103,7 @@ class PyodideWorkerService {
         
         // Remove this listener since we got our response
         worker.removeEventListener('message', listener);
+        service.pendingRequests.delete(id);
         
         // Extract everything except the id
         const { id: _, ...rest } = event.data;
@@ -88,7 +111,22 @@ class PyodideWorkerService {
       }
       
       worker.addEventListener('message', listener);
-      worker.postMessage({ id, ...msg });
+      this.pendingRequests.set(id, { worker, listener, reject });
+      // Svelte $state deeply proxies arrays/objects. Worker messages use
+      // structured clone, which cannot clone those proxies, so make plain
+      // file records before posting (the contents remain primitive strings).
+      const files = msg.files?.map((file) => ({
+        path: String(file.path),
+        ...(file.url !== undefined ? { url: String(file.url) } : {}),
+        ...(file.content !== undefined ? { content: String(file.content) } : {})
+      }));
+      try {
+        worker.postMessage({ id, ...msg, files });
+      } catch (error) {
+        worker.removeEventListener('message', listener);
+        this.pendingRequests.delete(id);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
     });
   }
   
@@ -102,7 +140,7 @@ class PyodideWorkerService {
   async asyncRun(
     python: string, 
     context?: Record<string, any>,
-    files?: Array<{ url: string; path: string }>,
+    files?: Array<{ url?: string; path: string; content?: string }>,
     persistent = false
   ): Promise<{ result?: any; error?: string }> {
     return this.requestResponse({ python, context, files, persistent });
@@ -114,6 +152,7 @@ class PyodideWorkerService {
    */
   terminate(): void {
     if (this.worker) {
+      this.rejectWorkerRequests(this.worker, new Error('Pyodide worker was terminated before completing the request'));
       this.worker.terminate();
       this.worker = null;
     }

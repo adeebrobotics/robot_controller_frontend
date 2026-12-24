@@ -19,7 +19,7 @@ result`;
 
   interface Props {
     initialCode?: string;
-    files?: Array<{ url: string; path: string }>;
+    files?: Array<{ url?: string; path: string; content?: string }>;
     class?: string;
   }
   

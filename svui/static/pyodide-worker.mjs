@@ -34,32 +34,52 @@ async function ensureBasePackages(pyodide) {
   await basePackagesPromise;
 }
 
-self.onmessage = async (event) => {
-  // Wait for Pyodide to be ready
-  const pyodide = await pyodideReadyPromise;
-  const { id, python, context, files, persistent } = event.data;
+let executionQueue = Promise.resolve();
+
+self.onmessage = (event) => {
+  const message = event.data;
+  executionQueue = executionQueue.then(() => handleMessage(message)).catch((error) => {
+    self.postMessage({ id: message.id, error: error instanceof Error ? error.message : String(error) });
+  });
+};
+
+async function handleMessage(message) {
+  const { id, python, context, files, persistent } = message;
   
   try {
+    // Keep initialization errors associated with this request so the UI can
+    // leave its loading state instead of waiting for a response forever.
+    const pyodide = await pyodideReadyPromise;
     // Load files into the virtual file system if provided
     if (files && Array.isArray(files)) {
       for (const file of files) {
-        if (loadedFiles.has(file.path)) continue;
+        const filePath = file.path.startsWith('/') ? file.path : `/${file.path}`;
+        if (loadedFiles.has(filePath)) continue;
         try {
-          const response = await fetch(file.url);
-          if (!response.ok) {
-            throw new Error(`Failed to fetch ${file.url}: ${response.statusText}`);
+          let content = file.content;
+          if (content === undefined && file.url) {
+            const response = await fetch(file.url);
+            if (!response.ok) {
+              throw new Error(`Failed to fetch ${file.url}: ${response.statusText}`);
+            }
+            content = await response.text();
           }
-          const content = await response.text();
+          if (content === undefined) throw new Error(`No source provided for ${filePath}`);
           
           // Write to Pyodide's virtual filesystem
-          pyodide.FS.writeFile(file.path, content);
-          loadedFiles.add(file.path);
-          self.postMessage({ type: 'stdout', content: `Loaded file: ${file.path}\n` });
+          pyodide.FS.writeFile(filePath, content);
+          pyodide.FS.stat(filePath);
+          loadedFiles.add(filePath);
+          self.postMessage({ type: 'stdout', content: `Loaded shared Python module: ${filePath}\n` });
         } catch (err) {
-          self.postMessage({ type: 'stderr', content: `Error loading ${file.url}: ${err.message}\n` });
+          throw new Error(`Unable to load Python module ${filePath}: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
     }
+
+    // Pyodide's current working directory can differ from the virtual FS root.
+    // Include the root explicitly so absolute module files such as /arc.py import reliably.
+    pyodide.runPython(`import sys\nif '/' not in sys.path:\n    sys.path.insert(0, '/')`);
 
     console.log('Executing Python code:', python);
     await ensureBasePackages(pyodide);

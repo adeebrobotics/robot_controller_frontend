@@ -4,9 +4,11 @@
   import { Input } from '$lib/components/ui/input';
   import { pyodideWorkerService } from '$lib/services/pyodideWorker.service';
   import { pythonCompletions } from '$lib/content/python-completions';
+  import { getServerInstance } from '$lib/services/api-runtime';
+  import { connection } from '$lib/stores/system/connection.svelte';
   import { Send, Trash2 } from '@lucide/svelte';
 
-  const pythonFiles = [{ url: '/pymodules/arc.py', path: 'arc.py' }];
+  let pythonFiles: Array<{ path: string; content: string }> = [];
   const suggestions = pythonCompletions.map((name) => `${name}()`);
 
   let commandInput = $state('');
@@ -18,6 +20,7 @@
   ]);
   let isProcessing = $state(false);
   let isInitializing = $state(true);
+  let initializationStarted = false;
   let commandInputElement: HTMLInputElement | null = $state(null);
   let activeSuggestion = $state(0);
   let filteredSuggestions = $derived.by(() => {
@@ -69,12 +72,34 @@
     const unsubscribe = pyodideWorkerService.subscribeOutput((type, content) => {
       commandHistory = [...commandHistory, type === 'stderr' ? `Error: ${content}` : content];
     });
-    void (async () => {
-      const { error } = await pyodideWorkerService.asyncRun('from arc import *', undefined, pythonFiles, true);
-      if (error) commandHistory = [...commandHistory, error];
-      isInitializing = false;
-    })();
     return unsubscribe;
+  });
+
+  async function initializeConsole() {
+    try {
+      try {
+        const scriptResponse = await getServerInstance().scripts.read('arc.py');
+        if (!scriptResponse.success) {
+          commandHistory = [...commandHistory, `Error: Unable to load shared arc.py: ${scriptResponse.error.message}`];
+          return;
+        }
+        pythonFiles = [{ path: 'arc.py', content: scriptResponse.data }];
+        const { error } = await pyodideWorkerService.asyncRun('from arc import *', undefined, pythonFiles, true);
+        if (error) commandHistory = [...commandHistory, `Error: ${error}`];
+      } catch (error) {
+        commandHistory = [...commandHistory, `Error: Console initialization failed: ${error instanceof Error ? error.message : String(error)}`];
+      }
+    } finally {
+      isInitializing = false;
+    }
+  }
+
+  $effect(() => {
+    const connected = connection.isConnected();
+    if (connected && !initializationStarted) {
+      initializationStarted = true;
+      void initializeConsole();
+    }
   });
 
   $effect(() => {
