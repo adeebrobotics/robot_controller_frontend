@@ -265,6 +265,7 @@ export class Viz3dRenderer {
             saveCameraView(this.camera.position, this.controls.target);
             this.requestSingleFrame();
         });
+        window.addEventListener('simulator-camera-view-request', this.handleCameraViewRequest);
 
         // Add lights
         this.setupLights();
@@ -996,11 +997,23 @@ export class Viz3dRenderer {
         this.requestSingleFrame();
     }
 
+    private readonly handleCameraViewRequest = (event: Event): void => {
+        const detail = (event as CustomEvent<{ position?: number[]; target?: number[] }>).detail;
+        if (!detail || detail.position?.length !== 3 || detail.target?.length !== 3 ||
+            ![...detail.position, ...detail.target].every(Number.isFinite)) return;
+        this.camera.position.set(...detail.position as [number, number, number]);
+        this.controls.target.set(...detail.target as [number, number, number]);
+        this.camera.lookAt(this.controls.target);
+        this.controls.update();
+        this.requestSingleFrame();
+    };
+
     /**
      * Clean up resources
      */
     public dispose(): void {
         this.stopRendering();
+        window.removeEventListener('simulator-camera-view-request', this.handleCameraViewRequest);
 
         // Clean up workspace objects
         this.clearWorkspaceObjects();

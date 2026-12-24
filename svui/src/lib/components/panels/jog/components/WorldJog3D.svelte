@@ -4,8 +4,9 @@
   import type { MarkerClickEvent } from '$lib/painters/axes';
   import { onMount } from 'svelte';
 
-  let { worldType, onMarkerClick }: {
+  let { worldType, isZUp, onMarkerClick }: {
     worldType: WorldType;
+    isZUp: boolean;
     onMarkerClick: (event: MarkerClickEvent) => void;
   } = $props();
 
@@ -17,6 +18,8 @@
   let canvas = $state<HTMLCanvasElement>();
   let view = $state<{ position: number[]; target: number[] }>({ position: [0, 0, 2], target: [0, 0, 0] });
   let endpoints = $state<Record<string, [number, number]>>({});
+  let dragStart: { x: number; y: number; position: number[] } | null = null;
+  let dragMoved = false;
 
   function readView() {
     const entry = document.cookie.split('; ').find((part) => part.startsWith('simulator-camera-view='));
@@ -53,14 +56,16 @@
     const uy = rz * fx - rx * fz;
     const uz = rx * fy - ry * fx;
     const project = (x: number, y: number, z: number): [number, number] => [
-      center[0] + (x * rx + y * ry + z * rz) * 92,
-      center[1] - (x * ux + y * uy + z * uz) * 92
+      center[0] + (x * rx + y * ry + z * rz) * 125,
+      center[1] - (x * ux + y * uy + z * uz) * 125
     ];
     // Match the robot renderer's +90° X scene transform while keeping the
     // jog labels and commands in the controller's original XYZ frame.
     const toScene = (vector: [number, number, number]): [number, number, number] => [vector[0], vector[2], -vector[1]];
+    const toRobotScene = (vector: [number, number, number]): [number, number, number] =>
+      toScene([vector[0], vector[1], vector[2] * (isZUp ? 1 : -1)]);
     const directions: Record<string, [number, number, number]> = {
-      x: toScene([1, 0, 0]), y: toScene([0, 1, 0]), z: toScene([0, 0, 1])
+      x: toRobotScene([1, 0, 0]), y: toRobotScene([0, 1, 0]), z: toRobotScene([0, 0, 1])
     };
     const nextEndpoints: Record<string, [number, number]> = {};
     for (const axis of axes) {
@@ -68,17 +73,21 @@
       const start = project(-dx, -dy, -dz);
       const end = project(dx, dy, dz);
       const mid: [number, number] = [center[0], center[1]];
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.strokeStyle = colors[axis];
       ctx.beginPath(); ctx.moveTo(...start); ctx.lineTo(...mid); ctx.stroke();
       ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(...mid); ctx.lineTo(...end); ctx.stroke();
-      const angle = Math.atan2(end[1] - mid[1], end[0] - mid[0]);
-      ctx.beginPath(); ctx.moveTo(...end);
-      ctx.lineTo(end[0] - 15 * Math.cos(angle - 0.5), end[1] - 15 * Math.sin(angle - 0.5));
-      ctx.lineTo(end[0] - 15 * Math.cos(angle + 0.5), end[1] - 15 * Math.sin(angle + 0.5));
-      ctx.closePath(); ctx.fillStyle = colors[axis]; ctx.fill();
+      const drawArrowHead = (tip: [number, number], direction: [number, number]) => {
+        const angle = Math.atan2(direction[1], direction[0]);
+        ctx.beginPath(); ctx.moveTo(...tip);
+        ctx.lineTo(tip[0] - 10 * Math.cos(angle - 0.48), tip[1] - 10 * Math.sin(angle - 0.48));
+        ctx.lineTo(tip[0] - 10 * Math.cos(angle + 0.48), tip[1] - 10 * Math.sin(angle + 0.48));
+        ctx.closePath(); ctx.fillStyle = colors[axis]; ctx.fill();
+      };
+      drawArrowHead(end, [end[0] - mid[0], end[1] - mid[1]]);
+      drawArrowHead(start, [start[0] - mid[0], start[1] - mid[1]]);
       nextEndpoints[axis] = end;
       nextEndpoints[`-${axis}`] = start;
     }
@@ -100,8 +109,8 @@
     };
     rotaryAxes.forEach((axis) => {
       const [rawA, rawB] = ringBasis[axis];
-      const a = toScene(rawA);
-      const b = toScene(rawB);
+      const a = toRobotScene(rawA);
+      const b = toRobotScene(rawB);
       const pointAt = (angle: number): [number, number] => {
         return project(a[0] * Math.cos(angle) + b[0] * Math.sin(angle), a[1] * Math.cos(angle) + b[1] * Math.sin(angle), a[2] * Math.cos(angle) + b[2] * Math.sin(angle));
       };
@@ -116,7 +125,7 @@
         ctx.beginPath();
         points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
         ctx.strokeStyle = colors[axis];
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 2;
         ctx.setLineDash(negative ? [4, 3] : []);
         ctx.stroke();
         ctx.setLineDash([]);
@@ -127,11 +136,15 @@
       nextEndpoints[axis] = positiveEnd;
       nextEndpoints[`-${axis}`] = negativeEnd;
     });
-    ctx.beginPath(); ctx.arc(...center, 4, 0, Math.PI * 2); ctx.fillStyle = '#334155'; ctx.fill();
+    ctx.beginPath(); ctx.arc(...center, 2, 0, Math.PI * 2); ctx.fillStyle = '#334155'; ctx.fill();
     endpoints = nextEndpoints;
   }
 
   function handlePointer(event: PointerEvent) {
+    if (dragMoved) {
+      dragMoved = false;
+      return;
+    }
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) * width / rect.width;
@@ -152,6 +165,29 @@
 
   function handlePointerMove(event: PointerEvent) {
     if (!canvas) return;
+    if (dragStart) {
+      const dx = event.clientX - dragStart.x;
+      const dy = event.clientY - dragStart.y;
+      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      if (dragMoved) {
+        const target = view.target;
+        const offset = dragStart.position.map((value, i) => value - target[i]);
+        const radius = Math.hypot(...offset) || 1;
+        let yaw = Math.atan2(offset[0], offset[2]) - dx * 0.008;
+        let pitch = Math.asin(Math.max(-1, Math.min(1, offset[1] / radius))) + dy * 0.008;
+        pitch = Math.max(-1.45, Math.min(1.45, pitch));
+        const nextPosition = [
+          target[0] + radius * Math.cos(pitch) * Math.sin(yaw),
+          target[1] + radius * Math.sin(pitch),
+          target[2] + radius * Math.cos(pitch) * Math.cos(yaw)
+        ];
+        view = { position: nextPosition, target };
+        window.dispatchEvent(new CustomEvent('simulator-camera-view-request', { detail: view }));
+        render();
+      }
+      canvas.style.cursor = dragMoved ? 'grabbing' : 'grab';
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) * width / rect.width;
     const y = (event.clientY - rect.top) * height / rect.height;
@@ -159,11 +195,25 @@
     canvas.style.cursor = overEndpoint ? 'pointer' : 'default';
   }
 
+  function handlePointerDown(event: PointerEvent) {
+    if (!canvas || event.button !== 0) return;
+    dragStart = { x: event.clientX, y: event.clientY, position: [...view.position] };
+    dragMoved = false;
+    canvas.setPointerCapture(event.pointerId);
+    canvas.style.cursor = 'grab';
+  }
+
+  function handlePointerUp(event: PointerEvent) {
+    dragStart = null;
+    if (canvas?.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    if (canvas) canvas.style.cursor = 'default';
+  }
+
   function handlePointerLeave() {
     if (canvas) canvas.style.cursor = 'default';
   }
 
-  $effect(() => { worldType; render(); });
+  $effect(() => { worldType; isZUp; render(); });
   onMount(() => {
     readView();
     const update = () => { readView(); render(); };
@@ -173,7 +223,7 @@
 
 </script>
 
-<canvas bind:this={canvas} width={width} height={height} onclick={handlePointer} onpointermove={handlePointerMove} onpointerleave={handlePointerLeave}
+<canvas bind:this={canvas} width={width} height={height} onclick={handlePointer} onpointerdown={handlePointerDown} onpointermove={handlePointerMove} onpointerup={handlePointerUp} onpointercancel={handlePointerUp} onpointerleave={handlePointerLeave}
   class="max-w-full border border-border rounded-lg bg-background touch-manipulation"
   style="width: min(100%, 480px); height: auto; aspect-ratio: 8 / 5;"
   aria-label="3D world jog axes. Click an axis endpoint to jog in that direction." role="img"></canvas>

@@ -32,10 +32,9 @@
 
   const selectedGroup = $derived(groups[selectedGroupIndex]);
   const effectiveWorldType = $derived(worldType ?? getGroupWorldType(selectedGroup));
-  const isZUp = $derived(
-    effectiveWorldType === 'XYZRxyz' ||
-    Boolean(selectedGroup?.group_type && 'SerialDH' in selectedGroup.group_type)
-  );
+  // Z-up is the default UI/world frame. Delta's model is the one auxiliary
+  // frame that flips Z downward; all other robot types use the vanilla view.
+  const isZUp = $derived(!(selectedGroup?.group_type && 'Delta' in selectedGroup.group_type));
 
   // Elegant Svelte 5 reactive pattern - access store's derived values directly
   // 1. Check Group 0 status (Robot) instead of all axes for world jog availability
@@ -336,7 +335,7 @@
           style={`width: min(100%, ${canvasWidth}px); height: auto; max-height: min(45vh, ${canvasHeight}px); aspect-ratio: ${canvasWidth} / ${canvasHeight};`}
         ></canvas>
       {:else}
-        <WorldJog3D worldType={effectiveWorldType} onMarkerClick={handleMarkerClick} />
+        <WorldJog3D worldType={effectiveWorldType} {isZUp} onMarkerClick={handleMarkerClick} />
       {/if}
     </div>
   </div>
