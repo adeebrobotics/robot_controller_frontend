@@ -5,6 +5,7 @@
 import { logger } from '$lib/utils/logger';
 import type { StatusData, AxisStatus, GroupStatus } from '$lib/api/types/common';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
+import { fromExternalPosition } from '$lib/robo_models/interfaces/position-units';
 
 
 /**
@@ -65,11 +66,7 @@ function extractPositionFromStatus(status: StatusData, groupIndex: number): Robo
   }
   
   const groupStatus = status.groups_status[groupIndex];
-  return {
-    worldPos: groupStatus.curr_world_pos,
-    jointAngles: groupStatus.curr_joint_pos,
-    timestamp: status.timestamp || Date.now()
-  };
+  return fromExternalPosition(groupStatus.curr_world_pos, groupStatus.curr_joint_pos, status.timestamp || Date.now());
 }
 
 /**

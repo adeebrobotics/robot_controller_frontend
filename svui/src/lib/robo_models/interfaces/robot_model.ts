@@ -6,8 +6,10 @@ import type { Orientation } from './orientation';
  * Base robot position interface
  */
 export interface RobotPosition {
-  worldPos: number[];  // [x, y, z] in mm
-  jointAngles: number[];               // Joint angles in degrees
+  /** Canonical [x, y, z, rx, ry, rz], translation in mm, rotations in radians. */
+  worldPos: number[];
+  /** Joint angles in radians. */
+  jointAngles: number[];
   timestamp: number;                  // Optional Z-axis rotation in degrees (for models that support it)
 }
 

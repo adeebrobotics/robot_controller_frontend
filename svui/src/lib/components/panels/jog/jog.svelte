@@ -14,6 +14,7 @@
   import { AlertCircle, CheckCircle, Loader2, X } from '@lucide/svelte';
   import { logger } from '$lib/utils/logger';
   import { syslog } from '$lib/services/syslog.service';
+import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$lib/robo_models/interfaces/position-units';
 
   function logJogError(description: string, error?: unknown) {
     const detail = error instanceof Error ? error.message : error == null ? '' : String(error);
@@ -44,7 +45,7 @@
 
   // Extract world position for PositionCard according to world_type
   const worldPosition = $derived.by(() => {
-    const rawPos = storePosition?.worldPos ?? [];
+    const rawPos = storePosition?.worldPos ?? [0, 0, 0, 0, 0, 0];
     if (currentWorldType === 'XYZ') {
       return {
         x: rawPos[0] ?? 0,
@@ -56,22 +57,22 @@
         x: rawPos[0] ?? 0,
         y: rawPos[1] ?? 0,
         z: rawPos[2] ?? 0,
-        rz: rawPos[3] ?? 0
+        rz: radiansToDegrees(rawPos[5] ?? 0)
       };
     } else { // XYZRxyz
       return {
         x: rawPos[0] ?? 0,
         y: rawPos[1] ?? 0,
         z: rawPos[2] ?? 0,
-        rx: rawPos[3] ?? 0,
-        ry: rawPos[4] ?? 0,
-        rz: rawPos[5] ?? 0
+        rx: radiansToDegrees(rawPos[3] ?? 0),
+        ry: radiansToDegrees(rawPos[4] ?? 0),
+        rz: radiansToDegrees(rawPos[5] ?? 0)
       };
     }
   });
 
   // Extract joint positions for AxisJogTab - dynamic array
-  const jointPosition = $derived(storePosition?.jointAngles ?? []);
+  const jointPosition = $derived((storePosition?.jointAngles ?? []).map(radiansToDegrees));
 
   // Generate axis settings - dynamic based on actual number of axes
   const dynamicAxisSettings = $derived(getAxisSettings(jointPosition));
@@ -143,21 +144,12 @@
     jogState.lastError = null;
     
     try {
-      let targetPosition: number[];
-      if (currentWorldType === 'XYZ') {
-        targetPosition = [position.x ?? 0, position.y ?? 0, position.z ?? 0];
-      } else if (currentWorldType === 'XYZRz') {
-        targetPosition = [position.x ?? 0, position.y ?? 0, position.z ?? 0, position.rz ?? 0];
-      } else { // XYZRxyz
-        targetPosition = [
-          position.x ?? 0,
-          position.y ?? 0,
-          position.z ?? 0,
-          position.rx ?? 0,
-          position.ry ?? 0,
-          position.rz ?? 0
-        ];
-      }
+      const canonicalPosition = {
+        worldPos: [position.x ?? 0, position.y ?? 0, position.z ?? 0,
+          degreesToRadians(position.rx ?? 0), degreesToRadians(position.ry ?? 0), degreesToRadians(position.rz ?? 0)] as [number, number, number, number, number, number],
+        jointAngles: [], timestamp: Date.now()
+      };
+      const targetPosition = toExternalWorldPosition(canonicalPosition, currentWorldType);
 
       // Use backend API to move to world position
       const result = await motionService.groupMoveToPosition(
@@ -210,28 +202,32 @@
     jogState.lastError = null;
     
     try {
-      let movement: number[];
-      let axisMap: Record<string, number>;
-
-      if (currentWorldType === 'XYZ') {
-        movement = [0, 0, 0];
-        axisMap = { 'x': 0, 'y': 1, 'z': 2 };
-      } else if (currentWorldType === 'XYZRz') {
-        movement = [0, 0, 0, 0];
-        axisMap = { 'x': 0, 'y': 1, 'z': 2, 'rz': 3 };
-      } else { // XYZRxyz
-        movement = [0, 0, 0, 0, 0, 0];
-        axisMap = { 'x': 0, 'y': 1, 'z': 2, 'rx': 3, 'ry': 4, 'rz': 5 };
+      const movement = [0, 0, 0, 0, 0, 0];
+      const axisMap: Record<string, number> = { x: 0, y: 1, z: 2, rx: 3, ry: 4, rz: 5 };
+      const supportedAxes = currentWorldType === 'XYZ'
+        ? ['x', 'y', 'z']
+        : currentWorldType === 'XYZRz'
+          ? ['x', 'y', 'z', 'rz']
+          : ['x', 'y', 'z', 'rx', 'ry', 'rz'];
+      if (!supportedAxes.includes(axis.toLowerCase())) {
+        logJogError(`Cannot move ${axis}: unsupported for world type ${currentWorldType}`);
+        return;
       }
       
       const axisIndex = axisMap[axis.toLowerCase()];
       if (axisIndex !== undefined) {
-        movement[axisIndex] = value;
+        movement[axisIndex] = ['rx', 'ry', 'rz'].includes(axis) ? degreesToRadians(value) : value;
+        const canonicalRelative = {
+          worldPos: [movement[0] ?? 0, movement[1] ?? 0, movement[2] ?? 0,
+            movement[3] ?? 0, movement[4] ?? 0, movement[5] ?? 0] as [number, number, number, number, number, number],
+          jointAngles: [], timestamp: Date.now()
+        };
+        const externalMovement = toExternalWorldPosition(canonicalRelative, currentWorldType);
         
         // Use group relative movement for world coordinates
         const result = await motionService.groupMoveRelative(
           selectedGroupIndex,
-          movement,    // World coordinate movement array
+          externalMovement, // world_type-shaped position in backend degree units
           'World',     // World coordinate system
           8            // Precision (default value from config)
         );

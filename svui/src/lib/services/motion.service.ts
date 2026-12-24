@@ -10,6 +10,7 @@ import { BaseService, type ServiceResponse } from './base.service';
 import { getServerInstance } from './api-runtime';
 import { logger } from '$lib/utils/logger';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
+import { fromExternalPosition } from '$lib/robo_models/interfaces/position-units';
 
 export class MotionService extends BaseService {
     private static instance: MotionService;
@@ -320,11 +321,11 @@ export class MotionService extends BaseService {
                 }
                 // Return raw position data in standard format
                 // worldPos contains model-dependent structure (e.g., [x,y,z,rz] for Adeeb-D1000Z)
-                return {
-                    jointAngles: response.data.joint_pos,
-                    worldPos: response.data.world_pos,  // Raw array - model will interpret structure
-                    timestamp: response.data.timestamp || Date.now()  // Use API timestamp if available
-                };
+                return fromExternalPosition(
+                    response.data.world_pos,
+                    response.data.joint_pos,
+                    response.data.timestamp || Date.now()
+                );
             })
         );
     }

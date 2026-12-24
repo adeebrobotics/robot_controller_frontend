@@ -97,8 +97,7 @@ export class SerialDHRobotModel implements RobotModel {
       throw new Error(`Expected ${this.links.length} joint positions, got ${position.jointAngles.length}`);
     }
 
-    const jointAnglesRad = position.jointAngles.map(degreesToRadians);
-    const frames = forwardKinematicsRad(jointAnglesRad, this.links);
+    const frames = forwardKinematicsRad(position.jointAngles, this.links);
     const orientations: RobotPartOrientations = {
       base: { o: new Vector3(), R: new Quaternion() }
     };
@@ -125,10 +124,8 @@ export class SerialDHRobotModel implements RobotModel {
         pose[0] * 1000,
         pose[1] * 1000,
         pose[2] * 1000,
-        radiansToDegrees(pose[3]),
-        radiansToDegrees(pose[4]),
-        radiansToDegrees(pose[5])
-      ],
+        pose[3], pose[4], pose[5]
+      ] as [number, number, number, number, number, number],
       timestamp: Date.now()
     };
   }
@@ -155,10 +152,3 @@ export class SerialDHRobotModel implements RobotModel {
   }
 }
 
-function degreesToRadians(degrees: number): number {
-  return degrees * Math.PI / 180;
-}
-
-function radiansToDegrees(radians: number): number {
-  return radians * 180 / Math.PI;
-}

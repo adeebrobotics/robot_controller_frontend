@@ -1,4 +1,4 @@
-import { Vector3, Quaternion, MathUtils, Matrix4 } from 'three';
+import { Vector3, Quaternion, Matrix4 } from 'three';
 import type { Orientation } from '../interfaces/orientation';
 import type { DeltaParams } from './delta_config';
 import type { DeltaPartOrientations } from './delta_types';
@@ -84,7 +84,7 @@ export class DeltaKinematics {
             throw new Error('Delta forward kinematics has invalid geometry parameters');
         }
 
-        const radAngles = jointAngles.slice(0, 3).map(angle => MathUtils.degToRad(angle));
+        const radAngles = jointAngles.slice(0, 3);
         const armJoints = this.calcJointPosFromAngles(radAngles);
         const sphereCenters = armJoints.map((armJoint, i) => {
             const motorAngle = this.params.motorAngles[i];
@@ -257,12 +257,8 @@ export class DeltaKinematics {
      * Get the current orientations of all robot parts
      */
     public getOrientations(jointAngles: number[], eep: Vector3, rzAngle: number): DeltaPartOrientations {
-        // Convert angles to radians once, in a single allocation
-        const radAngles: number[] = new Array(jointAngles.length);
-        for (let i = 0; i < jointAngles.length; i++) {
-            radAngles[i] = MathUtils.degToRad(jointAngles[i]);
-        }
-        const radRzAngle = MathUtils.degToRad(rzAngle);
+        const radAngles = jointAngles;
+        const radRzAngle = rzAngle;
 
         // Calculate arm positions if not updating internal state
         const armJoints = this.calcJointPosFromAngles(radAngles);

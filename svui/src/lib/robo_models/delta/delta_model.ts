@@ -13,7 +13,7 @@ import { uiConfig } from '$lib/stores/system/ui-config.svelte';
  * Delta-specific position with rotation
  */
 export interface DeltaPosition extends RobotPosition {
-  rz: number;  // Z-axis rotation in degrees (required for Delta)
+  // Delta exposes only Rz, stored in canonical worldPos[5] radians.
 } 
 
 export interface DeltaRobotModelOptions {
@@ -107,7 +107,7 @@ export class DeltaRobotModel implements RobotModel {
     const orientations = this.kinematics.getOrientations(
       DeltaPosition.jointAngles, 
       measuredPosition,
-      DeltaPosition.rz
+      DeltaPosition.worldPos[5]
     );
     this.lastValidOrientations = orientations;
     return orientations;
@@ -117,11 +117,9 @@ export class DeltaRobotModel implements RobotModel {
    * Get the default home position for the Delta robot
    */
   getDefaultPosition(): DeltaPosition {
-    // TODO: these are in mm beacause the API calls respond in mm, and the Rz is the 4th element.
     return {
-      jointAngles: [0.0, 0.0, 0.0, 0.0],     // Home joint angles
-      worldPos: [0.0, 0.0, 711.9, 0.0],     // Home world position 
-      rz: 0.0,                          // Default Z rotation
+      jointAngles: [0.0, 0.0, 0.0],
+      worldPos: [0.0, 0.0, 711.9, 0.0, 0.0, 0.0],
       timestamp: Date.now()
     };
   }
@@ -164,25 +162,23 @@ export class DeltaRobotModel implements RobotModel {
    */
   private validateAndConvertPosition(rawPosition: any): DeltaPosition {
     // Handle both raw motion service format and standard RobotPosition format
-    if (!Array.isArray(rawPosition?.worldPos) || rawPosition.worldPos.length < 3 ||
+    if (!Array.isArray(rawPosition?.worldPos) || rawPosition.worldPos.length < 6 ||
         !Array.isArray(rawPosition?.jointAngles) || rawPosition.jointAngles.length < 3) {
       throw new Error('Delta feedback requires XYZ world position and three joint angles');
     }
 
-    const worldPos: [number, number, number] = rawPosition.worldPos.slice(0, 3)
+    const worldPos: [number, number, number, number, number, number] = rawPosition.worldPos.slice(0, 6)
     const jointAngles: number[] = rawPosition.jointAngles.slice(0, 3);
-    const rz: number = rawPosition.rz ?? rawPosition.worldPos[3];
+    const rz: number = worldPos[5];
     const timestamp: number = rawPosition.timestamp || Date.now();
 
     if (![...worldPos, ...jointAngles, rz].every(Number.isFinite)) {
       throw new Error('Delta feedback contains non-finite position values');
     }
 
-    const degToRad = 1.0 //Math.PI / 180;
     return {
-      worldPos: [worldPos[0]*0.001, worldPos[1]*0.001, worldPos[2]*0.001],
-      jointAngles: [jointAngles[0]*degToRad, jointAngles[1]*degToRad, jointAngles[2]*degToRad],
-      rz: rz*degToRad,
+      worldPos: [worldPos[0]*0.001, worldPos[1]*0.001, worldPos[2]*0.001, worldPos[3], worldPos[4], worldPos[5]],
+      jointAngles,
       timestamp
     };
   }
@@ -193,7 +189,7 @@ export class DeltaRobotModel implements RobotModel {
     const orientations = this.kinematics.getOrientations(
       defaultPosition.jointAngles,
       endEffectorPosition,
-      defaultPosition.rz
+      defaultPosition.worldPos[5]
     );
     this.lastValidOrientations = orientations;
     return orientations;
