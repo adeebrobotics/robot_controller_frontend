@@ -71,11 +71,16 @@ import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$li
     }
   });
 
-  // Extract joint positions for AxisJogTab - dynamic array
-  const jointPosition = $derived((storePosition?.jointAngles ?? []).map(radiansToDegrees));
+  // Axis Jog shows one row for every configured controller axis. Group joint
+  // vectors can omit independent axes such as a Delta conveyor, so use the
+  // controller's per-axis status vector (curr_pos is already in UI units:
+  // degrees for rotary axes and mm for linear axes).
+  const axisPositions = $derived(
+    controllerStatus.currentStatus()?.axes_status?.map((axis) => axis.curr_pos) ?? []
+  );
 
   // Generate axis settings - dynamic based on actual number of axes
-  const dynamicAxisSettings = $derived(getAxisSettings(jointPosition));
+  const dynamicAxisSettings = $derived(getAxisSettings(axisPositions));
 
   // Get servo status from controller status store (server status)
   const serverServoStatus = $derived(controllerStatus.axesServoStatus());
@@ -261,7 +266,7 @@ import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$li
       activeTab={jogState.activeTab}
       stepSize={jogState.stepSize}
       axisSettings={dynamicAxisSettings}
-      currentPosition={jointPosition}
+      currentPosition={axisPositions}
       isMoving={jogState.isMoving}
       lastError={jogState.lastError}
       worldType={currentWorldType}

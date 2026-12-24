@@ -161,16 +161,22 @@ export function getAxisSettings(currentJointPositions?: number[]): JogPanelState
   const positionValidation = currentJointPositions ? validateJointPositions(currentJointPositions) : [];
   
   axes.forEach((axis, index) => {
-    // Linear axes such as a conveyor may intentionally omit travel limits.
-    // They still need to remain joggable; use the broad fallback bounds below.
-    const hasValidConfig = axis.linear === true || axis.min_pos !== undefined || axis.max_pos !== undefined;
+    const hasConfiguredLimits = Number.isFinite(axis.min_pos) && Number.isFinite(axis.max_pos) && axis.min_pos! < axis.max_pos!;
+    // Linear axes such as conveyors often have no travel limits (or carry a
+    // default [0, 0] pair). Neither case should disable jogging or trap the
+    // axis at zero; retain any individually configured bound where possible.
+    const hasValidConfig = axis.linear === true || hasConfiguredLimits;
     // Check if current position is valid (default to true if not provided)
     const hasValidPosition = positionValidation[index] ?? true;
     
     settings.push({
       enabled: hasValidConfig && hasValidPosition,  // Disable if no limits OR no current position
-      min: axis.min_pos ?? (axis.linear ? -999999 : -90),  // No limits for linear, ±90° for angular
-      max: axis.max_pos ?? (axis.linear ? 999999 : 90)
+      min: hasConfiguredLimits ? axis.min_pos! : axis.linear
+        ? axis.min_pos !== undefined && axis.max_pos === undefined ? axis.min_pos : -999999
+        : axis.min_pos ?? -90,
+      max: hasConfiguredLimits ? axis.max_pos! : axis.linear
+        ? axis.max_pos !== undefined && axis.min_pos === undefined ? axis.max_pos : 999999
+        : axis.max_pos ?? 90
     });
   });
   

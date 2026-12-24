@@ -12,6 +12,15 @@ import { logger } from '$lib/utils/logger';
 import type { RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 import { fromExternalPosition } from '$lib/robo_models/interfaces/position-units';
 
+function axisCommandError(action: string, axisIndex: number, response: { success: boolean; error?: { message?: string }; data?: { done?: boolean; rslt?: number } }): Error {
+    if (!response.success) {
+        return new Error(`${action} axis ${axisIndex}: ${response.error?.message ?? 'request failed'}`);
+    }
+    const result = response.data?.rslt;
+    const resultText = typeof result === 'number' ? `rslt=0x${result.toString(16).toUpperCase().padStart(4, '0')}` : 'no result code';
+    return new Error(`${action} axis ${axisIndex} rejected by controller (${resultText}, done=${String(response.data?.done)})`);
+}
+
 export class MotionService extends BaseService {
     private static instance: MotionService;
 
@@ -36,7 +45,7 @@ export class MotionService extends BaseService {
                     : await server.control.axisServoOff(axisIndex);
                 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
-                    throw new Error(`Failed to ${on ? 'enable' : 'disable'} servo for axis ${axisIndex}`);
+                    throw axisCommandError(`Failed to ${on ? 'enable' : 'disable'} servo for`, axisIndex, response);
                 }
             })
         );
@@ -93,7 +102,9 @@ export class MotionService extends BaseService {
                 const response = await server.motion.axisMoveRel(axisIndex, distance);
 
                 if (!response.success || !response.data?.done || response.data?.rslt != 0) {
-                    throw new Error(`Failed to move axis ${axisIndex} by ${distance}`);
+                    const error = axisCommandError(`Failed to move by ${distance} on`, axisIndex, response);
+                    logger.error(error.message);
+                    throw error;
                 }
             })
         );

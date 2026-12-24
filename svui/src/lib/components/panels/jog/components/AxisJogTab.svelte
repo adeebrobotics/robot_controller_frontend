@@ -69,7 +69,7 @@
         stepSize={getStepSizeForAxis(stepSize, axis.isLinear)}
         currentValue={currentPosition[index] ?? 0}
         settings={axisSettingsForAxis}
-        disabled={isMoving || !axisSettingsForAxis?.enabled}
+        disabled={isMoving}
         movementDisabled={!axisSettingsForAxis?.enabled}
         servoEnabled={servoControls.individualAxes[index] ?? false}
         onMove={handleSliderMove}
