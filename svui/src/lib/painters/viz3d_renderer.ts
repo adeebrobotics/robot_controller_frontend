@@ -386,7 +386,8 @@ export class Viz3dRenderer {
         // The robot frame currently coincides with the global frame in the backend,
         // but attach the marker to the robot model so it follows future base poses.
         object3D.add(this.createFrameAxes('robot_frame_axes', 0.25));
-        const endEffectorBinding = this.partBindings.find(({ name }) => /^link7$/i.test(name))
+        const endEffectorBinding = this.partBindings.find(({ name }) => /^(?:.*[_-])?platform$/i.test(name))
+            ?? this.partBindings.find(({ name }) => /^link7$/i.test(name))
             ?? this.partBindings.find(({ name }) => /end.?effector|tool|flange/i.test(name))
             ?? this.partBindings.filter(({ name }) => !/base|frame/i.test(name)).at(-1);
         if (endEffectorBinding) {

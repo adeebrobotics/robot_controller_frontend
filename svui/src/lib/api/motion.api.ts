@@ -44,6 +44,14 @@ export class MotionApi {
     }, MOTION_REQ_OPTS);
   }
 
+  /** Set a gantry group's configured spindle speed in RPM. */
+  async gantrySetSpindleSpeed(groupIdx: number, rpm: number): Promise<ApiResponse<AxisMoveVelData>> {
+    return this.http.reqAndWait<AxisMoveVelData>('gantry_set_spindle_speed', {
+      grp_idx: groupIdx,
+      rpm,
+    }, MOTION_REQ_OPTS);
+  }
+
   async axisMoveRel(axisIdx: number, relPos: number): Promise<ApiResponse<AxisMoveRelData>> {
     return this.http.reqAndWait<AxisMoveRelData>('axis_move_rel', {
       axs_idx: axisIdx,

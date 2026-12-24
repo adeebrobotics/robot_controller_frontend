@@ -173,7 +173,15 @@ const validateDeltaType = (delta: DeltaType): void => {
     validateNumber(delta.upper_arm_cm_radius, 'upper_arm_cm_radius');
     validateNumber(delta.upper_arm_cm_inertia, 'upper_arm_cm_inertia');
 };
-const validateGantryType = (_gantry: GantryType): void => { // Currently empty in spec
+const validateGantryType = (gantry: GantryType): void => {
+    for (const key of ['x_len', 'y_len', 'z_len'] as const) {
+        if (gantry[key] !== undefined) validateNumber(gantry[key], key);
+    }
+    if (gantry.spindle_axis_idx !== undefined) {
+        if (!Number.isInteger(gantry.spindle_axis_idx) || gantry.spindle_axis_idx < 0) {
+            throw new ValidationError('spindle_axis_idx must be a non-negative integer');
+        }
+    }
 };
 
 const validateSerialDHType = (serialDH: SerialDHType): void => {
@@ -281,6 +289,10 @@ export const validateGroup = (group: Group): void => {
     validateDeltaType(group.group_type.Delta);
 } else if ('Gantry' in group.group_type) {
     validateGantryType(group.group_type.Gantry);
+    const spindleAxisIndex = group.group_type.Gantry.spindle_axis_idx;
+    if (spindleAxisIndex !== undefined && !group.axs_idx_vec.includes(spindleAxisIndex)) {
+        throw new ValidationError(`Gantry spindle axis ${spindleAxisIndex} must be included in axs_idx_vec`);
+    }
 } else if ('SerialDH' in group.group_type) {
     validateSerialDHType(group.group_type.SerialDH);
 } else {

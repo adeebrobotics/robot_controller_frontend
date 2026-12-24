@@ -6,6 +6,7 @@
   import { Separator } from "$lib/components/ui/separator";
   import type { GroupConfig } from "$lib/stores/controller/group.svelte";
   import type {WorldLimitsType, DeltaType, GantryType, SerialDHType, CylindricalZ, Cuboid, EndEffectorType, EndEffector} from "$lib/types/config.types";
+  import { config } from '$lib/stores/controller/config.svelte';
 
 type EditableGroup = GroupConfig & {
   world_limits_type?: WorldLimitsType; end_eff?: EndEffector
@@ -35,6 +36,7 @@ type EditableGroup = GroupConfig & {
   
   // Derived group that's never null - fallback to item when not editing
   let group = $derived(editingGroup || item);
+  const configuredAxes = $derived(config.configuration()?.axes ?? []);
 
   // Check if there are unsaved changes
   const hasChanges = $derived.by(() => {
@@ -235,7 +237,8 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
         Gantry: {
           x_len: 500.0,
           y_len: 500.0,
-          z_len: 300.0
+          z_len: 300.0,
+          spindle_axis_idx: undefined
         }
       };
     } else if (type === 'SerialDH') {
@@ -794,6 +797,25 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
                   bind:value={editingGroup.group_type.Gantry.z_len}
                   disabled={!editMode}
                 />
+              </div>
+              <div class="grid gap-2">
+                <Label>Spindle Axis (optional):</Label>
+                <select
+                  class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                  disabled={!editMode}
+                  value={editingGroup.group_type.Gantry.spindle_axis_idx === undefined ? '' : String(editingGroup.group_type.Gantry.spindle_axis_idx)}
+                  onchange={(event) => {
+                    const value = event.currentTarget.value;
+                    editingGroup.group_type.Gantry.spindle_axis_idx = value === '' ? undefined : Number(value);
+                  }}
+                >
+                  <option value="">None</option>
+                  {#each configuredAxes as _axis, axisIndex}
+                    {#if editingGroup.axs_idx_vec.includes(axisIndex)}
+                      <option value={String(axisIndex)}>Axis {axisIndex}</option>
+                    {/if}
+                  {/each}
+                </select>
               </div>
             </div>
           </div>

@@ -85,6 +85,19 @@ export class MotionService extends BaseService {
         );
     }
 
+    public async gantrySetSpindleSpeed(groupIndex: number, rpm: number): Promise<ServiceResponse<void>> {
+        if (!Number.isFinite(rpm) || rpm < 0) {
+            return { success: false, error: 'Spindle RPM must be a finite non-negative value' };
+        }
+        return this.handleResponse(this.retry(async () => {
+            const response = await getServerInstance().motion.gantrySetSpindleSpeed(groupIndex, rpm);
+            if (!response.success) throw new Error(response.error.message);
+            if (!response.data.done || response.data.rslt !== 0) {
+                throw new Error(`Failed to set spindle speed for group ${groupIndex} (controller result 0x${response.data.rslt.toString(16).toUpperCase()})`);
+            }
+        }));
+    }
+
     public async axisMoveRelative(
         axisIndex: number,
         distance: number,

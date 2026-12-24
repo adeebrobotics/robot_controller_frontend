@@ -211,6 +211,8 @@ export interface GantryType {
     y_len: number;
     /** Z-axis length in millimeters */
     z_len: number;
+    /** Global controller axis index used as the gantry spindle (optional). */
+    spindle_axis_idx?: number;
 }
 export type JointType = 'Revolute' | 'Prismatic';
 export interface SerialDHType {
