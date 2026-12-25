@@ -118,6 +118,14 @@
                 }
 
                 // ✅ One-time setup only (no model dependency in renderer)
+                // Apply the configured robot base translation, matching the
+                // multi-robot scene, instead of leaving this model at origin.
+                const robotRoot = roboVizStore.currentModel()!.getObject3D();
+                robotRoot.position.set(
+                    (group.pos?.[0] ?? 0) / 1000,
+                    (group.pos?.[1] ?? 0) / 1000,
+                    (group.pos?.[2] ?? 0) / 1000
+                );
                 activeRenderer.setupRobotVisuals(roboVizStore.currentModel()!);
 
                 // Setup conveyors and containers

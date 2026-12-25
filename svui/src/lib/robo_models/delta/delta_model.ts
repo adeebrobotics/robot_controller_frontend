@@ -1,4 +1,4 @@
-import { Group, Vector3 } from 'three';
+import { Group, MeshStandardMaterial, Vector3 } from 'three';
 import { logger } from '$lib/utils/logger';
 import type { RobotModel, RobotPosition } from '$lib/robo_models/interfaces/robot_model';
 import type { RobotConfig } from '$lib/robo_models/interfaces/robot_config';
@@ -71,6 +71,25 @@ export class DeltaRobotModel implements RobotModel {
       const loaded = await loadPartsFromConfig(parts, { useDraco: this.useDraco });
       this.rootGroup = loaded.rootGroup;
       this.partGroups = loaded.partGroups;
+
+      // The supplied carbon-fiber rod textures render as noisy white flecks
+      // on some GPUs/drivers. Use a stable opaque graphite material for the
+      // Delta's six lower rods; geometry and all other model materials remain
+      // unchanged.
+      for (const [partName, partGroup] of this.partGroups) {
+        if (!/^lowerArm/i.test(partName)) continue;
+        partGroup.traverse((object) => {
+          const mesh = object as typeof object & { isMesh?: boolean; material?: unknown };
+          if (!mesh.isMesh || !mesh.material) return;
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          mesh.material = materials.map(() => new MeshStandardMaterial({
+            color: '#252a30',
+            metalness: 0.1,
+            roughness: 0.62
+          }));
+          if (Array.isArray(mesh.material) && mesh.material.length === 1) mesh.material = mesh.material[0];
+        });
+      }
 
       this.isAssetsLoaded = true;
       logger.info(`Delta 3D assets loaded successfully for ${this.modelId} (draco: ${this.useDraco})`);
