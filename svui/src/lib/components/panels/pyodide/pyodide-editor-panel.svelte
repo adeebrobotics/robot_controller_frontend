@@ -15,7 +15,7 @@ import arc
 print(arc.server)
 
 result`;
-  const DEFAULT_SCRIPT_NAME = 'pack_expo_demo_magnet.py';
+  const DEFAULT_SCRIPT_NAME = 'pack_expo_demo.py';
 
   interface Props {
     initialCode?: string;
