@@ -16,6 +16,7 @@ print(arc.server)
 
 result`;
   const DEFAULT_SCRIPT_NAME = 'pack_expo_demo.py';
+  const LAST_OPENED_SCRIPT_COOKIE = 'last-python-script';
 
   interface Props {
     initialCode?: string;
@@ -128,14 +129,32 @@ result`;
     return trimmed.toLowerCase().endsWith('.py') ? trimmed : `${trimmed}.py`;
   }
 
+  function getLastOpenedScript(): string | undefined {
+    const cookie = document.cookie.split('; ').find((entry) => entry.startsWith(`${LAST_OPENED_SCRIPT_COOKIE}=`));
+    if (!cookie) return;
+    try {
+      const value = decodeURIComponent(cookie.slice(LAST_OPENED_SCRIPT_COOKIE.length + 1));
+      return value || undefined;
+    } catch {
+      return;
+    }
+  }
+
+  function rememberOpenedScript(name: string): void {
+    document.cookie = `${LAST_OPENED_SCRIPT_COOKIE}=${encodeURIComponent(name)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+  }
+
   async function refreshScripts(selectDefault = false) {
     const response = await getServerInstance().scripts.list();
     if (!response.success) throw new Error(response.error?.message || 'Unable to list scripts');
     scriptFiles = response.data ?? [];
     if (selectDefault) {
+      const remembered = getLastOpenedScript();
+      const rememberedScript = remembered && scriptFiles.find((script) => script.toLowerCase() === remembered.toLowerCase());
       const defaultScript = scriptFiles.find((script) => script.toLowerCase() === DEFAULT_SCRIPT_NAME);
-      if (defaultScript) {
-        await selectScript(defaultScript);
+      const scriptToOpen = rememberedScript ?? defaultScript;
+      if (scriptToOpen) {
+        await selectScript(scriptToOpen);
       } else {
         fileName = '';
         code = initialCode;
@@ -151,6 +170,7 @@ result`;
       if (!response.success || response.data === undefined) throw new Error(response.error?.message || 'Unable to open script');
       fileName = name;
       code = response.data;
+      rememberOpenedScript(name);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     }
@@ -165,6 +185,7 @@ result`;
       const response = await getServerInstance().scripts.save(targetName, code);
       if (!response.success) throw new Error(response.error?.message || 'Unable to save script');
       fileName = targetName;
+      rememberOpenedScript(targetName);
       await refreshScripts();
       toast.success(`Saved ${fileName}`);
     } catch (error) {

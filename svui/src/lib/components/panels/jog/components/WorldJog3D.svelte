@@ -121,20 +121,25 @@
       const axisGap = Math.PI / 12; // 15 degrees
       const positivePoints = Array.from({ length: 15 }, (_, i) => pointAt(axisGap + arcSpan * i / 14));
       const negativePoints = Array.from({ length: 15 }, (_, i) => pointAt(Math.PI + arcSpan + axisGap - arcSpan * i / 14));
+      // Delta's end-effector Rz axis points down, so right-hand-positive
+      // rotation is reversed relative to the vanilla Z-up frame. Swap both
+      // direction meaning and solid/dotted styling for its Rz guide only.
+      const reverseRz = axis === 'rz' && !isZUp;
       for (const [points, negative] of [[positivePoints, false], [negativePoints, true]] as const) {
+        const representsNegativeJog = negative !== reverseRz;
         ctx.beginPath();
         points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
         ctx.strokeStyle = colors[axis];
         ctx.lineWidth = 2;
-        ctx.setLineDash(negative ? [4, 3] : []);
+        ctx.setLineDash(representsNegativeJog ? [4, 3] : []);
         ctx.stroke();
         ctx.setLineDash([]);
         drawArcArrow(points, colors[axis]);
       }
       const positiveEnd = positivePoints[positivePoints.length - 1];
       const negativeEnd = negativePoints[negativePoints.length - 1];
-      nextEndpoints[axis] = positiveEnd;
-      nextEndpoints[`-${axis}`] = negativeEnd;
+      nextEndpoints[axis] = reverseRz ? negativeEnd : positiveEnd;
+      nextEndpoints[`-${axis}`] = reverseRz ? positiveEnd : negativeEnd;
     });
     ctx.beginPath(); ctx.arc(...center, 2, 0, Math.PI * 2); ctx.fillStyle = '#334155'; ctx.fill();
     endpoints = nextEndpoints;
