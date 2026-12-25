@@ -21,7 +21,10 @@ import {
     ConeGeometry
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
+import type { WorkspaceModel } from '$lib/types/config.types';
 import { logger } from '../utils/logger';
 
 /**
@@ -191,6 +194,8 @@ export class Viz3dRenderer {
     private conveyorMeshes = new Map<string, Group>();
     private containerMeshes = new Map<string, Group>();
     private workspaceGroup = new Group();
+    private fixedWorkspaceModels: Group[] = [];
+    private workspaceModelGeneration = 0;
 
     // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system.
     // Rotates PI/2 around X to transform from robotics frame (+Z down default) to Three.js scene's frame.
@@ -626,7 +631,7 @@ export class Viz3dRenderer {
     /**
      * Setup workspace objects (conveyors and containers)
      */
-    public setupWorkspaceObjects(conveyors: any[], containers: any[], cameras: any[] = []): void {
+    public setupWorkspaceObjects(conveyors: any[], containers: any[], cameras: any[] = [], fixedModels: WorkspaceModel[] = []): void {
         // Clear existing workspace objects
         this.clearWorkspaceObjects();
 
@@ -671,7 +676,49 @@ export class Viz3dRenderer {
             this.workspaceGroup.add(cameraGroup);
         });
 
+        const modelGeneration = ++this.workspaceModelGeneration;
+        void this.loadFixedWorkspaceModels(fixedModels, modelGeneration);
+
         this.requestSingleFrame();
+    }
+
+    private async loadFixedWorkspaceModels(models: WorkspaceModel[], generation: number): Promise<void> {
+        if (!models.length) return;
+        const loader = new GLTFLoader();
+        if (uiConfig.visualization.useDraco) {
+            const dracoLoader = new DRACOLoader();
+            dracoLoader.setDecoderPath('/draco/');
+            loader.setDRACOLoader(dracoLoader);
+        }
+        try {
+            const loadedScenes = await Promise.all(models.map(async (model) => {
+                const gltf = await loader.loadAsync(model.path);
+                return { model, scene: gltf.scene };
+            }));
+            if (generation !== this.workspaceModelGeneration) {
+                loadedScenes.forEach(({ scene }) => this.disposeObjectTree(scene));
+                return;
+            }
+            for (const { model, scene } of loadedScenes) {
+                scene.name = `workspace_model_${model.id}`;
+                scene.position.set(model.pos[0] / 1000, model.pos[1] / 1000, model.pos[2] / 1000);
+                scene.rotation.set(model.pos[3] * Math.PI / 180, model.pos[4] * Math.PI / 180, model.pos[5] * Math.PI / 180, 'XYZ');
+                if (model.scale) scene.scale.set(...model.scale);
+                this.workspaceGroup.add(scene);
+                this.fixedWorkspaceModels.push(scene);
+            }
+            this.requestSingleFrame();
+        } catch (error) {
+            logger.error('Failed to load fixed workspace GLB model:', error);
+        }
+    }
+
+    private disposeObjectTree(root: Group): void {
+        root.traverse((object: any) => {
+            object.geometry?.dispose?.();
+            if (Array.isArray(object.material)) object.material.forEach((material: any) => material?.dispose?.());
+            else object.material?.dispose?.();
+        });
     }
 
     /**
@@ -815,6 +862,13 @@ export class Viz3dRenderer {
      * Clear all workspace objects (conveyors and containers)
      */
     private clearWorkspaceObjects(): void {
+        this.workspaceModelGeneration += 1;
+        this.fixedWorkspaceModels.forEach((model) => {
+            this.workspaceGroup.remove(model);
+            this.disposeObjectTree(model);
+        });
+        this.fixedWorkspaceModels = [];
+
         // Clear conveyors
         this.conveyorMeshes.forEach(mesh => {
             this.workspaceGroup.remove(mesh);

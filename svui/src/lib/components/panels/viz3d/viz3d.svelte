@@ -138,7 +138,7 @@
                 const conveyors = controller.getConveyors();
                 const containers = controller.getContainers();
                 const cameras = controller.getCameras();
-                activeRenderer.setupWorkspaceObjects(conveyors, containers, cameras);
+                activeRenderer.setupWorkspaceObjects(conveyors, containers, cameras, config.workspace_models ?? []);
 
                 activeRenderer.startRendering();
                 logger.info("Sim3d initialized successfully");
@@ -248,10 +248,11 @@
         const conveyors = controller.getConveyors();
         const containers = controller.getContainers();
         const cameras = controller.getCameras();
+        const fixedModels = controller.configuration()?.workspace_models ?? [];
 
         // Update workspace objects when config changes
         if (conveyors || containers || cameras) {
-            renderer.setupWorkspaceObjects(conveyors || [], containers || [], cameras || []);
+            renderer.setupWorkspaceObjects(conveyors || [], containers || [], cameras || [], fixedModels);
         }
     });
 
@@ -286,6 +287,7 @@
                     conveyors={controller.getConveyors()}
                     containers={controller.getContainers()}
                     cameras={controller.getCameras()}
+                    workspaceModels={controller.configuration()?.workspace_models ?? []}
                 />
             {/if}
             <!-- The 3D scene will be rendered here by Three.js -->

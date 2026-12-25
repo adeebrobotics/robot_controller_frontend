@@ -95,6 +95,16 @@ export interface Container {
     descend_dist: number;
 }
 
+/** Fixed GLB asset placed in a digital-twin workspace/project. */
+export interface WorkspaceModel {
+    id: string;
+    /** Public URL/path to a fixed GLB asset. */
+    path: string;
+    /** Position in mm and XYZ Euler rotation in degrees. */
+    pos: [number, number, number, number, number, number];
+    scale?: [number, number, number];
+}
+
 export type PartType = 'Rectangular' | 'Bottle' | 'Irregular';
 
 export interface Part {
@@ -358,6 +368,8 @@ export interface Config {
     conveyors: Conveyor[];
     /** Array of container configurations */
     containers: Container[];
+    /** Fixed GLB assets composing the digital-twin workspace. */
+    workspace_models?: WorkspaceModel[];
     /** Array of part configurations */
     parts: Part[];
     /** Array of cycle configurations */

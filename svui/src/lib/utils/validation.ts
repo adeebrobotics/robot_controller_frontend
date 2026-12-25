@@ -319,6 +319,20 @@ export const validateRootConfig = (config: Config): void => {
     validateArray(config.containers, 'containers');
     config.containers.forEach((container, i) => validateContainer(container));
 
+    if (config.workspace_models !== undefined) {
+        validateArray(config.workspace_models, 'workspace_models');
+        config.workspace_models.forEach((model, index) => {
+            validateString(model.id, `workspace_models[${index}].id`);
+            validateString(model.path, `workspace_models[${index}].path`);
+            if (!Array.isArray(model.pos) || model.pos.length !== 6 || !model.pos.every(Number.isFinite)) {
+                throw new ValidationError(`workspace_models[${index}].pos must contain 6 finite numbers`);
+            }
+            if (model.scale && (!Array.isArray(model.scale) || model.scale.length !== 3 || !model.scale.every(Number.isFinite))) {
+                throw new ValidationError(`workspace_models[${index}].scale must contain 3 finite numbers`);
+            }
+        });
+    }
+
     validateArray(config.parts, 'parts');
     config.parts.forEach((part, i) => validatePart(part));
 

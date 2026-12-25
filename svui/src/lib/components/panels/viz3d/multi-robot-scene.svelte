@@ -7,11 +7,12 @@
   import { visualizationConfig } from '$lib/config/visualization';
   import { logger } from '$lib/utils/logger';
 
-  let { groups, conveyors = [], containers = [], cameras = [] }: {
+  let { groups, conveyors = [], containers = [], cameras = [], workspaceModels = [] }: {
     groups: Group[];
     conveyors?: any[];
     containers?: any[];
     cameras?: any[];
+    workspaceModels?: import('$lib/types/config.types').WorkspaceModel[];
   } = $props();
   let host: HTMLDivElement;
   let error = $state<string | null>(null);
@@ -49,7 +50,7 @@
             renderer.addRobotVisuals(model, configuredPosition);
           }
         }
-        renderer.setupWorkspaceObjects(conveyors, containers, cameras);
+        renderer.setupWorkspaceObjects(conveyors, containers, cameras, workspaceModels);
         const refresh = () => {
           if (!renderer) return;
           models.forEach((model, index) => {
@@ -80,7 +81,7 @@
   $effect(() => {
     const currentRenderer = renderer;
     if (currentRenderer) {
-      currentRenderer.setupWorkspaceObjects(conveyors ?? [], containers ?? [], cameras ?? []);
+      currentRenderer.setupWorkspaceObjects(conveyors ?? [], containers ?? [], cameras ?? [], workspaceModels ?? []);
     }
   });
 </script>
