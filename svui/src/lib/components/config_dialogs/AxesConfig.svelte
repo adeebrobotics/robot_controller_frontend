@@ -170,7 +170,7 @@
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex justify-end gap-2 mt-4">
+      <div class="sticky bottom-0 z-20 -mx-1 mt-4 flex justify-end gap-2 border-t bg-background/95 px-1 py-2 backdrop-blur">
         {#if editMode}
           <Button onclick={handleSave} disabled={!hasChanges}>Save</Button>
           <Button variant="outline" onclick={handleCancel}>Cancel</Button>

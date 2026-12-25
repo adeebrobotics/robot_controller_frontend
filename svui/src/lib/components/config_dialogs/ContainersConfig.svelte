@@ -180,7 +180,7 @@
     </div>
   {/if}
    <!-- Header with title and dimensions -->
-  <div class="flex justify-between items-center">
+  <div class="sticky bottom-0 z-20 -mx-1 flex justify-between items-center border-t bg-background/95 px-1 py-2 backdrop-blur">
     <div>
     </div>
 

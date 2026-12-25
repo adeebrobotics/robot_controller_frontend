@@ -36,6 +36,12 @@
             (group.pos?.[1] ?? 0) / 1000,
             (group.pos?.[2] ?? 0) / 1000
           ];
+          model.getObject3D().rotation.set(
+            (group.pos?.[3] ?? 0) * Math.PI / 180,
+            (group.pos?.[4] ?? 0) * Math.PI / 180,
+            (group.pos?.[5] ?? 0) * Math.PI / 180,
+            'XYZ'
+          );
           if (index === 0) {
             model.getObject3D().position.set(...configuredPosition);
             renderer.setupRobotVisuals(model);

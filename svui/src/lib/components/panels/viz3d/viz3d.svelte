@@ -126,6 +126,12 @@
                     (group.pos?.[1] ?? 0) / 1000,
                     (group.pos?.[2] ?? 0) / 1000
                 );
+                robotRoot.rotation.set(
+                    (group.pos?.[3] ?? 0) * Math.PI / 180,
+                    (group.pos?.[4] ?? 0) * Math.PI / 180,
+                    (group.pos?.[5] ?? 0) * Math.PI / 180,
+                    'XYZ'
+                );
                 activeRenderer.setupRobotVisuals(roboVizStore.currentModel()!);
 
                 // Setup conveyors and containers
