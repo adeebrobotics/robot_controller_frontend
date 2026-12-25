@@ -95,6 +95,7 @@ export class MotionApi {
   async axisGetSpdPrcn(axisIdx: number): Promise<ApiResponse<AxisSpdPrcnData>> {
     return this.http.reqAndWait<AxisSpdPrcnData>('axis_get_spd_prcn', {
       axs_idx: axisIdx,
+      prcn: 0,
     });
   }
 
@@ -173,6 +174,7 @@ export class MotionApi {
   async groupGetSpdPrcn(groupIdx: number): Promise<ApiResponse<GroupSpdPrcnData>> {
     return this.http.reqAndWait<GroupSpdPrcnData>('group_get_spd_prcn', {
       grp_idx: groupIdx,
+      prcn: 0,
     });
   }
 
