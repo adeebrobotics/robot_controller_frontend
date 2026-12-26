@@ -96,6 +96,7 @@
                 cameraPosition: [0, 0, 2],
                 cameraTarget: [0, 0, 0],
                 enableInterpolation: visualizationConfig.enableInterpolation,
+                serialDhZUp: 'SerialDH' in group.group_type,
                 // Bind the renderer to the store's precomputed orientation snapshot.
                 getLatestOrientations: () => roboVizStore.getLatestOrientations(),
             });

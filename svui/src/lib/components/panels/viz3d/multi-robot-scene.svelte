@@ -25,7 +25,7 @@
     void (async () => {
       try {
         const cameraDistance = Math.max(3, groups.length * 1.35);
-        renderer = new Viz3dRenderer(host, { showGrid: false, cameraPosition: [0, 0, cameraDistance], cameraTarget: [0, 0, 0], enableInterpolation: visualizationConfig.enableInterpolation });
+        renderer = new Viz3dRenderer(host, { showGrid: false, cameraPosition: [0, 0, cameraDistance], cameraTarget: [0, 0, 0], enableInterpolation: visualizationConfig.enableInterpolation, serialDhZUp: groups.some(group => 'SerialDH' in group.group_type) });
         for (const [index, group] of groups.entries()) {
           if (!group.model_name) throw new Error(`Group ${index + 1} has no robot model configured`);
           const model = await robotLoader.loadModel(group);

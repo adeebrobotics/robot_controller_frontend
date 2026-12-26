@@ -90,6 +90,9 @@ export interface Viz3dRendererConfig {
 
     /** Whether to smoothly interpolate motion between telemetry snapshots */
     enableInterpolation?: boolean;
+
+    /** Use a Z-up robot frame for SerialDH scenes instead of the Delta frame. */
+    serialDhZUp?: boolean;
 }
 
 /**
@@ -117,7 +120,8 @@ const DEFAULT_CONFIG: Required<Viz3dRendererConfig> = {
     axesHelperSize: 60,
     axesHelperPosition: { top: 20, left: 20, size: 150 },
     pixelRatio: 1,
-    enableInterpolation: true
+    enableInterpolation: true,
+    serialDhZUp: false
 };
 
 const CAMERA_VIEW_COOKIE = 'simulator-camera-view';
@@ -199,9 +203,7 @@ export class Viz3dRenderer {
 
     // Global transformation for converting from robot model's coordinate system to Three.js scene's coordinate system.
     // Rotates PI/2 around X to transform from robotics frame (+Z down default) to Three.js scene's frame.
-    private readonly GLOBAL_TRANSFORM = new Quaternion().setFromEuler(
-        new Euler(Math.PI/2, 0, 0, 'XYZ')
-    );
+    private readonly GLOBAL_TRANSFORM: Quaternion;
 
     // Camera settings
     private readonly CAMERA_SETTINGS = {
@@ -233,6 +235,9 @@ export class Viz3dRenderer {
         const { getLatestOrientations, ...tunables } = options;
         this.config = { ...DEFAULT_CONFIG, ...tunables };
         this.getLatestOrientations = getLatestOrientations ?? null;
+        this.GLOBAL_TRANSFORM = new Quaternion().setFromEuler(
+            new Euler(this.config.serialDhZUp ? -Math.PI / 2 : Math.PI / 2, 0, 0, 'XYZ')
+        );
 
         // Create scene and root group
         this.scene = new Scene();
