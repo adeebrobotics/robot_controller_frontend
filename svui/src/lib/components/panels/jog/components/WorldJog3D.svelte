@@ -61,7 +61,7 @@
     ];
     // Match the robot renderer's +90° X scene transform while keeping the
     // jog labels and commands in the controller's original XYZ frame.
-    const toScene = (vector: [number, number, number]): [number, number, number] => [vector[0], vector[2], -vector[1]];
+    const toScene = (vector: [number, number, number]): [number, number, number] => [vector[0], vector[2], vector[1]];
     const toRobotScene = (vector: [number, number, number]): [number, number, number] =>
       toScene([vector[0], vector[1], vector[2] * (isZUp ? 1 : -1)]);
     const directions: Record<string, [number, number, number]> = {

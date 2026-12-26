@@ -76,8 +76,6 @@ export class SerialDHRobotModel implements RobotModel {
         });
       }
 
-      // Invert model relative to Three.js scene's default (+Z down) so table-mounted robot points +Z up
-      this.rootGroup.rotation.x = Math.PI;
       this.rootGroup.updateMatrixWorld(true);
 
       this.isAssetsLoaded = true;
