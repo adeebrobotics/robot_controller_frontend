@@ -410,9 +410,12 @@ export class Viz3dRenderer {
             this.axesRootGroup.quaternion.copy(this.GLOBAL_TRANSFORM).multiply(object3D.quaternion);
         }
 
-        // Align workspace objects (conveyors, containers) with model's world frame
-        this.workspaceGroup.quaternion.copy(object3D.quaternion);
-        this.workspaceGroup.position.copy(object3D.position);
+        // Workspace poses are already expressed in the world frame. Do not
+        // inherit the robot base mounting transform here: that would apply
+        // the robot pose to every conveyor, container, and camera a second
+        // time instead of keeping each object's pose world-relative.
+        this.workspaceGroup.position.set(0, 0, 0);
+        this.workspaceGroup.quaternion.identity();
 
         this.requestSingleFrame();
     }
@@ -677,7 +680,9 @@ export class Viz3dRenderer {
             cone.position.z = height / 2;
             cameraGroup.add(cone);
             cameraGroup.position.set(camera.pos[0] / 1000, camera.pos[1] / 1000, camera.pos[2] / 1000);
-            cameraGroup.quaternion.setFromEuler(new Euler(camera.pos[3] * Math.PI / 180, camera.pos[4] * Math.PI / 180, camera.pos[5] * Math.PI / 180, 'XYZ'));
+            // Config rotations are extrinsic world-frame XYZ (equivalent to
+            // applying the Euler angles in ZYX order to the local object).
+            cameraGroup.quaternion.setFromEuler(new Euler(camera.pos[3] * Math.PI / 180, camera.pos[4] * Math.PI / 180, camera.pos[5] * Math.PI / 180, 'ZYX'));
             this.workspaceGroup.add(cameraGroup);
         });
 
@@ -707,7 +712,7 @@ export class Viz3dRenderer {
             for (const { model, scene } of loadedScenes) {
                 scene.name = `workspace_model_${model.id}`;
                 scene.position.set(model.pos[0] / 1000, model.pos[1] / 1000, model.pos[2] / 1000);
-                scene.rotation.set(model.pos[3] * Math.PI / 180, model.pos[4] * Math.PI / 180, model.pos[5] * Math.PI / 180, 'XYZ');
+                scene.rotation.set(model.pos[3] * Math.PI / 180, model.pos[4] * Math.PI / 180, model.pos[5] * Math.PI / 180, 'ZYX');
                 if (model.scale) scene.scale.set(...model.scale);
                 this.workspaceGroup.add(scene);
                 this.fixedWorkspaceModels.push(scene);
@@ -759,7 +764,7 @@ export class Viz3dRenderer {
         const rx = conveyor.pos[3] * Math.PI / 180;
         const ry = conveyor.pos[4] * Math.PI / 180;
         const rz = conveyor.pos[5] * Math.PI / 180;
-        const euler = new Euler(rx, ry, rz, 'XYZ');
+        const euler = new Euler(rx, ry, rz, 'ZYX');
         group.quaternion.setFromEuler(euler);
 
         // unfortunetly, BoxGeometry places the orgin of the part at the center, while Adeeb robotics places the origin at the corner
@@ -813,7 +818,7 @@ export class Viz3dRenderer {
         const rx = container.pos[3] * Math.PI / 180;
         const ry = container.pos[4] * Math.PI / 180;
         const rz = container.pos[5] * Math.PI / 180;
-        const euler = new Euler(rx, ry, rz, 'XYZ');
+        const euler = new Euler(rx, ry, rz, 'ZYX');
         group.quaternion.setFromEuler(euler);
 
         // unfortunetly, BoxGeometry places the orgin of the part at the center, while Adeeb robotics places the origin at the corner

@@ -41,7 +41,7 @@
             (group.pos?.[3] ?? 0) * Math.PI / 180,
             (group.pos?.[4] ?? 0) * Math.PI / 180,
             (group.pos?.[5] ?? 0) * Math.PI / 180,
-            'XYZ'
+            'ZYX'
           );
           if (index === 0) {
             model.getObject3D().position.set(...configuredPosition);

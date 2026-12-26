@@ -131,7 +131,7 @@
                     (group.pos?.[3] ?? 0) * Math.PI / 180,
                     (group.pos?.[4] ?? 0) * Math.PI / 180,
                     (group.pos?.[5] ?? 0) * Math.PI / 180,
-                    'XYZ'
+                    'ZYX'
                 );
                 activeRenderer.setupRobotVisuals(roboVizStore.currentModel()!);
 
