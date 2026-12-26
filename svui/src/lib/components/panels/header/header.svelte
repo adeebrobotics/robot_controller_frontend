@@ -7,6 +7,7 @@
     import AdeebLogo from '$lib/assets/Adeeb.png';
     import { Button } from "$lib/components/ui/button/index.js";
     import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
+    import VoiceCommandButton from "$lib/components/ui/voice-command-button.svelte";
     import UiSettingsDialog from "$lib/components/panels/header/ui-settings-dialog.svelte";
 
     let uiSettingsOpen = $state(false);
@@ -46,6 +47,7 @@
    </a>
   <div class="ml-auto flex items-center gap-2">
     <AlarmStatusIndicator />
+    <VoiceCommandButton />
     <Button onclick={openConnectionSetup} variant="outline" size="icon" title="Connection setup" aria-label="Connection setup">
       <Cable class="h-[1.2rem] w-[1.2rem]" />
     </Button>

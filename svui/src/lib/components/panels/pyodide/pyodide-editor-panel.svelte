@@ -7,6 +7,7 @@
   import PyodideCodeEditor from './pyodide-code-editor.svelte';
   import PyodideOutputTerminal from './pyodide-output-terminal.svelte';
   import { pyodideWorkerService } from '$lib/services/pyodideWorker.service';
+  import { scriptRuntimeService } from '$lib/services/script-runtime.service';
   import { toast } from 'svelte-sonner';
   import { getServerInstance } from '$lib/services/api-runtime';
   
@@ -39,7 +40,13 @@ result`;
   let isInitializing = $state(true);
   let isInitialized = $state(false);
 
-  onMount(() => { void refreshScripts(true); });
+  onMount(() => {
+    const unsubscribeRuntime = scriptRuntimeService.subscribe((snapshot) => {
+      isRunning = snapshot.isRunning;
+    });
+    void refreshScripts(true);
+    return unsubscribeRuntime;
+  });
   
   // Derived
   let statusVariant = $derived<'outline' | 'default' | 'secondary'>(
@@ -85,17 +92,13 @@ result`;
   // Event handlers
   async function handleRun() {
     if (isRunning || !isInitialized) return;
-    
-    isRunning = true;
+
+    scriptRuntimeService.registerScript(code, fileName, files);
     output += '\n--- Running script ---\n';
     
     try {
       const startTime = performance.now();
-      const { result, error } = await pyodideWorkerService.asyncRun(
-        code, 
-        {}, 
-        files
-      );
+      const { result, error } = await scriptRuntimeService.runCurrentScript();
       
       const duration = ((performance.now() - startTime) / 1000).toFixed(2);
       
@@ -107,13 +110,11 @@ result`;
       output += `\nExecution time: ${duration}s\n`;
     } catch (err) {
       output += `\nUnexpected error: ${err}\n`;
-    } finally {
-      isRunning = false;
     }
   }
   
   function handleStop() {
-    pyodideWorkerService.terminate();
+    scriptRuntimeService.stop();
     isRunning = false;
     isInitializing = false;
     output += '\n[Worker terminated]\n';
@@ -195,6 +196,7 @@ result`;
   
   // Setup output callback and initialize on mount
   $effect(() => {
+    scriptRuntimeService.registerScript(code, fileName, files);
     pyodideWorkerService.setOutputCallback((type, content) => {
       output += content;
     });
