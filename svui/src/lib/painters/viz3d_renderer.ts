@@ -241,7 +241,8 @@ export class Viz3dRenderer {
 
         // Create scene and root group
         this.scene = new Scene();
-        this.scene.background = new Color(this.config.backgroundColor);
+        const backgroundColor = new Color(this.config.backgroundColor);
+        this.scene.background = backgroundColor;
 
         // Create root group and apply global transform
         this.rootGroup = new Group();
@@ -262,6 +263,10 @@ export class Viz3dRenderer {
 
         // Set up renderer
         this.renderer = new WebGLRenderer(WEBGL_SETTINGS);
+        // Keep the manual clear pass aligned with the scene background. This
+        // matters on Linux/Mesa where the canvas clear color can otherwise be
+        // shown behind the scene as white when autoClear is disabled.
+        this.renderer.setClearColor?.(backgroundColor, 1);
         this.renderer.setSize(container.clientWidth, container.clientHeight);
         this.renderer.setPixelRatio(this.config.pixelRatio);
         this.renderer.shadowMap.enabled = false; // Disable shadows for better performance
@@ -1058,7 +1063,9 @@ export class Viz3dRenderer {
      * Accepts any color format that Three.js Color supports (rgb, hex, etc.)
      */
     public updateBackgroundColor(color: string): void {
-        this.scene.background = new Color(color);
+        const backgroundColor = new Color(color);
+        this.scene.background = backgroundColor;
+        this.renderer.setClearColor?.(backgroundColor, 1);
         this.requestSingleFrame();
     }
 

@@ -7,6 +7,7 @@
   import { visualizationConfig } from '$lib/config/visualization';
   import { logger } from '$lib/utils/logger';
   import { getThemeBackgroundColor } from './theme-background';
+  import { mode } from 'mode-watcher';
 
   let { groups, conveyors = [], containers = [], cameras = [], workspaceModels = [] }: {
     groups: Group[];
@@ -83,6 +84,20 @@
     const currentRenderer = renderer;
     if (currentRenderer) {
       currentRenderer.setupWorkspaceObjects(conveyors ?? [], containers ?? [], cameras ?? [], workspaceModels ?? []);
+    }
+  });
+
+  // Keep the shared renderer behavior in sync with UI settings and theme
+  // changes now that it is also the single-robot rendering path.
+  $effect(() => {
+    const enableInterpolation = visualizationConfig.enableInterpolation;
+    const _currentMode = mode.current;
+    const currentRenderer = renderer;
+    if (currentRenderer) {
+      currentRenderer.setInterpolationEnabled(enableInterpolation);
+      requestAnimationFrame(() => {
+        currentRenderer.updateBackgroundColor(getThemeBackgroundColor());
+      });
     }
   });
 </script>
