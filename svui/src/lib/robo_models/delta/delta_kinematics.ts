@@ -290,10 +290,8 @@ export class DeltaKinematics {
             },
             platform: {
                 o: eep,
-                // The lower plate carries the Delta end-effector frame. Its
-                // translation is constrained by the parallel mechanism, but
-                // the configured Rz axis rotates the platform about world Z.
-                R: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), radRzAngle)
+                // Rz is the output shaft below the platform; the plate stays fixed.
+                R: new Quaternion()
             },
 
             // Optional Z-rotation parts

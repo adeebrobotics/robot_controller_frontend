@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Quaternion } from 'three';
 import { DeltaKinematics } from './delta_kinematics';
 import { DeltaRobotModel } from './delta_model';
 import { DeltaConfig, deltaModelParamsFromDeltaType } from './delta_config';
@@ -40,6 +41,19 @@ describe('DeltaKinematics forward position', () => {
     expect(Math.hypot(position.x, position.y)).toBeLessThan(0.05);
     expect(position.z * 1000).toBeGreaterThan(695);
     expect(position.z * 1000).toBeLessThan(829);
+  });
+
+  it('keeps the platform fixed while the Rz output rotates in place', () => {
+    const kinematics = new DeltaKinematics(deltaParams);
+    const jointAngles = [-2.4, 2.1, 0.4];
+    const position = kinematics.getEndEffectorPosition(jointAngles);
+    const initial = kinematics.getOrientations(jointAngles, position, 0);
+    const rotated = kinematics.getOrientations(jointAngles, position, Math.PI / 2);
+
+    expect(rotated.platform.o.distanceTo(initial.platform.o)).toBeLessThan(1e-9);
+    expect(rotated.lowerRz.o.distanceTo(initial.lowerRz.o)).toBeLessThan(1e-9);
+    expect(rotated.platform.R.angleTo(new Quaternion())).toBeCloseTo(0);
+    expect(rotated.lowerRz.R.angleTo(initial.lowerRz.R)).toBeGreaterThan(0.1);
   });
 
   it('rejects non-finite joint angles', () => {
