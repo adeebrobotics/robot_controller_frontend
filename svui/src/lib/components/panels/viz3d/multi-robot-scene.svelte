@@ -62,7 +62,15 @@
             else renderer?.updateAdditionalRobot(index - 1, orientations);
           });
         };
+
+        // The first pose must be applied before rendering starts. Otherwise
+        // updateOrientations queues interpolation while the renderer is
+        // inactive, leaving the imported part transforms visible until a
+        // later telemetry change wakes the loop.
+        const enableInterpolation = visualizationConfig.enableInterpolation;
+        renderer.setInterpolationEnabled(false);
         refresh();
+        renderer.setInterpolationEnabled(enableInterpolation);
         pollId = setInterval(refresh, 100);
         renderer.startRendering();
       } catch (cause) {

@@ -63,16 +63,17 @@ describe('DeltaKinematics forward position', () => {
       .toThrow(/requires three finite joint angles/);
   });
 
-  it('keeps the default pose when the first live Cartesian pose is inconsistent', () => {
+  it('uses the live joint-derived pose when Cartesian feedback is inconsistent', () => {
     const model = createDeltaModel();
+    const jointAngles = [-2.4, 2.1, 0.4];
+    const expectedPosition = new DeltaKinematics(deltaParams).getEndEffectorPosition(jointAngles);
     const orientations = model.getPartOrientations({
-      worldPos: [-214, -6, 187, -72.1],
-      jointAngles: [-2.4, 2.1, 0.4],
+      worldPos: [-214, -6, 187, 0, 0, -72.1],
+      jointAngles,
       timestamp: 0
     });
 
-    expect(Math.hypot(orientations.platform.o.x, orientations.platform.o.y)).toBeLessThan(0.05);
-    expect(orientations.platform.o.z).toBeGreaterThan(0.695);
+    expect(orientations.platform.o.distanceTo(expectedPosition)).toBeLessThan(1e-9);
     expect(orientations.upperArm1.o.distanceTo(orientations.upperArm2.o)).toBeGreaterThan(0.4);
     expect(orientations.lowerArm1a.o.distanceTo(orientations.lowerArm1b.o)).toBeGreaterThan(0.1);
     model.dispose();
@@ -87,6 +88,8 @@ describe('DeltaKinematics forward position', () => {
         validPosition.x * 1000,
         validPosition.y * 1000,
         validPosition.z * 1000,
+        0,
+        0,
         -72.1
       ],
       jointAngles,
@@ -94,7 +97,7 @@ describe('DeltaKinematics forward position', () => {
     });
 
     const afterInvalidUpdate = model.getPartOrientations({
-      worldPos: [-214, -6, 187, -72.1],
+      worldPos: [-214, -6, 187, 0, 0, -72.1],
       jointAngles,
       timestamp: 1
     });

@@ -52,7 +52,6 @@ export class DeltaRobotModel implements RobotModel {
   private rootGroup = new Group();
   private partGroups = new Map<string, Group>();
   private isAssetsLoaded = false;
-  private lastValidOrientations: DeltaPartOrientations | null = null;
   private hasWarnedAboutInvalidPose = false;
 
   private static readonly MAX_POSE_DISAGREEMENT_METERS = 0.05;
@@ -113,22 +112,19 @@ export class DeltaRobotModel implements RobotModel {
     if (disagreement > DeltaRobotModel.MAX_POSE_DISAGREEMENT_METERS) {
       if (!this.hasWarnedAboutInvalidPose) {
         logger.warn(
-          `Ignoring inconsistent Delta feedback pose (${(disagreement * 1000).toFixed(0)} mm difference)`
+          `Using joint-derived Delta position for inconsistent Cartesian feedback (${(disagreement * 1000).toFixed(0)} mm difference)`
         );
         this.hasWarnedAboutInvalidPose = true;
       }
-
-      return this.lastValidOrientations ?? this.getDefaultOrientations();
+    } else {
+      this.hasWarnedAboutInvalidPose = false;
     }
 
-    this.hasWarnedAboutInvalidPose = false;
-
     const orientations = this.kinematics.getOrientations(
-      DeltaPosition.jointAngles, 
-      measuredPosition,
+      DeltaPosition.jointAngles,
+      disagreement > DeltaRobotModel.MAX_POSE_DISAGREEMENT_METERS ? jointDerivedPosition : measuredPosition,
       DeltaPosition.worldPos[5]
     );
-    this.lastValidOrientations = orientations;
     return orientations;
   }
   
@@ -168,7 +164,6 @@ export class DeltaRobotModel implements RobotModel {
     this.rootGroup.clear();
     this.partGroups.clear();
     this.isAssetsLoaded = false;
-    this.lastValidOrientations = null;
     this.hasWarnedAboutInvalidPose = false;
   }
   
@@ -202,15 +197,4 @@ export class DeltaRobotModel implements RobotModel {
     };
   }
 
-  private getDefaultOrientations(): DeltaPartOrientations {
-    const defaultPosition = this.getDefaultPosition();
-    const endEffectorPosition = this.kinematics.getEndEffectorPosition(defaultPosition.jointAngles);
-    const orientations = this.kinematics.getOrientations(
-      defaultPosition.jointAngles,
-      endEffectorPosition,
-      defaultPosition.worldPos[5]
-    );
-    this.lastValidOrientations = orientations;
-    return orientations;
-  }
 }
