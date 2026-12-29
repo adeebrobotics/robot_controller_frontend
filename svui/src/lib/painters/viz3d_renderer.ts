@@ -195,6 +195,9 @@ export class Viz3dRenderer {
     private partMeshes = new Map<string, Group>();
     private partBindings: PartBinding[] = [];
     private partBindingsMap = new Map<string, PartBinding>();
+    private endEffectorFrameAxes: Group | null = null;
+    private endEffectorFrameAxesParent: Group | null = null;
+    private endEffectorRotationOutput: Group | null = null;
     private conveyorMeshes = new Map<string, Group>();
     private containerMeshes = new Map<string, Group>();
     private workspaceGroup = new Group();
@@ -401,12 +404,20 @@ export class Viz3dRenderer {
         // The robot frame currently coincides with the global frame in the backend,
         // but attach the marker to the robot model so it follows future base poses.
         object3D.add(this.createFrameAxes('robot_frame_axes', 0.25));
-        const endEffectorBinding = this.partBindings.find(({ name }) => /^(?:.*[_-])?platform$/i.test(name))
+        const platformBinding = this.partBindings.find(({ name }) => /^(?:.*[_-])?platform$/i.test(name));
+        const rotationOutputBinding = this.partBindings.find(({ name }) => /^lowerRz$/i.test(name));
+        const endEffectorBinding = platformBinding
             ?? this.partBindings.find(({ name }) => /^link7$/i.test(name))
             ?? this.partBindings.find(({ name }) => /end.?effector|tool|flange/i.test(name))
             ?? this.partBindings.filter(({ name }) => !/base|frame/i.test(name)).at(-1);
         if (endEffectorBinding) {
-            endEffectorBinding.mesh.add(this.createFrameAxes('end_effector_frame_axes'));
+            this.endEffectorFrameAxes = this.createFrameAxes('end_effector_frame_axes');
+            endEffectorBinding.mesh.add(this.endEffectorFrameAxes);
+            if (platformBinding && rotationOutputBinding) {
+                this.endEffectorFrameAxesParent = platformBinding.mesh;
+                this.endEffectorRotationOutput = rotationOutputBinding.mesh;
+                this.syncEndEffectorFrameAxes();
+            }
         }
         this.rootGroup.add(object3D);
 
@@ -473,6 +484,16 @@ export class Viz3dRenderer {
                 b.targetQuat.copy(orientation.R);
             }
         }
+        this.syncEndEffectorFrameAxes();
+    }
+
+    private syncEndEffectorFrameAxes(): void {
+        if (!this.endEffectorFrameAxes || !this.endEffectorFrameAxesParent || !this.endEffectorRotationOutput) return;
+
+        this.endEffectorFrameAxes.quaternion
+            .copy(this.endEffectorFrameAxesParent.quaternion)
+            .invert()
+            .multiply(this.endEffectorRotationOutput.quaternion);
     }
 
     // Change detection thresholds for idle-sleep gating (in scene units / meters and quaternion alignment)
@@ -623,6 +644,9 @@ export class Viz3dRenderer {
         this.partMeshes.clear();
         this.partBindings = [];
         this.partBindingsMap.clear();
+        this.endEffectorFrameAxes = null;
+        this.endEffectorFrameAxesParent = null;
+        this.endEffectorRotationOutput = null;
 
         object3D.traverse((child) => {
             if (child instanceof Group && child.name) {
@@ -1009,6 +1033,7 @@ export class Viz3dRenderer {
                         this.isInterpolating = false;
                     }
                 }
+                this.syncEndEffectorFrameAxes();
             }
 
             this.renderScene();

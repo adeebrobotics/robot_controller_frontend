@@ -162,6 +162,32 @@ describe('Viz3dRenderer idle sleep and delta gating', () => {
     expect((renderer as any).animationFrameId).toBeNull();
   });
 
+  it('rotates the end-effector frame axes in place without rotating the platform', () => {
+    const model = createMockModel(['platform', 'lowerRz']);
+    renderer.setInterpolationEnabled(false);
+    renderer.setupRobotVisuals(model);
+
+    const platformPosition = new Vector3(1, 2, 3);
+    const rotationOutputPosition = new Vector3(1, 2, 2.9);
+    const rotationOutput = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
+    renderer.updateOrientations({
+      platform: { o: platformPosition, R: new Quaternion() },
+      lowerRz: { o: rotationOutputPosition, R: rotationOutput }
+    });
+
+    const root = model.getObject3D();
+    const platform = root.getObjectByName('platform') as Group;
+    const axes = root.getObjectByName('end_effector_frame_axes') as Group;
+    const platformWorldPosition = platform.getWorldPosition(new Vector3());
+    const axesWorldPosition = axes.getWorldPosition(new Vector3());
+    const axesWorldRotation = axes.getWorldQuaternion(new Quaternion());
+    const outputWorldRotation = (root.getObjectByName('lowerRz') as Group).getWorldQuaternion(new Quaternion());
+
+    expect(platform.quaternion.angleTo(new Quaternion())).toBeCloseTo(0);
+    expect(axesWorldPosition.distanceTo(platformWorldPosition)).toBeLessThan(1e-9);
+    expect(axesWorldRotation.angleTo(outputWorldRotation)).toBeCloseTo(0);
+  });
+
   it('wakes immediately when pose moves after being idle', () => {
     const model = createMockModel(['link1']);
     renderer.setupRobotVisuals(model);
