@@ -56,10 +56,35 @@
                 order={0}
                 style="min-width: 520px;"
             >
-                <div class="left-sp p-2 h-full flex flex-col overflow-hidden">
+                <div class="left-sp relative p-2 h-full flex flex-col overflow-hidden">
+                    <!-- Keep the ARC editor controls without reserving a header row. -->
+                    {#if ui.activePanel() === 'scripting'}
+                        <div class="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="pointer-events-auto h-7 w-7 text-muted-foreground hover:text-foreground"
+                                onclick={() => ui.undock('scripting')}
+                                title="Undock into separate dialog"
+                                aria-label="Undock into separate dialog"
+                            >
+                                <ExternalLink class="size-4" />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="pointer-events-auto h-7 w-7 text-muted-foreground hover:text-foreground"
+                                onclick={() => ui.setPanel(null)}
+                                title="Close panel"
+                                aria-label="Close panel"
+                            >
+                                <X class="size-4" />
+                            </Button>
+                        </div>
+                    {:else}
                     <!-- Sidebar panel header with Undock and Close actions -->
                     <div class="flex items-center justify-between pb-2 mb-2 border-b shrink-0">
-                        <span class="text-heading text-sm font-semibold">{ui.activePanel() === 'scripting' ? scriptingTitle : panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
+                        <span class="text-heading text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
                         <div class="flex items-center gap-1">
                             <Button
                                 variant="ghost"
@@ -83,13 +108,14 @@
                             </Button>
                         </div>
                     </div>
+                    {/if}
 
                     <div class="flex-1 overflow-auto">
                         <div class="relative flex-col items-start gap-8 md:flex h-full">
                             <!-- Keep docked panels mounted and toggle visibility with CSS to prevent re-mounting -->
                             {#if !ui.isUndocked('scripting')}
                                 <div style:display={ui.isPanel('scripting') ? 'block' : 'none'} class="w-full h-full">
-                                    <Scripting onEditorChange={(title) => scriptingTitle = title} />
+                                    <Scripting compactHeader={true} onEditorChange={(title) => scriptingTitle = title} />
                                 </div>
                             {/if}
 
@@ -162,12 +188,13 @@
         modal={false}
         draggable={true}
         resizable={true}
+        hideHeader={true}
         initialWidth={980}
         initialHeight={700}
         minWidth={460}
         minHeight={340}
     >
-        <Scripting onEditorChange={(title) => scriptingTitle = title} />
+        <Scripting compactHeader={true} onEditorChange={(title) => scriptingTitle = title} />
     </PanelDialog>
 {/if}
 

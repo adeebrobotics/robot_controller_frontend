@@ -4,15 +4,16 @@
   
   interface Props {
     output: string;
+    height?: number;
   }
   
-  let { output }: Props = $props();
+  let { output, height }: Props = $props();
   
   // Derived state for empty check
   let isEmpty = $derived(output.trim().length === 0);
 </script>
 
-<div class="output-terminal">
+<div class="output-terminal" style={height === undefined ? undefined : `height: ${height}px; min-height: 0; max-height: none;`}>
   <div class="output-header">
     <Label class="output-label">Output</Label>
   </div>
@@ -25,9 +26,9 @@
   .output-terminal {
     min-height: 150px;
     max-height: 400px;
-    border: 2px solid hsl(var(--border));
+    border: 2px solid var(--border);
     border-radius: var(--radius);
-    background: hsl(var(--muted) / 0.3);
+    background: color-mix(in oklch, var(--muted) 30%, transparent);
     overflow: hidden;
     display: flex;
     box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
@@ -46,8 +47,8 @@
   }
   
   :global(.dark) .output-terminal {
-    background: hsl(var(--muted) / 0.5);
-    border-color: hsl(var(--border) / 0.8);
+    background: color-mix(in oklch, var(--muted) 50%, transparent);
+    border-color: color-mix(in oklch, var(--border) 80%, transparent);
     box-shadow: inset 0 2px 8px 0 rgb(0 0 0 / 0.2);
   }
   
@@ -59,12 +60,12 @@
     line-height: 1.6;
     white-space: pre-wrap;
     word-wrap: break-word;
-    color: hsl(var(--foreground));
-    background: hsl(0 0% 98%);
+    color: var(--foreground);
+    background: var(--background);
   }
   
   :global(.dark) .output-content {
-    background: hsl(220 13% 13%);
-    color: hsl(var(--foreground) / 0.95);
+    background: var(--background);
+    color: color-mix(in oklch, var(--foreground) 95%, transparent);
   }
 </style>

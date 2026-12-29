@@ -13,6 +13,7 @@
     modal?: boolean;
     draggable?: boolean;
     resizable?: boolean;
+    hideHeader?: boolean;
     initialWidth?: number;
     initialHeight?: number;
     minWidth?: number;
@@ -27,6 +28,7 @@
     modal = true,
     draggable = true,
     resizable = false,
+    hideHeader = false,
     initialWidth = 600,
     initialHeight = 500,
     minWidth = 380,
@@ -241,18 +243,13 @@
       class="fixed z-50 flex flex-col p-4 rounded-xl border bg-background shadow-2xl overflow-hidden {contentClass}"
       style={dialogStyle}
     >
-      <div
-        class="flex flex-row items-center justify-between space-y-0 pb-2 mb-2 border-b select-none touch-none shrink-0 {draggable ? 'cursor-grab active:cursor-grabbing' : ''}"
-        onpointerdown={startDrag}
-      >
-        <DialogPrimitive.Title class="text-heading text-base font-semibold pointer-events-none select-none">
-          {title}
-        </DialogPrimitive.Title>
-        <div class="flex items-center gap-1" onpointerdown={(e) => e.stopPropagation()}>
+      {#if hideHeader}
+        <DialogPrimitive.Title class="sr-only">{title}</DialogPrimitive.Title>
+        <div class="pointer-events-none absolute right-4 top-2 z-20 flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
-            class="h-7 w-7 text-muted-foreground hover:text-foreground"
+            class="pointer-events-auto h-7 w-7 text-muted-foreground hover:text-foreground"
             onclick={handleDock}
             title="Dock to sidebar"
             aria-label="Dock to sidebar"
@@ -260,14 +257,42 @@
             <PanelLeftClose class="size-4" />
           </Button>
           <DialogPrimitive.Close
-            class="ring-offset-background focus:ring-ring rounded-xs focus:outline-hidden opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none h-7 w-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
+            class="pointer-events-auto ring-offset-background focus:ring-ring rounded-xs focus:outline-hidden opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none h-7 w-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
             title="Close"
             aria-label="Close"
           >
             <XIcon class="size-4" />
           </DialogPrimitive.Close>
         </div>
-      </div>
+      {:else}
+        <div
+          class="flex flex-row items-center justify-between space-y-0 pb-2 mb-2 border-b select-none touch-none shrink-0 {draggable ? 'cursor-grab active:cursor-grabbing' : ''}"
+          onpointerdown={startDrag}
+        >
+          <DialogPrimitive.Title class="text-heading text-base font-semibold pointer-events-none select-none">
+            {title}
+          </DialogPrimitive.Title>
+          <div class="flex items-center gap-1" onpointerdown={(e) => e.stopPropagation()}>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="h-7 w-7 text-muted-foreground hover:text-foreground"
+              onclick={handleDock}
+              title="Dock to sidebar"
+              aria-label="Dock to sidebar"
+            >
+              <PanelLeftClose class="size-4" />
+            </Button>
+            <DialogPrimitive.Close
+              class="ring-offset-background focus:ring-ring rounded-xs focus:outline-hidden opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none h-7 w-7 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
+              title="Close"
+              aria-label="Close"
+            >
+              <XIcon class="size-4" />
+            </DialogPrimitive.Close>
+          </div>
+        </div>
+      {/if}
 
       <div class="flex-1 min-h-0 w-full flex flex-col overflow-auto {isInteracting ? 'pointer-events-none select-none' : ''}">
         {@render children()}

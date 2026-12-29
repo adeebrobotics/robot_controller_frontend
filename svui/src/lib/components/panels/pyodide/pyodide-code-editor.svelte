@@ -55,7 +55,7 @@
 <style>
   .editor-container {
     min-height: 300px;
-    border: 1px solid hsl(var(--border));
+    border: 1px solid var(--border);
     border-radius: calc(var(--radius) - 2px);
     overflow: hidden;
     overflow-y: auto;
@@ -65,18 +65,19 @@
     height: 100%;
     min-height: 300px;
     font-size: 0.875rem;
-    background: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background: var(--background);
+    color: var(--foreground);
     overflow-y: auto;
   }
   
   .editor-container :global(.cm-gutters) {
-    background: #f0f0f0;
-    border-right: 1px solid hsl(var(--border));
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-right: 1px solid var(--border);
   }
   
   .editor-container :global(.cm-activeLineGutter) {
-    background: hsl(var(--accent));
+    background: var(--accent);
   }
   
   .editor-loading {
@@ -84,7 +85,7 @@
     align-items: center;
     justify-content: center;
     min-height: 300px;
-    background: hsl(var(--muted) / 0.3);
+    background: color-mix(in oklch, var(--muted) 30%, transparent);
     border-radius: calc(var(--radius) - 2px);
   }
 </style>

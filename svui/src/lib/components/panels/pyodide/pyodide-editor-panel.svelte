@@ -38,6 +38,47 @@ result`;
   let isRunning = $state(false);
   let isInitializing = $state(true);
   let isInitialized = $state(false);
+  let outputHeight = $state(190);
+  let isResizingOutput = $state(false);
+
+  const MIN_OUTPUT_HEIGHT = 150;
+  const MAX_OUTPUT_HEIGHT = 400;
+
+  function setOutputHeight(height: number): void {
+    outputHeight = Math.max(MIN_OUTPUT_HEIGHT, Math.min(MAX_OUTPUT_HEIGHT, height));
+  }
+
+  function startOutputResize(event: PointerEvent): void {
+    const handle = event.currentTarget as HTMLElement;
+    const startY = event.clientY;
+    const startHeight = outputHeight;
+    isResizingOutput = true;
+    handle.setPointerCapture(event.pointerId);
+
+    const onMove = (moveEvent: PointerEvent) => {
+      // Dragging upward makes the console taller; dragging downward makes it shorter.
+      setOutputHeight(startHeight + startY - moveEvent.clientY);
+    };
+
+    const onEnd = (endEvent: PointerEvent) => {
+      if (handle.hasPointerCapture(endEvent.pointerId)) {
+        handle.releasePointerCapture(endEvent.pointerId);
+      }
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', onEnd);
+      handle.removeEventListener('pointercancel', onEnd);
+      isResizingOutput = false;
+    };
+
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', onEnd);
+    handle.addEventListener('pointercancel', onEnd);
+    event.preventDefault();
+  }
+
+  function adjustOutputHeight(amount: number): void {
+    setOutputHeight(outputHeight + amount);
+  }
 
   onMount(() => { void refreshScripts(true); });
   
@@ -209,15 +250,15 @@ result`;
 </script>
 
 <Card class="flex min-w-0 flex-col gap-0 h-full {className}">
-  <CardHeader class="shrink-0 space-y-2 px-3 py-1 sm:px-4">
-    <div class="flex items-center justify-between gap-3">
+  <CardHeader class="shrink-0 space-y-0 px-3 py-0.5 sm:px-4" style="row-gap: 2px; column-gap: 0.25rem;">
+    <div class="flex items-center justify-between gap-2">
       <label for="python-script-select" class="text-sm font-medium">Open Python Script</label>
       <Badge variant={statusVariant}>{statusText}</Badge>
     </div>
 
     <div class="relative w-full min-w-0">
       <FolderOpen class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <select id="python-script-select" class="h-8 w-full min-w-0 appearance-none rounded-md border bg-background px-10 text-center text-sm" value={fileName} onchange={(event) => selectScript(event.currentTarget.value)} aria-label="Select Python script">
+      <select id="python-script-select" class="h-7 w-full min-w-0 appearance-none rounded-md border bg-background px-10 text-center text-sm" value={fileName} onchange={(event) => selectScript(event.currentTarget.value)} aria-label="Select Python script">
           <option value="">Select script</option>
           {#each scriptFiles as script}
             <option value={script}>{script}</option>
@@ -225,29 +266,52 @@ result`;
       </select>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" onclick={() => handleSave()}>
+    <div class="flex flex-wrap items-center gap-1">
+      <Button variant="outline" size="sm" class="h-7 px-2 text-xs" onclick={() => handleSave()}>
         <Save class="size-4" /> Save
       </Button>
-      <Button variant="outline" size="sm" onclick={() => handleSave(true)}>
+      <Button variant="outline" size="sm" class="h-7 px-2 text-xs" onclick={() => handleSave(true)}>
         <FilePlus2 class="size-4" /> Save As
       </Button>
       <Button
         variant={isRunning ? "destructive" : "default"}
         size="sm"
+        class="h-7 px-2 text-xs"
         onclick={isRunning ? handleStop : handleRun}
         disabled={isInitializing || !isInitialized}
       >
         {#if isRunning}<Square class="size-4" /> Stop{:else}<Play class="size-4" /> Run{/if}
       </Button>
-      <Button variant="outline" size="sm" onclick={handleClear}>
+      <Button variant="outline" size="sm" class="h-7 px-2 text-xs" onclick={handleClear}>
         <Trash2 class="size-4" /> Clear
       </Button>
     </div>
   </CardHeader>
 
-  <CardContent class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden px-3 pb-3 sm:px-4 sm:pb-4">
+  <CardContent class="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-hidden px-3 pb-2 sm:px-4 sm:pb-3 {isResizingOutput ? 'select-none' : ''}">
     <PyodideCodeEditor bind:code />
-    <PyodideOutputTerminal {output} />
+    <div
+      class="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-sm text-muted-foreground/50 hover:bg-accent hover:text-foreground"
+      onpointerdown={startOutputResize}
+      onkeydown={(event) => {
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          adjustOutputHeight(20);
+        } else if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          adjustOutputHeight(-20);
+        }
+      }}
+      role="separator"
+      aria-label="Resize console"
+      aria-orientation="horizontal"
+      aria-valuemin={MIN_OUTPUT_HEIGHT}
+      aria-valuemax={MAX_OUTPUT_HEIGHT}
+      aria-valuenow={outputHeight}
+      tabindex="0"
+    >
+      <span class="h-0.5 w-10 rounded-full bg-current"></span>
+    </div>
+    <PyodideOutputTerminal {output} height={outputHeight} />
   </CardContent>
 </Card>

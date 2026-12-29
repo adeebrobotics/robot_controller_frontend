@@ -5,8 +5,8 @@
     import { getServerInstance } from '$lib/services/api-runtime';
     import { connection } from '$lib/stores/system/connection.svelte';
 
-    interface Props { onEditorChange?: (title: string) => void }
-    let { onEditorChange }: Props = $props();
+    interface Props { onEditorChange?: (title: string) => void; compactHeader?: boolean }
+    let { onEditorChange, compactHeader = false }: Props = $props();
     let activeEditor = $state('arc');
 
     function handleEditorChange(value: string) {
@@ -74,8 +74,8 @@ while 1:
   <title>ARC Script Editor</title>
 </svelte:head>
 
-<Tabs value={activeEditor} onValueChange={handleEditorChange} class="h-full min-h-0 w-full gap-2">
-  <TabsList class="grid h-10 w-full shrink-0 grid-cols-2 rounded-none border-b bg-transparent p-0">
+<Tabs value={activeEditor} onValueChange={handleEditorChange} class="h-full min-h-0 w-full gap-1">
+  <TabsList class="grid h-8 w-full shrink-0 grid-cols-2 rounded-none border-b bg-transparent p-0 {compactHeader ? 'pr-16' : ''}">
     <TabsTrigger value="arc">ARC Script Editor</TabsTrigger>
     <TabsTrigger value="gcode">G-code Editor</TabsTrigger>
   </TabsList>
