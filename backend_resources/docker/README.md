@@ -14,25 +14,6 @@ docker build -f Dockerfile.base -t arc_base:latest .
 ./run_docker.sh
 ```
 
-## Ubuntu Desktop Launcher
-
-On Ubuntu, install Docker Engine and make sure your user can run `docker` commands. Then install a desktop shortcut and application-menu entry:
-
-```bash
-chmod +x run_docker.sh
-bash install-desktop-entry.sh
-```
-
-The shortcut opens a terminal, runs this folder's Docker workflow from the correct directory, and opens `http://127.0.0.1:55000` when the controller is ready. It uses `config_files/delta_config.yml` by default; pass a different config when launching `launch-desktop.sh` from a terminal.
-
-If Docker reports permission denied, add your account to the `docker` group and sign out and back in:
-
-```bash
-sudo usermod -aG docker "$USER"
-```
-
-Membership in the `docker` group grants root-equivalent access to the machine. The launcher installs `svui/static/adeeb_robotics_logo.png` directly as the desktop icon; PNG needs no conversion.
-
 ## Common Options
 
 ```bash

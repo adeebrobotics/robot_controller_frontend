@@ -2,10 +2,8 @@
 set -euo pipefail
 
 # Default configuration
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-RUN_DIR="$SCRIPT_DIR"
-SVUI_DIR="$RUN_DIR/../../svui"
-cd "$RUN_DIR"
+RUN_DIR="$(pwd)"
+SVUI_DIR="../../svui"
 SVUI_TARGET_DIR=$RUN_DIR/arc_controller/src/release/static
 ARC_RELEASE_DIR=$RUN_DIR/arc_controller/src/release
 BUILD_SVUI="false"
