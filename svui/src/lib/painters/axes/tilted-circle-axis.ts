@@ -2,6 +2,7 @@ import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, StepMarker, MarkerClickEvent } from './axis-types';
 import type { TiltedCircleAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
+import { degreesToRadians, radiansToDegrees } from '$lib/robo_models/interfaces/position-units';
 
 /**
  * Implementation of a tilted circle axis
@@ -70,7 +71,7 @@ export class TiltedCircleAxis extends SegmentedAxis {
         const dy = point[1] - center[1];
         
         // Convert tilt angle to radians
-        const tiltAngleRad = tiltAngle * Math.PI / 180;
+        const tiltAngleRad = degreesToRadians(tiltAngle);
         
         // Calculate the distance from point to center
         const distance = Math.sqrt(dx * dx + dy * dy);
@@ -98,7 +99,7 @@ export class TiltedCircleAxis extends SegmentedAxis {
         const x3d_flat = dx; // x is not affected by tilt
         
         // Calculate angle in the original flat circle
-        let angleDeg = Math.atan2(y3d_flat, x3d_flat) * 180 / Math.PI;
+        let angleDeg = radiansToDegrees(Math.atan2(y3d_flat, x3d_flat));
         
         // Normalize angle to 0-360 range
         angleDeg = (angleDeg + 360) % 360;
@@ -135,7 +136,7 @@ export class TiltedCircleAxis extends SegmentedAxis {
         const dy = point[1] - center[1];
         
         // Convert tilt angle to radians
-        const tiltAngleRad = tiltAngle * Math.PI / 180;
+        const tiltAngleRad = degreesToRadians(tiltAngle);
         
         // Calculate the angle in the tilted plane
         // We need to reverse the projection from 3D to 2D
@@ -145,7 +146,7 @@ export class TiltedCircleAxis extends SegmentedAxis {
         const x3d_flat = dx; // x is not affected by tilt
         
         // Calculate angle in the original flat circle
-        let angle = Math.atan2(y3d_flat, x3d_flat) * 180 / Math.PI;
+        let angle = radiansToDegrees(Math.atan2(y3d_flat, x3d_flat));
         
         // Normalize angle to 0-360 range
         angle = (angle + 360) % 360;

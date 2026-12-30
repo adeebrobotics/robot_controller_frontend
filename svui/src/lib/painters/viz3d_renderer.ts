@@ -25,6 +25,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
 import type { WorkspaceModel } from '$lib/types/config.types';
+import { degreesToRadians } from '$lib/robo_models/interfaces/position-units';
 import { logger } from '../utils/logger';
 
 /**
@@ -698,7 +699,7 @@ export class Viz3dRenderer {
                 return Math.min(nearest, Math.sqrt(dx * dx + dy * dy + dz * dz));
             }, Infinity);
             const height = Number.isFinite(nearestConveyor) ? Math.max(nearestConveyor / 1000, 0.01) : 1;
-            const radius = Math.tan(Math.PI * 50 / 180) * height;
+            const radius = Math.tan(degreesToRadians(50)) * height;
             const cone = new Mesh(
                 new ConeGeometry(radius, height, 48),
                 new MeshStandardMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.02, depthWrite: false, side: 2 })
@@ -711,7 +712,7 @@ export class Viz3dRenderer {
             cameraGroup.position.set(camera.pos[0] / 1000, camera.pos[1] / 1000, camera.pos[2] / 1000);
             // Config rotations are extrinsic world-frame XYZ (equivalent to
             // applying the Euler angles in ZYX order to the local object).
-            cameraGroup.quaternion.setFromEuler(new Euler(camera.pos[3] * Math.PI / 180, camera.pos[4] * Math.PI / 180, camera.pos[5] * Math.PI / 180, 'ZYX'));
+            cameraGroup.quaternion.setFromEuler(new Euler(degreesToRadians(camera.pos[3]), degreesToRadians(camera.pos[4]), degreesToRadians(camera.pos[5]), 'ZYX'));
             this.workspaceGroup.add(cameraGroup);
         });
 
@@ -741,7 +742,7 @@ export class Viz3dRenderer {
             for (const { model, scene } of loadedScenes) {
                 scene.name = `workspace_model_${model.id}`;
                 scene.position.set(model.pos[0] / 1000, model.pos[1] / 1000, model.pos[2] / 1000);
-                scene.rotation.set(model.pos[3] * Math.PI / 180, model.pos[4] * Math.PI / 180, model.pos[5] * Math.PI / 180, 'ZYX');
+                scene.rotation.set(degreesToRadians(model.pos[3]), degreesToRadians(model.pos[4]), degreesToRadians(model.pos[5]), 'ZYX');
                 if (model.scale) scene.scale.set(...model.scale);
                 this.workspaceGroup.add(scene);
                 this.fixedWorkspaceModels.push(scene);
@@ -790,9 +791,9 @@ export class Viz3dRenderer {
         // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
 
         // Convert degrees to radians for rotations
-        const rx = conveyor.pos[3] * Math.PI / 180;
-        const ry = conveyor.pos[4] * Math.PI / 180;
-        const rz = conveyor.pos[5] * Math.PI / 180;
+        const rx = degreesToRadians(conveyor.pos[3]);
+        const ry = degreesToRadians(conveyor.pos[4]);
+        const rz = degreesToRadians(conveyor.pos[5]);
         const euler = new Euler(rx, ry, rz, 'ZYX');
         group.quaternion.setFromEuler(euler);
 
@@ -844,9 +845,9 @@ export class Viz3dRenderer {
         // pos: [x, y, z, rx, ry, rz] - translations in mm, rotations in degrees
 
         // Convert degrees to radians for rotations
-        const rx = container.pos[3] * Math.PI / 180;
-        const ry = container.pos[4] * Math.PI / 180;
-        const rz = container.pos[5] * Math.PI / 180;
+        const rx = degreesToRadians(container.pos[3]);
+        const ry = degreesToRadians(container.pos[4]);
+        const rz = degreesToRadians(container.pos[5]);
         const euler = new Euler(rx, ry, rz, 'ZYX');
         group.quaternion.setFromEuler(euler);
 

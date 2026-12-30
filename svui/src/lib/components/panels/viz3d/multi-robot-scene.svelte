@@ -8,6 +8,7 @@
   import { logger } from '$lib/utils/logger';
   import { getThemeBackgroundColor } from './theme-background';
   import { mode } from 'mode-watcher';
+  import { degreesToRadians } from '$lib/robo_models/interfaces/position-units';
 
   let { groups, conveyors = [], containers = [], cameras = [], workspaceModels = [] }: {
     groups: Group[];
@@ -40,9 +41,9 @@
             (group.pos?.[2] ?? 0) / 1000
           ];
           model.getObject3D().rotation.set(
-            (group.pos?.[3] ?? 0) * Math.PI / 180,
-            (group.pos?.[4] ?? 0) * Math.PI / 180,
-            (group.pos?.[5] ?? 0) * Math.PI / 180,
+            degreesToRadians(group.pos?.[3] ?? 0),
+            degreesToRadians(group.pos?.[4] ?? 0),
+            degreesToRadians(group.pos?.[5] ?? 0),
             'ZYX'
           );
           if (index === 0) {

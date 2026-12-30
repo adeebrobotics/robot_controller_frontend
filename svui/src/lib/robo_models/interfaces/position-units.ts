@@ -1,8 +1,10 @@
 import type { RobotPosition } from './robot_model';
 import type { WorldType } from '$lib/types/config.types';
 
-export const degreesToRadians = (degrees: number): number => degrees * Math.PI / 180;
-export const radiansToDegrees = (radians: number): number => radians * 180 / Math.PI;
+const RADIANS_PER_DEGREE = Math.PI / 180;
+
+export const degreesToRadians = (degrees: number): number => degrees * RADIANS_PER_DEGREE;
+export const radiansToDegrees = (radians: number): number => radians / RADIANS_PER_DEGREE;
 
 /** Convert the controller's world_type-shaped, degree-based pose to the internal XYZ/RxRyRz-radian form. */
 export function fromExternalPosition(worldPos: number[], jointAngles: number[], timestamp: number): RobotPosition {

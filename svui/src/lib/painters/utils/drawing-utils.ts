@@ -1,6 +1,8 @@
 /**
  * Drawing utilities for rendering axes and handles
  */
+import { degreesToRadians } from '$lib/robo_models/interfaces/position-units';
+
 export const DrawingUtils = {
     /**
      * Draw an axis line
@@ -50,9 +52,9 @@ export const DrawingUtils = {
         ctx.save();
         
         // Convert angles to radians
-        const startRad = startAngle * Math.PI / 180;
-        const endRad = endAngle * Math.PI / 180;
-        const rotationRad = rotation * Math.PI / 180;
+        const startRad = degreesToRadians(startAngle);
+        const endRad = degreesToRadians(endAngle);
+        const rotationRad = degreesToRadians(rotation);
         
         // Translate to the center of the ellipse
         ctx.translate(center[0], center[1]);
@@ -110,8 +112,8 @@ export const DrawingUtils = {
         rotation: number
     ): [number, number] => {
         // Convert angles to radians
-        const angleRad = angle * Math.PI / 180;
-        const rotationRad = rotation * Math.PI / 180;
+        const angleRad = degreesToRadians(angle);
+        const rotationRad = degreesToRadians(rotation);
         
         // Calculate point on ellipse without rotation
         const x = rh * Math.cos(angleRad);
@@ -158,10 +160,10 @@ export const DrawingUtils = {
         ctx.save();
         
         // Convert angles to radians and mirror the angles about x-axis (Z is downward)
-        const tiltAngleRad = (tiltAngle) * Math.PI / 180;
-        const startAngleRad = (startAngle) * Math.PI / 180;
-        const endAngleRad = (endAngle) * Math.PI / 180;
-        const rotationRad = (rotation * Math.PI) / 180;
+        const tiltAngleRad = degreesToRadians(tiltAngle);
+        const startAngleRad = degreesToRadians(startAngle);
+        const endAngleRad = degreesToRadians(endAngle);
+        const rotationRad = degreesToRadians(rotation);
         const cosRot = Math.cos(rotationRad);
         const sinRot = Math.sin(rotationRad);
         
@@ -247,9 +249,9 @@ export const DrawingUtils = {
         rotation: number = 0
     ): [number, number] => {
         // Convert angles to radians
-        const tiltAngleRad = tiltAngle * Math.PI / 180;
-        const angleRad = angle * Math.PI / 180;
-        const rotationRad = (rotation * Math.PI) / 180;
+        const tiltAngleRad = degreesToRadians(tiltAngle);
+        const angleRad = degreesToRadians(angle);
+        const rotationRad = degreesToRadians(rotation);
         
         const x0 = radius * Math.cos(angleRad);
         const y0 = -radius * Math.sin(angleRad) * Math.cos(tiltAngleRad);
@@ -272,7 +274,7 @@ export const DrawingUtils = {
         tiltAngleDeg: number = 15,
         isZUp: boolean = false
     ): [number, number] => {
-        const alphaRad = (tiltAngleDeg * Math.PI) / 180;
+        const alphaRad = degreesToRadians(tiltAngleDeg);
         const cosAlpha = Math.cos(alphaRad);
         const sinAlpha = Math.sin(alphaRad);
         const [x, y, z] = point3D;
@@ -295,7 +297,7 @@ export const DrawingUtils = {
         tiltAngleDeg: number = 15,
         isZUp: boolean = false
     ): [number, number] => {
-        const rad = (angleDeg * Math.PI) / 180;
+        const rad = degreesToRadians(angleDeg);
         let x = center3D[0];
         let y = center3D[1];
         let z = center3D[2];
@@ -322,8 +324,8 @@ export const DrawingUtils = {
         tiltAngleDeg: number = 15,
         isZUp: boolean = false
     ): [number, number] => {
-        const rad = (angleDeg * Math.PI) / 180;
-        const alphaRad = (tiltAngleDeg * Math.PI) / 180;
+        const rad = degreesToRadians(angleDeg);
+        const alphaRad = degreesToRadians(tiltAngleDeg);
         const cosAlpha = Math.cos(alphaRad);
         const sinAlpha = Math.sin(alphaRad);
         let dx = 0, dy = 0, dz = 0;

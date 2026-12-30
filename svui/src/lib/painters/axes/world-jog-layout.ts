@@ -5,6 +5,7 @@ import { SimpleAxisFactory } from './simple-axis-factory';
 import type { WorldType, Group } from '$lib/types/config.types';
 import type { WorldAxisName } from '$lib/components/panels/jog/types/jog-panel.types';
 import { uiConfig } from '$lib/stores/system/ui-config.svelte';
+import { degreesToRadians } from '$lib/robo_models/interfaces/position-units';
 
 export type { WorldType };
 
@@ -148,7 +149,7 @@ export function createWorldJogAxes(
 
   const centerX = canvasWidth / 2;
   const centerY = canvasHeight / 2;
-  const hAngleRad = (tiltAngle * Math.PI) / 180;
+  const hAngleRad = degreesToRadians(tiltAngle);
   const projectedCoords = getLinearAxesCoords(hAngleRad, [centerX, centerY], axisLength, isZUp);
   // The KUKA/SerialDH scene uses the opposite screen projection for X and Y.
   // Swapping the projected directions preserves the logical jog labels/commands

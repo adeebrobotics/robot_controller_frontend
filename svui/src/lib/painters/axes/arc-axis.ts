@@ -2,6 +2,7 @@ import { SegmentedAxis } from './segmented-axis';
 import type { HandleConfig, AxisChangeEvent, MarkerClickEvent } from './axis-types';
 import type { ArcAxisParams } from './axis-params';
 import { DrawingUtils } from '../utils/drawing-utils';
+import { degreesToRadians, radiansToDegrees } from '$lib/robo_models/interfaces/position-units';
 
 /**
  * Implementation of an arc axis
@@ -70,7 +71,7 @@ export class ArcAxis extends SegmentedAxis {
         const dy = point[1] - center[1];
         
         // Adjust for rotation
-        const rotationRad = rotation * Math.PI / 180;
+        const rotationRad = degreesToRadians(rotation);
         const rotatedDx = dx * Math.cos(-rotationRad) - dy * Math.sin(-rotationRad);
         const rotatedDy = dx * Math.sin(-rotationRad) + dy * Math.cos(-rotationRad);
         
@@ -90,7 +91,7 @@ export class ArcAxis extends SegmentedAxis {
         }
         
         // Convert angle to degrees
-        let angleDeg = angle * 180 / Math.PI;
+        let angleDeg = radiansToDegrees(angle);
         
         // Normalize angle to 0-360 range
         angleDeg = (angleDeg + 360) % 360;
@@ -123,12 +124,12 @@ export class ArcAxis extends SegmentedAxis {
         const dy = point[1] - center[1];
         
         // Adjust for rotation
-        const rotationRad = rotation * Math.PI / 180;
+        const rotationRad = degreesToRadians(rotation);
         const rotatedDx = dx * Math.cos(-rotationRad) - dy * Math.sin(-rotationRad);
         const rotatedDy = dx * Math.sin(-rotationRad) + dy * Math.cos(-rotationRad);
         
         // Calculate angle in degrees
-        let angle = Math.atan2(rotatedDy / radiusV, rotatedDx / radiusH) * 180 / Math.PI;
+        let angle = radiansToDegrees(Math.atan2(rotatedDy / radiusV, rotatedDx / radiusH));
         
         // Normalize angle to 0-360 range
         angle = (angle + 360) % 360;

@@ -1,5 +1,6 @@
 import type { RobotConfig } from '../interfaces/robot_config';
 import type { Group, SerialDHType } from '$lib/types/config.types';
+import { degreesToRadians } from '../interfaces/position-units';
 
 /** DH link values in the model's internal units (radians and meters). */
 export interface SerialDhLinkConfig {
@@ -60,6 +61,3 @@ export function serialDhLinksFromConfig(dh: SerialDHType): SerialDhLinkConfig[] 
   }));
 }
 
-function degreesToRadians(degrees: number): number {
-  return degrees * Math.PI / 180;
-}
