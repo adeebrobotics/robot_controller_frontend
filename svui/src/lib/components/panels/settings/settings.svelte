@@ -4,6 +4,7 @@
   import { DEBUG } from '$lib/config/debug';
   import { logger } from '$lib/utils/logger';
   import { Button } from "$lib/components/ui/button";
+  import { Input } from "$lib/components/ui/input";
   import { Label } from "$lib/components/ui/label";
   import * as Select from "$lib/components/ui/select";
   import * as Dialog from "$lib/components/ui/dialog";

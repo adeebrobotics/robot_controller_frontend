@@ -63,7 +63,6 @@ while 1:
         const response = await getServerInstance().scripts.read('arc.py');
         if (!response.success) throw new Error(response.error.message);
         pythonFiles = [{ path: 'arc.py', content: response.data }];
-        await refreshScripts(true);
       } catch (error) {
         scriptLoadError = error instanceof Error ? error.message : String(error);
       }

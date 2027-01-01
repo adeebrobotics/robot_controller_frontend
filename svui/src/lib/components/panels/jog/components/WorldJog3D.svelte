@@ -149,7 +149,7 @@
     endpoints = nextEndpoints;
   }
 
-  function handlePointer(event: PointerEvent) {
+  function handlePointer(event: MouseEvent) {
     if (dragMoved) {
       dragMoved = false;
       return;
@@ -235,4 +235,4 @@
 <canvas bind:this={canvas} width={width} height={height} onclick={handlePointer} onpointerdown={handlePointerDown} onpointermove={handlePointerMove} onpointerup={handlePointerUp} onpointercancel={handlePointerUp} onpointerleave={handlePointerLeave}
   class="max-w-full border border-border rounded-lg bg-background touch-manipulation"
   style="width: min(100%, 480px); height: auto; aspect-ratio: 8 / 5;"
-  aria-label="3D world jog axes. Click an axis endpoint to jog in that direction." role="img"></canvas>
+  aria-label="3D world jog axes. Click an axis endpoint to jog in that direction."></canvas>

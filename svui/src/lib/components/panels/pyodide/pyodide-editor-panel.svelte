@@ -290,8 +290,9 @@ result`;
 
   <CardContent class="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-hidden px-3 pb-2 sm:px-4 sm:pb-3 {isResizingOutput ? 'select-none' : ''}">
     <PyodideCodeEditor bind:code />
-    <div
-      class="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-sm text-muted-foreground/50 hover:bg-accent hover:text-foreground"
+    <button
+      type="button"
+      class="flex h-2 shrink-0 cursor-row-resize items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted-foreground/50 hover:bg-accent hover:text-foreground"
       onpointerdown={startOutputResize}
       onkeydown={(event) => {
         if (event.key === 'ArrowUp') {
@@ -302,16 +303,10 @@ result`;
           adjustOutputHeight(-20);
         }
       }}
-      role="separator"
       aria-label="Resize console"
-      aria-orientation="horizontal"
-      aria-valuemin={MIN_OUTPUT_HEIGHT}
-      aria-valuemax={MAX_OUTPUT_HEIGHT}
-      aria-valuenow={outputHeight}
-      tabindex="0"
     >
       <span class="h-0.5 w-10 rounded-full bg-current"></span>
-    </div>
+    </button>
     <PyodideOutputTerminal {output} height={outputHeight} />
   </CardContent>
 </Card>

@@ -117,7 +117,7 @@
       <Button onclick={runGCode} disabled={isRunning || !code.trim()}><Play class="size-4" /> {isRunning ? 'Running…' : 'Run'}</Button>
   </div>
   <div class="grid min-h-0 flex-1 gap-3" class:grid-cols-2={showSimulation}>
-    <textarea bind:value={code} spellcheck="false" aria-label="G-code source" class="min-h-0 h-full w-full resize-none rounded-md border bg-background p-3 font-mono text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+    <textarea bind:value={code} spellcheck="false" aria-label="G-code source" class="min-h-0 h-full w-full resize-none rounded-md border bg-background p-3 font-mono text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"></textarea>
     {#if showSimulation}<GCodeSimulation {code} />{/if}
   </div>
   <p class="text-xs text-muted-foreground">Simulation previews the XY path only. G0/G1, G90/G91 and XYZ/ABC are recognized. F feed rate is not applied because the controller API is not available yet.</p>

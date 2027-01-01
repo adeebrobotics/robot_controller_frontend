@@ -26,6 +26,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { RobotModel, RobotPartOrientations } from '../robo_models/interfaces/robot_model';
 import type { WorkspaceModel } from '$lib/types/config.types';
 import { degreesToRadians } from '$lib/robo_models/interfaces/position-units';
+import { uiConfig } from '$lib/stores/system/ui-config.svelte';
 import { logger } from '../utils/logger';
 
 /**

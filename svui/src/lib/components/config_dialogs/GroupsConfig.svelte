@@ -806,7 +806,9 @@ function isDeltaGroup(group: GroupConfig | null): group is GroupConfig & { group
                   value={editingGroup.group_type.Gantry.spindle_axis_idx === undefined ? '' : String(editingGroup.group_type.Gantry.spindle_axis_idx)}
                   onchange={(event) => {
                     const value = event.currentTarget.value;
-                    editingGroup.group_type.Gantry.spindle_axis_idx = value === '' ? undefined : Number(value);
+                    const group = editingGroup;
+                    if (!group || !('Gantry' in group.group_type)) return;
+                    group.group_type.Gantry.spindle_axis_idx = value === '' ? undefined : Number(value);
                   }}
                 >
                   <option value="">None</option>

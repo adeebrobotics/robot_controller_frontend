@@ -12,7 +12,7 @@
   let CodeMirror: any = $state(null);
   let python: any = $state(null);
   let editorLoaded = $state(false);
-  let extensions: any[] = [];
+  let extensions = $state<any[]>([]);
   
   onMount(async () => {
     if (!browser) return;

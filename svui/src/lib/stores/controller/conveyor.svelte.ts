@@ -8,6 +8,7 @@ import { nanoid } from 'nanoid';
 // Define conveyor interface with _uid
 export interface ConveyorConfig extends Conveyor {
   _uid?: string;
+  end_eff_delay?: number;
 }
 
 // Re-export types

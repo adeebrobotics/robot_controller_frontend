@@ -59,7 +59,6 @@
             {worldType}
             {groups}
             {selectedGroupIndex}
-            {groupAxisIndices}
             {worldPosition}
             onMoveTo={onMoveToPosition}
             {onStepSizeChange}
