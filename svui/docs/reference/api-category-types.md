@@ -2,7 +2,7 @@
 
 Request and response types for specific endpoint categories matching the controller backend.
 
-Source: `src/lib/api/types/` & Rust controller definitions [`motn_cmd.rs`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/motn_cmd.rs), [`ecat_cmd.rs`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/ecat_cmd.rs).
+Source: `src/lib/api/types/`; Rust controller definitions from `motn_cmd.rs` and `ecat_cmd.rs` were used during API synchronization.
 
 ---
 

@@ -52,7 +52,7 @@ Svelte 5 Components
 
 ### Robot Backend
 
-The app connects to a backend process at `http://127.0.0.1:55000`. A Rust-based dummy/mock server lives in `backend_resources/adeeb_robotics_controller_dummy/` for local development without hardware. The app defaults to simulation mode when no hardware is connected.
+The app connects to a backend process at `http://127.0.0.1:55000`. The app defaults to simulation mode when no hardware is connected.
 
 ### Desktop Packaging
 

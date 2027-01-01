@@ -27,7 +27,6 @@ General-purpose robot controller with real-time control, 3D visualization, and i
 - **[`backend_resources/`](./backend_resources/)** - Backend setup and testing resources
   - [`docker/`](./backend_resources/docker/README.md) - Docker containerization
     - [`setup_docker_opensuse.md`](./backend_resources/docker/setup_docker_opensuse.md) - Real-time setup for openSUSE
-  - [`dummy_server/`](./backend_resources/dummy_server/) - Rust mock server for development
 - **[`docs/`](./docs/)** - Technical documentation and specifications
   - [`Typst Documentation/`](./docs/Typst%20Documentation/) - PDF manuals (robot specs, API docs)
   - [`3D_model_specs/`](./docs/3D_model_specs/) - Mechanical specifications

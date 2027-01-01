@@ -69,8 +69,6 @@ svui/static/pyscript/delete_later
 # Remove archive and other unnecassary files
 archive/
 backend_resources/docker/arc_controller/
-# SVUI build directory
-backend_resources/adeeb_robotics_controller_dummy/static/
 .aider*
 
 gh/

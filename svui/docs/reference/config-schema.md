@@ -2,7 +2,7 @@
 
 The `Config` type is the top-level robot configuration object. It maps to the YAML config file (`app_config.yml`) that the backend reads and writes.
 
-Source: `src/lib/types/config.types.ts` & Rust backend [`tools::configuration::config::Config`](file:///data/web/Omar/robot_controller_frontend/backend_resources/adeeb_robotics_controller_dummy/src/config.rs)
+Source: `src/lib/types/config.types.ts`; the Rust backend `tools::configuration::config::Config` structure was used during API synchronization.
 
 ## Config
 

@@ -2,7 +2,7 @@
 
 The ARC backend provides a RESTful interface over HTTP, with all controller routes mounted under the `/api` prefix (configured via `src/lib/services/api-runtime.ts`).
 
-> **Documentation and source note:** `docs/api/main.typ` and `docs/api/ref.json` have been synchronized against the Rust controller backend implementation in `backend_resources/adeeb_robotics_controller_dummy/src/`. All routes, asynchronous check endpoints (`GET /<endpoint>/<cmd_idx>`), instant queries, error codes, and configuration schemas reflect the authoritative backend structures.
+> **Documentation and source note:** `docs/api/main.typ` and `docs/api/ref.json` were synchronized against Rust controller backend structures. The API contracts in this document reflect controller routes, asynchronous check endpoints (`GET /<endpoint>/<cmd_idx>`), instant queries, error codes, and configuration schemas captured during that synchronization.
 
 ## System and configuration
 
