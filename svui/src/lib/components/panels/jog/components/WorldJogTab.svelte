@@ -278,11 +278,16 @@
       <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1.5 rounded-md border px-2 py-1">
-          <label for="world-speed-percent" class="text-xs text-muted-foreground">Speed % max</label>
+          <label for="world-speed-percent" class="text-xs text-muted-foreground">Speed (max 255)</label>
           <input id="world-speed-percent" type="number" min="1" max="255" step="1" bind:value={speedDraft}
-            aria-label="World jog group maximum speed percentage" class="h-7 w-14 rounded border bg-background px-1 text-center text-xs" />
-          <Button size="sm" variant="outline" class="h-7 px-2 text-xs" disabled={speedSaving}
-            onclick={saveGroupSpeed}>{speedSaving ? '...' : 'Set'}</Button>
+            aria-label="World jog group maximum speed percentage" disabled={speedSaving}
+            onkeydown={(event) => {
+              if (event.key === 'Enter' && !speedSaving) {
+                event.preventDefault();
+                void saveGroupSpeed();
+              }
+            }}
+            class="h-7 w-14 rounded border bg-background px-1 text-center text-xs" />
           <span class="sr-only">Current group speed: {speedPercent}%</span>
         </div>
         <button type="button" aria-pressed={isRobotGroupEnabled} disabled={isEnablingServos || isMoving}

@@ -183,11 +183,16 @@
   </div>
 
   <div class="mt-2 flex items-center justify-end gap-1.5 border-t border-current/10 pt-2">
-    <label for={`axis-speed-${axisKey}`} class="text-xs text-muted-foreground">Speed % max</label>
+    <label for={`axis-speed-${axisKey}`} class="text-xs text-muted-foreground">Speed (max 255)</label>
     <Input id={`axis-speed-${axisKey}`} type="number" min="1" max="255" step="1" bind:value={speedDraft}
-      class="h-7 w-16 px-1 text-center text-xs" aria-label={`Maximum speed percentage for ${label}`} />
-    <Button size="sm" variant="outline" class="h-7 px-2 text-xs" disabled={speedSaving || disabled}
-      onclick={saveSpeedPercent}>{speedSaving ? '...' : 'Set'}</Button>
+      class="h-7 w-16 px-1 text-center text-xs" aria-label={`Maximum speed percentage for ${label}`}
+      disabled={speedSaving || disabled}
+      onkeydown={(event) => {
+        if (event.key === 'Enter' && !speedSaving && !disabled) {
+          event.preventDefault();
+          void saveSpeedPercent();
+        }
+      }} />
     <span class="sr-only">Current speed: {speedPercent}%</span>
   </div>
 
