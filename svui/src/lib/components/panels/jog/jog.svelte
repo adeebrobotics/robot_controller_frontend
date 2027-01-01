@@ -9,6 +9,7 @@
   import { config } from '$lib/stores/controller/config.svelte';
   import { isPositionTracking } from '$lib/stores/system/runtime.svelte';
   import { ui } from '$lib/stores/system/ui.svelte';
+  import { jogTab } from './jog-tab.svelte';
   import { toast } from 'svelte-sonner';
   import { Button } from '$lib/components/ui/button';
   import { AlertCircle, CheckCircle, Loader2, X } from '@lucide/svelte';
@@ -23,7 +24,6 @@ import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$li
 
   // Simple jog panel state - no position data stored here
   let jogState = $state({
-    activeTab: 'axis' as 'world' | 'axis',
     stepSize: 'medium' as 'small' | 'medium' | 'large',
     isMoving: false,
     lastError: null as string | null,
@@ -177,7 +177,7 @@ import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$li
   }
 
   function handleTabChange(tab: 'world' | 'axis') {
-    jogState.activeTab = tab;
+    jogTab.setActiveTab(tab);
     logger.debug('Tab changed to:', tab);
   }
 
@@ -263,7 +263,7 @@ import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$li
   <!-- Jog Controls - Bottom Section (flex-1 to take remaining space) -->
   <div class="flex-1">
     <JogTabs 
-      activeTab={jogState.activeTab}
+      activeTab={jogTab.activeTab}
       stepSize={jogState.stepSize}
       axisSettings={dynamicAxisSettings}
       currentPosition={axisPositions}

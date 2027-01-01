@@ -67,16 +67,36 @@
   let speedPercent = $state(100);
   let speedDraft = $state('100');
   let speedSaving = $state(false);
+  let speedInputFocused = $state(false);
+
+  function getCachedSpeed(groupIndex: number): number | undefined {
+    const value = window.localStorage.getItem(`jog-world-speed-${groupIndex}`);
+    if (value === null) return undefined;
+    const percent = Number(value);
+    return Number.isInteger(percent) && percent >= 1 && percent <= 255 ? percent : undefined;
+  }
+
+  function cacheSpeed(groupIndex: number, percent: number): void {
+    window.localStorage.setItem(`jog-world-speed-${groupIndex}`, String(percent));
+  }
 
   onMount(() => {
     void loadGroupSpeed(selectedGroupIndex);
+    const interval = window.setInterval(() => void loadGroupSpeed(selectedGroupIndex), 5000);
+    return () => window.clearInterval(interval);
   });
 
   async function loadGroupSpeed(groupIndex: number) {
+    const cachedSpeed = getCachedSpeed(groupIndex);
+    if (groupIndex === selectedGroupIndex && cachedSpeed !== undefined) {
+      speedPercent = cachedSpeed;
+      if (!speedInputFocused) speedDraft = String(cachedSpeed);
+    }
     const result = await motionService.groupGetSpeedPercent(groupIndex);
     if (groupIndex === selectedGroupIndex && result.success && result.data !== undefined) {
       speedPercent = result.data;
-      speedDraft = String(result.data);
+      cacheSpeed(groupIndex, result.data);
+      if (!speedInputFocused) speedDraft = String(result.data);
     }
   }
 
@@ -86,7 +106,10 @@
     speedSaving = true;
     try {
       const result = await motionService.groupSetSpeedPercent(selectedGroupIndex, percent);
-      if (result.success) speedPercent = percent;
+      if (result.success) {
+        speedPercent = percent;
+        cacheSpeed(selectedGroupIndex, percent);
+      }
     } finally {
       speedSaving = false;
     }
@@ -274,7 +297,7 @@
         {/each}
       </div>
     {/if}
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-start justify-between gap-2">
       <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" aria-pressed={isRobotGroupEnabled} disabled={isEnablingServos || isMoving}
@@ -288,6 +311,8 @@
           <label for="world-speed-percent" class="text-xs text-muted-foreground">Speed (max 255)</label>
           <input id="world-speed-percent" type="number" min="1" max="255" step="1" bind:value={speedDraft}
             aria-label="World jog group maximum speed percentage" disabled={speedSaving}
+            onfocus={() => speedInputFocused = true}
+            onblur={() => speedInputFocused = false}
             onkeydown={(event) => {
               if (event.key === 'Enter' && !speedSaving) {
                 event.preventDefault();

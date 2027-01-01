@@ -37,14 +37,14 @@
   }
 </script>
 
-<Card.Root class="w-full gap-2 py-4">
-  <Card.Header class="pb-2">
+<Card.Root class="w-full gap-0 py-0 border-0 shadow-none rounded-none bg-transparent">
+  <Card.Header class="pb-1 px-0">
     <Card.Title class="flex items-center gap-2">
       World Position
       {#if isMoving}<div class="animate-spin h-3 w-3 border-2 border-primary border-t-transparent rounded-full"></div>{/if}
     </Card.Title>
   </Card.Header>
-  <Card.Content class="pt-0 pb-0">
+  <Card.Content class="pt-0 pb-0 px-0">
     <form onsubmit={(event) => { event.preventDefault(); submit(); }}>
       <div class="grid {gridColsClass} gap-2 w-full">
         {#each activeDofs as dof}
@@ -55,7 +55,7 @@
             <Input type="number" step={getInputStep(dof.kind === 'linear')} bind:value={draft[dof.key]}
               onfocus={() => editing = true}
               onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(); } }}
-              class="text-sm font-mono font-semibold w-full px-1 py-0.5 border rounded text-center"
+              class="text-sm font-mono font-semibold w-full px-1 py-0.5 border-0 shadow-none rounded-none text-center"
               disabled={isMoving} aria-label={`${dof.label} world position (${dof.unit})`} />
             <span class="text-xs opacity-60">{dof.unit}</span>
           </label>

@@ -22,16 +22,39 @@
   let speedPercent = $state(100);
   let speedDraft = $state('100');
   let speedSaving = $state(false);
+  let speedInputFocused = $state(false);
+
+  function getCachedSpeed(index: number): number | undefined {
+    const value = window.localStorage.getItem(`jog-axis-speed-${index}`);
+    if (value === null) return undefined;
+    const percent = Number(value);
+    return Number.isInteger(percent) && percent >= 1 && percent <= 255 ? percent : undefined;
+  }
+
+  function cacheSpeed(index: number, percent: number): void {
+    window.localStorage.setItem(`jog-axis-speed-${index}`, String(percent));
+  }
+
+  async function refreshSpeed(index: number): Promise<void> {
+    const result = await motionService.axisGetSpeedPercent(index);
+    if (result.success && result.data !== undefined) {
+      speedPercent = result.data;
+      cacheSpeed(index, result.data);
+      if (!speedInputFocused) speedDraft = String(result.data);
+    }
+  }
 
   onMount(() => {
     const index = parseAxisIndex(axisKey);
     if (index < 0) return;
-    void motionService.axisGetSpeedPercent(index).then((result) => {
-      if (result.success && result.data !== undefined) {
-        speedPercent = result.data;
-        speedDraft = String(result.data);
-      }
-    });
+    const cachedSpeed = getCachedSpeed(index);
+    if (cachedSpeed !== undefined) {
+      speedPercent = cachedSpeed;
+      speedDraft = String(cachedSpeed);
+    }
+    void refreshSpeed(index);
+    const interval = window.setInterval(() => void refreshSpeed(index), 5000);
+    return () => window.clearInterval(interval);
   });
 
   async function saveSpeedPercent() {
@@ -41,7 +64,10 @@
     speedSaving = true;
     try {
       const result = await motionService.axisSetSpeedPercent(index, percent);
-      if (result.success) speedPercent = percent;
+      if (result.success) {
+        speedPercent = percent;
+        cacheSpeed(index, percent);
+      }
     } finally {
       speedSaving = false;
     }
@@ -187,6 +213,8 @@
     <Input id={`axis-speed-${axisKey}`} type="number" min="1" max="255" step="1" bind:value={speedDraft}
       class="h-7 w-16 px-1 text-center text-xs" aria-label={`Maximum speed percentage for ${label}`}
       disabled={speedSaving || disabled}
+      onfocus={() => speedInputFocused = true}
+      onblur={() => speedInputFocused = false}
       onkeydown={(event) => {
         if (event.key === 'Enter' && !speedSaving && !disabled) {
           event.preventDefault();

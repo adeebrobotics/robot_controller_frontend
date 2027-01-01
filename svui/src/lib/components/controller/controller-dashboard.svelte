@@ -15,6 +15,7 @@
     import { ExternalLink, X } from "@lucide/svelte";
 
     import { ui } from "$lib/stores/system/ui.svelte";
+    import { jogTab } from "$lib/components/panels/jog/jog-tab.svelte";
     import { config } from "$lib/stores/controller/config.svelte";
 
     let leftPaneSize = 39; // Default size percentage for the left pane
@@ -83,8 +84,29 @@
                         </div>
                     {:else}
                     <!-- Sidebar panel header with Undock and Close actions -->
-                    <div class="flex items-center justify-between pb-2 mb-2 border-b shrink-0">
-                        <span class="text-heading text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
+                    <div class="flex items-center justify-between pb-2 mb-0 border-b shrink-0">
+                        {#if ui.activePanel() === 'jog'}
+                            <div class="flex items-center gap-1">
+                                <Button
+                                    variant={jogTab.activeTab === 'world' ? 'default' : 'outline'}
+                                    size="sm"
+                                    onclick={() => jogTab.setActiveTab('world')}
+                                >
+                                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                                    World Jog
+                                </Button>
+                                <Button
+                                    variant={jogTab.activeTab === 'axis' ? 'default' : 'outline'}
+                                    size="sm"
+                                    onclick={() => jogTab.setActiveTab('axis')}
+                                >
+                                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                    Axis Jog
+                                </Button>
+                            </div>
+                        {:else}
+                            <span class="text-heading text-sm font-semibold">{panelTitles[ui.activePanel() ?? ''] ?? ''}</span>
+                        {/if}
                         <div class="flex items-center gap-1">
                             <Button
                                 variant="ghost"

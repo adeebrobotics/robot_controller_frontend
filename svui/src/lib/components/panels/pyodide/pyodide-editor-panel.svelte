@@ -249,7 +249,7 @@ result`;
   });
 </script>
 
-<Card class="flex min-w-0 flex-col gap-0 h-full {className}">
+<Card class="flex min-w-0 flex-col gap-0 h-full py-0.5 {className}">
   <CardHeader class="shrink-0 space-y-0 px-3 py-0.5 sm:px-4" style="row-gap: 2px; column-gap: 0.25rem;">
     <div class="flex items-center justify-between gap-2">
       <label for="python-script-select" class="text-sm font-medium">Open Python Script</label>
