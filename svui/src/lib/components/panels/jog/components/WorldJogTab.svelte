@@ -277,6 +277,13 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <PositionCard position={worldPosition} worldType={effectiveWorldType} {isMoving} onMoveTo={onMoveTo} />
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" aria-pressed={isRobotGroupEnabled} disabled={isEnablingServos || isMoving}
+          onclick={() => setGroupServos(!isRobotGroupEnabled)}
+          class="inline-flex h-9 min-w-17.5 items-center justify-center gap-1 rounded-md border px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {isRobotGroupEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}">
+          {#if isEnablingServos}<Loader2 class="size-3 animate-spin" />{:else}<Power class="size-3" />{/if}
+          {isRobotGroupEnabled ? 'ON' : 'OFF'}
+        </button>
+        <Button disabled={isMoving} onclick={handleGroupMoveHome}>Move home</Button>
         <div class="flex items-center gap-1.5 rounded-md border px-2 py-1">
           <label for="world-speed-percent" class="text-xs text-muted-foreground">Speed (max 255)</label>
           <input id="world-speed-percent" type="number" min="1" max="255" step="1" bind:value={speedDraft}
@@ -290,13 +297,6 @@
             class="h-7 w-14 rounded border bg-background px-1 text-center text-xs" />
           <span class="sr-only">Current group speed: {speedPercent}%</span>
         </div>
-        <button type="button" aria-pressed={isRobotGroupEnabled} disabled={isEnablingServos || isMoving}
-          onclick={() => setGroupServos(!isRobotGroupEnabled)}
-          class="inline-flex h-7 min-w-17.5 items-center justify-center gap-1 rounded-md border text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 {isRobotGroupEnabled ? 'border-green-500 bg-green-500 text-white hover:bg-green-600' : 'border-red-500 bg-red-500 text-white hover:bg-red-600'}">
-          {#if isEnablingServos}<Loader2 class="size-3 animate-spin" />{:else}<Power class="size-3" />{/if}
-          {isRobotGroupEnabled ? 'ON' : 'OFF'}
-        </button>
-        <Button disabled={isMoving} onclick={handleGroupMoveHome}>Move home</Button>
       </div>
     </div>
   </div>
