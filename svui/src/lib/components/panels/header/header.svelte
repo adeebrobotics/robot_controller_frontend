@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Cable, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal, ArrowLeft } from '@lucide/svelte';
+    import { Cable, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal, ArrowLeft, Keyboard } from '@lucide/svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { toggleMode } from "mode-watcher";
@@ -9,8 +9,10 @@
     import { Button } from "$lib/components/ui/button/index.js";
     import AlarmStatusIndicator from "$lib/components/ui/alarm-status/AlarmStatusIndicator.svelte";
     import UiSettingsDialog from "$lib/components/panels/header/ui-settings-dialog.svelte";
+    import ShortcutsDialog from "$lib/components/panels/header/shortcuts-dialog.svelte";
 
     let uiSettingsOpen = $state(false);
+    let shortcutsOpen = $state(false);
 
     // Handle emergency stop
     async function handleEmergencyStop() {
@@ -57,6 +59,9 @@
       <SlidersHorizontal class="h-[1.2rem] w-[1.2rem]" />
       <span class="sr-only">UI Settings</span>
     </Button>
+    <Button onclick={() => shortcutsOpen = true} variant="outline" size="icon" title="Keyboard shortcuts (Ctrl+/ or F1)" aria-label="Keyboard shortcuts">
+      <Keyboard class="h-[1.2rem] w-[1.2rem]" />
+    </Button>
     <Button onclick={handleToolbarToggle} variant="outline" size="icon" title={ui.vizToolbarVisible() ? 'Hide Controls' : 'Show Controls'}>
       <PanelTop class="h-[1.2rem] w-[1.2rem]" />
       <span class="sr-only">{ui.vizToolbarVisible() ? 'Hide Controls' : 'Show Controls'}</span>
@@ -74,3 +79,4 @@
 </header>
 
 <UiSettingsDialog bind:open={uiSettingsOpen} />
+<ShortcutsDialog open={shortcutsOpen} onOpenChange={(open) => shortcutsOpen = open} />

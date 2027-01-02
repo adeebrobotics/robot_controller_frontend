@@ -10,8 +10,12 @@
 	import StatusBar from "$lib/components/panels/statusbar/statusbar.svelte";
 	import { Toaster } from "$lib/components/ui/sonner";
 	import ControllerDashboard from '$lib/components/controller/controller-dashboard.svelte';
+	import ShortcutsDialog from '$lib/components/panels/header/shortcuts-dialog.svelte';
+	import { dispatchShortcutAction, getShortcutEditor } from '$lib/services/shortcut.service';
+	import { goto } from '$app/navigation';
 	
 	let { children } = $props();
+	let shortcutsOpen = $state(false);
 	const isControllerArea = $derived(page.url.pathname === '/' || page.url.pathname === '/info_page');
 	const isControllerHome = $derived(page.url.pathname === '/');
 
@@ -25,9 +29,56 @@
 		updateViewport();
 		compactQuery.addEventListener('change', updateViewport);
 		phoneQuery.addEventListener('change', updateViewport);
+		const handleKeydown = (event: KeyboardEvent) => {
+			const target = event.target;
+			const isTyping = target instanceof HTMLElement && (
+				target.matches('input, textarea, select') ||
+				target.isContentEditable ||
+				!!target.closest('.cm-editor')
+			);
+			const isCtrlS = event.ctrlKey && !event.altKey && event.key.toLowerCase() === 's';
+			const isHelp = event.key === 'F1' || (event.ctrlKey && event.key === '/');
+			const isViewShortcut = event.ctrlKey && !event.altKey && /^[1-7]$/.test(event.key);
+			const scriptingAvailable = ui.isPanel('scripting') || ui.isDialogOpen('scripting');
+			const scriptEditorTarget = target instanceof HTMLElement && (
+				!!target.closest('.cm-editor') ||
+				(target.tagName === 'TEXTAREA' && getShortcutEditor() === 'gcode')
+			);
+
+			if (isCtrlS && scriptingAvailable && (!isTyping || scriptEditorTarget)) {
+				event.preventDefault();
+				dispatchShortcutAction('save');
+				return;
+			}
+			if (isTyping) return;
+			if (isHelp) {
+				event.preventDefault();
+				shortcutsOpen = true;
+				return;
+			}
+			if (!isViewShortcut) return;
+			event.preventDefault();
+			const view = Number(event.key);
+			const panelByView: Record<number, string> = {
+				2: 'settings', 3: 'scripting', 4: 'jog', 5: 'server_state', 6: 'ethercat',
+			};
+			if (view === 1) {
+				ui.setPanel(null);
+				if (page.url.pathname === '/info_page') void goto('/');
+			} else if (view === 7) {
+				void goto('/info_page');
+			} else {
+				const panel = panelByView[view];
+				if (ui.isUndocked(panel)) ui.setDialogOpen(panel, true);
+				else ui.setPanel(panel);
+				if (page.url.pathname === '/info_page') void goto('/');
+			}
+		};
+		window.addEventListener('keydown', handleKeydown);
 		return () => {
 			compactQuery.removeEventListener('change', updateViewport);
 			phoneQuery.removeEventListener('change', updateViewport);
+			window.removeEventListener('keydown', handleKeydown);
 		};
 	});
 
@@ -60,4 +111,5 @@
 		</footer>
 	</div>
 	<Toaster />
+	<ShortcutsDialog open={shortcutsOpen} onOpenChange={(open) => shortcutsOpen = open} />
 </div>

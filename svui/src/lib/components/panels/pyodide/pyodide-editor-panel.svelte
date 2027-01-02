@@ -9,6 +9,7 @@
   import { pyodideWorkerService } from '$lib/services/pyodideWorker.service';
   import { toast } from 'svelte-sonner';
   import { getServerInstance } from '$lib/services/api-runtime';
+  import { SHORTCUT_ACTION_EVENT, type ShortcutActionDetail } from '$lib/services/shortcut.service';
   
   const defaultPythonCode = `# Python controller controleler script here
 import arc
@@ -81,6 +82,17 @@ result`;
   }
 
   onMount(() => { void refreshScripts(true); });
+
+  onMount(() => {
+    const handleShortcut = (event: Event) => {
+      const detail = (event as CustomEvent<ShortcutActionDetail>).detail;
+      if (detail.action === 'save' && detail.editor === 'arc') {
+        void handleSave();
+      }
+    };
+    window.addEventListener(SHORTCUT_ACTION_EVENT, handleShortcut);
+    return () => window.removeEventListener(SHORTCUT_ACTION_EVENT, handleShortcut);
+  });
   
   // Derived
   let statusVariant = $derived<'outline' | 'default' | 'secondary'>(

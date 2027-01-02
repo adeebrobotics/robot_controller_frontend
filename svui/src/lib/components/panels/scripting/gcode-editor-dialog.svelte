@@ -6,6 +6,8 @@
   import { config } from '$lib/stores/controller/config.svelte';
   import { FileUp, Play, Save, Waypoints } from '@lucide/svelte';
   import GCodeSimulation from './gcode-simulation.svelte';
+  import { onMount } from 'svelte';
+  import { SHORTCUT_ACTION_EVENT, type ShortcutActionDetail } from '$lib/services/shortcut.service';
 
   let code = $state('G90\n; Absolute moves in millimeters\nG1 X100 Y0 Z50 F200');
   let fileName = $state('untitled.gcode');
@@ -40,6 +42,15 @@
     URL.revokeObjectURL(url);
     output = `Saved ${link.download}`;
   }
+
+  onMount(() => {
+    const handleShortcut = (event: Event) => {
+      const detail = (event as CustomEvent<ShortcutActionDetail>).detail;
+      if (detail.action === 'save' && detail.editor === 'gcode') saveFile();
+    };
+    window.addEventListener(SHORTCUT_ACTION_EVENT, handleShortcut);
+    return () => window.removeEventListener(SHORTCUT_ACTION_EVENT, handleShortcut);
+  });
 
   function parseLine(line: string, lineNumber: number) {
     const uncommented = line.replace(/\([^)]*\)/g, '').split(';')[0].trim();

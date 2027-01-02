@@ -4,6 +4,7 @@
     import { Tabs, TabsContent, TabsList, TabsTrigger } from '$lib/components/ui/tabs';
     import { getServerInstance } from '$lib/services/api-runtime';
     import { connection } from '$lib/stores/system/connection.svelte';
+    import { setShortcutEditor } from '$lib/services/shortcut.service';
 
     interface Props { onEditorChange?: (title: string) => void; compactHeader?: boolean }
     let { onEditorChange, compactHeader = false }: Props = $props();
@@ -11,8 +12,13 @@
 
     function handleEditorChange(value: string) {
       activeEditor = value;
+      setShortcutEditor(value === 'gcode' ? 'gcode' : 'arc');
       onEditorChange?.(value === 'gcode' ? 'G-code Editor' : 'ARC Script Editor');
     }
+
+    $effect(() => {
+      setShortcutEditor(activeEditor === 'gcode' ? 'gcode' : 'arc');
+    });
 
     const defaultCode = `import random
 from arc import *
