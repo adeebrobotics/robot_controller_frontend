@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { Cable, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal } from '@lucide/svelte';
+    import { Cable, Sun, Moon, OctagonAlert, PanelTop, SlidersHorizontal, ArrowLeft } from '@lucide/svelte';
     import { goto } from '$app/navigation';
+    import { page } from '$app/state';
     import { toggleMode } from "mode-watcher";
     import { systemService } from '$lib/services/system.service';
     import { ui } from '$lib/stores/system/ui.svelte';
@@ -39,12 +40,15 @@
 </script>
 
 <header
-  class="bg-background sticky top-0 z-10 flex h-14.25 items-center gap-1 border-b px-4"
+  class="bg-background sticky top-0 z-10 flex h-14.25 items-center gap-1 border-b px-4" class:px-2={ui.compactMode()} class:px-4={!ui.compactMode()}
 >
    <a href="https://adeebrobotics.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit Adeeb Robotics website">
-     <img src={AdeebLogo} alt="Adeeb Robotics" class="h-10 w-auto" />
+     <img src={AdeebLogo} alt="Adeeb Robotics" class="h-10 w-auto" class:h-8={ui.compactMode()} class:h-10={!ui.compactMode()} />
    </a>
-  <div class="ml-auto flex items-center gap-2">
+  <div class="ml-auto flex items-center gap-2" class:gap-1={ui.compactMode()} class:gap-2={!ui.compactMode()}>
+    <Button onclick={() => goto('/')} variant="outline" size="icon" title="Back to controller" aria-label="Back to controller" class={page.url.pathname === '/info_page' ? '' : 'hidden'}>
+      <ArrowLeft class="h-[1.2rem] w-[1.2rem]" />
+    </Button>
     <AlarmStatusIndicator />
     <Button onclick={openConnectionSetup} variant="outline" size="icon" title="Connection setup" aria-label="Connection setup">
       <Cable class="h-[1.2rem] w-[1.2rem]" />

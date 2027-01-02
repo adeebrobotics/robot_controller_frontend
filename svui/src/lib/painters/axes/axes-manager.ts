@@ -12,6 +12,9 @@ export class AxesManager {
     activeAxisIndex: number = -1;
     animationFrameId: number | null = null;
     onChange?: (event: AxisChangeEvent) => void;
+    private readonly boundHandleMouseDown = this.handleMouseDown.bind(this);
+    private readonly boundHandleMouseMove = this.handleMouseMove.bind(this);
+    private readonly boundHandleMouseUp = this.handleMouseUp.bind(this);
     
     // Add tracking for hovered and selected axes
     hoveredAxisIndex: number = -1;
@@ -35,14 +38,14 @@ export class AxesManager {
      * Initialize event listeners
      */
     initEventListeners(): void {
-        this.canvas.addEventListener('mousedown', this.handleMouseDown.bind(this));
-        this.canvas.addEventListener('touchstart', this.handleMouseDown.bind(this));
+        this.canvas.addEventListener('mousedown', this.boundHandleMouseDown);
+        this.canvas.addEventListener('touchstart', this.boundHandleMouseDown);
         
-        document.addEventListener('mousemove', this.handleMouseMove.bind(this));
-        document.addEventListener('touchmove', this.handleMouseMove.bind(this), { passive: false });
+        document.addEventListener('mousemove', this.boundHandleMouseMove);
+        document.addEventListener('touchmove', this.boundHandleMouseMove, { passive: false });
         
-        document.addEventListener('mouseup', this.handleMouseUp.bind(this));
-        document.addEventListener('touchend', this.handleMouseUp.bind(this));
+        document.addEventListener('mouseup', this.boundHandleMouseUp);
+        document.addEventListener('touchend', this.boundHandleMouseUp);
     }
     
     /**
@@ -55,7 +58,7 @@ export class AxesManager {
     /**
      * Get canvas coordinates from mouse/touch event
      */
-    getCanvasCoordinates(event: MouseEvent | TouchEvent): [number, number] {
+    getCanvasCoordinates(event: MouseEvent | TouchEvent, preventDefault = false): [number, number] {
         const rect = this.canvas.getBoundingClientRect();
         let clientX: number, clientY: number;
         
@@ -63,8 +66,7 @@ export class AxesManager {
             clientX = event.clientX;
             clientY = event.clientY;
         } else {
-            // Prevent default for touch events to avoid scrolling
-            event.preventDefault();
+            if (preventDefault) event.preventDefault();
             clientX = event.touches[0].clientX;
             clientY = event.touches[0].clientY;
         }
@@ -79,7 +81,7 @@ export class AxesManager {
      * Handle mouse down event
      */
     handleMouseDown(event: MouseEvent | TouchEvent): void {
-        const coords = this.getCanvasCoordinates(event);
+        const coords = this.getCanvasCoordinates(event, event instanceof TouchEvent);
         
         // First check for marker clicks (priority over axis/handle interaction)
         for (let i = 0; i < this.axes.length; i++) {
@@ -148,10 +150,15 @@ export class AxesManager {
      * Handle mouse move event
      */
     handleMouseMove(event: MouseEvent | TouchEvent): void {
+        const activeAxis = this.activeAxisIndex === -1 ? null : this.axes[this.activeAxisIndex];
+        const isTouchDragging = event instanceof TouchEvent
+            && activeAxis instanceof SegmentedAxis
+            && activeAxis.handleState.isDragging;
+        if (event instanceof TouchEvent && !isTouchDragging) return;
+        if (isTouchDragging) event.preventDefault();
         const coords = this.getCanvasCoordinates(event);
         
         // If an axis is being dragged, update its position
-        const activeAxis = this.activeAxisIndex === -1 ? null : this.axes[this.activeAxisIndex];
         if (activeAxis instanceof SegmentedAxis && activeAxis.handleState.isDragging) {
             activeAxis.updateHandleFromPoint(coords);
             this.draw();
@@ -275,13 +282,13 @@ export class AxesManager {
         this.stopAnimationLoop();
         
         // Remove event listeners
-        this.canvas.removeEventListener('mousedown', this.handleMouseDown.bind(this));
-        this.canvas.removeEventListener('touchstart', this.handleMouseDown.bind(this));
+        this.canvas.removeEventListener('mousedown', this.boundHandleMouseDown);
+        this.canvas.removeEventListener('touchstart', this.boundHandleMouseDown);
         
-        document.removeEventListener('mousemove', this.handleMouseMove.bind(this));
-        document.removeEventListener('touchmove', this.handleMouseMove.bind(this));
+        document.removeEventListener('mousemove', this.boundHandleMouseMove);
+        document.removeEventListener('touchmove', this.boundHandleMouseMove);
         
-        document.removeEventListener('mouseup', this.handleMouseUp.bind(this));
-        document.removeEventListener('touchend', this.handleMouseUp.bind(this));
+        document.removeEventListener('mouseup', this.boundHandleMouseUp);
+        document.removeEventListener('touchend', this.boundHandleMouseUp);
     }
 }

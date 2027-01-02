@@ -12,7 +12,7 @@
   import { jogTab } from './jog-tab.svelte';
   import { toast } from 'svelte-sonner';
   import { Button } from '$lib/components/ui/button';
-  import { AlertCircle, CheckCircle, Loader2, X } from '@lucide/svelte';
+  import { CheckCircle, Loader2, X } from '@lucide/svelte';
   import { logger } from '$lib/utils/logger';
   import { syslog } from '$lib/services/syslog.service';
 import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$lib/robo_models/interfaces/position-units';
@@ -261,7 +261,7 @@ import { degreesToRadians, radiansToDegrees, toExternalWorldPosition } from '$li
 <div class="flex flex-col h-full w-full gap-2 p-2">
   <!-- Position Card - Top Section -->
   <!-- Jog Controls - Bottom Section (flex-1 to take remaining space) -->
-  <div class="flex-1">
+  <div class="flex-1 min-h-0">
     <JogTabs 
       activeTab={jogTab.activeTab}
       stepSize={jogState.stepSize}

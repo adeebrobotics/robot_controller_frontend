@@ -52,9 +52,9 @@
         </Card.Title>
       </Card.Header>
     {/if}
-  <Card.Content class="p-1 pt-0.5 h-full">
-      <div class="flex-1 min-h-0">
-        <TabsContent value="world" class="h-full mt-0">
+  <Card.Content class="flex h-full min-h-0 flex-col p-1 pt-0.5">
+      <div class="relative flex min-h-0 flex-1 flex-col">
+        <TabsContent value="world" class="absolute inset-0 !h-auto min-h-0 mt-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-y-contain [-webkit-overflow-scrolling:touch]">
           <WorldJogTab 
             {stepSize}
             {isMoving}
@@ -71,7 +71,7 @@
           />
         </TabsContent>
 
-        <TabsContent value="axis" class="h-full mt-0">
+        <TabsContent value="axis" class="absolute inset-0 !h-auto min-h-0 mt-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-y-contain [-webkit-overflow-scrolling:touch]">
           <AxisJogTab 
             {stepSize}
             {axisSettings}

@@ -44,6 +44,7 @@
     };
 </script>
 
+{#if !ui.compactMode()}
 <div class="flex h-full">
     <Resizable.PaneGroup direction="horizontal" class="w-full h-full">
         <!-- Left sidebar pane - collapsible based on activePanel -->
@@ -201,6 +202,33 @@
         </Resizable.Pane>
     </Resizable.PaneGroup>
 </div>
+{/if}
+
+{#if ui.compactMode()}
+<div class="flex h-full w-full flex-col overflow-hidden">
+    {#if ui.activePanel()}
+        <div class="h-full w-full p-2" class:overflow-hidden={ui.isPanel('server_state') || ui.isPanel('jog')} class:overflow-auto={!ui.isPanel('server_state') && !ui.isPanel('jog')}>
+            {#if ui.isPanel('scripting')}
+                <Scripting compactHeader={true} onEditorChange={(title) => scriptingTitle = title} />
+            {:else if ui.isPanel('settings')}
+                <Settings />
+            {:else if ui.isPanel('jog')}
+                {#key config.configuration()}
+                    <Jog />
+                {/key}
+            {:else if ui.isPanel('server_state')}
+                <ServerState />
+            {:else if ui.isPanel('ethercat')}
+                <EtherCAT active={true} />
+            {/if}
+        </div>
+    {:else}
+        <div class="h-full w-full overflow-hidden p-2">
+            <Viz3D showSplashScreen={showSplashScreen} />
+        </div>
+    {/if}
+</div>
+{/if}
 
 <!-- Undocked Panel Dialogs -->
 {#if ui.isUndocked('scripting')}

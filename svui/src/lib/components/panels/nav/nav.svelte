@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
-    import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2 , Table  } from '@lucide/svelte';
+    import { Triangle, SquareTerminal, Settings, LifeBuoy, Book, SquareUser, Joystick, FileCode2, Table, Box } from '@lucide/svelte';
     import { Button } from "$lib/components/ui/button/index.js";
     import * as Tooltip from "$lib/components/ui/tooltip/index.js";
 
@@ -29,7 +29,7 @@
 </script>
   
 <Tooltip.Provider>
-<aside class="inset-y fixed left-0 z-20 flex h-full w-[57px] shrink-0 flex-col border-r">
+<aside class="inset-y fixed left-0 z-20 flex h-full w-[57px] shrink-0 flex-col border-r" class:hidden={ui.compactMode()}>
     <div class="border-b p-2">
       <Button variant="outline" size="icon" aria-label="Info" title="Info" onclick={() => goto('/info_page')}>
         <Triangle class="size-5" />
@@ -153,3 +153,36 @@
     {/if}
   </aside>
 </Tooltip.Provider>
+
+<aside class="fixed inset-x-0 bottom-0 z-30 h-16 border-t bg-background px-1 pb-[env(safe-area-inset-bottom)]" class:hidden={!ui.compactMode() || !isControllerPage}>
+  <nav class="grid h-full w-full grid-cols-7" aria-label="Controller navigation">
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground {ui.activePanel() === null ? 'bg-muted text-foreground' : ''}" aria-label="Visualization" onclick={() => ui.setPanel(null)}>
+      <Box class="size-5" />
+      <span>View</span>
+    </button>
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground {isNavActive('settings') ? 'bg-muted text-foreground' : ''}" aria-label="Settings" onclick={() => handlePanelClick('settings')}>
+      <Settings class="size-5" />
+      <span>Settings</span>
+    </button>
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground {isNavActive('scripting') ? 'bg-muted text-foreground' : ''}" aria-label="Scripting" onclick={() => handlePanelClick('scripting')}>
+      <FileCode2 class="size-5" />
+      <span>Script</span>
+    </button>
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground {isNavActive('jog') ? 'bg-muted text-foreground' : ''}" aria-label="Jog Control" onclick={() => handlePanelClick('jog')}>
+      <Joystick class="size-5" />
+      <span>Jog</span>
+    </button>
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground {isNavActive('server_state') ? 'bg-muted text-foreground' : ''}" aria-label="Server State" onclick={() => handlePanelClick('server_state')}>
+      <SquareTerminal class="size-5" />
+      <span>Server</span>
+    </button>
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground {isNavActive('ethercat') ? 'bg-muted text-foreground' : ''}" aria-label="EtherCAT" onclick={() => handlePanelClick('ethercat')}>
+      <Table class="size-5" />
+      <span>EtherCAT</span>
+    </button>
+    <button type="button" class="flex min-w-0 flex-col items-center justify-center gap-1 text-[9px] text-muted-foreground" aria-label="Info" onclick={() => goto('/info_page')}>
+      <Triangle class="size-5" />
+      <span>Info</span>
+    </button>
+  </nav>
+</aside>

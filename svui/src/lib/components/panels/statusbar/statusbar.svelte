@@ -3,6 +3,10 @@
     import { Separator } from "$lib/components/ui/separator";
     import { systemStore, apiStore, connection } from '$lib/stores/system/index.svelte';
     import { config } from '$lib/stores/controller/config.svelte';
+    import { ui } from '$lib/stores/system/ui.svelte';
+    import { page } from '$app/state';
+    
+    const isInfoPage = $derived(page.url.pathname === '/info_page');
     
     // Status information
     let modelStatus = $derived(config.getRobotModelName() ?? 'No Model');
@@ -35,10 +39,10 @@
     });
 </script>
 
-<div class="bg-muted/40 border-t flex items-center justify-between h-8 px-4 text-sm text-muted-foreground fixed bottom-0 left-14 right-0 z-10">
+<div class="bg-muted/40 border-t flex items-center justify-between h-8 px-4 text-sm text-muted-foreground right-0 z-10" class:fixed={!isInfoPage} class:relative={isInfoPage} class:bottom-16={ui.compactMode() && !isInfoPage} class:bottom-0={!ui.compactMode() && !isInfoPage} class:left-14={!ui.compactMode() && !isInfoPage} class:left-0={ui.compactMode() && !isInfoPage} class:w-full={isInfoPage}>
     <div class="flex items-center gap-3">
         <!-- UI Version Information -->
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1" class:hidden={ui.compactMode()}>
             <span class="font-medium">Software Version:</span>
             <span>{connection.softwareVersion()}</span>
             {#if systemStore.isDevelopment}
@@ -48,14 +52,14 @@
             {/if}
         </div>
         
-        <Separator orientation="vertical" />
+        <Separator orientation="vertical" class={ui.compactMode() ? 'hidden' : ''} />
         
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1" class:hidden={ui.compactMode()}>
             <span class="font-medium">Model:</span>
             <span>{modelStatus}</span>
         </div>
         
-        <Separator orientation="vertical" />
+        <Separator orientation="vertical" class={ui.compactMode() ? 'hidden' : ''} />
         
         <div class="flex items-center gap-1">
             <span class="font-medium">Status:</span>
@@ -65,16 +69,16 @@
         </div>
 
         {#if apiStore.isWaiting}
-            <Separator orientation="vertical" />
+            <Separator orientation="vertical" class={ui.compactMode() ? 'hidden' : ''} />
             
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1" class:hidden={ui.compactMode()}>
                 <div class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
                 <span class="text-blue-600">API</span>
             </div>
         {/if}
     </div>
     
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-3" class:hidden={ui.compactMode()}>
         <div class="flex items-center gap-1">
             <span class="font-medium">Response:</span>
             <span>{responseTime}</span>

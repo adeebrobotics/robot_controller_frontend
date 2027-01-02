@@ -282,7 +282,7 @@
   });
 </script>
 
-<div class="flex flex-col h-full gap-2">
+<div class="flex flex-col h-full gap-2 touch-pan-y">
   <div class="rounded-lg border bg-card p-3 space-y-3">
     {#if groups.length > 1}
       <div class="flex flex-wrap items-center gap-2" aria-label="Select robot group">

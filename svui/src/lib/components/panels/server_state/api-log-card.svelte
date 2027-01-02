@@ -301,7 +301,7 @@
                     </div>
                 </div>
 
-                <div class="h-80 overflow-y-auto pr-1">
+                <div class="h-80 overflow-y-auto pr-1 touch-pan-y overscroll-y-contain [-webkit-overflow-scrolling:touch]">
                     <div class="space-y-2">
                         {#each groupedCalls as group (group.callName)}
                             <div class="border rounded-lg overflow-hidden bg-card/60 transition-colors {group.errorCalls > 0 ? 'border-red-300 dark:border-red-900/60' : 'border-border'}">

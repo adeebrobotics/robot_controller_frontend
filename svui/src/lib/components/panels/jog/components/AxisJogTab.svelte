@@ -37,7 +37,7 @@
   }
 </script>
 
-<div class="flex flex-col h-full gap-2">
+<div class="flex flex-col h-full gap-2 touch-pan-y">
   <!-- Step Size Controls -->
   <div class="sticky top-0 z-10 w-full px-2 pt-0.5 pb-1 bg-card">
     <div class="flex flex-col items-end">
@@ -57,7 +57,7 @@
   </div>
 
   <!-- Axis Sliders -->
-  <div class="flex-1 space-y-3">
+  <div class="flex-1 space-y-3 touch-pan-y">
     {#each axisConfig as axis, index}
       {#if groupAxisIndices.includes(index)}
       {@const axisSettingsForAxis = axisSettings[index]}

@@ -33,6 +33,10 @@ let _dialogOpen = $state<Record<string, boolean>>({
 // --- Viz3d dialog toolbar ---
 let _vizToolbarVisible = $state<boolean>(true);
 
+// --- Responsive shell ---
+let _compactMode = $state<boolean>(false);
+let _phoneMode = $state<boolean>(false);
+
 // --- Controller connection setup ---
 let _setupRequested = $state<boolean>(false);
 
@@ -44,6 +48,12 @@ export const ui = {
   togglePanel(name: string): void {
     _activePanel = _activePanel === name ? null : name;
   },
+
+  // --- Responsive shell ---
+  compactMode(): boolean { return _compactMode; },
+  setCompactMode(value: boolean): void { _compactMode = value; },
+  phoneMode(): boolean { return _phoneMode; },
+  setPhoneMode(value: boolean): void { _phoneMode = value; },
 
   // --- Undocked / Dialogs ---
   isUndocked(name: string): boolean {

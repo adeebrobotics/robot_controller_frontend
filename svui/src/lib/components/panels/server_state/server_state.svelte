@@ -93,7 +93,7 @@
         aria-hidden="true"
         class={`pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full blur-3xl opacity-20 animate-[pulse_8s_ease-in-out_infinite] ${isDisconnected() ? 'bg-destructive/40' : 'bg-primary/40'}`}
     ></div>
-    <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+    <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto touch-pan-y overscroll-y-contain [-webkit-overflow-scrolling:touch]">
     {#if isDisconnected()}
         <Alert variant="destructive" class="mb-2">
             <AlertCircle class="h-4 w-4" />

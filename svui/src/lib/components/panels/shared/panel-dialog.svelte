@@ -76,7 +76,7 @@
 
   // --- High-Performance Drag Engine ---
   function startDrag(e: PointerEvent) {
-    if (!draggable || !dialogElement) return;
+    if (!draggable || ui.compactMode() || !dialogElement) return;
     const target = e.target as HTMLElement;
     if (target.closest('button') || target.closest('a') || target.closest('input')) return;
 
@@ -145,7 +145,7 @@
 
   // --- High-Performance Bottom-Right Resize Engine ---
   function startResize(e: PointerEvent) {
-    if (!resizable || !dialogElement) return;
+    if (!resizable || ui.compactMode() || !dialogElement) return;
 
     const handle = e.currentTarget as HTMLElement;
     handle.setPointerCapture(e.pointerId);
@@ -240,8 +240,10 @@
     {/if}
     <DialogPrimitive.Content
       bind:ref={dialogElement}
-      class="fixed z-50 flex flex-col p-4 rounded-xl border bg-background shadow-2xl overflow-hidden {contentClass}"
-      style={dialogStyle}
+      class={ui.compactMode()
+        ? `fixed z-50 flex flex-col overflow-hidden rounded-none border bg-background p-2 shadow-2xl ${contentClass}`
+        : `fixed z-50 flex flex-col overflow-hidden rounded-xl border bg-background p-4 shadow-2xl ${contentClass}`}
+      style={ui.compactMode() ? 'left: 0; top: 0; width: 100vw; height: calc(100dvh - 64px);' : dialogStyle}
     >
       {#if hideHeader}
         <DialogPrimitive.Title class="sr-only">{title}</DialogPrimitive.Title>
@@ -298,7 +300,7 @@
         {@render children()}
       </div>
 
-      {#if resizable}
+      {#if resizable && !ui.compactMode()}
         <div
           class="absolute bottom-0 right-0 p-1.5 cursor-se-resize select-none touch-none text-muted-foreground/50 hover:text-foreground z-10"
           onpointerdown={startResize}
